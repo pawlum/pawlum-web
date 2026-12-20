@@ -1,4 +1,4 @@
-# Phase 31: Saga Visual Showcase & Detail Modal Overhaul
+# Phase 32: Saga Visual Showcase & Detail Modal Overhaul
 
 - **Status:** Future Roadmap Concept (Deferred by user — run `/grill-me` to capture visual design ideas before breaking down into tasks)
 - **Target Scope:** 100% Open-Source Local-First Web (`AGPL-3.0`)

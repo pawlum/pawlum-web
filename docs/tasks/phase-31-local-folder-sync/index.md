@@ -1,6 +1,6 @@
-# Phase 30: Local Folder Auto-Backup Sync (File System Access API)
+# Phase 31: Local Folder Auto-Backup Sync (File System Access API)
 
-- **Status:** Future Roadmap Concept (Post-Phase 29 — run `/grill-me` before breaking down into atomic tasks)
+- **Status:** Future Roadmap Concept (Post-Phase 30 — run `/grill-me` before breaking down into atomic tasks)
 - **Primary Objective:** Enable zero-cloud, 100% Local-First 1-click or periodic backup synchronization directly into a user-selected local folder (e.g., inside Dropbox, Nextcloud, Syncthing, iCloud Drive, or Google Drive Desktop) using the browser's **File System Access API** (`window.showDirectoryPicker()`), eliminating repeated manual file downloads while preserving full privacy and graceful fallback on browsers without File System Access support.
 
 ---

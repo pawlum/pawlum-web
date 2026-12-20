@@ -1,4 +1,4 @@
-# Phase 33: Extended eBook Formats & Local Client-Side Format Converter
+# Phase 34: Extended eBook Formats & Local Client-Side Format Converter
 
 - **Status:** Future Roadmap Concept (Pending `/grill-me`)
 - **Target Scope:** 100% Open-Source Local-First Web (`AGPL-3.0`)

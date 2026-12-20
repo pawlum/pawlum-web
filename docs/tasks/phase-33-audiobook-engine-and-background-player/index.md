@@ -1,4 +1,4 @@
-# Phase 32: Audiobook Engine, Smart Background Player & Media Session Controls
+# Phase 33: Audiobook Engine, Smart Background Player & Media Session Controls
 
 - **Status:** Future Roadmap Concept (Pending `/grill-me`)
 - **Target Scope:** 100% Open-Source Local-First Web (`AGPL-3.0`)

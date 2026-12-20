@@ -1,8 +1,8 @@
-# Phase 34: Reading Companion (_Codex_ / _Atlas_) — Character, Place & Entity Relationship Graph
+# Phase 35: Reading Companion (_Codex_ / _Atlas_) — Character, Place & Entity Relationship Graph
 
 - **Status:** Future Roadmap Concept (Pending `/grill-me`)
 - **Primary Goal:** Design and implement the **Open-Source Local-First foundation (Tier 1)** of Pawlum's **"Reading Companion"** (naming candidates: _Codex / Códice_, _Atlas / Story Atlas_, _Lorebook_, _Chronicle_, _Oracle_)—inspired by the open-source Android eBook reader **Liseur**—mapping relationships between characters (people), places (cities/locations), factions, and key proper nouns in a book or saga.
-- **Architectural Forward-Compatibility:** Phase 34 remains 100% Local-First and account-free, while designing clean entity/relationship schemas (with chapter/progress anchors and alias support) so optional future on-device or external AI/NER pipelines can plug in later without breaking migrations.
+- **Architectural Forward-Compatibility:** Phase 35 remains 100% Local-First and account-free, while designing clean entity/relationship schemas (with chapter/progress anchors and alias support) so optional future on-device or external AI/NER pipelines can plug in later without breaking migrations.
 
 ---
 
