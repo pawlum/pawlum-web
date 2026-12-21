@@ -7,10 +7,12 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   LucideChevronDown,
   LucideChevronUp,
   LucideDynamicIcon,
+  LucideExternalLink,
   LucideTrash2,
 } from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -45,7 +47,7 @@ export interface StorageEbookEntry {
 @Component({
   selector: 'app-storage-quota-inspector',
   standalone: true,
-  imports: [LucideDynamicIcon],
+  imports: [LucideDynamicIcon, RouterLink],
   templateUrl: './storage-quota-inspector.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -61,6 +63,7 @@ export class StorageQuotaInspectorComponent {
 
   protected readonly ChevronDown = LucideChevronDown;
   protected readonly ChevronUp = LucideChevronUp;
+  protected readonly ExternalLink = LucideExternalLink;
   protected readonly Trash2 = LucideTrash2;
 
   readonly breakdown = input.required<StorageBreakdownSummary>();

@@ -58,6 +58,10 @@ export type MetadataSearchQuota = 4 | 8 | 12;
 
 export type MetadataAutoSyncFrequency = 'off' | 'daily' | 'weekly' | 'monthly';
 
+export type ExploreRefreshFrequency = 'daily' | 'weekly' | 'manual' | 'off';
+
+export type ExploreLanguageScope = 'app' | 'es' | 'en' | 'global';
+
 export type DefaultBookFormat = 'physical' | 'ebook' | 'audiobook';
 
 export type DefaultBookStatus = 'pending' | 'reading';
@@ -94,6 +98,9 @@ export interface AppPreferences {
   ebookPreservePhysicalPages: boolean;
   ebookAutoLogSessions: boolean;
   readerPreferences: EbookReaderPreferences;
+  exploreRefreshFrequency: ExploreRefreshFrequency;
+  exploreLanguageScope: ExploreLanguageScope;
+  exploreRecommendationsEnabled: boolean;
 }
 
 export const DEFAULT_METADATA_PROVIDERS: readonly MetadataProviderPreference[] =
@@ -127,4 +134,7 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   ebookPreservePhysicalPages: true,
   ebookAutoLogSessions: true,
   readerPreferences: { ...DEFAULT_EBOOK_READER_PREFERENCES },
+  exploreRefreshFrequency: 'daily',
+  exploreLanguageScope: 'app',
+  exploreRecommendationsEnabled: true,
 };

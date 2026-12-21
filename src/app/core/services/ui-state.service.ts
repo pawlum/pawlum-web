@@ -1,10 +1,21 @@
 import { DOCUMENT, DestroyRef, Injectable, effect, inject, signal } from '@angular/core';
+import type { BookStatus } from '@core/models/book-status.model';
 import { StorageAdapterService } from './storage-adapter.service';
 
 export interface CreateBookPrefill {
   seriesName?: string;
   seriesVolumeNumber?: number;
   openEbookImport?: boolean;
+  title?: string;
+  author?: string;
+  isbn?: string;
+  publisher?: string;
+  publicationYear?: number;
+  totalPages?: number;
+  synopsis?: string;
+  genres?: string[];
+  coverUrl?: string;
+  status?: BookStatus;
 }
 
 export interface ToastOptions {
@@ -33,6 +44,7 @@ export class UiStateService {
   readonly isSidebarCollapsed = signal<boolean>(this.getInitialValue());
   readonly isCreateModalOpen = signal<boolean>(false);
   readonly createModalPrefill = signal<CreateBookPrefill | null>(null);
+  readonly selectedAuthorName = signal<string | null>(null);
   readonly toastMessage = signal<string | null>(null);
   readonly toastAction = signal<ToastAction | null>(null);
 
@@ -82,6 +94,18 @@ export class UiStateService {
   closeCreateModal(): void {
     this.isCreateModalOpen.set(false);
     this.createModalPrefill.set(null);
+  }
+
+  openAuthorModal(authorName: string): void {
+    const trimmed = authorName.trim();
+    if (!trimmed) {
+      return;
+    }
+    this.selectedAuthorName.set(trimmed);
+  }
+
+  closeAuthorModal(): void {
+    this.selectedAuthorName.set(null);
   }
 
   acquireScrollLock(): void {

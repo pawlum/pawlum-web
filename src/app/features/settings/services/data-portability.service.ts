@@ -19,6 +19,8 @@ import { ReadingStatsService } from '@domain/books/services/reading-stats.servic
 import { SeriesService } from '@domain/series/services/series.service';
 import { BookMetadataService } from '../../books/services/book-metadata.service';
 import { CatalogFilterService } from '../../books/services/catalog-filter.service';
+import { ExploreDiscoveryService } from '../../explore/services/explore-discovery.service';
+import { LocalHeuristicRecommendationsProvider } from '../../explore/services/local-recommendations.provider';
 import {
   BookstackBackupEnvelope,
   ExportZipOptions,
@@ -85,6 +87,8 @@ export class DataPortabilityService {
   private readonly coverColorService = inject(CoverColorService);
   private readonly bookMetadataService = inject(BookMetadataService);
   private readonly metadataCacheService = inject(MetadataCacheService);
+  private readonly exploreDiscoveryService = inject(ExploreDiscoveryService);
+  private readonly localRecommendationsProvider = inject(LocalHeuristicRecommendationsProvider);
   private readonly uiStateService = inject(UiStateService);
   private readonly i18n = inject(I18nService);
   private readonly tabSync = inject(TabSyncService);
@@ -316,6 +320,8 @@ export class DataPortabilityService {
       coverColorService: this.coverColorService,
       bookMetadataService: this.bookMetadataService,
       metadataCacheService: this.metadataCacheService,
+      exploreDiscoveryService: this.exploreDiscoveryService,
+      localRecommendationsProvider: this.localRecommendationsProvider,
       uiStateService: this.uiStateService,
       storageAdapter: this.storageAdapter,
       tabSync: this.tabSync,

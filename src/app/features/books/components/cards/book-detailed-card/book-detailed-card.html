@@ -88,9 +88,17 @@
       </div>
 
       <!-- Author -->
-      <p class="truncate text-xs text-ink-secondary" [title]="book().author">
+      <button
+        type="button"
+        class="block max-w-full cursor-pointer truncate rounded text-left text-xs text-ink-secondary transition-colors hover:text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        [title]="book().author"
+        [attr.aria-label]="
+          i18n.t().explore.authorModal.openAuthorAria.replace('{author}', book().author)
+        "
+        (click)="onAuthorClick($event)"
+      >
         {{ book().author }}
-      </p>
+      </button>
 
       <!-- Series Badge (if assigned) -->
       @if (book().series?.name || book().seriesInfo?.seriesName; as sName) {

@@ -32,7 +32,7 @@ Create a lightweight, fast, 100% local reader taste profiler and an extensible `
 
 ## Acceptance Criteria
 
-- [ ] Owned books and `discarded` books are 100% excluded from recommendations.
-- [ ] Each recommended item carries a clear, localized reason tag (author or genre match).
-- [ ] Local author cache computes in single-pass $O(N)$ without mutating signals or calling `Intl.*` in loops.
-- [ ] Unit tests verify weighting, exclusion of owned/discarded books, cold-start handling, and caching.
+- [x] Owned books and `discarded` books are 100% excluded from recommendations.
+- [x] Each recommended item carries a clear, localized reason tag (author or genre match).
+- [x] Local author cache computes in single-pass $O(N)$ without mutating signals or calling `Intl.*` in loops.
+- [x] Unit tests verify weighting, exclusion of owned/discarded books, cold-start handling, and caching.

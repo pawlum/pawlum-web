@@ -276,4 +276,33 @@ describe('AppPreferencesService', () => {
     service.resetReadingSpeedWpm();
     expect(service.readingSpeedWpm()).toBe(250);
   });
+
+  it('defaults, validates, persists, and resets Explore discovery preferences', () => {
+    expect(service.exploreRefreshFrequency()).toBe('daily');
+    expect(service.exploreLanguageScope()).toBe('app');
+    expect(service.exploreRecommendationsEnabled()).toBe(true);
+
+    const invalid = parseAppPreferences({
+      exploreRefreshFrequency: 'hourly',
+      exploreLanguageScope: 'mars',
+      exploreRecommendationsEnabled: 'yes',
+    });
+    expect(invalid.exploreRefreshFrequency).toBe('daily');
+    expect(invalid.exploreLanguageScope).toBe('app');
+    expect(invalid.exploreRecommendationsEnabled).toBe(true);
+
+    service.updatePreferences({
+      exploreRefreshFrequency: 'weekly',
+      exploreLanguageScope: 'global',
+      exploreRecommendationsEnabled: false,
+    });
+    expect(service.exploreRefreshFrequency()).toBe('weekly');
+    expect(service.exploreLanguageScope()).toBe('global');
+    expect(service.exploreRecommendationsEnabled()).toBe(false);
+
+    service.resetToDefaults();
+    expect(service.exploreRefreshFrequency()).toBe('daily');
+    expect(service.exploreLanguageScope()).toBe('app');
+    expect(service.exploreRecommendationsEnabled()).toBe(true);
+  });
 });

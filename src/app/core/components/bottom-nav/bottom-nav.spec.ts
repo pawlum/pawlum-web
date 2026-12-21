@@ -4,6 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { DockPositionService } from '../../services/dock-position.service';
 import { ThemeService } from '../../services/theme.service';
 import { UiStateService } from '../../services/ui-state.service';
+import { UndoHistoryService } from '../../services/undo-history.service';
 import { BottomNavComponent } from './bottom-nav';
 
 @Component({ selector: 'app-dummy-bottom-route', standalone: true, template: '' })
@@ -20,6 +21,7 @@ describe('BottomNavComponent', () => {
           { path: 'books', component: DummyBottomRouteComponent },
           { path: 'series', component: DummyBottomRouteComponent },
           { path: 'stats', component: DummyBottomRouteComponent },
+          { path: 'explore', component: DummyBottomRouteComponent },
           { path: 'settings', component: DummyBottomRouteComponent },
           { path: 'about', component: DummyBottomRouteComponent },
         ]),
@@ -84,7 +86,11 @@ describe('BottomNavComponent', () => {
     themeBtn.click();
     expect(themeService.isDark()).toBe(!initialDark);
 
-    const moveBtn = menuItems[4] as HTMLButtonElement;
+    // Settings is now inside the overflow popover menu (menuItems[2])
+    const settingsMenuItem = menuItems[2] as HTMLAnchorElement;
+    expect(settingsMenuItem.getAttribute('href')).toBe('/settings');
+
+    const moveBtn = menuItems[5] as HTMLButtonElement;
     moveBtn.click();
     fixture.detectChanges();
 
@@ -160,7 +166,7 @@ describe('BottomNavComponent', () => {
     const moreBtn = root.querySelector(
       'button[aria-label="Más opciones de navegación"]'
     ) as HTMLButtonElement;
-    const routeHrefs = ['/', '/books', '/stats', '/settings'];
+    const routeHrefs = ['/', '/books', '/stats', '/explore'];
 
     for (const href of routeHrefs) {
       moreBtn.click();
@@ -175,5 +181,66 @@ describe('BottomNavComponent', () => {
       fixture.detectChanges();
       expect(root.querySelector('[role="menu"]')).toBeNull();
     }
+  });
+
+  it('should render symmetrical flanking Undo/Redo controls only when history exists and delegate actions', async () => {
+    const undoHistory = TestBed.inject(UndoHistoryService);
+    const dockPosition = TestBed.inject(DockPositionService);
+    const undoSpy = vi.fn();
+    const redoSpy = vi.fn();
+
+    const fixture = TestBed.createComponent(BottomNavComponent);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const wrapper = root.querySelector('[data-testid="mobile-dock-flank-wrapper"]') as HTMLElement;
+    expect(wrapper).not.toBeNull();
+    expect(wrapper.classList.contains('dock-flanked')).toBe(false);
+    expect(wrapper.getAttribute('data-dock-position')).toBe('bottom');
+    expect(root.querySelector('[data-testid="mobile-undo-btn"]')).toBeNull();
+    expect(root.querySelector('[data-testid="mobile-redo-btn"]')).toBeNull();
+
+    undoHistory.record({ label: 'Delete book', undo: undoSpy, redo: redoSpy });
+    fixture.detectChanges();
+
+    expect(wrapper.classList.contains('dock-flanked')).toBe(true);
+    const undoBtn = root.querySelector('[data-testid="mobile-undo-btn"]') as HTMLButtonElement;
+    const redoBtn = root.querySelector('[data-testid="mobile-redo-btn"]') as HTMLButtonElement;
+    const shell = root.querySelector('[data-testid="mobile-dock-shell"]') as HTMLElement;
+
+    expect(undoBtn).not.toBeNull();
+    expect(redoBtn).not.toBeNull();
+    expect(undoBtn.classList.contains('min-h-[44px]')).toBe(true);
+    expect(undoBtn.classList.contains('min-w-[44px]')).toBe(true);
+    expect(redoBtn.classList.contains('min-h-[44px]')).toBe(true);
+    expect(redoBtn.classList.contains('min-w-[44px]')).toBe(true);
+
+    // Symmetrical order: [Undo] [Dock Shell] [Redo]
+    expect(Array.from(wrapper.children)).toEqual([undoBtn, shell, redoBtn]);
+    expect(undoBtn.disabled).toBe(false);
+    expect(redoBtn.disabled).toBe(true);
+    expect(redoBtn.classList.contains('disabled:opacity-35')).toBe(true);
+    expect(undoBtn.getAttribute('aria-label')).toContain('Delete book');
+
+    undoBtn.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(undoSpy).toHaveBeenCalledTimes(1);
+    expect(undoBtn.disabled).toBe(true);
+    expect(redoBtn.disabled).toBe(false);
+    expect(redoBtn.getAttribute('aria-label')).toContain('Delete book');
+
+    redoBtn.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(redoSpy).toHaveBeenCalledTimes(1);
+    expect(undoBtn.disabled).toBe(false);
+    expect(redoBtn.disabled).toBe(true);
+
+    dockPosition.setMobilePosition('top');
+    fixture.detectChanges();
+    expect(wrapper.getAttribute('data-dock-position')).toBe('top');
   });
 });

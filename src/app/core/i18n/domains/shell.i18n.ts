@@ -4,6 +4,7 @@ export interface ShellI18n {
     books: string;
     series: string;
     stats: string;
+    explore: string;
     settings: string;
     about: string;
     github: string;
@@ -54,6 +55,7 @@ export interface ShellI18n {
     books: string;
     series: string;
     stats: string;
+    explore: string;
     settings: string;
     about: string;
     reader: string;
@@ -136,6 +138,7 @@ export const ES_SHELL: ShellI18n = {
     books: 'Libros',
     series: 'Sagas',
     stats: 'Stats',
+    explore: 'Explorar',
     settings: 'Ajustes',
     about: 'Acerca de',
     github: 'GitHub',
@@ -186,6 +189,7 @@ export const ES_SHELL: ShellI18n = {
     books: 'Biblioteca',
     series: 'Sagas',
     stats: 'Estadísticas',
+    explore: 'Explorar',
     settings: 'Ajustes',
     about: 'Acerca de',
     reader: 'Lector',
@@ -260,138 +264,5 @@ export const ES_SHELL: ShellI18n = {
     navigateHint: 'Navegar',
     selectHint: 'Abrir',
     closeHint: 'Cerrar',
-  },
-};
-
-export const EN_SHELL: ShellI18n = {
-  nav: {
-    home: 'Home',
-    books: 'Books',
-    series: 'Series',
-    stats: 'Stats',
-    settings: 'Settings',
-    about: 'About',
-    github: 'GitHub',
-    addBook: 'Add book',
-    createBookAria: 'Create new book',
-    collapseSidebar: 'Collapse sidebar',
-    expandSidebar: 'Expand sidebar',
-    lightTheme: 'Light theme',
-    darkTheme: 'Dark theme',
-    switchToLight: 'Switch to light theme',
-    switchToDark: 'Switch to dark theme',
-    mainMenuAria: 'Main menu',
-    bottomNavAria: 'Bottom navigation',
-    dockPosition: 'Dock position',
-    dockLeft: 'Left',
-    dockRight: 'Right',
-    dockTop: 'Top',
-    dockBottom: 'Bottom',
-    dockDragHint: 'Drag to dock to an edge',
-    quickDockAria: 'Change dock position',
-    moreMenuAria: 'More navigation options',
-    moveDockTop: 'Move to top',
-    moveDockBottom: 'Move to bottom',
-  },
-  status: {
-    pending: 'Pending',
-    reading: 'Reading',
-    completed: 'Completed',
-    abandoned: 'Abandoned',
-    discarded: 'Discarded',
-  },
-  common: {
-    save: 'Save',
-    saving: 'Saving...',
-    cancel: 'Cancel',
-    close: 'Close',
-  },
-  confirmDialog: {
-    confirm: 'Confirm',
-    cancel: 'Cancel',
-    delete: 'Delete',
-    dontAskAgainMinor: 'Do not ask again for this action',
-    entityPreviewFallbackAlt: 'Item cover',
-  },
-  skipToMain: 'Skip to main content',
-  routeTitles: {
-    dashboard: 'Dashboard',
-    books: 'Library',
-    series: 'Series',
-    stats: 'Statistics',
-    settings: 'Settings',
-    about: 'About',
-    reader: 'Reader',
-  },
-  network: {
-    browserOfflineTitle: 'No internet connection',
-    browserOfflineNotice:
-      'Your browser appears to be offline. Online metadata and cover lookups are unavailable right now, while your local library continues to work normally.',
-  },
-  pwaUpdate: {
-    title: 'New version available',
-    message: 'A Pawlum update is ready to load.',
-    reloadAction: 'Update now',
-    reloadingAction: 'Updating...',
-    dismissAria: 'Dismiss update notice',
-  },
-  toast: {
-    undoAction: 'Undo',
-    redoAction: 'Redo',
-    undoneToast: 'Undone: {action}',
-    redoneToast: 'Redone: {action}',
-    bookDeleted: 'Book deleted',
-    readingLogDeleted: 'Reading session deleted',
-  },
-  undo: {
-    undoLabel: 'Undo',
-    redoLabel: 'Redo',
-    undoAria: 'Undo last action',
-    redoAria: 'Redo action',
-    undoWithActionAria: 'Undo: {action}',
-    redoWithActionAria: 'Redo: {action}',
-    bookAdded: 'Add "{title}"',
-    bookUpdated: 'Edit "{title}"',
-    bookDeleted: 'Delete "{title}"',
-    booksDeletedMany: 'Delete {count} books',
-    shelfRenamed: 'Rename shelf "{old}" to "{next}"',
-    shelfRemoved: 'Remove shelf "{name}"',
-    rereadStarted: 'Start reread of "{title}"',
-    bookLent: 'Lend "{title}"',
-    bookReturned: 'Return "{title}"',
-    readingLogAdded: 'Add session (+{pages} pp.)',
-    readingLogUpdated: 'Edit reading session',
-    readingLogDeleted: 'Delete session ({pages} pp.)',
-    annotationAdded: 'Add annotation',
-    annotationUpdated: 'Edit annotation',
-    annotationDeleted: 'Delete annotation',
-    seriesUpdated: 'Edit series "{name}"',
-    readerProgressPages: 'eBook progress (p. {from} → {to})',
-    readerProgressPercent: 'eBook progress ({from}% → {to}%)',
-  },
-  commandPalette: {
-    dialogAria: 'Command palette and keyboard shortcuts',
-    searchPlaceholder: 'Search books, series, routes, or settings...',
-    searchAria: 'Search command palette',
-    emptyTitle: 'No results',
-    emptyHint: 'Try a book title, series name, section, or setting.',
-    sectionBooks: 'Books',
-    sectionSeries: 'Series',
-    sectionRoutes: 'Navigation',
-    sectionSettings: 'Settings',
-    sectionShortcuts: 'Keyboard shortcuts',
-    shortcutsTitle: 'Keyboard shortcuts',
-    shortcutsSubtitle: 'Active outside text inputs, modals, and the reader.',
-    backToSearch: 'Back to search',
-    shortcutCommandPalette: 'Toggle command palette',
-    shortcutUndo: 'Undo the last operation',
-    shortcutRedo: 'Redo the undone operation',
-    shortcutNewBook: 'Create a new book',
-    shortcutSearchCatalog: 'Go to catalog and focus search',
-    shortcutHelp: 'Show this shortcuts guide',
-    shortcutEscape: 'Close active palette or dialog',
-    navigateHint: 'Navigate',
-    selectHint: 'Open',
-    closeHint: 'Close',
   },
 };

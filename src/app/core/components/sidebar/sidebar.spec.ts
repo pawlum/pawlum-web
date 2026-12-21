@@ -20,6 +20,7 @@ describe('SidebarComponent', () => {
           { path: 'books', component: DummyRouteComponent },
           { path: 'series', component: DummyRouteComponent },
           { path: 'stats', component: DummyRouteComponent },
+          { path: 'explore', component: DummyRouteComponent },
           { path: 'settings', component: DummyRouteComponent },
           { path: 'about', component: DummyRouteComponent },
         ]),
@@ -84,9 +85,11 @@ describe('SidebarComponent', () => {
     const homeLink = root.querySelector('a[href="/"]');
     const booksLink = root.querySelector('a[href="/books"]');
     const seriesLink = root.querySelector('a[href="/series"]');
+    const exploreLink = root.querySelector('a[href="/explore"]');
     expect(homeLink?.classList.contains('font-semibold')).toBe(false);
     expect(booksLink?.classList.contains('font-semibold')).toBe(true);
     expect(seriesLink).not.toBeNull();
+    expect(exploreLink).not.toBeNull();
 
     const createBtn = root.querySelector(
       'button[aria-label="Crear nuevo libro"]'

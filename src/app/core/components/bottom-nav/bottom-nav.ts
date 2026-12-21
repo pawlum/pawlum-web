@@ -15,6 +15,7 @@ import {
   LucideArrowUp,
   LucideBarChart2,
   LucideBook,
+  LucideCompass,
   LucideDynamicIcon,
   LucideGitBranch,
   LucideGripHorizontal,
@@ -23,13 +24,16 @@ import {
   LucideLayers,
   LucideMoon,
   LucidePlus,
+  LucideRedo2,
   LucideSettings,
   LucideSun,
+  LucideUndo2,
 } from '../../icons/lucide-icons';
 import { I18nService } from '../../i18n/i18n.service';
 import { DockPositionService } from '../../services/dock-position.service';
 import { ThemeService } from '../../services/theme.service';
 import { UiStateService } from '../../services/ui-state.service';
+import { UndoHistoryService } from '../../services/undo-history.service';
 import { detectSnapEdge } from '../../utils/dock-snap.utils';
 import { BrandLogoComponent } from '../brand-logo/brand-logo';
 
@@ -51,10 +55,12 @@ export class BottomNavComponent implements OnDestroy {
   protected readonly uiState = inject(UiStateService);
   protected readonly themeService = inject(ThemeService);
   protected readonly dockPosition = inject(DockPositionService);
+  protected readonly undoHistory = inject(UndoHistoryService);
 
   protected readonly Home = LucideHome;
   protected readonly Book = LucideBook;
   protected readonly Stats = LucideBarChart2;
+  protected readonly Explore = LucideCompass;
   protected readonly Settings = LucideSettings;
   protected readonly About = LucideInfo;
   protected readonly Series = LucideLayers;
@@ -65,9 +71,24 @@ export class BottomNavComponent implements OnDestroy {
   protected readonly ArrowUp = LucideArrowUp;
   protected readonly ArrowDown = LucideArrowDown;
   protected readonly GripHorizontal = LucideGripHorizontal;
+  protected readonly UndoIcon = LucideUndo2;
+  protected readonly RedoIcon = LucideRedo2;
 
   protected readonly isMenuOpen = signal(false);
   protected readonly position = this.dockPosition.mobilePosition;
+  protected readonly showUndoRedo = computed(
+    () => this.undoHistory.canUndo() || this.undoHistory.canRedo()
+  );
+  protected readonly undoAriaLabel = computed(() => {
+    const label = this.undoHistory.lastUndoLabel();
+    const copy = this.i18n.t().undo;
+    return label ? copy.undoWithActionAria.replace('{action}', label) : copy.undoAria;
+  });
+  protected readonly redoAriaLabel = computed(() => {
+    const label = this.undoHistory.lastRedoLabel();
+    const copy = this.i18n.t().undo;
+    return label ? copy.redoWithActionAria.replace('{action}', label) : copy.redoAria;
+  });
 
   protected readonly popoverAnimationClass = computed(() =>
     this.position() === 'top' ? 'dock-popover-top' : 'dock-popover-bottom'

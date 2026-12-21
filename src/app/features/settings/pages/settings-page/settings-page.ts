@@ -159,11 +159,29 @@ export class SettingsPage {
 
   private readonly coverEnrichmentRef = viewChild('coverEnrichmentSection', { read: ElementRef });
   private refreshSequence = 0;
+  private lastHandledSectionKey: string | null = null;
   private refreshDebounceTimerId: ReturnType<typeof setTimeout> | null = null;
   private scrollTimerId: ReturnType<typeof setTimeout> | null = null;
   private highlightTimerId: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
+    effect(() => {
+      const tab = this.activeTab();
+      const rawSection = this.queryParamMap()?.get('section')?.trim() ?? '';
+      if (!rawSection) {
+        this.lastHandledSectionKey = null;
+        return;
+      }
+
+      const key = `${tab}:${rawSection}`;
+      if (this.lastHandledSectionKey === key) {
+        return;
+      }
+      this.lastHandledSectionKey = key;
+      this.clearNavigationTimers();
+      this.scrollToSectionWhenReady(rawSection, 10, 50);
+    });
+
     effect(() => {
       const tab = this.activeTab();
       if (tab !== 'data' && tab !== 'advanced') {
@@ -271,6 +289,55 @@ export class SettingsPage {
         this.highlightedSettingId.set(null);
       }, SETTING_HIGHLIGHT_DURATION_MS);
     }, delayMs);
+  }
+
+  private scrollToSectionWhenReady(
+    section: string,
+    remainingAttempts: number,
+    delayMs: number
+  ): void {
+    this.scrollTimerId = setTimeout(() => {
+      const target = this.findSectionTarget(section);
+      if (!target) {
+        if (remainingAttempts > 0) {
+          this.scrollToSectionWhenReady(section, remainingAttempts - 1, 30);
+        }
+        return;
+      }
+
+      const prefersReducedMotion =
+        this.appPreferences.reducedMotion() === 'reduce' ||
+        (typeof window !== 'undefined' &&
+          window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
+      target.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'center',
+      });
+      this.highlightedSettingId.set(section);
+      target.classList.add('setting-search-highlight');
+
+      this.highlightTimerId = setTimeout(() => {
+        target.classList.remove('setting-search-highlight');
+        this.highlightedSettingId.set(null);
+      }, SETTING_HIGHLIGHT_DURATION_MS);
+    }, delayMs);
+  }
+
+  private findSectionTarget(section: string): HTMLElement | null {
+    const root = this.hostElement.nativeElement;
+    if (section === 'explore') {
+      return root.querySelector<HTMLElement>('#settings-explore-discovery');
+    }
+    const safeSection = section.replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!safeSection) {
+      return null;
+    }
+    return (
+      root.querySelector<HTMLElement>(`#${safeSection}`) ??
+      root.querySelector<HTMLElement>(`#settings-${safeSection}`) ??
+      root.querySelector<HTMLElement>(`[data-setting-id="${safeSection}"]`)
+    );
   }
 
   scrollToCoverEnrichment(): void {

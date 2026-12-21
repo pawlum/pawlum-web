@@ -30,7 +30,7 @@ Build the `/explore` page (`ExplorePageComponent`) with a minimalist editorial l
 
 ## Acceptance Criteria
 
-- [ ] Users can search any book or author purely to inspect metadata without opening the Add Book form.
-- [ ] Top 10 expands smoothly to Top 50 without frame drops or horizontal overflow (`320px–1280px`).
-- [ ] Tapping an author opens `ExploreAuthorPanelComponent` listing their works with library ownership badges.
-- [ ] All controls honor `min-h-[44px]` touch targets, `id`/`name` form a11y, and `reducedMotion`.
+- [x] Users can search any book or author purely to inspect metadata without opening the Add Book form.
+- [x] Top 10 expands smoothly to Top 50 without frame drops or horizontal overflow (`320px–1280px`).
+- [x] Tapping an author opens `ExploreAuthorPanelComponent` listing their works with library ownership badges.
+- [x] All controls honor `min-h-[44px]` touch targets, `id`/`name` form a11y, and `reducedMotion`.

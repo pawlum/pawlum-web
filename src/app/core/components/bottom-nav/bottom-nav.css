@@ -13,3 +13,52 @@ a {
 a:focus {
   outline: none;
 }
+
+/* Keep flanked dock within 360px-399px viewports with 0px horizontal overflow */
+@media (min-width: 360px) and (max-width: 399px) {
+  .dock-flanked [data-testid='mobile-dock-shell'] {
+    padding-inline: 0.25rem;
+  }
+
+  .dock-flanked [data-testid='mobile-dock-row'] {
+    gap: 0;
+  }
+
+  .dock-flanked [data-testid='mobile-dock-row'] > * {
+    min-width: 40px;
+    margin-inline: 0;
+  }
+}
+
+/* Ultra-narrow fallback (< 360px): move Undo/Redo cleanly above (bottom dock) or below (top dock) */
+@media (max-width: 359px) {
+  .dock-flanked .dock-flank-btn {
+    position: absolute;
+  }
+
+  .dock-flanked .dock-flank-left {
+    left: 0;
+  }
+
+  .dock-flanked .dock-flank-right {
+    right: 0;
+  }
+
+  .dock-flanked[data-dock-position='bottom'] .dock-flank-btn {
+    bottom: calc(100% + 0.5rem);
+  }
+
+  .dock-flanked[data-dock-position='top'] .dock-flank-btn {
+    top: calc(100% + 0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-flank-btn {
+    transition: none;
+  }
+}
+
+:host-context(html[data-reduced-motion='reduce']) .dock-flank-btn {
+  transition: none;
+}

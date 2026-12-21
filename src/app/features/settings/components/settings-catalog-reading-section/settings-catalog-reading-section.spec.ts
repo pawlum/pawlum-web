@@ -315,4 +315,40 @@ describe('SettingsCatalogReadingSectionComponent', () => {
       enMatches.some((e) => e.settingId === 'settings-section-annual-goals' && e.tab === 'catalog')
     ).toBe(true);
   });
+
+  it('should render Explore controls, persist toggles, and match SETTINGS_SEARCH_ENTRIES', () => {
+    const appPreferences = TestBed.inject(AppPreferencesService);
+    const fixture = TestBed.createComponent(SettingsCatalogReadingSectionComponent);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const toggleBtn = root.querySelector(
+      '[data-testid="toggle-explore-recommendations"]'
+    ) as HTMLButtonElement;
+    const clearBtn = root.querySelector(
+      '[data-testid="explore-clear-cache-btn"]'
+    ) as HTMLButtonElement;
+    expect(toggleBtn).not.toBeNull();
+    expect(clearBtn).not.toBeNull();
+    expect(appPreferences.exploreRecommendationsEnabled()).toBe(true);
+
+    toggleBtn.click();
+    fixture.detectChanges();
+    expect(appPreferences.exploreRecommendationsEnabled()).toBe(false);
+
+    for (const query of [
+      'explore',
+      'explorar',
+      'descubrir',
+      'recommendations',
+      'recomendaciones',
+      'trending',
+      'novedades',
+    ]) {
+      const matches = filterSettingsSearchEntries(SETTINGS_SEARCH_ENTRIES, query);
+      expect(
+        matches.some((entry) => entry.tab === 'catalog' && entry.id.startsWith('explore'))
+      ).toBe(true);
+    }
+  });
 });

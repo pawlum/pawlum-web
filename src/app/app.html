@@ -35,54 +35,20 @@
 
   @if (!isReaderRoute()) {
     <app-bottom-nav class="md:hidden"></app-bottom-nav>
-
-    @if (undoHistory.canUndo() || undoHistory.canRedo()) {
-      <div
-        data-testid="mobile-undo-redo-pill"
-        class="fixed right-3 z-40 flex items-center gap-1 rounded-full border border-subtle bg-surface/95 p-1 shadow-lg backdrop-blur-md md:hidden"
-        [class.bottom-[max(5.25rem,calc(env(safe-area-inset-bottom)+4.5rem))]]="
-          dockPosition.mobilePosition() === 'bottom'
-        "
-        [class.bottom-[max(1rem,env(safe-area-inset-bottom))]]="
-          dockPosition.mobilePosition() === 'top'
-        "
-      >
-        <button
-          type="button"
-          data-testid="mobile-undo-btn"
-          [disabled]="!undoHistory.canUndo()"
-          (click)="undoHistory.undo()"
-          [attr.aria-label]="
-            undoHistory.lastUndoLabel()
-              ? i18n.t().undo.undoWithActionAria.replace('{action}', undoHistory.lastUndoLabel()!)
-              : i18n.t().undo.undoAria
-          "
-          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-35"
-        >
-          <svg [lucideIcon]="UndoIcon" [size]="18" aria-hidden="true"></svg>
-        </button>
-        @if (undoHistory.canRedo()) {
-          <button
-            type="button"
-            data-testid="mobile-redo-btn"
-            (click)="undoHistory.redo()"
-            [attr.aria-label]="
-              undoHistory.lastRedoLabel()
-                ? i18n.t().undo.redoWithActionAria.replace('{action}', undoHistory.lastRedoLabel()!)
-                : i18n.t().undo.redoAria
-            "
-            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-          >
-            <svg [lucideIcon]="RedoIcon" [size]="18" aria-hidden="true"></svg>
-          </button>
-        }
-      </div>
-    }
   }
 
   @defer (when booksService.isCreateModalOpen()) {
     @if (booksService.isCreateModalOpen()) {
       <app-book-create-modal (closed)="booksService.closeCreateModal()"></app-book-create-modal>
+    }
+  }
+
+  @defer (when uiState.selectedAuthorName()) {
+    @if (uiState.selectedAuthorName(); as selectedAuthor) {
+      <app-author-detail-modal
+        [authorName]="selectedAuthor"
+        (closed)="uiState.closeAuthorModal()"
+      ></app-author-detail-modal>
     }
   }
 

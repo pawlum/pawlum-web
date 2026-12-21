@@ -1,0 +1,91 @@
+<section
+  class="flex w-full min-w-0 flex-col gap-4 rounded-2xl border border-accent-border bg-surface p-4 sm:p-5"
+  aria-labelledby="explore-author-panel-title"
+>
+  <header class="flex items-start justify-between gap-3">
+    <div class="min-w-0">
+      <p class="text-xs font-semibold tracking-wide text-accent-soft-text uppercase">
+        {{ i18n.t().explore.authorPanel.title }}
+      </p>
+      <h2
+        id="explore-author-panel-title"
+        class="truncate font-editorial text-xl leading-tight font-bold text-ink sm:text-2xl"
+      >
+        {{ authorName() }}
+      </h2>
+      @if (result(); as res) {
+        <div class="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+          <span class="font-medium">{{ worksCountLabel() }}</span>
+          @for (genre of res.author.topGenres.slice(0, 4); track genre) {
+            <span class="rounded-full bg-surface-subtle px-2.5 py-0.5 text-ink-secondary">
+              {{ genre }}
+            </span>
+          }
+        </div>
+      }
+    </div>
+
+    <button
+      type="button"
+      class="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-subtle bg-surface-subtle text-ink-secondary transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      [attr.aria-label]="i18n.t().explore.actions.closeAuthor"
+      (click)="onClose()"
+    >
+      <svg [lucideIcon]="X" [size]="20" stroke-width="2" aria-hidden="true"></svg>
+    </button>
+  </header>
+
+  @if (isLoading()) {
+    <div
+      class="flex min-h-24 items-center justify-center gap-2 text-sm text-ink-secondary"
+      role="status"
+    >
+      <svg
+        [lucideIcon]="Loader"
+        [size]="18"
+        stroke-width="2"
+        class="motion-safe:animate-spin"
+        aria-hidden="true"
+      ></svg>
+      <span>{{ i18n.t().explore.authorPanel.loading }}</span>
+    </div>
+  } @else if (offline() && (!result() || result()!.books.length === 0)) {
+    <div
+      class="flex items-center gap-2.5 rounded-xl border border-subtle bg-surface-subtle px-4 py-3 text-sm text-ink-secondary"
+      role="status"
+    >
+      <svg
+        [lucideIcon]="WifiOff"
+        [size]="18"
+        stroke-width="2"
+        class="shrink-0"
+        aria-hidden="true"
+      ></svg>
+      <span>{{ i18n.t().explore.authorPanel.offlineHint }}</span>
+    </div>
+  } @else if (result() && result()!.books.length > 0) {
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+      @for (book of result()!.books; track book.id) {
+        <app-explore-book-card
+          [book]="book"
+          [libraryStatus]="getStatus(book)"
+          [compact]="true"
+          (selectBook)="onSelectBook($event)"
+        />
+      }
+    </div>
+  } @else {
+    <div
+      class="flex items-center gap-2.5 rounded-xl border border-subtle bg-surface-subtle px-4 py-3 text-sm text-ink-secondary"
+    >
+      <svg
+        [lucideIcon]="BookOpen"
+        [size]="18"
+        stroke-width="2"
+        class="shrink-0"
+        aria-hidden="true"
+      ></svg>
+      <span>{{ i18n.t().explore.authorPanel.empty }}</span>
+    </div>
+  }
+</section>

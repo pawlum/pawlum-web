@@ -11,10 +11,8 @@
 ```mermaid
 flowchart LR
   P29A["Phase 29A: UI Fixes, Dock Undo & Share Polish"]
-  P29B["Phase 29B: /explore Hub, Free Search & Recommendations"]
   P30["Phase 30: UI Evolution, 3-Tab Metadata & eReader Import"]
-  P29A --> P29B
-  P29B --> P30
+  P29A --> P30
   P30 --> P31["Phase 31: Local Folder Sync (File System Access)"]
   P31 --> P32["Phase 32: Saga Visual Showcase Overhaul"]
   P32 --> P33["Phase 33: Audiobook Engine & Background Player"]
@@ -31,11 +29,6 @@ flowchart LR
 
 - **Status:** Planned (Next Up — Zero-Ambiguity Specs Ready)
 - **Summary:** Fix `/settings` Local eBook Files Manager row readability with direct `/books?bookId=` links, relocate mobile Undo/Redo to symmetrical left/right dock flanks (`>= 360px` + `320px` fallback), resolve Web Share API MIME allowlist errors for `.json` snapshots & local eBooks (with Copy JSON & Download promotion), and unify full-width symmetric button bars across all 3 share modals.
-
-### [Phase 29B: Explore & Discovery Hub (`/explore`), Free Book/Author Search, Daily Trending/New Releases & Local Taste Recommendations](tasks/phase-29/phase-29b-explore-discovery-and-local-recommendations/index.md)
-
-- **Status:** Planned (Zero-Ambiguity Specs Ready)
-- **Summary:** Dedicated `/explore` discovery section (replacing `/settings` in the mobile dock bar while moving `/settings` to the overflow popover) with free book & author search, read-only metadata preview + 1-click library addition, configurable daily-cached New Releases and Top 10 → Top 50 Trending lists, local reader-taste **"For You"** recommendations built behind an extensible `ExploreRecommendationsProvider` contract (ready for future opt-in AI/cloud recommendations), full `/settings` governance, and offline cached-data resilience.
 
 ### [Phase 30: UI Evolution, 3-Tab Metadata Sheet, Ownership Spending & Local eReader Import](tasks/phase-30-ui-evolution-metadata-sheet-ereader-import/index.md)
 

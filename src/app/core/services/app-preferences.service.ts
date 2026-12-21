@@ -89,6 +89,11 @@ export class AppPreferencesService {
   );
   readonly ebookAutoLogSessions = computed(() => this._preferences().ebookAutoLogSessions);
   readonly readerPreferences = computed(() => this._preferences().readerPreferences);
+  readonly exploreRefreshFrequency = computed(() => this._preferences().exploreRefreshFrequency);
+  readonly exploreLanguageScope = computed(() => this._preferences().exploreLanguageScope);
+  readonly exploreRecommendationsEnabled = computed(
+    () => this._preferences().exploreRecommendationsEnabled
+  );
 
   readonly isBackupOverdue = computed(() => {
     const exportedAt = this._preferences().lastBackupExportedAt;

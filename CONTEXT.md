@@ -26,7 +26,7 @@ src/
 ├── test-setup.ts                              # Vitest setup (zod-config.ts, fake-indexeddb, matchMedia)
 ├── styles.css                                 # Tailwind v4 @theme tokens, dark variant, reduced-motion, shared UI
 └── app/
-    ├── app.config.ts / app.routes.ts          # Root config & lazy routes (/, /books, /series, /stats, /settings, /about, /reader/:id)
+    ├── app.config.ts / app.routes.ts          # Root config & lazy routes (/, /books, /series, /explore, /stats, /settings, /about, /reader/:id)
     ├── app.ts / app.html                      # Shell (<app-sidebar>, <main>, <app-bottom-nav>, @defer modals)
     ├── core/                                  # @core/* — zero domain/feature imports
     │   ├── zod-config.ts                      # Global Zod jitless: true config
@@ -59,6 +59,7 @@ src/
         │   ├── pages/books-page/              # books-page + books-page-actions.service + books-bulk/books-shelf-filter utils
         │   └── components/                    # cards/{grid,detailed,compact-row}, modals/{create,edit,detail,advanced-filters,custom-shelves,ebook-attach,reading-log-editor}, form/{book-form-fields,metadata-lookup,cover-picker,isbn-scanner,tag-chips-input}, catalog/{toolbar,shelves-strip,bulk-action-bar}
         ├── analytics/                         # (/stats) models/, services/analytics.service.ts, utils/{hybrid-distribution,reading-card-export}.utils.ts, components/{layout,modals (+ presets-modal),widgets}, pages/stats-page/
+        ├── explore/                           # (/explore) models/, schemas/{explore,explore-author}.schema.ts, services/{author-profile,explore-discovery,local-recommendations.provider}.service.ts, utils/{explore-fusion,explore-genre-normalization,explore-library-lookup,explore-providers,reader-taste-profile}.utils.ts, components/{author-detail-modal,explore-search-bar,explore-book-card,explore-author-panel,explore-book-preview-modal}, pages/explore-page/
         ├── series/                            # (/series) models/series-metadata-lookup.model.ts, services/series-metadata-lookup.service.ts, components/{toolbar,advanced-filters-modal,saga-bento-card,saga-detail-modal}, pages/series-page/
         ├── settings/                          # (/settings) models/{backup-crypto,cover-enrichment,data-health,data-portability,portability-worker,settings-navigation (+ search-entries-core/data)}, schemas/backup.schema.ts, services/{cover-enrichment,data-health,data-portability,metadata-auto-sync,portability-worker}, workers/portability.worker.ts, utils/{backup-crypto,passphrase-strength,backup-merge,cover-enrichment-merge,cover-visual-assistant,csv-catalog,csv-external-presets,csv-primitives,data-health-analyzers,data-portability-{covers,export,format,import,import-runner,reset,storage,stores},ebook-export-tree,metadata-audit,storage-breakdown,zip-archive,zip-backup-{export,import,integrity,restore},zip-backup}.utils.ts, components/{14 panels}, pages/settings-page/
         ├── about/pages/about-page/            # (/about)

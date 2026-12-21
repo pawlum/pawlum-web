@@ -26,7 +26,7 @@ Create a lazy `@defer` `ExploreBookPreviewModalComponent` that displays rich rea
 
 ## Acceptance Criteria
 
-- [ ] Adding a book from `/explore` persists cleanly to IndexedDB, updates the card's "In library" badge live, and supports Undo.
-- [ ] Already-owned books never create accidental duplicates and link directly to `/books?bookId=<id>`.
-- [ ] Modal uses `@defer`, `UiStateService.acquireScrollLock()`, Escape key close, and `100dvh` safe scrolling on `320px–1280px`.
-- [ ] Unit tests cover quick-add for each status, duplicate detection, and offline behavior.
+- [x] Adding a book from `/explore` persists cleanly to IndexedDB, updates the card's "In library" badge live, and supports Undo.
+- [x] Already-owned books never create accidental duplicates and link directly to `/books?bookId=<id>`.
+- [x] Modal uses `@defer`, `UiStateService.acquireScrollLock()`, Escape key close, and `100dvh` safe scrolling on `320px–1280px`.
+- [x] Unit tests cover quick-add for each status, duplicate detection, and offline behavior.

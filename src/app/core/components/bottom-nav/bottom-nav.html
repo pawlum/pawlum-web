@@ -7,7 +7,7 @@
 }
 
 <nav
-  class="fixed inset-x-2 z-40 mx-auto flex w-fit flex-col items-center md:hidden"
+  class="fixed inset-x-1 z-40 mx-auto flex w-fit flex-col items-center sm:inset-x-2 md:hidden"
   [style.bottom]="position() === 'bottom' ? 'max(0.75rem, env(safe-area-inset-bottom))' : 'auto'"
   [style.top]="position() === 'top' ? 'max(0.75rem, env(safe-area-inset-top))' : 'auto'"
   role="navigation"
@@ -58,6 +58,22 @@
             themeService.isDark() ? i18n.t().nav.lightTheme : i18n.t().nav.darkTheme
           }}</span>
         </button>
+
+        <a
+          routerLink="/settings"
+          routerLinkActive="bg-accent-soft text-accent-soft-text font-semibold"
+          (click)="closeMenu()"
+          role="menuitem"
+          class="group flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-sm text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
+        >
+          <svg
+            [lucideIcon]="Settings"
+            size="18"
+            stroke-width="2"
+            class="shrink-0 transition-transform duration-200 group-hover:scale-105"
+          ></svg>
+          <span>{{ i18n.t().nav.settings }}</span>
+        </a>
 
         <a
           routerLink="/about"
@@ -113,123 +129,158 @@
   }
 
   <div
-    data-testid="mobile-dock-shell"
-    class="border-border-subtle relative flex items-center rounded-2xl border bg-surface-glass px-1.5 py-1 shadow-lg backdrop-blur-md"
+    data-testid="mobile-dock-flank-wrapper"
+    class="relative flex items-center justify-center gap-1"
+    [class.dock-flanked]="showUndoRedo()"
+    [attr.data-dock-position]="position()"
   >
-    <!-- Centered exterior drag grip tab -->
-    <button
-      type="button"
-      data-testid="dock-drag-handle"
-      (pointerdown)="onDragStart($event)"
-      class="border-border-subtle hover:text-ink-primary absolute left-1/2 flex h-4 w-11 -translate-x-1/2 cursor-grab touch-none items-center justify-center border bg-surface-glass text-ink-muted shadow-sm backdrop-blur-md transition-colors focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none active:cursor-grabbing"
-      [class.bottom-full]="position() === 'bottom'"
-      [class.-mb-px]="position() === 'bottom'"
-      [class.rounded-t-lg]="position() === 'bottom'"
-      [class.border-b-0]="position() === 'bottom'"
-      [class.top-full]="position() === 'top'"
-      [class.-mt-px]="position() === 'top'"
-      [class.rounded-b-lg]="position() === 'top'"
-      [class.border-t-0]="position() === 'top'"
-      [attr.aria-label]="i18n.t().nav.dockDragHint"
-      [title]="i18n.t().nav.dockDragHint"
+    @if (showUndoRedo()) {
+      <button
+        type="button"
+        data-testid="mobile-undo-btn"
+        [disabled]="!undoHistory.canUndo()"
+        (click)="undoHistory.undo()"
+        [attr.aria-label]="undoAriaLabel()"
+        [title]="undoAriaLabel()"
+        class="dock-flank-btn dock-flank-left border-border-subtle inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-2xl border bg-surface-glass text-ink shadow-lg backdrop-blur-md transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-35"
+      >
+        <svg [lucideIcon]="UndoIcon" [size]="18" stroke-width="2" aria-hidden="true"></svg>
+      </button>
+    }
+
+    <div
+      data-testid="mobile-dock-shell"
+      class="border-border-subtle relative flex items-center rounded-2xl border bg-surface-glass px-1.5 py-1 shadow-lg backdrop-blur-md"
     >
-      <svg [lucideIcon]="GripHorizontal" size="14" stroke-width="2" aria-hidden="true"></svg>
-    </button>
-
-    <div data-testid="mobile-dock-row" class="flex items-center gap-0.5">
-      <a
-        routerLink="/"
-        routerLinkActive="bg-accent-soft text-accent-soft-text font-semibold"
-        [routerLinkActiveOptions]="{ exact: true }"
-        (click)="closeMenu()"
-        class="group flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
-        [attr.aria-label]="i18n.t().nav.home"
-        [title]="i18n.t().nav.home"
-      >
-        <svg
-          [lucideIcon]="Home"
-          size="20"
-          stroke-width="2"
-          class="transition-transform duration-200 group-hover:scale-105"
-        ></svg>
-        <span class="sr-only">{{ i18n.t().nav.home }}</span>
-      </a>
-
-      <a
-        routerLink="/books"
-        routerLinkActive="bg-accent-soft text-accent-soft-text font-semibold"
-        (click)="closeMenu()"
-        class="group flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
-        [attr.aria-label]="i18n.t().nav.books"
-        [title]="i18n.t().nav.books"
-      >
-        <svg
-          [lucideIcon]="Book"
-          size="20"
-          stroke-width="2"
-          class="transition-transform duration-200 group-hover:scale-105"
-        ></svg>
-        <span class="sr-only">{{ i18n.t().nav.books }}</span>
-      </a>
-
-      <!-- Central Add Book CTA -->
+      <!-- Centered exterior drag grip tab -->
       <button
         type="button"
-        (click)="openCreate()"
-        class="mx-0.5 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-accent text-white shadow-sm transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none active:translate-y-0 active:scale-[0.98]"
-        [attr.aria-label]="i18n.t().nav.createBookAria"
-        [title]="i18n.t().nav.createBookAria"
+        data-testid="dock-drag-handle"
+        (pointerdown)="onDragStart($event)"
+        class="border-border-subtle hover:text-ink-primary absolute left-1/2 flex h-4 w-11 -translate-x-1/2 cursor-grab touch-none items-center justify-center border bg-surface-glass text-ink-muted shadow-sm backdrop-blur-md transition-colors focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none active:cursor-grabbing"
+        [class.bottom-full]="position() === 'bottom'"
+        [class.-mb-px]="position() === 'bottom'"
+        [class.rounded-t-lg]="position() === 'bottom'"
+        [class.border-b-0]="position() === 'bottom'"
+        [class.top-full]="position() === 'top'"
+        [class.-mt-px]="position() === 'top'"
+        [class.rounded-b-lg]="position() === 'top'"
+        [class.border-t-0]="position() === 'top'"
+        [attr.aria-label]="i18n.t().nav.dockDragHint"
+        [title]="i18n.t().nav.dockDragHint"
       >
-        <svg [lucideIcon]="Plus" size="20" stroke-width="2.4"></svg>
+        <svg [lucideIcon]="GripHorizontal" size="14" stroke-width="2" aria-hidden="true"></svg>
       </button>
 
-      <a
-        routerLink="/stats"
-        routerLinkActive="bg-accent-soft text-accent-soft-text font-semibold"
-        (click)="closeMenu()"
-        class="group flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
-        [attr.aria-label]="i18n.t().nav.stats"
-        [title]="i18n.t().nav.stats"
-      >
-        <svg
-          [lucideIcon]="Stats"
-          size="20"
-          stroke-width="2"
-          class="transition-transform duration-200 group-hover:scale-105"
-        ></svg>
-        <span class="sr-only">{{ i18n.t().nav.stats }}</span>
-      </a>
+      <div data-testid="mobile-dock-row" class="flex items-center gap-0.5">
+        <a
+          routerLink="/"
+          routerLinkActive="bg-accent-soft text-accent-soft-text font-semibold"
+          [routerLinkActiveOptions]="{ exact: true }"
+          (click)="closeMenu()"
+          class="group flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
+          [attr.aria-label]="i18n.t().nav.home"
+          [title]="i18n.t().nav.home"
+        >
+          <svg
+            [lucideIcon]="Home"
+            size="20"
+            stroke-width="2"
+            class="transition-transform duration-200 group-hover:scale-105"
+          ></svg>
+          <span class="sr-only">{{ i18n.t().nav.home }}</span>
+        </a>
 
-      <a
-        routerLink="/settings"
-        routerLinkActive="bg-accent-soft text-accent-soft-text font-semibold"
-        (click)="closeMenu()"
-        class="group flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
-        [attr.aria-label]="i18n.t().nav.settings"
-        [title]="i18n.t().nav.settings"
-      >
-        <svg
-          [lucideIcon]="Settings"
-          size="20"
-          stroke-width="2"
-          class="transition-transform duration-200 group-hover:scale-105"
-        ></svg>
-        <span class="sr-only">{{ i18n.t().nav.settings }}</span>
-      </a>
+        <a
+          routerLink="/books"
+          routerLinkActive="bg-accent-soft text-accent-soft-text font-semibold"
+          (click)="closeMenu()"
+          class="group flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
+          [attr.aria-label]="i18n.t().nav.books"
+          [title]="i18n.t().nav.books"
+        >
+          <svg
+            [lucideIcon]="Book"
+            size="20"
+            stroke-width="2"
+            class="transition-transform duration-200 group-hover:scale-105"
+          ></svg>
+          <span class="sr-only">{{ i18n.t().nav.books }}</span>
+        </a>
 
-      <!-- Brand logo / overflow popover trigger -->
-      <button
-        type="button"
-        data-mobile-menu-root
-        (click)="toggleMenu($event)"
-        class="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl transition-colors hover:bg-accent-soft/65 focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
-        [class.bg-accent-soft]="isMenuOpen()"
-        [attr.aria-expanded]="isMenuOpen()"
-        [attr.aria-label]="i18n.t().nav.moreMenuAria"
-        [title]="i18n.t().nav.moreMenuAria"
-      >
-        <app-brand-logo [size]="24" />
-      </button>
+        <!-- Central Add Book CTA -->
+        <button
+          type="button"
+          (click)="openCreate()"
+          class="mx-0.5 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-accent text-white shadow-sm transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none active:translate-y-0 active:scale-[0.98]"
+          [attr.aria-label]="i18n.t().nav.createBookAria"
+          [title]="i18n.t().nav.createBookAria"
+        >
+          <svg [lucideIcon]="Plus" size="20" stroke-width="2.4"></svg>
+        </button>
+
+        <a
+          routerLink="/stats"
+          routerLinkActive="bg-accent-soft text-accent-soft-text font-semibold"
+          (click)="closeMenu()"
+          class="group flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
+          [attr.aria-label]="i18n.t().nav.stats"
+          [title]="i18n.t().nav.stats"
+        >
+          <svg
+            [lucideIcon]="Stats"
+            size="20"
+            stroke-width="2"
+            class="transition-transform duration-200 group-hover:scale-105"
+          ></svg>
+          <span class="sr-only">{{ i18n.t().nav.stats }}</span>
+        </a>
+
+        <a
+          routerLink="/explore"
+          routerLinkActive="bg-accent-soft text-accent-soft-text font-semibold"
+          (click)="closeMenu()"
+          class="group flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
+          [attr.aria-label]="i18n.t().nav.explore"
+          [title]="i18n.t().nav.explore"
+        >
+          <svg
+            [lucideIcon]="Explore"
+            size="20"
+            stroke-width="2"
+            class="transition-transform duration-200 group-hover:scale-105"
+          ></svg>
+          <span class="sr-only">{{ i18n.t().nav.explore }}</span>
+        </a>
+
+        <!-- Brand logo / overflow popover trigger -->
+        <button
+          type="button"
+          data-mobile-menu-root
+          (click)="toggleMenu($event)"
+          class="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl transition-colors hover:bg-accent-soft/65 focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
+          [class.bg-accent-soft]="isMenuOpen()"
+          [attr.aria-expanded]="isMenuOpen()"
+          [attr.aria-label]="i18n.t().nav.moreMenuAria"
+          [title]="i18n.t().nav.moreMenuAria"
+        >
+          <app-brand-logo [size]="24" />
+        </button>
+      </div>
     </div>
+
+    @if (showUndoRedo()) {
+      <button
+        type="button"
+        data-testid="mobile-redo-btn"
+        [disabled]="!undoHistory.canRedo()"
+        (click)="undoHistory.redo()"
+        [attr.aria-label]="redoAriaLabel()"
+        [title]="redoAriaLabel()"
+        class="dock-flank-btn dock-flank-right border-border-subtle inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-2xl border bg-surface-glass text-ink shadow-lg backdrop-blur-md transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-35"
+      >
+        <svg [lucideIcon]="RedoIcon" [size]="18" stroke-width="2" aria-hidden="true"></svg>
+      </button>
+    }
   </div>
 </nav>

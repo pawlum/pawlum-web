@@ -151,6 +151,13 @@ describe('SettingsPage', () => {
             ).asReadonly(),
             ebookAutoLogSessions: signal(DEFAULT_APP_PREFERENCES.ebookAutoLogSessions).asReadonly(),
             readerPreferences: signal(DEFAULT_APP_PREFERENCES.readerPreferences).asReadonly(),
+            exploreRefreshFrequency: signal(
+              DEFAULT_APP_PREFERENCES.exploreRefreshFrequency
+            ).asReadonly(),
+            exploreLanguageScope: signal(DEFAULT_APP_PREFERENCES.exploreLanguageScope).asReadonly(),
+            exploreRecommendationsEnabled: signal(
+              DEFAULT_APP_PREFERENCES.exploreRecommendationsEnabled
+            ).asReadonly(),
             toggleMetadataProvider: vi.fn(),
             moveMetadataProvider: vi.fn(),
             updatePreferences: vi.fn(),
@@ -500,6 +507,37 @@ describe('SettingsPage', () => {
           `Expected [data-setting-id="${entry.settingId}"] to exist in tab "${tab}"`
         ).toBeTruthy();
       }
+    }
+  });
+
+  it('scrolls and highlights the Explore & Discovery card when ?tab=catalog&section=explore is set', async () => {
+    vi.useFakeTimers();
+    try {
+      queryParamMap$.next(convertToParamMap({ tab: 'catalog', section: 'explore' }));
+      fixture.detectChanges();
+      for (const block of await fixture.getDeferBlocks()) {
+        await block.render(DeferBlockState.Complete);
+      }
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      const exploreCard = el.querySelector('#settings-explore-discovery') as HTMLElement;
+      expect(exploreCard).toBeTruthy();
+
+      const scrollIntoViewMock = vi.fn();
+      exploreCard.scrollIntoView = scrollIntoViewMock;
+
+      await vi.advanceTimersByTimeAsync(60);
+      fixture.detectChanges();
+
+      expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+      expect(exploreCard.classList.contains('setting-search-highlight')).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(2000);
+      fixture.detectChanges();
+      expect(exploreCard.classList.contains('setting-search-highlight')).toBe(false);
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

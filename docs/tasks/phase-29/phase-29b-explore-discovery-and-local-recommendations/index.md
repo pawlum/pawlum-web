@@ -1,6 +1,6 @@
 # Phase 29B: Explore & Discovery Hub (`/explore`), Free Book/Author Search, Daily Trending/New Releases & Local Taste Recommendations
 
-- **Status:** Planned (Follows Phase 29A)
+- **Status:** Completed (2026-12)
 - **Target Version:** `v3.4.0`
 - **Scope:** Introduce a dedicated Local-First `/explore` discovery experience featuring free book & author search (read-only metadata inspection + 1-click library addition), auto-refreshing daily New Releases and Top 10 → Top 50 Trending lists, an intelligent local taste-based **"For You"** recommendations engine (designed with an extensible provider interface for future opt-in AI/cloud recommendations), full `/settings` governance, and mobile dock integration.
 
@@ -25,12 +25,12 @@
 
 ## 2. Atomic Tasks
 
-- [ ] **[Task 29B.1: Explore Preferences, `/settings` Governance, Routing & Mobile Dock Update](task-29b.1-explore-preferences-settings-and-navigation-dock.md)**
-- [ ] **[Task 29B.2: Explore Discovery Providers (Trending Top 10/50, New Releases) & Daily Cache](task-29b.2-explore-discovery-providers-and-daily-cache.md)**
-- [ ] **[Task 29B.3: Local Reader Taste Profile, Author Cache & Extensible Recommendations Engine](task-29b.3-local-reader-profile-and-recommendations-engine.md)**
-- [ ] **[Task 29B.4: `/explore` Page — Free Book/Author Search, Author View & Discovery Carousels](task-29b.4-explore-page-free-search-author-view-and-carousels.md)**
-- [ ] **[Task 29B.5: Explore Book Preview Modal & 1-Click Quick Library Addition](task-29b.5-explore-book-preview-modal-and-quick-library-add.md)**
-- [ ] **[Task 29B.6: Bilingual i18n, Offline Resilience, Reduced-Motion & Playwright E2E](task-29b.6-explore-i18n-offline-resilience-and-e2e.md)**
+- [x] **[Task 29B.1: Explore Preferences, `/settings` Governance, Routing & Mobile Dock Update](task-29b.1-explore-preferences-settings-and-navigation-dock.md)**
+- [x] **[Task 29B.2: Explore Discovery Providers (Trending Top 10/50, New Releases) & Daily Cache](task-29b.2-explore-discovery-providers-and-daily-cache.md)**
+- [x] **[Task 29B.3: Local Reader Taste Profile, Author Cache & Extensible Recommendations Engine](task-29b.3-local-reader-profile-and-recommendations-engine.md)**
+- [x] **[Task 29B.4: `/explore` Page — Free Book/Author Search, Author View & Discovery Carousels](task-29b.4-explore-page-free-search-author-view-and-carousels.md)**
+- [x] **[Task 29B.5: Explore Book Preview Modal & 1-Click Quick Library Addition](task-29b.5-explore-book-preview-modal-and-quick-library-add.md)**
+- [x] **[Task 29B.6: Bilingual i18n, Offline Resilience, Reduced-Motion & Playwright E2E](task-29b.6-explore-i18n-offline-resilience-and-e2e.md)**
 
 ---
 

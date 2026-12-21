@@ -46,6 +46,14 @@ export default tseslint.config(
       ],
       '@angular-eslint/prefer-on-push-component-change-detection': 'error',
       '@angular-eslint/prefer-signals': 'error',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ImportDeclaration[source.value="zod"] ImportSpecifier[imported.name="z"]',
+          message:
+            'Use `import * as z from "zod"` instead of `import { z } from "zod"` so Zod v4 tree-shakes its 64 locales.',
+        },
+      ],
     },
   },
   {

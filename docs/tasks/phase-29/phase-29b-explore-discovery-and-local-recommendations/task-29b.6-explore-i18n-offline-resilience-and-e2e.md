@@ -33,6 +33,6 @@ Finalize Phase 29B with complete Spanish (`es`) and lazy English (`en`) translat
 
 ## Acceptance Criteria
 
-- [ ] Both `es` and `en` locales render with zero missing keys and `en.ts` remains lazy-loaded.
-- [ ] `npm run verify:quiet` passes cleanly.
-- [ ] `npm run test:e2e` passes cleanly including `phase-29b-explore-discovery.spec.ts`.
+- [x] Both `es` and `en` locales render with zero missing keys and `en.ts` remains lazy-loaded.
+- [x] `npm run verify:quiet` passes cleanly.
+- [x] `npm run test:e2e` passes cleanly including `phase-29b-explore-discovery.spec.ts`.

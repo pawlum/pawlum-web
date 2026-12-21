@@ -1,0 +1,325 @@
+<div
+  class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+  role="presentation"
+  (click)="onBackdropClick($event)"
+>
+  <div
+    class="flex max-h-[100dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-subtle bg-surface shadow-2xl sm:max-h-[90dvh] sm:rounded-3xl"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="explore-preview-title"
+  >
+    <header
+      class="flex shrink-0 items-start justify-between gap-3 border-b border-subtle px-5 py-4 sm:px-6"
+    >
+      <div class="min-w-0">
+        <h2
+          id="explore-preview-title"
+          class="font-editorial text-xl leading-snug font-bold text-ink sm:text-2xl"
+        >
+          {{ activeBook().title }}
+        </h2>
+        <button
+          type="button"
+          class="mt-1 inline-flex min-h-11 cursor-pointer items-center text-left text-sm font-medium text-accent-soft-text transition-colors duration-150 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          (click)="onAuthorClick()"
+        >
+          {{ activeBook().author }}
+        </button>
+      </div>
+
+      <button
+        #closeButton
+        type="button"
+        class="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-subtle bg-surface text-ink-secondary transition-colors duration-150 hover:bg-surface-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        [attr.aria-label]="i18n.t().explore.preview.close"
+        (click)="closed.emit()"
+      >
+        <svg [lucideIcon]="CloseIcon" [size]="20" stroke-width="2" aria-hidden="true"></svg>
+      </button>
+    </header>
+
+    <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-5 sm:px-6">
+      @if (isOfflineEffective()) {
+        <div
+          class="flex items-center gap-2 rounded-xl border border-subtle bg-surface-subtle px-3.5 py-2.5 text-xs text-ink-secondary"
+          role="status"
+        >
+          <svg
+            [lucideIcon]="WifiOff"
+            [size]="16"
+            stroke-width="2"
+            class="shrink-0"
+            aria-hidden="true"
+          ></svg>
+          <span>{{ i18n.t().explore.preview.offlineNotice }}</span>
+        </div>
+      }
+
+      <div class="flex flex-col gap-4 sm:flex-row">
+        <div
+          class="relative mx-auto aspect-[2/3] w-36 shrink-0 overflow-hidden rounded-2xl border border-subtle bg-surface-subtle sm:mx-0 sm:w-40"
+        >
+          @if (activeBook().coverUrl && !coverError()) {
+            <img
+              [src]="activeBook().coverUrl"
+              [alt]="activeBook().title"
+              loading="lazy"
+              decoding="async"
+              class="h-full w-full object-cover"
+              (error)="onCoverError()"
+            />
+          } @else {
+            <div
+              class="flex h-full w-full flex-col items-center justify-center gap-2 p-3 text-center text-ink-muted"
+            >
+              <svg [lucideIcon]="BookOpen" [size]="28" stroke-width="1.5" aria-hidden="true"></svg>
+              <span class="text-xs">{{ i18n.t().explore.preview.noCover }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="flex min-w-0 flex-1 flex-col gap-3">
+          <dl class="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
+            @if (activeBook().publicationYear; as year) {
+              <div>
+                <dt class="text-xs font-medium text-ink-muted">
+                  {{ i18n.t().explore.preview.year }}
+                </dt>
+                <dd class="font-medium text-ink">{{ year }}</dd>
+              </div>
+            }
+
+            @if (activeBook().totalPages; as pages) {
+              <div>
+                <dt class="text-xs font-medium text-ink-muted">
+                  {{ i18n.t().explore.preview.pages }}
+                </dt>
+                <dd class="font-medium text-ink">{{ pages }}</dd>
+              </div>
+            }
+
+            @if (activeBook().publisher; as publisher) {
+              <div class="col-span-2">
+                <dt class="text-xs font-medium text-ink-muted">
+                  {{ i18n.t().explore.preview.publisher }}
+                </dt>
+                <dd class="font-medium text-ink">{{ publisher }}</dd>
+              </div>
+            }
+
+            @if (activeBook().isbn; as isbn) {
+              <div class="col-span-2">
+                <dt class="text-xs font-medium text-ink-muted">
+                  {{ i18n.t().explore.preview.isbn }}
+                </dt>
+                <dd class="font-mono text-xs text-ink-secondary">{{ isbn }}</dd>
+              </div>
+            }
+          </dl>
+
+          @if (activeBook().genres?.length) {
+            <div class="flex flex-wrap gap-1.5" [attr.aria-label]="i18n.t().explore.preview.genres">
+              @for (genre of activeBook().genres!.slice(0, 6); track genre) {
+                <span
+                  class="rounded-full border border-subtle bg-surface-subtle px-2.5 py-1 text-xs font-medium text-ink-secondary capitalize"
+                >
+                  {{ genre }}
+                </span>
+              }
+            </div>
+          }
+
+          @if (isEnriching()) {
+            <p class="inline-flex items-center gap-2 text-xs text-ink-muted" role="status">
+              <svg
+                [lucideIcon]="Loader"
+                [size]="14"
+                stroke-width="2"
+                class="motion-safe:animate-spin"
+                aria-hidden="true"
+              ></svg>
+              <span>{{ i18n.t().explore.preview.enriching }}</span>
+            </p>
+          }
+        </div>
+      </div>
+
+      <section class="flex flex-col gap-2" aria-labelledby="explore-preview-synopsis-heading">
+        <h3
+          id="explore-preview-synopsis-heading"
+          class="text-xs font-semibold tracking-wide text-ink-muted uppercase"
+        >
+          {{ i18n.t().explore.preview.synopsis }}
+        </h3>
+        @if (visibleSynopsis(); as synopsis) {
+          <p class="text-sm leading-relaxed whitespace-pre-line text-ink-secondary">
+            {{ synopsis }}
+          </p>
+          @if (isSynopsisCollapsible()) {
+            <button
+              type="button"
+              class="min-h-11 w-fit cursor-pointer text-xs font-semibold text-accent-soft-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              [attr.aria-expanded]="isSynopsisExpanded()"
+              (click)="toggleSynopsis()"
+            >
+              {{
+                isSynopsisExpanded()
+                  ? i18n.t().explore.preview.showLessSynopsis
+                  : i18n.t().explore.preview.showMoreSynopsis
+              }}
+            </button>
+          }
+        } @else {
+          <p class="text-sm text-ink-muted italic">{{ i18n.t().explore.preview.noSynopsis }}</p>
+        }
+      </section>
+
+      @if (actionError(); as err) {
+        <div
+          class="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200"
+          role="alert"
+        >
+          <svg
+            [lucideIcon]="AlertCircle"
+            [size]="16"
+            stroke-width="2"
+            class="shrink-0"
+            aria-hidden="true"
+          ></svg>
+          <span>{{ err }}</span>
+        </div>
+      }
+    </div>
+
+    <footer
+      class="flex shrink-0 flex-col gap-3 border-t border-subtle bg-surface-subtle/50 px-5 py-4 sm:px-6"
+    >
+      @if (existingBook(); as existing) {
+        @if (existingStatusConfig(); as statusCfg) {
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex min-w-0 flex-col gap-1">
+              <span class="text-xs font-medium text-ink-muted">
+                {{ i18n.t().explore.preview.inLibraryLabel }}
+              </span>
+              <span
+                class="inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold"
+                [class]="statusCfg.badgeClass"
+              >
+                <span class="h-2 w-2 rounded-full" [class]="statusCfg.dotClass"></span>
+                <span>{{ statusCfg.label }}</span>
+              </span>
+              @if (existing.status === 'discarded' && existing.discardReason) {
+                <p class="text-xs text-ink-secondary">
+                  <span class="font-medium">{{
+                    i18n.t().explore.preview.discardReasonPrefix
+                  }}</span>
+                  {{ existing.discardReason }}
+                </p>
+              }
+            </div>
+
+            @if (existing.status === 'discarded') {
+              <button
+                type="button"
+                data-testid="explore-reconsider-open-btn"
+                class="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+                [disabled]="isReconsidering()"
+                (click)="onReconsiderAndOpen()"
+              >
+                <svg
+                  [lucideIcon]="isReconsidering() ? Loader : RotateCcw"
+                  [size]="16"
+                  stroke-width="2"
+                  [class]="isReconsidering() ? 'motion-safe:animate-spin' : ''"
+                  aria-hidden="true"
+                ></svg>
+                <span>{{ i18n.t().explore.preview.reconsiderAndOpen }}</span>
+              </button>
+            } @else {
+              <button
+                type="button"
+                data-testid="explore-open-library-btn"
+                class="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                (click)="onOpenInLibrary()"
+              >
+                <svg
+                  [lucideIcon]="ExternalLink"
+                  [size]="16"
+                  stroke-width="2"
+                  aria-hidden="true"
+                ></svg>
+                <span>{{ i18n.t().explore.preview.openInLibrary }}</span>
+              </button>
+            }
+          </div>
+        }
+      } @else {
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <button
+            type="button"
+            data-testid="explore-quick-add-primary-btn"
+            class="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
+            [disabled]="isAdding()"
+            (click)="onQuickAdd('pending')"
+          >
+            <svg
+              [lucideIcon]="isAdding() && addingStatus() === 'pending' ? Loader : Plus"
+              [size]="18"
+              stroke-width="2"
+              [class]="isAdding() && addingStatus() === 'pending' ? 'motion-safe:animate-spin' : ''"
+              aria-hidden="true"
+            ></svg>
+            <span>
+              {{
+                isAdding() && addingStatus() === 'pending'
+                  ? i18n.t().explore.preview.adding
+                  : i18n.t().explore.preview.addToPending
+              }}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="explore-edit-details-btn"
+            class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-subtle bg-surface px-4 text-sm font-medium text-ink transition-colors duration-150 hover:border-strong hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+            [disabled]="isAdding()"
+            (click)="onEditDetailsBeforeAdding()"
+          >
+            <svg [lucideIcon]="Edit2" [size]="16" stroke-width="2" aria-hidden="true"></svg>
+            <span>{{ i18n.t().explore.preview.editDetails }}</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <span class="text-xs font-medium text-ink-muted">
+            {{ i18n.t().explore.preview.quickAddLabel }}
+          </span>
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            @for (status of quickAddStatuses; track status) {
+              <button
+                type="button"
+                [attr.data-testid]="'explore-quick-add-' + status"
+                class="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface px-3 text-xs font-medium text-ink transition-colors duration-150 hover:border-accent-border hover:bg-accent-soft hover:text-accent-soft-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
+                [disabled]="isAdding()"
+                (click)="onQuickAdd(status)"
+              >
+                <svg
+                  [lucideIcon]="isAdding() && addingStatus() === status ? Loader : Check"
+                  [size]="14"
+                  stroke-width="2"
+                  class="shrink-0"
+                  [class]="
+                    isAdding() && addingStatus() === status ? 'motion-safe:animate-spin' : ''
+                  "
+                  aria-hidden="true"
+                ></svg>
+                <span class="truncate">{{ statusLabel(status) }}</span>
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </footer>
+  </div>
+</div>

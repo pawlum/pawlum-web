@@ -28,6 +28,8 @@ import {
   EbookReaderLayout,
   EbookReaderTextAlign,
   EbookReaderTheme,
+  ExploreLanguageScope,
+  ExploreRefreshFrequency,
   MAX_READING_SPEED_WPM,
   MIN_READING_SPEED_WPM,
 } from '../../../../core/models/app-preferences.model';
@@ -38,6 +40,8 @@ import {
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
+import { ExploreDiscoveryService } from '../../../explore/services/explore-discovery.service';
+import { LocalHeuristicRecommendationsProvider } from '../../../explore/services/local-recommendations.provider';
 import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
 import {
   isValidBooksGoal,
@@ -69,6 +73,8 @@ export class SettingsCatalogReadingSectionComponent {
   protected readonly appPreferences = inject(AppPreferencesService);
   protected readonly confirmDialogService = inject(ConfirmDialogService);
   protected readonly readingStats = inject(ReadingStatsService);
+  private readonly exploreDiscovery = inject(ExploreDiscoveryService);
+  private readonly localRecommendations = inject(LocalHeuristicRecommendationsProvider);
   private readonly uiState = inject(UiStateService);
 
   protected readonly reducedMotion = this.appPreferences.reducedMotion;
@@ -216,6 +222,50 @@ export class SettingsCatalogReadingSectionComponent {
       label: this.getReaderAlignLabel(align),
     }))
   );
+
+  protected readonly exploreRefreshOptions = computed<readonly UiSelectOption[]>(() => {
+    const copy = this.i18n.t().settings.catalogReading;
+    return [
+      { value: 'daily', label: copy.exploreRefreshDaily },
+      { value: 'weekly', label: copy.exploreRefreshWeekly },
+      { value: 'manual', label: copy.exploreRefreshManual },
+      { value: 'off', label: copy.exploreRefreshOff },
+    ];
+  });
+
+  protected readonly exploreLanguageOptions = computed<readonly UiSelectOption[]>(() => {
+    const copy = this.i18n.t().settings.catalogReading;
+    return [
+      { value: 'app', label: copy.exploreLanguageApp },
+      { value: 'es', label: copy.exploreLanguageEs },
+      { value: 'en', label: copy.exploreLanguageEn },
+      { value: 'global', label: copy.exploreLanguageGlobal },
+    ];
+  });
+
+  protected onExploreRefreshChange(rawValue: string): void {
+    const value: ExploreRefreshFrequency =
+      rawValue === 'weekly' || rawValue === 'manual' || rawValue === 'off' ? rawValue : 'daily';
+    this.appPreferences.updatePreferences({ exploreRefreshFrequency: value });
+  }
+
+  protected onExploreLanguageScopeChange(rawValue: string): void {
+    const value: ExploreLanguageScope =
+      rawValue === 'es' || rawValue === 'en' || rawValue === 'global' ? rawValue : 'app';
+    this.appPreferences.updatePreferences({ exploreLanguageScope: value });
+  }
+
+  protected toggleExploreRecommendations(): void {
+    this.appPreferences.updatePreferences({
+      exploreRecommendationsEnabled: !this.appPreferences.exploreRecommendationsEnabled(),
+    });
+  }
+
+  protected async clearExploreCache(): Promise<void> {
+    await this.exploreDiscovery.clearExploreCache();
+    this.localRecommendations.clearSessionCache();
+    this.uiState.showToast(this.i18n.t().settings.catalogReading.exploreCacheClearedToast);
+  }
 
   protected onViewModeChange(rawValue: string): void {
     const nextMode: CatalogViewMode =

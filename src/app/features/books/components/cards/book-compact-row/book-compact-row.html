@@ -84,12 +84,24 @@
         }
       </div>
 
-      <p class="truncate text-[11px] text-ink-secondary sm:text-xs" [title]="book().author">
-        {{ book().author }}
+      <div
+        class="flex min-w-0 items-center gap-1 truncate text-[11px] text-ink-secondary sm:text-xs"
+      >
+        <button
+          type="button"
+          class="min-w-0 cursor-pointer truncate rounded text-left transition-colors hover:text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          [title]="book().author"
+          [attr.aria-label]="
+            i18n.t().explore.authorModal.openAuthorAria.replace('{author}', book().author)
+          "
+          (click)="onAuthorClick($event)"
+        >
+          {{ book().author }}
+        </button>
         @if (book().series?.name || book().seriesInfo?.seriesName; as sName) {
-          <span class="text-ink-muted">· {{ sName }}</span>
+          <span class="shrink-0 text-ink-muted">· {{ sName }}</span>
         }
-      </p>
+      </div>
     </div>
   </div>
 

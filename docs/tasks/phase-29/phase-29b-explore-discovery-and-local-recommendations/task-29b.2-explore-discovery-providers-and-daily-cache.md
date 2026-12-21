@@ -29,7 +29,7 @@ Build the client-side discovery data layer for `/explore`: CORS-safe public prov
 
 ## Acceptance Criteria
 
-- [ ] Trending returns up to 50 deduplicated, Zod-validated books (UI shows Top 10 initially with "Show Top 50" expansion).
-- [ ] Zero network requests fire when `offlineMode()` is `true` or `exploreRefreshFrequency === 'off'`.
-- [ ] Cached feeds load instantaneously from IndexedDB without redundant network calls within TTL.
-- [ ] Unit tests cover providers, deduplication, Zod bounds, TTL expiration, and `offlineMode` gating.
+- [x] Trending returns up to 50 deduplicated, Zod-validated books (UI shows Top 10 initially with "Show Top 50" expansion).
+- [x] Zero network requests fire when `offlineMode()` is `true` or `exploreRefreshFrequency === 'off'`.
+- [x] Cached feeds load instantaneously from IndexedDB without redundant network calls within TTL.
+- [x] Unit tests cover providers, deduplication, Zod bounds, TTL expiration, and `offlineMode` gating.

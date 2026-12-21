@@ -34,11 +34,13 @@ export class ReaderCalibrationSyncService {
   readonly isAdjustingPosition = signal<boolean>(false);
 
   private hasSeenInitialRelocate = false;
+  private initialRelocateAtMs = 0;
   private lastCommittedLocation: ReaderLocationState | null = null;
   private lastAnchorFraction: number | null = null;
 
   resetForLoadedBook(book: Book): void {
     this.hasSeenInitialRelocate = false;
+    this.initialRelocateAtMs = 0;
     this.lastCommittedLocation = null;
     this.lastAnchorFraction = null;
     this.undoCoordinator.clear();
@@ -66,6 +68,7 @@ export class ReaderCalibrationSyncService {
 
     if (!this.hasSeenInitialRelocate) {
       this.hasSeenInitialRelocate = true;
+      this.initialRelocateAtMs = performance.now();
       this.lastCommittedLocation = nextLocation;
       this.persistence.syncBaselinePage(Math.max(currentBook.currentPage, projectedPage), true);
       this.persistPreservePhysical(currentBook.id, nextLocation, cb.syncUpdatedBook);
@@ -100,7 +103,12 @@ export class ReaderCalibrationSyncService {
     }
 
     const prevLocation = this.lastCommittedLocation;
+    const isInitialPhysicalSyncSettle =
+      this.physicalSyncBannerPage() !== null &&
+      this.initialRelocateAtMs > 0 &&
+      performance.now() - this.initialRelocateAtMs < 600;
     if (
+      isInitialPhysicalSyncSettle ||
       isMinorPhysicalSyncSettle(
         this.physicalSyncBannerPage() !== null,
         prevLocation,

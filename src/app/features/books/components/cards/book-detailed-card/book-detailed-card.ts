@@ -12,6 +12,7 @@ import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
 import { CoverBlobService } from '../../../../../core/services/cover-blob.service';
 import { CoverColorService } from '../../../../../core/services/cover-color.service';
+import { UiStateService } from '../../../../../core/services/ui-state.service';
 import {
   bindBookCoverRetention,
   formatRatingBadge,
@@ -35,6 +36,7 @@ export class BookDetailedCardComponent {
   protected readonly appPreferences = inject(AppPreferencesService);
   private readonly coverBlob = inject(CoverBlobService);
   private readonly coverColorService = inject(CoverColorService);
+  private readonly uiState = inject(UiStateService);
 
   readonly book = input.required<Book>();
   readonly selectionMode = input<boolean>(false);
@@ -87,6 +89,11 @@ export class BookDetailedCardComponent {
 
   protected readonly getStatusBadgeClass = getStatusBadgeClass;
   protected readonly getRatingBadge = formatRatingBadge;
+
+  protected onAuthorClick(event: Event): void {
+    event.stopPropagation();
+    this.uiState.openAuthorModal(this.book().author);
+  }
 
   protected onPrimaryClick(event?: Event): void {
     if (this.selectionMode()) {

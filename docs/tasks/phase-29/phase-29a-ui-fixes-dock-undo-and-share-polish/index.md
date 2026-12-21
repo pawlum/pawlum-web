@@ -17,10 +17,10 @@
 
 ## 2. Atomic Tasks
 
-- [ ] **[Task 29A.1: Local eBook Storage Row Layout & Linked Book Deep-Link](task-29a.1-settings-ebook-storage-row-and-book-link.md)**
-- [ ] **[Task 29A.2: Mobile Dock Flanking Undo/Redo Controls (`>= 360px` + `320px` Fallback)](task-29a.2-mobile-dock-flanking-undo-redo-controls.md)**
-- [ ] **[Task 29A.3: MIME-Aware Web Share Fix for `.json` Snapshots & Local eBooks](task-29a.3-mime-aware-web-share-fix-for-json-and-ebooks.md)**
-- [ ] **[Task 29A.4: Full-Width Symmetric Share Modal Action Bars & Playwright E2E](task-29a.4-symmetric-share-modal-action-bars-and-e2e.md)**
+- [x] **[Task 29A.1: Local eBook Storage Row Layout & Linked Book Deep-Link](task-29a.1-settings-ebook-storage-row-and-book-link.md)**
+- [x] **[Task 29A.2: Mobile Dock Flanking Undo/Redo Controls (`>= 360px` + `320px` Fallback)](task-29a.2-mobile-dock-flanking-undo-redo-controls.md)**
+- [x] **[Task 29A.3: MIME-Aware Web Share Fix for `.json` Snapshots & Local eBooks](task-29a.3-mime-aware-web-share-fix-for-json-and-ebooks.md)**
+- [x] **[Task 29A.4: Full-Width Symmetric Share Modal Action Bars & Playwright E2E](task-29a.4-symmetric-share-modal-action-bars-and-e2e.md)**
 
 ---
 

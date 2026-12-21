@@ -48,6 +48,12 @@ describe('CoverPickerComponent', () => {
     const removeBtn = root.querySelector(
       'button[aria-label="Eliminar portada"]'
     ) as HTMLButtonElement;
+    const previewImg = root.querySelector('img') as HTMLImageElement;
+    expect(
+      previewImg.compareDocumentPosition(removeBtn) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(removeBtn.classList.contains('min-h-11')).toBe(true);
+
     removeBtn.click();
     fixture.detectChanges();
 

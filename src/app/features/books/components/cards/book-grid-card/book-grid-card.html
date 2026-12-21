@@ -44,7 +44,7 @@
       <!-- Floating Status Pill (Top-Left) -->
       <span
         [class]="
-          'absolute top-2 left-2 rounded-full border px-2 py-0.5 text-[9px] font-extrabold uppercase shadow-2xs backdrop-blur-md ' +
+          'absolute top-2 left-2 rounded-full border px-2 py-0.5 text-[9px] font-extrabold uppercase shadow-2xs ' +
           getStatusBadgeClass(book().status)
         "
       >
@@ -72,7 +72,7 @@
             [class]="
               isSelected()
                 ? 'border-accent bg-accent text-white shadow-sm'
-                : 'border-white/80 bg-stone-950/55 text-transparent backdrop-blur-xs'
+                : 'border-white/80 bg-stone-950/75 text-transparent'
             "
             class="flex h-6 w-6 items-center justify-center rounded-lg border-2 transition-colors motion-reduce:transition-none"
           >
@@ -81,7 +81,7 @@
         </button>
       } @else if (displayRating(); as rating) {
         <span
-          class="absolute top-2 right-2 rounded-md bg-stone-950/80 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 tabular-nums shadow-2xs backdrop-blur-xs"
+          class="absolute top-2 right-2 rounded-md bg-stone-950/80 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 tabular-nums shadow-2xs"
         >
           ★ {{ rating }}
         </span>
@@ -93,7 +93,7 @@
       ) {
         <div
           data-testid="grid-card-progress-bar"
-          class="absolute inset-x-0 bottom-0 h-1.5 bg-black/40 backdrop-blur-xs"
+          class="absolute inset-x-0 bottom-0 h-1.5 bg-black/55"
         >
           <div
             class="h-full rounded-r-full transition-[width] duration-300"
@@ -126,9 +126,17 @@
         </button>
       </h2>
 
-      <p class="mt-0.5 truncate text-xs text-ink-secondary" [title]="book().author">
+      <button
+        type="button"
+        class="mt-0.5 block max-w-full cursor-pointer truncate rounded text-left text-xs text-ink-secondary transition-colors hover:text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        [title]="book().author"
+        [attr.aria-label]="
+          i18n.t().explore.authorModal.openAuthorAria.replace('{author}', book().author)
+        "
+        (click)="onAuthorClick($event)"
+      >
         {{ book().author }}
-      </p>
+      </button>
 
       <div
         class="mt-1 flex min-w-0 items-center justify-between gap-1.5 text-[11px] text-ink-muted"
