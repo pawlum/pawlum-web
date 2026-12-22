@@ -9,12 +9,14 @@ import type { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { BookMetadataService } from '@features/books/services/book-metadata.service';
 import type { ExploreAuthorWorksResult, ExploreBookItem } from '../../models/explore.model';
+import type { ExploreSagaItem } from '../../models/explore-saga.model';
 import {
   EXPLORE_RECOMMENDATIONS_PROVIDER,
   type ExploreRecommendationsProvider,
   type RecommendedExploreBookItem,
 } from '../../models/explore-recommendations.model';
 import { ExploreDiscoveryService } from '../../services/explore-discovery.service';
+import { ExploreSagaService } from '../../services/explore-saga.service';
 import { ExplorePage } from './explore-page';
 
 function makeBookItem(index: number, overrides: Partial<ExploreBookItem> = {}): ExploreBookItem {
@@ -146,10 +148,44 @@ describe('ExplorePage', () => {
     ]),
   };
 
+  const sampleRecommendedSagas: readonly ExploreSagaItem[] = Array.from({ length: 6 }, (_, i) => ({
+    id: `saga-${i + 1}`,
+    title: `Epic Saga ${i + 1}`,
+    normalizedKey: `epic-saga-${i + 1}`,
+    authors: [`Author ${i + 1}`],
+    expectedVolumes: 3,
+    publicationStatus: 'completed',
+    genres: ['fantasy'],
+    coverUrls: [],
+    source: 'wikidata',
+    reason: { kind: 'curated', seed: 'Epic' },
+    fetchedAt: Date.now(),
+    volumes: [
+      { id: `v-${i}-1`, title: `Book ${i + 1}.1`, author: `Author ${i + 1}`, volumeNumber: 1 },
+    ],
+  }));
+
+  const mockExploreSagaService = {
+    loadRecommendedSagas: vi.fn().mockResolvedValue({
+      items: sampleRecommendedSagas,
+      origin: 'network',
+      fetchedAt: Date.now(),
+    }),
+    searchSagas: vi.fn().mockResolvedValue({
+      items: [sampleRecommendedSagas[0]],
+      origin: 'network',
+      fetchedAt: Date.now(),
+    }),
+    hydrateSagaVolumes: vi.fn(async (saga: ExploreSagaItem) => saga),
+    clearSessionCache: vi.fn(),
+  };
+
   beforeEach(async () => {
     vi.clearAllMocks();
     trendingItems.set(Array.from({ length: 15 }, (_, i) => makeBookItem(i + 1)));
     newReleasesItems.set([makeBookItem(101, { title: 'Fresh Novel', author: 'Elena Vance' })]);
+    isLoadingTrending.set(false);
+    isLoadingNewReleases.set(false);
     isOfflineNetwork.set(false);
 
     await TestBed.configureTestingModule({
@@ -163,6 +199,10 @@ describe('ExplorePage', () => {
         {
           provide: ExploreDiscoveryService,
           useValue: mockExploreDiscovery,
+        },
+        {
+          provide: ExploreSagaService,
+          useValue: mockExploreSagaService,
         },
         {
           provide: EXPLORE_RECOMMENDATIONS_PROVIDER,
@@ -281,6 +321,11 @@ describe('ExplorePage', () => {
     (mockRecommendationsProvider.getRecommendations as ReturnType<typeof vi.fn>).mockResolvedValue(
       []
     );
+    mockExploreSagaService.loadRecommendedSagas.mockResolvedValueOnce({
+      items: [],
+      origin: 'offline',
+      fetchedAt: Date.now(),
+    });
     appPreferences.updatePreferences({ offlineMode: true });
 
     fixture = TestBed.createComponent(ExplorePage);
@@ -457,5 +502,92 @@ describe('ExplorePage', () => {
     expect(monogram.className).toContain('w-6');
     expect(monogram.className).toContain('rounded-full');
     expect(monogram.textContent?.trim()).toBe('A1');
+  });
+
+  it('shows instant editorial loading stage with genre label and hides stale trending cards', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const trendingSection = el.querySelector('[aria-labelledby="explore-trending-title"]')!;
+    const genrePill = Array.from(trendingSection.querySelectorAll('button')).find(
+      (b) => b.getAttribute('aria-pressed') === 'false' && b.textContent?.trim() !== 'Ver Top 50'
+    ) as HTMLButtonElement;
+    expect(genrePill).toBeTruthy();
+    const expectedLabel = genrePill.textContent!.trim();
+
+    genrePill.click();
+    isLoadingTrending.set(true);
+    fixture.detectChanges();
+
+    expect(trendingSection.getAttribute('aria-busy')).toBe('true');
+    const loadingStage = trendingSection.querySelector(
+      '[data-testid="explore-trending-loading"]'
+    ) as HTMLElement;
+    expect(loadingStage).toBeTruthy();
+    expect(loadingStage.getAttribute('role')).toBe('status');
+    expect(loadingStage.textContent).toContain(`Buscando tendencias de ${expectedLabel}`);
+    expect(trendingSection.querySelectorAll('app-explore-book-card').length).toBe(0);
+    expect(loadingStage.querySelector('svg')?.getAttribute('class')).toContain(
+      'motion-safe:animate-spin'
+    );
+    expect(loadingStage.querySelector('.motion-safe\\:animate-pulse')).toBeTruthy();
+  });
+
+  it('shows instant loading stage for new releases even when previous items exist', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const section = el.querySelector('[aria-labelledby="explore-new-releases-title"]')!;
+
+    isLoadingNewReleases.set(true);
+    fixture.detectChanges();
+
+    expect(section.getAttribute('aria-busy')).toBe('true');
+    const loadingStage = section.querySelector(
+      '[data-testid="explore-new-releases-loading"]'
+    ) as HTMLElement;
+    expect(loadingStage).toBeTruthy();
+    expect(loadingStage.textContent).toContain('Buscando novedades recientes');
+    expect(section.querySelectorAll('app-explore-book-card').length).toBe(0);
+  });
+
+  it('renders recommended sagas section with expandable toggle', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const section = el.querySelector('[data-testid="explore-sagas-section"]');
+    expect(section).not.toBeNull();
+    expect(section?.textContent).toContain('Sagas recomendadas');
+    expect(section?.textContent).toContain('Epic Saga 1');
+
+    const toggle = section?.querySelector<HTMLButtonElement>(
+      '[data-testid="explore-sagas-toggle"]'
+    );
+    expect(toggle).not.toBeNull();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    toggle?.click();
+    fixture.detectChanges();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('supports dedicated Sagas search mode in ExploreSearchBar', async () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const sagasModeBtn = Array.from(el.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Sagas'
+    ) as HTMLButtonElement;
+    expect(sagasModeBtn).toBeTruthy();
+
+    sagasModeBtn.click();
+    fixture.detectChanges();
+    expect(sagasModeBtn.getAttribute('aria-pressed')).toBe('true');
+
+    const input = el.querySelector('#explore-search-input') as HTMLInputElement;
+    input.value = 'Epic Saga';
+    input.dispatchEvent(new Event('input'));
+    const form = el.querySelector('form[role="search"]') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(mockExploreSagaService.searchSagas).toHaveBeenCalledWith('Epic Saga', {
+      signal: expect.any(AbortSignal),
+    });
+    expect(el.querySelector('[data-testid="explore-search-sagas"]')?.textContent).toContain(
+      'Epic Saga 1'
+    );
   });
 });

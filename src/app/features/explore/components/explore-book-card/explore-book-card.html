@@ -36,6 +36,15 @@
           #{{ rank() }}
         </span>
       }
+
+      @if (languageBadge(); as langBadge) {
+        <span
+          data-testid="explore-book-card-lang-badge"
+          class="absolute top-2 right-2 inline-flex min-h-6 items-center rounded-full border border-subtle bg-surface/95 px-2 py-0.5 text-[11px] font-bold tracking-wide text-ink-secondary shadow-xs backdrop-blur-sm"
+        >
+          {{ langBadge }}
+        </span>
+      }
     </div>
 
     <div class="flex min-w-0 flex-1 flex-col gap-1.5 p-3">

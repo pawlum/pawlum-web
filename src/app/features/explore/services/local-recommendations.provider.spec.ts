@@ -116,7 +116,7 @@ describe('LocalHeuristicRecommendationsProvider', () => {
 
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
-      if (url.includes('author=')) {
+      if (url.includes('author=') || url.includes('author%3A')) {
         return makeJsonResponse({
           docs: [
             {

@@ -87,6 +87,7 @@ export interface ShellI18n {
     undoWithActionAria: string;
     redoWithActionAria: string;
     bookAdded: string;
+    booksAddedMany: string;
     bookUpdated: string;
     bookDeleted: string;
     booksDeletedMany: string;
@@ -222,6 +223,7 @@ export const ES_SHELL: ShellI18n = {
     undoWithActionAria: 'Deshacer: {action}',
     redoWithActionAria: 'Rehacer: {action}',
     bookAdded: 'Añadir «{title}»',
+    booksAddedMany: 'Añadir {count} libros',
     bookUpdated: 'Editar «{title}»',
     bookDeleted: 'Eliminar «{title}»',
     booksDeletedMany: 'Eliminar {count} libros',

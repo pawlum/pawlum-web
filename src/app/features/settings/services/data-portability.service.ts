@@ -20,6 +20,7 @@ import { SeriesService } from '@domain/series/services/series.service';
 import { BookMetadataService } from '../../books/services/book-metadata.service';
 import { CatalogFilterService } from '../../books/services/catalog-filter.service';
 import { ExploreDiscoveryService } from '../../explore/services/explore-discovery.service';
+import { ExploreSagaService } from '../../explore/services/explore-saga.service';
 import { LocalHeuristicRecommendationsProvider } from '../../explore/services/local-recommendations.provider';
 import {
   BookstackBackupEnvelope,
@@ -88,6 +89,7 @@ export class DataPortabilityService {
   private readonly bookMetadataService = inject(BookMetadataService);
   private readonly metadataCacheService = inject(MetadataCacheService);
   private readonly exploreDiscoveryService = inject(ExploreDiscoveryService);
+  private readonly exploreSagaService = inject(ExploreSagaService);
   private readonly localRecommendationsProvider = inject(LocalHeuristicRecommendationsProvider);
   private readonly uiStateService = inject(UiStateService);
   private readonly i18n = inject(I18nService);
@@ -321,6 +323,7 @@ export class DataPortabilityService {
       bookMetadataService: this.bookMetadataService,
       metadataCacheService: this.metadataCacheService,
       exploreDiscoveryService: this.exploreDiscoveryService,
+      exploreSagaService: this.exploreSagaService,
       localRecommendationsProvider: this.localRecommendationsProvider,
       uiStateService: this.uiStateService,
       storageAdapter: this.storageAdapter,

@@ -184,4 +184,128 @@ describe('ExploreDiscoveryService', () => {
     service.clearSessionCache();
     expect(service.trendingItems()).toEqual([]);
   });
+
+  it('clears stale trending items immediately when starting an uncached genre network fetch', async () => {
+    let resolveFantasy!: (res: Response) => void;
+    const fantasyPromise = new Promise<Response>((resolve) => {
+      resolveFantasy = resolve;
+    });
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes('/trending/daily.json')) {
+        return Promise.resolve(
+          makeJsonResponse({
+            works: [{ key: '/works/OL10W', title: 'Initial Trending', author_name: ['A'] }],
+          })
+        );
+      }
+      if (url.includes('openlibrary.org/search.json')) {
+        return fantasyPromise;
+      }
+      return Promise.resolve(makeJsonResponse({ items: [] }));
+    });
+
+    await service.loadTrending();
+    expect(service.trendingItems()).toHaveLength(1);
+
+    const pendingFantasy = service.loadTrending({ genre: 'fantasy' });
+    await vi.waitFor(() => {
+      expect(service.isLoadingTrending()).toBe(true);
+    });
+    expect(service.trendingItems()).toEqual([]);
+
+    resolveFantasy(
+      makeJsonResponse({
+        docs: [{ key: '/works/OL11W', title: 'Fantasy Pick', author_name: ['B'] }],
+      })
+    );
+    const result = await pendingFantasy;
+    expect(result.origin).toBe('network');
+    expect(service.isLoadingTrending()).toBe(false);
+    expect(service.trendingItems().map((item) => item.title)).toEqual(['Fantasy Pick']);
+  });
+
+  it('aborts superseded trending requests and ignores stale responses on rapid genre switch', async () => {
+    let fantasyOlSignal: AbortSignal | undefined;
+    let historyOlSignal: AbortSignal | undefined;
+    let resolveFantasy!: (res: Response) => void;
+    let resolveHistory!: (res: Response) => void;
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = String(input);
+      if (url.includes('openlibrary.org/search.json') && url.includes('fantasy')) {
+        fantasyOlSignal = init?.signal ?? undefined;
+        return new Promise<Response>((resolve) => {
+          resolveFantasy = resolve;
+        });
+      }
+      if (url.includes('openlibrary.org/search.json') && url.includes('history')) {
+        historyOlSignal = init?.signal ?? undefined;
+        return new Promise<Response>((resolve) => {
+          resolveHistory = resolve;
+        });
+      }
+      return Promise.resolve(makeJsonResponse({ items: [] }));
+    });
+
+    const req1 = service.loadTrending({ genre: 'fantasy' });
+    await vi.waitFor(() => expect(fantasyOlSignal).toBeDefined());
+
+    const req2 = service.loadTrending({ genre: 'history' });
+    await vi.waitFor(() => expect(historyOlSignal).toBeDefined());
+
+    expect(fantasyOlSignal!.aborted).toBe(true);
+    expect(historyOlSignal!.aborted).toBe(false);
+
+    resolveHistory(
+      makeJsonResponse({
+        docs: [{ key: '/works/OL22W', title: 'History Winner', author_name: ['H'] }],
+      })
+    );
+    await req2;
+    expect(service.trendingItems().map((item) => item.title)).toEqual(['History Winner']);
+    expect(service.isLoadingTrending()).toBe(false);
+
+    // Late stale response must never overwrite fresh results
+    resolveFantasy(
+      makeJsonResponse({
+        docs: [{ key: '/works/OL21W', title: 'Stale Fantasy', author_name: ['F'] }],
+      })
+    );
+    await req1;
+    expect(service.trendingItems().map((item) => item.title)).toEqual(['History Winner']);
+    expect(service.isLoadingTrending()).toBe(false);
+  });
+
+  it('swaps synchronously from session cache with zero loading flicker', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes('/trending/daily.json')) {
+        return Promise.resolve(
+          makeJsonResponse({
+            works: [{ key: '/works/OL31W', title: 'All Trending', author_name: ['A'] }],
+          })
+        );
+      }
+      if (url.includes('openlibrary.org/search.json')) {
+        return Promise.resolve(
+          makeJsonResponse({
+            docs: [{ key: '/works/OL32W', title: 'Sci-Fi Trending', author_name: ['S'] }],
+          })
+        );
+      }
+      return Promise.resolve(makeJsonResponse({ items: [] }));
+    });
+
+    await service.loadTrending();
+    await service.loadTrending({ genre: 'science fiction' });
+    expect(service.trendingItems()[0].title).toBe('Sci-Fi Trending');
+
+    const cachedPromise = service.loadTrending();
+    expect(service.isLoadingTrending()).toBe(false);
+    expect(service.trendingItems()[0].title).toBe('All Trending');
+    const cachedResult = await cachedPromise;
+    expect(cachedResult.origin).toBe('cache');
+  });
 });

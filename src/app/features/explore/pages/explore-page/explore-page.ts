@@ -14,6 +14,7 @@ import {
   LucideChevronUp,
   LucideCompass,
   LucideDynamicIcon,
+  LucideLayers,
   LucideLoader2,
   LucideRefreshCw,
   LucideSettings,
@@ -30,8 +31,11 @@ import { normalizeSearchText } from '@domain/books/utils/text-normalization.util
 import { BookMetadataService } from '@features/books/services/book-metadata.service';
 import { ExploreBookCard } from '../../components/explore-book-card/explore-book-card';
 import { ExploreBookPreviewModal } from '../../components/explore-book-preview-modal/explore-book-preview-modal';
+import { ExploreSagaCard } from '../../components/explore-saga-card/explore-saga-card';
+import { ExploreSagaPreviewModal } from '../../components/explore-saga-preview-modal/explore-saga-preview-modal';
 import { ExploreSearchBar } from '../../components/explore-search-bar/explore-search-bar';
 import type { ExploreBookItem, ExploreLanguageScope } from '../../models/explore.model';
+import type { ExploreSagaItem } from '../../models/explore-saga.model';
 import {
   EXPLORE_RECOMMENDATIONS_PROVIDER,
   type RecommendedExploreBookItem,
@@ -39,7 +43,9 @@ import {
 import { getAuthorInitials } from '../../schemas/explore-author.schema';
 import { AuthorProfileService } from '../../services/author-profile.service';
 import { ExploreDiscoveryService } from '../../services/explore-discovery.service';
+import { ExploreSagaService } from '../../services/explore-saga.service';
 import { LocalHeuristicRecommendationsProvider } from '../../services/local-recommendations.provider';
+import { matchSagaVolumesWithLibrary } from '../../utils/explore-saga-providers.utils';
 import {
   type ExploreGenrePill,
   buildExploreGenrePills,
@@ -71,6 +77,8 @@ const MAX_LOCAL_AUTHOR_CHIPS = 30;
     ExploreSearchBar,
     ExploreBookCard,
     ExploreBookPreviewModal,
+    ExploreSagaCard,
+    ExploreSagaPreviewModal,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './explore-page.html',
@@ -80,6 +88,7 @@ export class ExplorePage implements OnInit {
   private readonly booksService = inject(BooksService);
   private readonly bookMetadata = inject(BookMetadataService);
   protected readonly exploreDiscovery = inject(ExploreDiscoveryService);
+  private readonly exploreSagaService = inject(ExploreSagaService);
   protected readonly authorProfileService = inject(AuthorProfileService);
   private readonly uiState = inject(UiStateService);
   private readonly recommendationsProvider = inject(EXPLORE_RECOMMENDATIONS_PROVIDER);
@@ -94,6 +103,7 @@ export class ExplorePage implements OnInit {
   protected readonly WifiOff = LucideWifiOff;
   protected readonly ChevronDown = LucideChevronDown;
   protected readonly ChevronUp = LucideChevronUp;
+  protected readonly Layers = LucideLayers;
   protected readonly Loader = LucideLoader2;
 
   protected readonly languageScopes: readonly ExploreLanguageScope[] = [
@@ -102,20 +112,29 @@ export class ExplorePage implements OnInit {
     'en',
     'global',
   ];
+  protected readonly trendingSkeletonIndices: readonly number[] = [0, 1, 2, 3, 4, 5, 6];
+  protected readonly newReleasesSkeletonIndices: readonly number[] = [0, 1, 2, 3, 4, 5, 6];
 
   protected readonly searchQuery = signal('');
   protected readonly searchMode = signal<ExploreSearchMode>('all');
   protected readonly isSearching = signal(false);
   protected readonly searchError = signal<string | null>(null);
   protected readonly searchBookResults = signal<readonly ExploreBookItem[]>([]);
+  protected readonly searchSagaResults = signal<readonly ExploreSagaItem[]>([]);
+  protected readonly isSearchingSagas = signal(false);
 
   protected readonly failedAuthorPhotos = signal<ReadonlySet<string>>(new Set());
 
   protected readonly selectedGenre = signal<string | null>(null);
   protected readonly isForYouExpanded = signal(false);
+  protected readonly isSagasExpanded = signal(false);
   protected readonly isNewReleasesExpanded = signal(false);
   protected readonly isTrendingExpanded = signal(false);
   protected readonly isRefreshing = signal(false);
+
+  protected readonly recommendedSagas = signal<readonly ExploreSagaItem[]>([]);
+  protected readonly isLoadingRecommendedSagas = signal(false);
+  protected readonly selectedSaga = signal<ExploreSagaItem | null>(null);
 
   private readonly fallbackRecommendations = signal<readonly RecommendedExploreBookItem[]>([]);
   protected readonly recommendations = computed<readonly RecommendedExploreBookItem[]>(() =>
@@ -127,6 +146,8 @@ export class ExplorePage implements OnInit {
   protected readonly selectedBook = signal<ExploreBookItem | null>(null);
 
   private searchAbortController: AbortController | null = null;
+  private sagaSearchAbortController: AbortController | null = null;
+  private recommendedSagasAbortController: AbortController | null = null;
   private photoPrefetchAbortController: AbortController | null = null;
   private photoPrefetchTimerId: ReturnType<typeof setTimeout> | null = null;
   private photoPrefetchIdleId: number | null = null;
@@ -154,12 +175,22 @@ export class ExplorePage implements OnInit {
 
   protected readonly matchingLocalAuthors = computed(() => {
     const raw = this.searchQuery().trim();
-    if (raw.length < 2 || this.searchMode() === 'books') return [];
+    if (raw.length < 2 || this.searchMode() === 'books' || this.searchMode() === 'sagas') {
+      return [];
+    }
     const needle = normalizeSearchText(raw);
     return this.tasteProfile()
       .localAuthorCache.filter((author) => author.normalizedName.includes(needle))
       .slice(0, 8);
   });
+
+  protected readonly canExpandSagas = computed(
+    () => this.recommendedSagas().length > SECTION_PREVIEW_COUNT
+  );
+
+  protected readonly showSagasSection = computed(
+    () => this.isLoadingRecommendedSagas() || this.recommendedSagas().length > 0
+  );
 
   protected readonly showForYouSection = computed(
     () =>
@@ -192,11 +223,30 @@ export class ExplorePage implements OnInit {
     () => this.exploreDiscovery.trendingItems().length > TOP_COLLAPSED_COUNT
   );
 
+  protected readonly selectedGenreLabel = computed<string | null>(() => {
+    const key = this.selectedGenre();
+    if (!key) return null;
+    return this.genrePills().find((pill) => pill.key === key)?.label ?? key;
+  });
+
+  protected readonly trendingLoadingLabel = computed<string>(() => {
+    const genreLabel = this.selectedGenreLabel();
+    const status = this.i18n.t().explore.status;
+    return genreLabel
+      ? status.loadingTrendingGenre.replace('{genre}', genreLabel)
+      : status.loadingTrending;
+  });
+
+  protected readonly newReleasesLoadingLabel = computed<string>(
+    () => this.i18n.t().explore.status.loadingNewReleases
+  );
+
   protected readonly hasAnyCachedFeed = computed(
     () =>
       this.exploreDiscovery.trendingItems().length > 0 ||
       this.exploreDiscovery.newReleasesItems().length > 0 ||
-      this.recommendations().length > 0
+      this.recommendations().length > 0 ||
+      this.recommendedSagas().length > 0
   );
 
   protected readonly showOfflineEmptyState = computed(
@@ -219,6 +269,8 @@ export class ExplorePage implements OnInit {
     this.destroyRef.onDestroy(() => {
       this.isDestroyed = true;
       this.searchAbortController?.abort();
+      this.sagaSearchAbortController?.abort();
+      this.recommendedSagasAbortController?.abort();
       this.cancelPhotoPrefetch();
     });
   }
@@ -251,10 +303,17 @@ export class ExplorePage implements OnInit {
     return lookupExploreBookStatus(book, this.libraryIndex());
   }
 
+  protected getSagaOwnedCount(saga: ExploreSagaItem): number {
+    return matchSagaVolumesWithLibrary(saga, this.booksService.books()).filter((m) =>
+      Boolean(m.existingBook)
+    ).length;
+  }
+
   protected onScopeChange(scope: ExploreLanguageScope): void {
     if (scope === this.currentScope()) return;
     this.appPreferences.updatePreferences({ exploreLanguageScope: scope });
     this.isForYouExpanded.set(false);
+    this.isSagasExpanded.set(false);
     this.isNewReleasesExpanded.set(false);
     this.isTrendingExpanded.set(false);
     void this.loadFeeds(false);
@@ -272,6 +331,18 @@ export class ExplorePage implements OnInit {
 
   protected onToggleForYouExpanded(): void {
     this.isForYouExpanded.update((value) => !value);
+  }
+
+  protected onToggleSagasExpanded(): void {
+    this.isSagasExpanded.update((value) => !value);
+  }
+
+  protected onSelectSaga(saga: ExploreSagaItem): void {
+    this.selectedSaga.set(saga);
+  }
+
+  protected onCloseSagaPreview(): void {
+    this.selectedSaga.set(null);
   }
 
   protected onToggleNewReleasesExpanded(): void {
@@ -297,20 +368,43 @@ export class ExplorePage implements OnInit {
     this.searchError.set(null);
     this.searchAbortController?.abort();
     this.searchAbortController = null;
+    this.sagaSearchAbortController?.abort();
+    this.sagaSearchAbortController = null;
 
-    if (query.trim().length < 2) {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
       this.searchBookResults.set([]);
+      this.searchSagaResults.set([]);
       this.isSearching.set(false);
+      this.isSearchingSagas.set(false);
       return;
     }
 
-    if (this.searchMode() === 'authors' || this.isOfflineEffective()) {
+    const mode = this.searchMode();
+    if (mode === 'authors' || this.isOfflineEffective()) {
       this.searchBookResults.set([]);
+      this.searchSagaResults.set([]);
       this.isSearching.set(false);
+      this.isSearchingSagas.set(false);
       return;
     }
 
-    void this.runBookSearch(query.trim());
+    if (mode === 'sagas') {
+      this.searchBookResults.set([]);
+      this.isSearching.set(false);
+      void this.runSagaSearch(trimmed);
+      return;
+    }
+
+    if (mode === 'books') {
+      this.searchSagaResults.set([]);
+      this.isSearchingSagas.set(false);
+      void this.runBookSearch(trimmed);
+      return;
+    }
+
+    void this.runBookSearch(trimmed);
+    void this.runSagaSearch(trimmed);
   }
 
   protected onSearchModeChange(mode: ExploreSearchMode): void {
@@ -319,22 +413,43 @@ export class ExplorePage implements OnInit {
     if (current.length < 2) return;
     if (mode === 'authors') {
       this.searchAbortController?.abort();
+      this.sagaSearchAbortController?.abort();
       this.searchBookResults.set([]);
+      this.searchSagaResults.set([]);
       this.isSearching.set(false);
+      this.isSearchingSagas.set(false);
       return;
     }
-    if (!this.isOfflineEffective()) {
-      void this.runBookSearch(current);
+    if (this.isOfflineEffective()) return;
+    if (mode === 'sagas') {
+      this.searchAbortController?.abort();
+      this.searchBookResults.set([]);
+      this.isSearching.set(false);
+      void this.runSagaSearch(current);
+      return;
     }
+    if (mode === 'books') {
+      this.sagaSearchAbortController?.abort();
+      this.searchSagaResults.set([]);
+      this.isSearchingSagas.set(false);
+      void this.runBookSearch(current);
+      return;
+    }
+    void this.runBookSearch(current);
+    void this.runSagaSearch(current);
   }
 
   protected onClearSearch(): void {
     this.searchAbortController?.abort();
     this.searchAbortController = null;
+    this.sagaSearchAbortController?.abort();
+    this.sagaSearchAbortController = null;
     this.searchQuery.set('');
     this.searchBookResults.set([]);
+    this.searchSagaResults.set([]);
     this.searchError.set(null);
     this.isSearching.set(false);
+    this.isSearchingSagas.set(false);
   }
 
   protected onSelectAuthor(authorName: string): void {
@@ -454,6 +569,29 @@ export class ExplorePage implements OnInit {
     }
   }
 
+  private async runSagaSearch(query: string): Promise<void> {
+    const controller = new AbortController();
+    this.sagaSearchAbortController = controller;
+    this.isSearchingSagas.set(true);
+
+    try {
+      const result = await this.exploreSagaService.searchSagas(query, {
+        signal: controller.signal,
+      });
+      if (!controller.signal.aborted) {
+        this.searchSagaResults.set(result.items);
+      }
+    } catch {
+      if (!controller.signal.aborted) {
+        this.searchSagaResults.set([]);
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        this.isSearchingSagas.set(false);
+      }
+    }
+  }
+
   private async loadFeeds(forceRefresh: boolean): Promise<void> {
     const scope = this.currentScope();
     const genre = this.selectedGenre() ?? undefined;
@@ -462,7 +600,37 @@ export class ExplorePage implements OnInit {
       this.exploreDiscovery.loadTrending({ scopeOverride: scope, genre, forceRefresh }),
       this.exploreDiscovery.loadNewReleases({ scopeOverride: scope, forceRefresh }),
       this.loadRecommendations(scope, forceRefresh),
+      this.loadRecommendedSagas(forceRefresh),
     ]);
+  }
+
+  private async loadRecommendedSagas(forceRefresh: boolean): Promise<void> {
+    this.recommendedSagasAbortController?.abort();
+    const controller = new AbortController();
+    this.recommendedSagasAbortController = controller;
+
+    if (this.recommendedSagas().length === 0) {
+      this.isLoadingRecommendedSagas.set(true);
+    }
+
+    try {
+      const result = await this.exploreSagaService.loadRecommendedSagas(
+        this.tasteProfile(),
+        this.booksService.books(),
+        { forceRefresh, signal: controller.signal }
+      );
+      if (!controller.signal.aborted) {
+        this.recommendedSagas.set(result.items);
+      }
+    } catch {
+      if (!controller.signal.aborted) {
+        this.recommendedSagas.set([]);
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        this.isLoadingRecommendedSagas.set(false);
+      }
+    }
   }
 
   private async loadRecommendations(

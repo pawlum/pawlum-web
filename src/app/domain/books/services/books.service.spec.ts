@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { StorageAdapterService } from '@core/services/storage-adapter.service';
 import { UiStateService } from '@core/services/ui-state.service';
+import { UndoHistoryService } from '@core/services/undo-history.service';
 import { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 
@@ -456,5 +457,39 @@ describe('BooksService', () => {
       'Signed',
     ]);
     expect(service.books().find((b) => b.id === 'shelf-rem-2')?.shelves).toEqual(['Temporary']);
+  });
+
+  it('addMany() persists books in one putMany call and supports batch Undo and Redo', async () => {
+    const service = TestBed.inject(BooksService);
+    const undoHistory = TestBed.inject(UndoHistoryService);
+    await service.getAll();
+
+    const batch = [
+      makeBook({ id: 'batch-1', title: 'El Camino de los Reyes' }),
+      makeBook({ id: 'batch-2', title: 'Palabras Radiantes' }),
+    ];
+
+    const persisted = await service.addMany(batch, { undoLabel: 'Importar Archivo' });
+    expect(persisted).toHaveLength(2);
+    expect(storageMock.putMany).toHaveBeenCalledTimes(1);
+    expect(storageMock.putMany).toHaveBeenCalledWith('books', batch);
+    expect(service.books().some((b) => b.id === 'batch-1')).toBe(true);
+    expect(service.books().some((b) => b.id === 'batch-2')).toBe(true);
+
+    await undoHistory.undo();
+    expect(service.books().some((b) => b.id === 'batch-1')).toBe(false);
+    expect(service.books().some((b) => b.id === 'batch-2')).toBe(false);
+
+    await undoHistory.redo();
+    expect(service.books().some((b) => b.id === 'batch-1')).toBe(true);
+    expect(service.books().some((b) => b.id === 'batch-2')).toBe(true);
+  });
+
+  it('addMany() returns empty array without calling putMany when input is empty', async () => {
+    const service = TestBed.inject(BooksService);
+    await service.getAll();
+    const persisted = await service.addMany([]);
+    expect(persisted).toEqual([]);
+    expect(storageMock.putMany).not.toHaveBeenCalled();
   });
 });

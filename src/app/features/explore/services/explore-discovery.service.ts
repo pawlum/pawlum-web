@@ -65,6 +65,10 @@ export class ExploreDiscoveryService {
   private readonly i18n = inject(I18nService);
   private readonly metadataCache = inject(MetadataCacheService);
   private readonly sessionCache = new Map<string, ExploreFeedResult>();
+  private trendingAbortController: AbortController | null = null;
+  private trendingRequestToken = 0;
+  private newReleasesAbortController: AbortController | null = null;
+  private newReleasesRequestToken = 0;
 
   private readonly _trendingItems = signal<readonly ExploreBookItem[]>([]);
   private readonly _newReleasesItems = signal<readonly ExploreBookItem[]>([]);
@@ -91,6 +95,10 @@ export class ExploreDiscoveryService {
   );
 
   async loadTrending(options: ExploreLoadOptions = {}): Promise<ExploreFeedResult> {
+    const token = ++this.trendingRequestToken;
+    this.trendingAbortController?.abort();
+    this.trendingAbortController = null;
+
     const language = resolveExploreLanguage(
       options.scopeOverride ?? this.appPreferences.exploreLanguageScope(),
       this.i18n.locale()
@@ -106,6 +114,7 @@ export class ExploreDiscoveryService {
         const result: ExploreFeedResult = { ...sessionEntry, origin: 'cache' };
         this._trendingItems.set(result.items);
         this._trendingOrigin.set('cache');
+        this._isLoadingTrending.set(false);
         this.updateLastUpdatedAt(result.fetchedAt);
         return result;
       }
@@ -118,6 +127,10 @@ export class ExploreDiscoveryService {
       isValidExploreFeedResult
     );
 
+    if (token !== this.trendingRequestToken) {
+      return this.emptyFeed('trending', language, options.genre);
+    }
+
     if (cached && !forceRefresh) {
       const result: ExploreFeedResult = {
         ...cached.payload,
@@ -126,6 +139,7 @@ export class ExploreDiscoveryService {
       this.setSessionEntry(sessionKey, result);
       this._trendingItems.set(result.items);
       this._trendingOrigin.set('cache');
+      this._isLoadingTrending.set(false);
       this.updateLastUpdatedAt(result.fetchedAt);
       return result;
     }
@@ -136,24 +150,33 @@ export class ExploreDiscoveryService {
         this.setSessionEntry(sessionKey, result);
         this._trendingItems.set(result.items);
         this._trendingOrigin.set('cache');
+        this._isLoadingTrending.set(false);
         this.updateLastUpdatedAt(result.fetchedAt);
         return result;
       }
       const empty = this.emptyFeed('trending', language, options.genre);
       this._trendingItems.set([]);
       this._trendingOrigin.set('empty');
+      this._isLoadingTrending.set(false);
       return empty;
     }
 
-    this._isLoadingTrending.set(true);
+    const { controller, cleanup } = this.createLinkedAbortController(options.signal);
+    this.trendingAbortController = controller;
+    this._trendingItems.set([]);
+    this._trendingOrigin.set('empty');
     this._lastError.set(null);
+    this._isLoadingTrending.set(true);
     try {
       const items = await fetchOpenLibraryTrending({
         language,
         genre: options.genre,
         limit: options.limit ?? 50,
-        signal: options.signal,
+        signal: controller.signal,
       });
+      if (token !== this.trendingRequestToken) {
+        return this.emptyFeed('trending', language, options.genre);
+      }
       const now = Date.now();
       const ttlMs = getExploreTtlMs(frequency) || DAY_MS;
       const result: ExploreFeedResult = {
@@ -169,11 +192,17 @@ export class ExploreDiscoveryService {
         await this.metadataCache.set('explore', cacheKey, result, language, ttlMs);
         this.setSessionEntry(sessionKey, result);
       }
+      if (token !== this.trendingRequestToken) {
+        return this.emptyFeed('trending', language, options.genre);
+      }
       this._trendingItems.set(items);
       this._trendingOrigin.set('network');
       this.updateLastUpdatedAt(now);
       return result;
     } catch (error) {
+      if (token !== this.trendingRequestToken || this.isAbortError(error, controller.signal)) {
+        return this.emptyFeed('trending', language, options.genre);
+      }
       this._lastError.set(error instanceof Error ? error.message : 'Trending fetch failed');
       if (cached) {
         const fallback: ExploreFeedResult = { ...cached.payload, origin: 'cache' };
@@ -185,11 +214,19 @@ export class ExploreDiscoveryService {
       }
       return this.emptyFeed('trending', language, options.genre);
     } finally {
-      this._isLoadingTrending.set(false);
+      cleanup();
+      if (token === this.trendingRequestToken) {
+        this.trendingAbortController = null;
+        this._isLoadingTrending.set(false);
+      }
     }
   }
 
   async loadNewReleases(options: ExploreLoadOptions = {}): Promise<ExploreFeedResult> {
+    const token = ++this.newReleasesRequestToken;
+    this.newReleasesAbortController?.abort();
+    this.newReleasesAbortController = null;
+
     const language = resolveExploreLanguage(
       options.scopeOverride ?? this.appPreferences.exploreLanguageScope(),
       this.i18n.locale()
@@ -205,6 +242,7 @@ export class ExploreDiscoveryService {
         const result: ExploreFeedResult = { ...sessionEntry, origin: 'cache' };
         this._newReleasesItems.set(result.items);
         this._newReleasesOrigin.set('cache');
+        this._isLoadingNewReleases.set(false);
         this.updateLastUpdatedAt(result.fetchedAt);
         return result;
       }
@@ -217,6 +255,10 @@ export class ExploreDiscoveryService {
       isValidExploreFeedResult
     );
 
+    if (token !== this.newReleasesRequestToken) {
+      return this.emptyFeed('new-releases', language, options.genre);
+    }
+
     if (cached && !forceRefresh) {
       const result: ExploreFeedResult = {
         ...cached.payload,
@@ -225,6 +267,7 @@ export class ExploreDiscoveryService {
       this.setSessionEntry(sessionKey, result);
       this._newReleasesItems.set(result.items);
       this._newReleasesOrigin.set('cache');
+      this._isLoadingNewReleases.set(false);
       this.updateLastUpdatedAt(result.fetchedAt);
       return result;
     }
@@ -235,24 +278,33 @@ export class ExploreDiscoveryService {
         this.setSessionEntry(sessionKey, result);
         this._newReleasesItems.set(result.items);
         this._newReleasesOrigin.set('cache');
+        this._isLoadingNewReleases.set(false);
         this.updateLastUpdatedAt(result.fetchedAt);
         return result;
       }
       const empty = this.emptyFeed('new-releases', language, options.genre);
       this._newReleasesItems.set([]);
       this._newReleasesOrigin.set('empty');
+      this._isLoadingNewReleases.set(false);
       return empty;
     }
 
-    this._isLoadingNewReleases.set(true);
+    const { controller, cleanup } = this.createLinkedAbortController(options.signal);
+    this.newReleasesAbortController = controller;
+    this._newReleasesItems.set([]);
+    this._newReleasesOrigin.set('empty');
     this._lastError.set(null);
+    this._isLoadingNewReleases.set(true);
     try {
       const items = await fetchNewReleases({
         language,
         genre: options.genre,
         limit: options.limit ?? 30,
-        signal: options.signal,
+        signal: controller.signal,
       });
+      if (token !== this.newReleasesRequestToken) {
+        return this.emptyFeed('new-releases', language, options.genre);
+      }
       const now = Date.now();
       const ttlMs = getExploreTtlMs(frequency) || DAY_MS;
       const result: ExploreFeedResult = {
@@ -268,11 +320,17 @@ export class ExploreDiscoveryService {
         await this.metadataCache.set('explore', cacheKey, result, language, ttlMs);
         this.setSessionEntry(sessionKey, result);
       }
+      if (token !== this.newReleasesRequestToken) {
+        return this.emptyFeed('new-releases', language, options.genre);
+      }
       this._newReleasesItems.set(items);
       this._newReleasesOrigin.set('network');
       this.updateLastUpdatedAt(now);
       return result;
     } catch (error) {
+      if (token !== this.newReleasesRequestToken || this.isAbortError(error, controller.signal)) {
+        return this.emptyFeed('new-releases', language, options.genre);
+      }
       this._lastError.set(error instanceof Error ? error.message : 'New releases fetch failed');
       if (cached) {
         const fallback: ExploreFeedResult = { ...cached.payload, origin: 'cache' };
@@ -284,7 +342,11 @@ export class ExploreDiscoveryService {
       }
       return this.emptyFeed('new-releases', language, options.genre);
     } finally {
-      this._isLoadingNewReleases.set(false);
+      cleanup();
+      if (token === this.newReleasesRequestToken) {
+        this.newReleasesAbortController = null;
+        this._isLoadingNewReleases.set(false);
+      }
     }
   }
 
@@ -314,11 +376,19 @@ export class ExploreDiscoveryService {
   }
 
   clearSessionCache(): void {
+    this.trendingRequestToken += 1;
+    this.newReleasesRequestToken += 1;
+    this.trendingAbortController?.abort();
+    this.newReleasesAbortController?.abort();
+    this.trendingAbortController = null;
+    this.newReleasesAbortController = null;
     this.sessionCache.clear();
     this._trendingItems.set([]);
     this._newReleasesItems.set([]);
     this._trendingOrigin.set('empty');
     this._newReleasesOrigin.set('empty');
+    this._isLoadingTrending.set(false);
+    this._isLoadingNewReleases.set(false);
     this._lastUpdatedAt.set(null);
   }
 
@@ -377,6 +447,32 @@ export class ExploreDiscoveryService {
       expiresAt: 0,
       origin: 'empty',
     };
+  }
+
+  private createLinkedAbortController(externalSignal?: AbortSignal): {
+    controller: AbortController;
+    cleanup: () => void;
+  } {
+    const controller = new AbortController();
+    if (!externalSignal) {
+      return { controller, cleanup: () => undefined };
+    }
+    if (externalSignal.aborted) {
+      controller.abort(externalSignal.reason);
+      return { controller, cleanup: () => undefined };
+    }
+    const onAbort = (): void => {
+      controller.abort(externalSignal.reason);
+    };
+    externalSignal.addEventListener('abort', onAbort, { once: true });
+    return {
+      controller,
+      cleanup: () => externalSignal.removeEventListener('abort', onAbort),
+    };
+  }
+
+  private isAbortError(error: unknown, signal: AbortSignal): boolean {
+    return signal.aborted || (error instanceof Error && error.name === 'AbortError');
   }
 
   private updateLastUpdatedAt(timestamp: number): void {

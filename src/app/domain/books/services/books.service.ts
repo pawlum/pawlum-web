@@ -145,6 +145,41 @@ export class BooksService {
     });
   }
 
+  async addMany(books: Book[], options?: { undoLabel?: string }): Promise<Book[]> {
+    await this.ensureInitialized();
+    if (books.length === 0) return [];
+    const persisted = await Promise.all(
+      books.map((book) => offloadBookCoverIfNeeded(book.id, book.coverUrl, book, this.coverBlob))
+    );
+    if ((await this.storage.putMany(this.storeName, persisted)) === false) {
+      this.uiState.showToast(this.i18n.t().books.persistenceError);
+      throw new Error('Failed to persist new books.');
+    }
+    this.books.update((current) => [...current, ...persisted]);
+    this.tabSync.notify('books');
+    const addedIds = persisted.map((book) => book.id);
+    const emptySnap: ManyBooksCascadeSnapshot = {
+      books: persisted,
+      logs: [],
+      annotations: [],
+      coverBlobs: new Map<string, Blob>(),
+    };
+    const label =
+      options?.undoLabel ??
+      this.i18n.t().undo.booksAddedMany.replace('{count}', String(persisted.length));
+    this.undoHistory.record({
+      label,
+      undo: async () => {
+        const idSet = new Set(addedIds);
+        await removeManyBooksCascade(addedIds, this.cascadeDeps);
+        this.books.update((current) => current.filter((book) => !idSet.has(book.id)));
+        this.tabSync.notify('books');
+      },
+      redo: () => this.restoreMany(emptySnap),
+    });
+    return persisted;
+  }
+
   async update(id: string, updatedBook: Book, options?: BookUpdateOptions): Promise<void> {
     await this.ensureInitialized();
     const prev = this.books().find((b) => b.id === id);

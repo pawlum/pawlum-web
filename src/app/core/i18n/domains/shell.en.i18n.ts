@@ -90,6 +90,7 @@ export const EN_SHELL: ShellI18n = {
     undoWithActionAria: 'Undo: {action}',
     redoWithActionAria: 'Redo: {action}',
     bookAdded: 'Add "{title}"',
+    booksAddedMany: 'Add {count} books',
     bookUpdated: 'Edit "{title}"',
     bookDeleted: 'Delete "{title}"',
     booksDeletedMany: 'Delete {count} books',

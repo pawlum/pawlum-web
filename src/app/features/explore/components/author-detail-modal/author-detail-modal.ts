@@ -17,8 +17,10 @@ import { Router } from '@angular/router';
 import { I18nService } from '@core/i18n/i18n.service';
 import {
   LucideBookOpen,
+  LucideChevronDown,
   LucideDynamicIcon,
   LucideGlobe,
+  LucideLayers,
   LucideLoader2,
   LucideUser,
   LucideWifiOff,
@@ -30,21 +32,39 @@ import { UiStateService } from '@core/services/ui-state.service';
 import type { Book, BookStatus } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { normalizeSearchText } from '@domain/books/utils/text-normalization.utils';
-import type { ExploreAuthorWorksResult, ExploreBookItem } from '../../models/explore.model';
+import type {
+  ExploreAuthorWorksResult,
+  ExploreBookItem,
+  ExploreResolvedLanguage,
+} from '../../models/explore.model';
+import type { ExploreSagaItem } from '../../models/explore-saga.model';
 import { AuthorProfileService } from '../../services/author-profile.service';
+import { ExploreSagaService } from '../../services/explore-saga.service';
+import { partitionAuthorBooksByLanguage } from '../../utils/author-bibliography.utils';
 import {
   buildExploreLibraryIndex,
   lookupExploreBookStatus,
 } from '../../utils/explore-library-lookup.utils';
+import { resolveExploreLanguage } from '../../utils/explore-providers.utils';
+import { matchSagaVolumesWithLibrary } from '../../utils/explore-saga-providers.utils';
 import { ExploreBookCard } from '../explore-book-card/explore-book-card';
 import { ExploreBookPreviewModal } from '../explore-book-preview-modal/explore-book-preview-modal';
+import { ExploreSagaCard } from '../explore-saga-card/explore-saga-card';
+import { ExploreSagaPreviewModal } from '../explore-saga-preview-modal/explore-saga-preview-modal';
 
 const BIO_PREVIEW_LIMIT = 260;
+const AUTO_EXPAND_ORIGINAL_THRESHOLD = 4;
 
 @Component({
   selector: 'app-author-detail-modal',
   standalone: true,
-  imports: [LucideDynamicIcon, ExploreBookCard, ExploreBookPreviewModal],
+  imports: [
+    LucideDynamicIcon,
+    ExploreBookCard,
+    ExploreBookPreviewModal,
+    ExploreSagaCard,
+    ExploreSagaPreviewModal,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'onEscape()',
@@ -57,6 +77,7 @@ export class AuthorDetailModal implements OnDestroy {
 
   protected readonly i18n = inject(I18nService);
   private readonly authorProfileService = inject(AuthorProfileService);
+  private readonly exploreSagaService = inject(ExploreSagaService);
   private readonly booksService = inject(BooksService);
   private readonly appPreferences = inject(AppPreferencesService);
   private readonly networkStatus = inject(NetworkStatusService);
@@ -67,9 +88,11 @@ export class AuthorDetailModal implements OnDestroy {
   private readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
 
   protected readonly CloseIcon = LucideX;
+  protected readonly ChevronDownIcon = LucideChevronDown;
   protected readonly UserIcon = LucideUser;
   protected readonly GlobeIcon = LucideGlobe;
   protected readonly BookOpen = LucideBookOpen;
+  protected readonly LayersIcon = LucideLayers;
   protected readonly Loader = LucideLoader2;
   protected readonly WifiOff = LucideWifiOff;
 
@@ -77,9 +100,14 @@ export class AuthorDetailModal implements OnDestroy {
   protected readonly isLoading = signal(false);
   protected readonly photoError = signal(false);
   protected readonly isBioExpanded = signal(false);
+  protected readonly originalEditionsOverride = signal<boolean | null>(null);
   protected readonly selectedPreviewBook = signal<ExploreBookItem | null>(null);
+  protected readonly authorSagas = signal<readonly ExploreSagaItem[]>([]);
+  protected readonly isLoadingSagas = signal(false);
+  protected readonly selectedSaga = signal<ExploreSagaItem | null>(null);
 
   private abortController: AbortController | null = null;
+  private sagasAbortController: AbortController | null = null;
 
   protected readonly isOfflineEffective = computed(
     () => this.appPreferences.offlineMode() || this.networkStatus.isOffline()
@@ -121,9 +149,60 @@ export class AuthorDetailModal implements OnDestroy {
     });
   });
 
+  protected readonly activeLanguage = computed<ExploreResolvedLanguage>(() =>
+    resolveExploreLanguage(this.appPreferences.exploreLanguageScope(), this.i18n.locale())
+  );
+
   protected readonly discoveredBooks = computed<readonly ExploreBookItem[]>(
     () => this.profileResult()?.books ?? []
   );
+
+  protected readonly partitionedBooks = computed(() =>
+    partitionAuthorBooksByLanguage(this.discoveredBooks(), this.activeLanguage())
+  );
+
+  protected readonly preferredBooks = computed<readonly ExploreBookItem[]>(
+    () => this.partitionedBooks().preferred
+  );
+
+  protected readonly otherLanguageBooks = computed<readonly ExploreBookItem[]>(
+    () => this.partitionedBooks().otherLanguages
+  );
+
+  protected readonly isOriginalEditionsExpanded = computed<boolean>(
+    () =>
+      this.originalEditionsOverride() ??
+      this.preferredBooks().length < AUTO_EXPAND_ORIGINAL_THRESHOLD
+  );
+
+  protected readonly preferredEditionsHeading = computed(() => {
+    const count = String(this.preferredBooks().length);
+    const lang = this.activeLanguage();
+    const copy = this.i18n.t().explore.authorModal;
+    if (lang === 'es') {
+      return copy.preferredEditionsEs.replace('{count}', count);
+    }
+    if (lang === 'en') {
+      return copy.preferredEditionsEn.replace('{count}', count);
+    }
+    return `${copy.bibliographyHeading} (${count})`;
+  });
+
+  protected readonly originalEditionsHeading = computed(() =>
+    this.i18n
+      .t()
+      .explore.authorModal.originalEditionsHeading.replace(
+        '{count}',
+        String(this.otherLanguageBooks().length)
+      )
+  );
+
+  protected readonly originalEditionsToggleLabel = computed(() => {
+    const copy = this.i18n.t().explore.authorModal;
+    return this.isOriginalEditionsExpanded()
+      ? copy.hideOriginalEditions
+      : copy.showOriginalEditions.replace('{count}', String(this.otherLanguageBooks().length));
+  });
 
   protected readonly worksCountLabel = computed(() => {
     const count = this.discoveredBooks().length;
@@ -154,25 +233,35 @@ export class AuthorDetailModal implements OnDestroy {
 
     effect(() => {
       const name = this.authorName().trim();
+      const language = this.activeLanguage();
       this.abortController?.abort();
       this.abortController = null;
+      this.sagasAbortController?.abort();
+      this.sagasAbortController = null;
 
       this.photoError.set(false);
       this.isBioExpanded.set(false);
+      this.originalEditionsOverride.set(null);
       this.selectedPreviewBook.set(null);
+      this.selectedSaga.set(null);
       this.profileResult.set(null);
+      this.authorSagas.set([]);
 
       if (!name) {
         this.isLoading.set(false);
+        this.isLoadingSagas.set(false);
         return;
       }
 
-      void this.loadAuthor(name);
+      void this.loadAuthor(name, language);
+      void this.loadAuthorSagas(name);
     });
 
     this.destroyRef.onDestroy(() => {
       this.abortController?.abort();
       this.abortController = null;
+      this.sagasAbortController?.abort();
+      this.sagasAbortController = null;
     });
   }
 
@@ -184,7 +273,25 @@ export class AuthorDetailModal implements OnDestroy {
     return lookupExploreBookStatus(book, this.libraryIndex());
   }
 
+  protected getSagaOwnedCount(saga: ExploreSagaItem): number {
+    return matchSagaVolumesWithLibrary(saga, this.booksService.books()).filter((m) =>
+      Boolean(m.existingBook)
+    ).length;
+  }
+
+  protected onSelectSaga(saga: ExploreSagaItem): void {
+    this.selectedSaga.set(saga);
+  }
+
+  protected onCloseSagaPreview(): void {
+    this.selectedSaga.set(null);
+  }
+
   protected onEscape(): void {
+    if (this.selectedSaga()) {
+      this.selectedSaga.set(null);
+      return;
+    }
     if (this.selectedPreviewBook()) {
       this.selectedPreviewBook.set(null);
       return;
@@ -204,6 +311,10 @@ export class AuthorDetailModal implements OnDestroy {
 
   protected toggleBio(): void {
     this.isBioExpanded.update((expanded) => !expanded);
+  }
+
+  protected toggleOriginalEditions(): void {
+    this.originalEditionsOverride.set(!this.isOriginalEditionsExpanded());
   }
 
   protected onSelectLocalBook(book: Book): void {
@@ -243,13 +354,14 @@ export class AuthorDetailModal implements OnDestroy {
     });
   }
 
-  private async loadAuthor(name: string): Promise<void> {
+  private async loadAuthor(name: string, language: ExploreResolvedLanguage): Promise<void> {
     const controller = new AbortController();
     this.abortController = controller;
     this.isLoading.set(true);
 
     try {
       const result = await this.authorProfileService.loadAuthorProfile(name, {
+        scopeOverride: language,
         signal: controller.signal,
       });
       if (!controller.signal.aborted) {
@@ -262,6 +374,29 @@ export class AuthorDetailModal implements OnDestroy {
     } finally {
       if (!controller.signal.aborted) {
         this.isLoading.set(false);
+      }
+    }
+  }
+
+  private async loadAuthorSagas(name: string): Promise<void> {
+    const controller = new AbortController();
+    this.sagasAbortController = controller;
+    this.isLoadingSagas.set(true);
+
+    try {
+      const result = await this.exploreSagaService.loadAuthorSagas(name, {
+        signal: controller.signal,
+      });
+      if (!controller.signal.aborted) {
+        this.authorSagas.set(result.items);
+      }
+    } catch {
+      if (!controller.signal.aborted) {
+        this.authorSagas.set([]);
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        this.isLoadingSagas.set(false);
       }
     }
   }

@@ -17,6 +17,7 @@ import {
   parseOpenLibraryExploreSearchResponse,
   parseOpenLibraryTrendingResponse,
 } from '../schemas/explore.schema';
+import { normalizeBookLanguageCode } from './author-bibliography.utils';
 import { deduplicateExploreBooks } from './explore-fusion.utils';
 import {
   formatGoogleBooksSubjectQuery,
@@ -56,7 +57,7 @@ function filterByLanguagePreference(
   const matching: ExploreBookItem[] = [];
   const rest: ExploreBookItem[] = [];
   for (const item of items) {
-    if (item.language === language) {
+    if (normalizeBookLanguageCode(item.language) === language) {
       matching.push(item);
     } else {
       rest.push(item);
@@ -269,17 +270,27 @@ export async function fetchAuthorWorks(
     };
   }
 
-  const olUrl =
+  const olLang = toOpenLibraryLangCode(language);
+  const olGeneralUrl =
     `https://openlibrary.org/search.json?author=${encodeURIComponent(cleanedAuthor)}` +
     `&limit=${limit}&fields=${OPEN_LIBRARY_SEARCH_FIELDS}`;
+  const olLocalizedUrl = olLang
+    ? `https://openlibrary.org/search.json?q=${encodeURIComponent(`author:"${cleanedAuthor}" language:${olLang}`)}` +
+      `&limit=${limit}&fields=${OPEN_LIBRARY_SEARCH_FIELDS}`
+    : null;
   const gbLangParam = language === 'global' ? '' : `&langRestrict=${language}`;
   const gbMax = Math.min(40, limit);
   const gbUrl =
     `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(`inauthor:"${cleanedAuthor}"`)}` +
     `&printType=books&maxResults=${gbMax}${gbLangParam}`;
 
-  const [olResult, gbResult] = await Promise.allSettled([
-    fetchJsonWithTimeout(olUrl, AUTHOR_METADATA_TIMEOUT_MS, options.signal).then((payload) =>
+  const [olLocalizedResult, olGeneralResult, gbResult] = await Promise.allSettled([
+    olLocalizedUrl
+      ? fetchJsonWithTimeout(olLocalizedUrl, AUTHOR_METADATA_TIMEOUT_MS, options.signal).then(
+          (payload) => parseOpenLibraryExploreSearchResponse(payload, limit)
+        )
+      : Promise.resolve<ExploreBookItem[]>([]),
+    fetchJsonWithTimeout(olGeneralUrl, AUTHOR_METADATA_TIMEOUT_MS, options.signal).then((payload) =>
       parseOpenLibraryExploreSearchResponse(payload, limit)
     ),
     fetchJsonWithTimeout(gbUrl, AUTHOR_METADATA_TIMEOUT_MS, options.signal).then(
@@ -301,18 +312,33 @@ export async function fetchAuthorWorks(
     ),
   ]);
 
-  if (olResult.status === 'rejected' && gbResult.status === 'rejected') {
+  const olLocalizedFailed = olLocalizedUrl !== null && olLocalizedResult.status === 'rejected';
+  const olGeneralFailed = olGeneralResult.status === 'rejected';
+  const gbFailed = gbResult.status === 'rejected';
+
+  if (olGeneralFailed && gbFailed && (olLocalizedUrl === null || olLocalizedFailed)) {
     throw new Error('Both Open Library and Google Books author lookups failed.');
   }
 
+  const localizedItems = [
+    ...(olLocalizedResult.status === 'fulfilled' ? olLocalizedResult.value : []),
+    ...(gbResult.status === 'fulfilled'
+      ? gbResult.value.filter(
+          (item) => language !== 'global' && normalizeBookLanguageCode(item.language) === language
+        )
+      : []),
+  ];
+  const generalItems = [
+    ...(olGeneralResult.status === 'fulfilled' ? olGeneralResult.value : []),
+    ...(gbResult.status === 'fulfilled'
+      ? gbResult.value.filter(
+          (item) => language === 'global' || normalizeBookLanguageCode(item.language) !== language
+        )
+      : []),
+  ];
+
   const books = deduplicateExploreBooks(
-    filterByLanguagePreference(
-      [
-        ...(olResult.status === 'fulfilled' ? olResult.value : []),
-        ...(gbResult.status === 'fulfilled' ? gbResult.value : []),
-      ],
-      language
-    ),
+    filterByLanguagePreference([...localizedItems, ...generalItems], language),
     limit,
     language
   );

@@ -4,6 +4,7 @@ import {
 } from '../../books/utils/metadata-fusion.utils';
 import type { ExploreBookItem, ExploreResolvedLanguage } from '../models/explore.model';
 import { MAX_EXPLORE_FEED_ITEMS, MAX_EXPLORE_GENRES } from '../schemas/explore.schema';
+import { normalizeBookLanguageCode } from './author-bibliography.utils';
 import { normalizeExploreGenreKey } from './explore-genre-normalization.utils';
 
 const LEADING_ARTICLE_REGEX = /^(?:el|la|los|las|un|una|unos|unas|the|a|an)\s+(.{3,})$/;
@@ -51,6 +52,13 @@ function selectBestCoverUrl(existing?: string, incoming?: string): string | unde
   return coverQualityScore(incoming) > coverQualityScore(existing) ? incoming : existing;
 }
 
+function matchesPreferredLanguage(item: ExploreBookItem, preferredLanguage?: string): boolean {
+  if (!preferredLanguage || preferredLanguage === 'global') return false;
+  const normalizedPreferred = normalizeBookLanguageCode(preferredLanguage);
+  const normalizedItem = normalizeBookLanguageCode(item.language);
+  return normalizedPreferred !== null && normalizedItem === normalizedPreferred;
+}
+
 function selectBestTitle(existing: string, incoming: string): string {
   const existingCleaned = stripEditionNoise(existing);
   const incomingCleaned = stripEditionNoise(incoming);
@@ -72,9 +80,8 @@ function selectBestSynopsis(
   if (!eSyn && iSyn) return iSyn;
 
   if (preferredLanguage && preferredLanguage !== 'global') {
-    const pref = preferredLanguage.toLowerCase();
-    const eMatches = existing.language?.toLowerCase() === pref;
-    const iMatches = incoming.language?.toLowerCase() === pref;
+    const eMatches = matchesPreferredLanguage(existing, preferredLanguage);
+    const iMatches = matchesPreferredLanguage(incoming, preferredLanguage);
     if (eMatches && !iMatches) return eSyn;
     if (iMatches && !eMatches) return iSyn;
   }
@@ -117,17 +124,22 @@ export function mergeExploreBookItems(
   preferredLanguage?: string
 ): ExploreBookItem {
   const genres = mergeGenres(existing.genres, incoming.genres);
-  const language =
-    preferredLanguage &&
-    preferredLanguage !== 'global' &&
-    incoming.language?.toLowerCase() === preferredLanguage.toLowerCase() &&
-    existing.language?.toLowerCase() !== preferredLanguage.toLowerCase()
-      ? incoming.language
-      : (existing.language ?? incoming.language);
+  const preferIncomingLanguage =
+    matchesPreferredLanguage(incoming, preferredLanguage) &&
+    !matchesPreferredLanguage(existing, preferredLanguage);
+  const language = preferIncomingLanguage
+    ? incoming.language
+    : (existing.language ?? incoming.language);
+  const title = preferIncomingLanguage
+    ? selectBestTitle(incoming.title, existing.title)
+    : selectBestTitle(existing.title, incoming.title);
+  const coverUrl = preferIncomingLanguage
+    ? (incoming.coverUrl ?? selectBestCoverUrl(existing.coverUrl, incoming.coverUrl))
+    : selectBestCoverUrl(existing.coverUrl, incoming.coverUrl);
 
   return {
     ...existing,
-    title: selectBestTitle(existing.title, incoming.title),
+    title,
     author: existing.author || incoming.author,
     authors: existing.authors.length > 0 ? existing.authors : incoming.authors,
     isbn: existing.isbn ?? incoming.isbn,
@@ -135,7 +147,7 @@ export function mergeExploreBookItems(
     publisher: existing.publisher ?? incoming.publisher,
     publicationYear: selectEarliestYear(existing.publicationYear, incoming.publicationYear),
     totalPages: selectRealisticPageCount(existing.totalPages, incoming.totalPages),
-    coverUrl: selectBestCoverUrl(existing.coverUrl, incoming.coverUrl),
+    coverUrl,
     synopsis: selectBestSynopsis(existing, incoming, preferredLanguage),
     language,
     genres,

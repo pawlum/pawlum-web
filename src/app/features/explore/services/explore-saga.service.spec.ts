@@ -1,0 +1,233 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nService } from '@core/i18n/i18n.service';
+import { AppPreferencesService } from '@core/services/app-preferences.service';
+import { MetadataCacheService } from '@core/services/metadata-cache.service';
+import type { Book } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { SeriesService } from '@domain/series/services/series.service';
+import { SeriesMetadataLookupService } from '../../series/services/series-metadata-lookup.service';
+import type { ReaderTasteProfile } from '../models/explore-recommendations.model';
+import type { ExploreSagaItem } from '../models/explore-saga.model';
+import { ExploreSagaService } from './explore-saga.service';
+
+function makeColdStartProfile(): ReaderTasteProfile {
+  return {
+    totalBooks: 0,
+    eligibleBooksCount: 0,
+    isColdStart: true,
+    topGenres: [],
+    favoriteAuthors: [],
+    localAuthorCache: [],
+    exclusionSet: new Set(),
+    signature: 'cold-start',
+  };
+}
+
+describe('ExploreSagaService', () => {
+  const offlineMode = signal(false);
+  const booksSignal = signal<Book[]>([]);
+  const seriesLookupMock = { lookupSeries: vi.fn() };
+  const metadataCacheMock = {
+    get: vi.fn(async () => null),
+    set: vi.fn(async () => undefined),
+  };
+  const seriesServiceMock = {
+    sagas: signal([]),
+    upsertSeriesMetadata: vi.fn(async (payload: { name: string }) => ({
+      id: 'series-1',
+      name: payload.name,
+      normalizedKey: payload.name.toLowerCase(),
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    })),
+  };
+  const booksServiceMock = {
+    books: booksSignal,
+    addMany: vi.fn(async (items: Book[]) => {
+      booksSignal.update((curr) => [...curr, ...items]);
+      return items;
+    }),
+    updateMany: vi.fn(async (items: Book[]) => {
+      const byId = new Map(items.map((b) => [b.id, b]));
+      booksSignal.update((curr) => curr.map((b) => byId.get(b.id) ?? b));
+      return true;
+    }),
+  };
+
+  beforeEach(() => {
+    offlineMode.set(false);
+    booksSignal.set([]);
+    vi.clearAllMocks();
+
+    TestBed.configureTestingModule({
+      providers: [
+        ExploreSagaService,
+        {
+          provide: AppPreferencesService,
+          useValue: {
+            offlineMode,
+            exploreRefreshFrequency: signal('daily'),
+          },
+        },
+        {
+          provide: I18nService,
+          useValue: { locale: signal<'es' | 'en'>('es') },
+        },
+        { provide: MetadataCacheService, useValue: metadataCacheMock },
+        { provide: SeriesMetadataLookupService, useValue: seriesLookupMock },
+        { provide: SeriesService, useValue: seriesServiceMock },
+        { provide: BooksService, useValue: booksServiceMock },
+      ],
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('returns offline origin without hitting network when offlineMode is enabled', async () => {
+    offlineMode.set(true);
+    const service = TestBed.inject(ExploreSagaService);
+    const result = await service.searchSagas('Dune');
+    expect(result.origin).toBe('offline');
+    expect(result.items).toEqual([]);
+    expect(seriesLookupMock.lookupSeries).not.toHaveBeenCalled();
+  });
+
+  it('searches sagas, caches results in session and IndexedDB, and serves cache hits', async () => {
+    seriesLookupMock.lookupSeries.mockResolvedValue({
+      status: 'success',
+      candidates: [
+        {
+          id: 'wikidata:Q1',
+          source: 'wikidata',
+          title: 'Dune',
+          authors: ['Frank Herbert'],
+          volumes: [{ title: 'Dune', volumeNumber: 1 }],
+          matchScore: 95,
+        },
+      ],
+    });
+
+    const service = TestBed.inject(ExploreSagaService);
+    const first = await service.searchSagas('Dune');
+    expect(first.origin).toBe('network');
+    expect(first.items).toHaveLength(1);
+    expect(metadataCacheMock.set).toHaveBeenCalledWith(
+      'saga',
+      'explore-saga:dune',
+      expect.any(Array),
+      'es',
+      expect.any(Number)
+    );
+
+    const second = await service.searchSagas('Dune');
+    expect(second.origin).toBe('cache');
+    expect(seriesLookupMock.lookupSeries).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads curated recommended sagas for cold-start profiles', async () => {
+    seriesLookupMock.lookupSeries.mockImplementation(async (query: string) => ({
+      status: 'success',
+      candidates: [
+        {
+          id: `wikidata:${query}`,
+          source: 'wikidata',
+          title: query,
+          authors: ['Author'],
+          volumes: [{ title: `${query} 1`, volumeNumber: 1 }],
+          matchScore: 90,
+        },
+      ],
+    }));
+
+    const service = TestBed.inject(ExploreSagaService);
+    const res = await service.loadRecommendedSagas(makeColdStartProfile(), []);
+    expect(res.origin).toBe('network');
+    expect(res.items.length).toBeGreaterThan(0);
+    expect(res.items[0].reason?.kind).toBe('curated');
+  });
+
+  it('imports saga atomically: links existing books without altering status and adds missing books as pending', async () => {
+    booksSignal.set([
+      {
+        id: 'existing-1',
+        title: 'Dune',
+        author: 'Frank Herbert',
+        isbn: '9780441172719',
+        totalPages: 600,
+        currentPage: 600,
+        status: 'completed',
+        rating: 5,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+      {
+        id: 'already-linked',
+        title: 'Dune Messiah',
+        author: 'Frank Herbert',
+        totalPages: 336,
+        currentPage: 50,
+        status: 'reading',
+        series: { id: 'series-1', name: 'Dune', volumeNumber: 2 },
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ]);
+
+    const saga: ExploreSagaItem = {
+      id: 'wikidata:Q1',
+      title: 'Dune',
+      normalizedKey: 'dune',
+      authors: ['Frank Herbert'],
+      expectedVolumes: 3,
+      genres: ['Sci-Fi'],
+      coverUrls: [],
+      volumes: [
+        {
+          id: 'v1',
+          title: 'Dune',
+          author: 'Frank Herbert',
+          volumeNumber: 1,
+          isbn: '9780441172719',
+        },
+        { id: 'v2', title: 'Dune Messiah', author: 'Frank Herbert', volumeNumber: 2 },
+        {
+          id: 'v3',
+          title: 'Children of Dune',
+          author: 'Frank Herbert',
+          volumeNumber: 3,
+          totalPages: 444,
+        },
+      ],
+      source: 'wikidata',
+      fetchedAt: Date.now(),
+    };
+
+    const service = TestBed.inject(ExploreSagaService);
+    const result = await service.importSagaToLibrary(saga, ['v1', 'v2', 'v3']);
+
+    expect(result).toEqual({
+      seriesId: 'series-1',
+      seriesName: 'Dune',
+      addedCount: 1,
+      linkedCount: 1,
+      skippedCount: 1,
+    });
+    expect(seriesServiceMock.upsertSeriesMetadata).toHaveBeenCalledTimes(1);
+    expect(booksServiceMock.updateMany).toHaveBeenCalledTimes(1);
+    expect(booksServiceMock.addMany).toHaveBeenCalledTimes(1);
+
+    const linked = booksSignal().find((b) => b.id === 'existing-1');
+    expect(linked?.status).toBe('completed');
+    expect(linked?.rating).toBe(5);
+    expect(linked?.series).toEqual({ id: 'series-1', name: 'Dune', volumeNumber: 1 });
+
+    const added = booksSignal().find((b) => b.title === 'Children of Dune');
+    expect(added?.status).toBe('pending');
+    expect(added?.currentPage).toBe(0);
+    expect(added?.totalPages).toBe(444);
+    expect(added?.series).toEqual({ id: 'series-1', name: 'Dune', volumeNumber: 3 });
+  });
+});

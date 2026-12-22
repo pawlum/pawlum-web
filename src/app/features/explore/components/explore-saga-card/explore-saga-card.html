@@ -1,0 +1,101 @@
+<button
+  type="button"
+  data-testid="explore-saga-card"
+  class="group flex h-full w-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-subtle bg-surface p-3 text-left transition-colors duration-150 hover:border-accent-border hover:bg-surface-subtle/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+  [attr.aria-label]="cardAriaLabel()"
+  (click)="onOpen()"
+>
+  <div
+    class="relative mb-3 flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl border border-subtle/70 bg-surface-subtle/90 p-3"
+  >
+    @if (visibleCovers().length > 0) {
+      <div class="relative flex h-full w-full items-center justify-center">
+        @for (coverUrl of visibleCovers(); track coverUrl; let idx = $index) {
+          <img
+            [src]="coverUrl"
+            alt=""
+            loading="lazy"
+            decoding="async"
+            class="absolute aspect-[2/3] h-[88%] rounded-lg border border-subtle bg-surface object-cover shadow-md transition-transform duration-200 motion-reduce:transition-none"
+            [class]="
+              visibleCovers().length === 1
+                ? 'z-20'
+                : idx === 0
+                  ? 'z-30 -translate-x-5 -rotate-6 motion-safe:group-hover:-translate-x-6'
+                  : idx === 1
+                    ? 'z-20 translate-y-0.5'
+                    : 'z-10 translate-x-5 rotate-6 motion-safe:group-hover:translate-x-6'
+            "
+            (error)="onCoverError(coverUrl)"
+          />
+        }
+      </div>
+    } @else {
+      <div class="flex flex-col items-center justify-center gap-1.5 text-center">
+        <span
+          class="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-text"
+          aria-hidden="true"
+        >
+          <svg [lucideIcon]="LayersIcon" [size]="22" stroke-width="2"></svg>
+        </span>
+        <span class="font-editorial text-sm font-bold tracking-wider text-ink-muted">
+          {{ monogram() }}
+        </span>
+      </div>
+    }
+
+    @if (reasonLabel(); as reason) {
+      <span
+        class="absolute top-2 left-2 z-40 max-w-[85%] truncate rounded-full border border-subtle bg-surface/95 px-2 py-0.5 text-[10px] font-semibold text-ink-secondary shadow-2xs backdrop-blur-[2px]"
+      >
+        {{ reason }}
+      </span>
+    }
+
+    @if (totalVolumes() > 0) {
+      <span
+        class="absolute right-2 bottom-2 z-40 rounded-full border border-subtle bg-surface/95 px-2 py-0.5 text-[11px] font-semibold text-ink tabular-nums shadow-2xs backdrop-blur-[2px]"
+      >
+        {{ volumeCountLabel() }}
+      </span>
+    }
+  </div>
+
+  <div class="flex min-w-0 flex-1 flex-col gap-1">
+    <h3
+      class="line-clamp-2 font-editorial text-sm leading-snug font-bold text-ink group-hover:text-accent-soft-text"
+    >
+      {{ saga().title }}
+    </h3>
+
+    @if (primaryAuthor()) {
+      <p class="truncate text-xs text-ink-secondary">{{ primaryAuthor() }}</p>
+    }
+
+    <div class="mt-auto flex flex-wrap items-center gap-1.5 pt-2">
+      @if (publicationStatusLabel(); as statusLabel) {
+        <span
+          class="inline-flex items-center rounded-full border border-subtle bg-surface-subtle px-2 py-0.5 text-[10px] font-semibold text-ink-secondary"
+        >
+          {{ statusLabel }}
+        </span>
+      }
+
+      @if (ownershipLabel(); as ownedLabel) {
+        <span
+          class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold tabular-nums"
+          [class]="
+            isOwnedComplete()
+              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+              : 'border-accent-border bg-accent-soft text-accent-soft-text'
+          "
+        >
+          @if (isOwnedComplete()) {
+            <svg [lucideIcon]="CheckIcon" [size]="11" stroke-width="2.5" aria-hidden="true"></svg>
+          }
+          <span>{{ ownedLabel }}</span>
+        </span>
+      }
+    </div>
+  </div>
+</button>

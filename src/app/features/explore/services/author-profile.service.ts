@@ -7,6 +7,7 @@ import type {
   ExploreAuthorSummary,
   ExploreAuthorWorksResult,
   ExploreLanguageScope,
+  ExploreResolvedLanguage,
 } from '../models/explore.model';
 import {
   type AuthorPhotoCacheRecord,
@@ -76,8 +77,26 @@ export class AuthorProfileService {
   private readonly _authorPhotoUrls = signal<ReadonlyMap<string, string>>(new Map());
   readonly authorPhotoUrls = this._authorPhotoUrls.asReadonly();
 
-  private buildSessionKey(authorName: string, locale: string): string {
-    return `${normalizeSearchText(authorName)}:${locale.toLowerCase()}`;
+  private resolveLanguage(
+    scopeOverride?: ExploreLanguageScope,
+    locale: 'es' | 'en' = this.i18n.locale()
+  ): ExploreResolvedLanguage {
+    return resolveExploreLanguage(
+      scopeOverride ?? this.appPreferences.exploreLanguageScope(),
+      locale
+    );
+  }
+
+  private buildSessionKey(
+    authorName: string,
+    locale: string,
+    language: ExploreResolvedLanguage
+  ): string {
+    return `${normalizeSearchText(authorName)}:${locale.toLowerCase()}:${language}`;
+  }
+
+  private buildAuthorCacheKey(normalizedName: string, language: ExploreResolvedLanguage): string {
+    return `${normalizedName}:${language}`;
   }
 
   getPhotoUrl(authorName: string): string | undefined {
@@ -88,6 +107,7 @@ export class AuthorProfileService {
 
   async hydrateCachedPhotoUrls(authorNames: readonly string[]): Promise<void> {
     const locale = this.i18n.locale();
+    const language = this.resolveLanguage(undefined, locale);
     const updates = new Map<string, string>(this._authorPhotoUrls());
     let changed = false;
 
@@ -96,7 +116,7 @@ export class AuthorProfileService {
         const normalized = normalizeSearchText(rawName);
         if (!normalized || updates.has(normalized)) return;
 
-        const sessionKey = this.buildSessionKey(rawName, locale);
+        const sessionKey = this.buildSessionKey(rawName, locale, language);
         const sessionHit = this.sessionCache.get(sessionKey);
         if (sessionHit?.author.photoUrl) {
           updates.set(normalized, sessionHit.author.photoUrl);
@@ -106,7 +126,7 @@ export class AuthorProfileService {
 
         const cached = await this.metadataCache.get<ExploreAuthorWorksResult>(
           'author',
-          normalized,
+          this.buildAuthorCacheKey(normalized, language),
           locale,
           isValidExploreAuthorWorksResult
         );
@@ -153,6 +173,7 @@ export class AuthorProfileService {
     }
 
     const locale = this.i18n.locale();
+    const language = this.resolveLanguage(undefined, locale);
     const maxCount = Math.max(1, options.maxCount ?? DEFAULT_PREFETCH_MAX_COUNT);
     const concurrency = Math.max(1, options.concurrency ?? DEFAULT_PREFETCH_CONCURRENCY);
     const knownPhotos = this._authorPhotoUrls();
@@ -165,7 +186,7 @@ export class AuthorProfileService {
       if (!cleaned || !normalized || seen.has(normalized)) continue;
       seen.add(normalized);
 
-      const sessionKey = this.buildSessionKey(cleaned, locale);
+      const sessionKey = this.buildSessionKey(cleaned, locale, language);
       if (
         knownPhotos.has(normalized) ||
         this.negativePhotoCache.has(sessionKey) ||
@@ -194,6 +215,7 @@ export class AuthorProfileService {
             item.normalized,
             item.sessionKey,
             locale,
+            language,
             options.signal
           );
         } finally {
@@ -208,12 +230,13 @@ export class AuthorProfileService {
 
   async getCachedAuthorProfile(
     authorName: string,
-    locale = this.i18n.locale()
+    locale = this.i18n.locale(),
+    language: ExploreResolvedLanguage = this.resolveLanguage(undefined, locale)
   ): Promise<ExploreAuthorWorksResult | null> {
     const normalized = normalizeSearchText(authorName);
     if (!normalized) return null;
 
-    const sessionKey = this.buildSessionKey(authorName, locale);
+    const sessionKey = this.buildSessionKey(authorName, locale, language);
     const sessionHit = this.sessionCache.get(sessionKey);
     if (sessionHit) {
       this.recordPhotoUrl(normalized, sessionHit.author.photoUrl);
@@ -222,7 +245,7 @@ export class AuthorProfileService {
 
     const cached = await this.metadataCache.get<ExploreAuthorWorksResult>(
       'author',
-      normalized,
+      this.buildAuthorCacheKey(normalized, language),
       locale,
       isValidExploreAuthorWorksResult
     );
@@ -244,10 +267,11 @@ export class AuthorProfileService {
     if (!cleaned || !normalized) return null;
 
     const locale = this.i18n.locale();
-    const sessionKey = this.buildSessionKey(cleaned, locale);
+    const language = this.resolveLanguage(options.scopeOverride, locale);
+    const sessionKey = this.buildSessionKey(cleaned, locale, language);
 
     if (!options.forceRefresh) {
-      const cached = await this.getCachedAuthorProfile(cleaned, locale);
+      const cached = await this.getCachedAuthorProfile(cleaned, locale, language);
       if (cached) {
         return cached;
       }
@@ -256,11 +280,6 @@ export class AuthorProfileService {
     if (this.appPreferences.offlineMode()) {
       return null;
     }
-
-    const language = resolveExploreLanguage(
-      options.scopeOverride ?? this.appPreferences.exploreLanguageScope(),
-      locale
-    );
 
     const [worksResult, olProfileResult, wikiResult] = await Promise.allSettled([
       fetchAuthorWorks(cleaned, {
@@ -326,7 +345,13 @@ export class AuthorProfileService {
     }
     this.recordPhotoUrl(normalized, enrichedAuthor.photoUrl);
 
-    await this.metadataCache.set('author', normalized, result, locale, AUTHOR_CACHE_TTL_MS);
+    await this.metadataCache.set(
+      'author',
+      this.buildAuthorCacheKey(normalized, language),
+      result,
+      locale,
+      AUTHOR_CACHE_TTL_MS
+    );
 
     return result;
   }
@@ -343,6 +368,7 @@ export class AuthorProfileService {
     normalizedName: string,
     sessionKey: string,
     locale: 'es' | 'en',
+    language: ExploreResolvedLanguage,
     signal?: AbortSignal
   ): Promise<void> {
     if (signal?.aborted || this.appPreferences.offlineMode()) return;
@@ -356,7 +382,7 @@ export class AuthorProfileService {
 
     const fullCached = await this.metadataCache.get<ExploreAuthorWorksResult>(
       'author',
-      normalizedName,
+      this.buildAuthorCacheKey(normalizedName, language),
       locale,
       isValidExploreAuthorWorksResult
     );

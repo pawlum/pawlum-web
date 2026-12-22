@@ -22,6 +22,7 @@ import {
 import { BookMetadataService } from '../../books/services/book-metadata.service';
 import { CatalogFilterService } from '../../books/services/catalog-filter.service';
 import { ExploreDiscoveryService } from '../../explore/services/explore-discovery.service';
+import { ExploreSagaService } from '../../explore/services/explore-saga.service';
 import { LocalHeuristicRecommendationsProvider } from '../../explore/services/local-recommendations.provider';
 import { BackupPreferences } from '../models/data-portability.model';
 
@@ -45,6 +46,7 @@ export interface FactoryResetRefs extends PreferenceStoreRefs {
   bookMetadataService: BookMetadataService;
   metadataCacheService: MetadataCacheService;
   exploreDiscoveryService?: ExploreDiscoveryService;
+  exploreSagaService?: ExploreSagaService;
   localRecommendationsProvider?: LocalHeuristicRecommendationsProvider;
   uiStateService: UiStateService;
   storageAdapter: StorageAdapterService;
@@ -123,6 +125,7 @@ export async function executeFactoryReset(refs: FactoryResetRefs): Promise<void>
   refs.coverColorService.clearCache();
   refs.bookMetadataService.clearSessionCache();
   refs.exploreDiscoveryService?.clearSessionCache();
+  refs.exploreSagaService?.clearSessionCache();
   refs.localRecommendationsProvider?.clearSessionCache();
   await refs.metadataCacheService.clearAll();
   refs.uiStateService.resetSidebarPreference();

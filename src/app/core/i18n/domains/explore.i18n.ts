@@ -28,14 +28,17 @@ export interface ExploreI18n {
       modeAll: string;
       modeBooks: string;
       modeAuthors: string;
+      modeSagas: string;
       yourAuthors: string;
       authorBooksCountAria: string;
       offlineDisabled: string;
       resultsTitle: string;
       booksHeading: string;
       authorsHeading: string;
+      sagasHeading: string;
       emptyResults: string;
       searching: string;
+      searchingSagas: string;
       error: string;
     };
     sections: {
@@ -57,6 +60,15 @@ export interface ExploreI18n {
         subtitleTop50: string;
         empty: string;
       };
+      sagas: {
+        title: string;
+        subtitle: string;
+        reasonAuthor: string;
+        reasonGenre: string;
+        reasonCurated: string;
+        loading: string;
+        empty: string;
+      };
     };
     authorPanel: {
       title: string;
@@ -73,7 +85,15 @@ export interface ExploreI18n {
       readLess: string;
       genresLabel: string;
       bibliographyHeading: string;
+      preferredEditionsEs: string;
+      preferredEditionsEn: string;
+      originalEditionsHeading: string;
+      originalEditionsSubtitle: string;
+      showOriginalEditions: string;
+      hideOriginalEditions: string;
       localBooksHeading: string;
+      sagasHeading: string;
+      loadingSagas: string;
       loadingProfile: string;
       offlineHint: string;
       emptyWorks: string;
@@ -87,12 +107,49 @@ export interface ExploreI18n {
       noCover: string;
       pagesShort: string;
     };
+    sagaCard: {
+      volumeCount: string;
+      singleVolume: string;
+      statusOngoing: string;
+      statusCompleted: string;
+      statusHiatus: string;
+      ownershipProgress: string;
+      ownedComplete: string;
+      viewSagaAria: string;
+    };
+    sagaModal: {
+      close: string;
+      hydrating: string;
+      offlineHint: string;
+      volumesHeading: string;
+      selectAll: string;
+      deselectAll: string;
+      initialStatusLabel: string;
+      statusPending: string;
+      statusCompleted: string;
+      alreadyInSaga: string;
+      inLibraryWillLink: string;
+      newVolume: string;
+      importCta: string;
+      importSingleCta: string;
+      linkOnlyCta: string;
+      importing: string;
+      emptyVolumes: string;
+      importError: string;
+      addedToast: string;
+      linkedToast: string;
+      addedAndLinkedToast: string;
+      viewSeriesAction: string;
+    };
     status: {
       lastUpdated: string;
       offlineCached: string;
       offlineEmptyTitle: string;
       offlineEmptyBody: string;
       loading: string;
+      loadingTrending: string;
+      loadingTrendingGenre: string;
+      loadingNewReleases: string;
     };
     preview: {
       close: string;
@@ -152,14 +209,17 @@ export const ES_EXPLORE: ExploreI18n = {
       modeAll: 'Todo',
       modeBooks: 'Libros',
       modeAuthors: 'Autores',
+      modeSagas: 'Sagas',
       yourAuthors: 'Tus autores',
       authorBooksCountAria: '{author} ({count} libros en tu biblioteca)',
       offlineDisabled: 'Búsqueda en vivo desactivada en modo sin conexión.',
       resultsTitle: 'Resultados de búsqueda',
       booksHeading: 'Libros',
       authorsHeading: 'Autores',
+      sagasHeading: 'Sagas',
       emptyResults: 'No encontramos coincidencias para esta búsqueda.',
       searching: 'Buscando en catálogos externos...',
+      searchingSagas: 'Buscando sagas...',
       error: 'No se pudo completar la búsqueda. Inténtalo de nuevo.',
     },
     sections: {
@@ -181,6 +241,15 @@ export const ES_EXPLORE: ExploreI18n = {
         subtitleTop50: 'Los 50 títulos más populares ahora mismo.',
         empty: 'No hay tendencias guardadas todavía.',
       },
+      sagas: {
+        title: 'Sagas recomendadas',
+        subtitle: 'Colecciones completas listas para explorar y añadir en un clic.',
+        reasonAuthor: 'Por {seed}',
+        reasonGenre: 'Porque te gusta {seed}',
+        reasonCurated: 'Imprescindible',
+        loading: 'Buscando sagas recomendadas…',
+        empty: 'No hay sagas recomendadas disponibles todavía.',
+      },
     },
     authorPanel: {
       title: 'Bibliografía de',
@@ -197,7 +266,16 @@ export const ES_EXPLORE: ExploreI18n = {
       readLess: 'Leer menos',
       genresLabel: 'Géneros destacados',
       bibliographyHeading: 'Bibliografía',
+      preferredEditionsEs: 'Ediciones en español ({count})',
+      preferredEditionsEn: 'Ediciones en inglés ({count})',
+      originalEditionsHeading: 'Ediciones en idioma original y otros idiomas ({count})',
+      originalEditionsSubtitle:
+        'Obras en su idioma original o sin edición localizada en el idioma seleccionado.',
+      showOriginalEditions: 'Ver ediciones ({count})',
+      hideOriginalEditions: 'Ocultar ediciones',
       localBooksHeading: 'En tu biblioteca',
+      sagasHeading: 'Sagas',
+      loadingSagas: 'Buscando sagas del autor…',
       loadingProfile: 'Cargando perfil del autor...',
       offlineHint: 'Modo sin conexión: se muestran solo los datos guardados y tus libros locales.',
       emptyWorks: 'No se encontraron obras adicionales para este autor.',
@@ -211,12 +289,49 @@ export const ES_EXPLORE: ExploreI18n = {
       noCover: 'Sin portada',
       pagesShort: '{pages} págs.',
     },
+    sagaCard: {
+      volumeCount: '{count} libros',
+      singleVolume: '1 libro',
+      statusOngoing: 'En curso',
+      statusCompleted: 'Completa',
+      statusHiatus: 'En pausa',
+      ownershipProgress: '{owned}/{total} en biblioteca',
+      ownedComplete: 'Completa en biblioteca',
+      viewSagaAria: 'Explorar saga {title}',
+    },
+    sagaModal: {
+      close: 'Cerrar vista previa de saga',
+      hydrating: 'Completando portadas y datos de los volúmenes…',
+      offlineHint: 'Modo sin conexión: se muestran solo los datos guardados de esta saga.',
+      volumesHeading: 'Volúmenes ({count})',
+      selectAll: 'Seleccionar todo',
+      deselectAll: 'Deseleccionar todo',
+      initialStatusLabel: 'Estado inicial de los libros nuevos:',
+      statusPending: 'Pendiente de leer',
+      statusCompleted: 'Completado',
+      alreadyInSaga: 'Ya en saga',
+      inLibraryWillLink: 'En biblioteca · se vinculará',
+      newVolume: 'Nuevo',
+      importCta: 'Añadir saga y {count} libros',
+      importSingleCta: 'Añadir saga y 1 libro',
+      linkOnlyCta: 'Vincular {count} libros a la saga',
+      importing: 'Importando saga…',
+      emptyVolumes: 'No se encontraron volúmenes detallados para esta saga.',
+      importError: 'No se pudo importar la saga. Inténtalo de nuevo.',
+      addedToast: 'Saga «{title}» añadida con {added} libros.',
+      linkedToast: 'Saga «{title}» vinculada con {linked} libros.',
+      addedAndLinkedToast: 'Saga «{title}»: {added} añadidos y {linked} vinculados.',
+      viewSeriesAction: 'Ver sagas',
+    },
     status: {
       lastUpdated: 'Actualizado',
       offlineCached: 'Sin conexión · Mostrando datos guardados en caché.',
       offlineEmptyTitle: 'Explorar requiere conexión para nuevas consultas',
       offlineEmptyBody: 'Activa la conexión o revisa el modo sin conexión en Ajustes.',
       loading: 'Cargando catálogo...',
+      loadingTrending: 'Buscando libros en tendencia…',
+      loadingTrendingGenre: 'Buscando tendencias de {genre}…',
+      loadingNewReleases: 'Buscando novedades recientes…',
     },
     preview: {
       close: 'Cerrar vista previa',

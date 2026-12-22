@@ -8,6 +8,7 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
 import {
@@ -65,12 +66,12 @@ export class ExploreSearchBar {
   );
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-  protected readonly modes: readonly ExploreSearchMode[] = ['all', 'books', 'authors'];
+  protected readonly modes: readonly ExploreSearchMode[] = ['all', 'books', 'authors', 'sagas'];
 
   constructor() {
     effect(() => {
       const external = this.query();
-      if (external !== this.inputValue()) {
+      if (external !== untracked(() => this.inputValue())) {
         this.inputValue.set(external);
       }
     });
@@ -89,6 +90,8 @@ export class ExploreSearchBar {
         return s.modeBooks;
       case 'authors':
         return s.modeAuthors;
+      case 'sagas':
+        return s.modeSagas;
     }
   }
 

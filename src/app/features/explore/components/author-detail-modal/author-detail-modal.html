@@ -181,16 +181,71 @@
         </section>
       }
 
-      @if (discoveredBooks().length > 0) {
-        <section class="flex min-w-0 flex-col gap-3" aria-labelledby="author-bibliography-heading">
+      @if (isLoadingSagas() || authorSagas().length > 0) {
+        <section
+          data-testid="author-sagas-section"
+          class="flex min-w-0 flex-col gap-3"
+          aria-labelledby="author-sagas-heading"
+          [attr.aria-busy]="isLoadingSagas()"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <h3
+              id="author-sagas-heading"
+              class="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-ink-muted uppercase"
+            >
+              <svg [lucideIcon]="LayersIcon" [size]="14" stroke-width="2" aria-hidden="true"></svg>
+              <span>{{ i18n.t().explore.authorModal.sagasHeading }}</span>
+              @if (authorSagas().length > 0) {
+                <span class="tabular-nums">({{ authorSagas().length }})</span>
+              }
+            </h3>
+
+            @if (isLoadingSagas()) {
+              <span
+                class="inline-flex items-center gap-1.5 text-xs text-ink-muted"
+                role="status"
+                aria-live="polite"
+              >
+                <svg
+                  [lucideIcon]="Loader"
+                  [size]="14"
+                  stroke-width="2"
+                  class="text-accent motion-safe:animate-spin"
+                  aria-hidden="true"
+                ></svg>
+                <span>{{ i18n.t().explore.authorModal.loadingSagas }}</span>
+              </span>
+            }
+          </div>
+
+          @if (authorSagas().length > 0) {
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+              @for (saga of authorSagas(); track saga.id) {
+                <app-explore-saga-card
+                  [saga]="saga"
+                  [ownedCount]="getSagaOwnedCount(saga)"
+                  (selectSaga)="onSelectSaga($event)"
+                />
+              }
+            </div>
+          }
+        </section>
+      }
+
+      @if (preferredBooks().length > 0) {
+        <section
+          data-testid="author-preferred-editions"
+          class="flex min-w-0 flex-col gap-3"
+          aria-labelledby="author-bibliography-heading"
+        >
           <h3
             id="author-bibliography-heading"
             class="text-xs font-semibold tracking-wide text-ink-muted uppercase"
           >
-            {{ i18n.t().explore.authorModal.bibliographyHeading }}
+            {{ preferredEditionsHeading() }}
           </h3>
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-            @for (book of discoveredBooks(); track book.id) {
+            @for (book of preferredBooks(); track book.id) {
               <app-explore-book-card
                 [book]="book"
                 [libraryStatus]="getLibraryStatus(book)"
@@ -200,7 +255,70 @@
             }
           </div>
         </section>
-      } @else if (!isLoading() && localBooks().length === 0) {
+      }
+
+      @if (otherLanguageBooks().length > 0) {
+        <section
+          data-testid="author-original-editions"
+          class="mt-1 flex min-w-0 flex-col gap-3 border-t border-subtle pt-5"
+          aria-labelledby="author-original-editions-heading"
+        >
+          <div
+            class="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-subtle bg-surface-subtle/70 px-4 py-3"
+          >
+            <div class="min-w-0 flex-1">
+              <h3
+                id="author-original-editions-heading"
+                class="text-xs font-semibold tracking-wide text-ink-secondary uppercase"
+              >
+                {{ originalEditionsHeading() }}
+              </h3>
+              <p class="mt-1 text-xs leading-relaxed text-ink-muted">
+                {{ i18n.t().explore.authorModal.originalEditionsSubtitle }}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              data-testid="author-original-editions-toggle"
+              class="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-subtle bg-surface px-3.5 py-2 text-xs font-semibold text-ink transition-colors duration-150 hover:border-accent-border hover:bg-accent-soft hover:text-accent-soft-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              [attr.aria-expanded]="isOriginalEditionsExpanded()"
+              aria-controls="author-original-editions-grid"
+              (click)="toggleOriginalEditions()"
+            >
+              <span>{{ originalEditionsToggleLabel() }}</span>
+              <svg
+                [lucideIcon]="ChevronDownIcon"
+                [size]="16"
+                stroke-width="2"
+                class="transition-transform duration-150 motion-reduce:transition-none"
+                [class.rotate-180]="isOriginalEditionsExpanded()"
+                aria-hidden="true"
+              ></svg>
+            </button>
+          </div>
+
+          @if (isOriginalEditionsExpanded()) {
+            <div
+              id="author-original-editions-grid"
+              data-testid="author-original-editions-grid"
+              class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4"
+            >
+              @for (book of otherLanguageBooks(); track book.id) {
+                <app-explore-book-card
+                  [book]="book"
+                  [libraryStatus]="getLibraryStatus(book)"
+                  [showLanguageBadge]="true"
+                  (selectBook)="onSelectDiscoveredBook($event)"
+                  (selectAuthor)="onSelectAuthorFromPreview($event)"
+                />
+              }
+            </div>
+          }
+        </section>
+      }
+
+      @if (!isLoading() && discoveredBooks().length === 0 && localBooks().length === 0) {
         <p
           class="rounded-2xl border border-subtle bg-surface-subtle px-4 py-6 text-center text-sm text-ink-secondary"
         >
@@ -218,5 +336,11 @@
       (closed)="onClosePreviewBook()"
       (selectAuthor)="onSelectAuthorFromPreview($event)"
     />
+  }
+}
+
+@defer (when selectedSaga()) {
+  @if (selectedSaga(); as saga) {
+    <app-explore-saga-preview-modal [saga]="saga" (closed)="onCloseSagaPreview()" />
   }
 }

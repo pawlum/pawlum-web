@@ -357,29 +357,37 @@ describe('explore-providers.utils', () => {
   });
 
   it('retries unrestricted Google Books query when language-restricted author lookup is empty', async () => {
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(makeJsonResponse({ docs: [] }))
-      .mockResolvedValueOnce(makeJsonResponse({ items: [] }))
-      .mockResolvedValueOnce(
-        makeJsonResponse({
-          items: [
-            {
-              id: 'sk-1',
-              volumeInfo: {
-                title: 'It',
-                authors: ['Stephen King'],
-                language: 'en',
-              },
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('openlibrary.org/search.json')) {
+        return makeJsonResponse({ docs: [] });
+      }
+      if (url.includes('langRestrict=es')) {
+        return makeJsonResponse({ items: [] });
+      }
+      return makeJsonResponse({
+        items: [
+          {
+            id: 'sk-1',
+            volumeInfo: {
+              title: 'It',
+              authors: ['Stephen King'],
+              language: 'en',
             },
-          ],
-        })
-      );
+          },
+        ],
+      });
+    });
 
     const result = await fetchAuthorWorks('Stephen King', { language: 'es', limit: 10 });
-    expect(fetchSpy).toHaveBeenCalledTimes(3);
-    expect(String(fetchSpy.mock.calls[1][0])).toContain('langRestrict=es');
-    expect(String(fetchSpy.mock.calls[2][0])).not.toContain('langRestrict=');
+    const urls = fetchSpy.mock.calls.map(([input]) => String(input));
+    expect(urls.some((url) => url.includes('language%3Aspa'))).toBe(true);
+    expect(urls.some((url) => url.includes('langRestrict=es'))).toBe(true);
+    expect(
+      urls.some(
+        (url) => url.includes('googleapis.com/books/v1/volumes') && !url.includes('langRestrict=')
+      )
+    ).toBe(true);
     expect(result.books).toHaveLength(1);
     expect(result.books[0].title).toBe('It');
   });

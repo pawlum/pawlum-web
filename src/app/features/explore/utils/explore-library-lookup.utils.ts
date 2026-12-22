@@ -3,7 +3,7 @@ import type { BookMetadataCandidate } from '@features/books/models/book-metadata
 import type { ExploreBookItem } from '../models/explore.model';
 import { buildTitleAuthorKey, normalizeBookIsbn } from './reader-taste-profile.utils';
 
-export type ExploreSearchMode = 'all' | 'books' | 'authors';
+export type ExploreSearchMode = 'all' | 'books' | 'authors' | 'sagas';
 
 /**
  * Builds an O(N) lookup map from ISBN and normalized title+author keys to BookStatus.

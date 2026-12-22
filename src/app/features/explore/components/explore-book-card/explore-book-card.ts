@@ -12,6 +12,7 @@ import { LucideBookOpen, LucideCheckCircle2, LucideDynamicIcon } from '@core/ico
 import { BOOK_STATUS_CONFIG, type BookStatus } from '@domain/books/models/book.model';
 import type { ExploreBookItem } from '../../models/explore.model';
 import type { ExploreRecommendationReason } from '../../models/explore-recommendations.model';
+import { formatBookLanguageBadge } from '../../utils/author-bibliography.utils';
 
 @Component({
   selector: 'app-explore-book-card',
@@ -30,11 +31,16 @@ export class ExploreBookCard {
   readonly reason = input<ExploreRecommendationReason | null>(null);
   readonly libraryStatus = input<BookStatus | null>(null);
   readonly compact = input<boolean>(false);
+  readonly showLanguageBadge = input<boolean>(false);
 
   readonly selectBook = output<ExploreBookItem>();
   readonly selectAuthor = output<string>();
 
   protected readonly coverError = signal(false);
+
+  protected readonly languageBadge = computed(() =>
+    this.showLanguageBadge() ? formatBookLanguageBadge(this.book().language) : null
+  );
 
   protected readonly statusBadge = computed(() => {
     const status = this.libraryStatus();

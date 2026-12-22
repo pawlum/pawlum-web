@@ -133,7 +133,9 @@
         </p>
       }
 
-      @if (matchingLocalAuthors().length > 0 && searchMode() !== 'books') {
+      @if (
+        matchingLocalAuthors().length > 0 && searchMode() !== 'books' && searchMode() !== 'sagas'
+      ) {
         <div class="flex min-w-0 flex-col gap-2">
           <h3 class="text-xs font-semibold tracking-wide text-ink-muted uppercase">
             {{ i18n.t().explore.search.authorsHeading }}
@@ -169,7 +171,45 @@
         </div>
       }
 
-      @if (searchMode() !== 'authors') {
+      @if (searchMode() === 'all' || searchMode() === 'sagas') {
+        <div class="flex min-w-0 flex-col gap-3" data-testid="explore-search-sagas">
+          <h3 class="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+            {{ i18n.t().explore.search.sagasHeading }}
+          </h3>
+          @if (isSearchingSagas() && searchSagaResults().length === 0) {
+            <div class="flex min-h-20 items-center gap-2 text-sm text-ink-secondary" role="status">
+              <svg
+                [lucideIcon]="Loader"
+                [size]="18"
+                stroke-width="2"
+                class="motion-safe:animate-spin"
+                aria-hidden="true"
+              ></svg>
+              <span>{{ i18n.t().explore.search.searchingSagas }}</span>
+            </div>
+          } @else if (searchSagaResults().length > 0) {
+            <div
+              class="grid grid-cols-1 gap-3 @[480px]:grid-cols-2 @[760px]:grid-cols-3 @[1080px]:grid-cols-4 @[1400px]:grid-cols-5"
+            >
+              @for (saga of searchSagaResults(); track saga.id) {
+                <app-explore-saga-card
+                  [saga]="saga"
+                  [ownedCount]="getSagaOwnedCount(saga)"
+                  (selectSaga)="onSelectSaga($event)"
+                />
+              }
+            </div>
+          } @else if (searchMode() === 'sagas' && !isSearchingSagas()) {
+            <p
+              class="rounded-2xl border border-subtle bg-surface px-4 py-6 text-center text-sm text-ink-secondary"
+            >
+              {{ i18n.t().explore.search.emptyResults }}
+            </p>
+          }
+        </div>
+      }
+
+      @if (searchMode() === 'all' || searchMode() === 'books') {
         <div class="flex min-w-0 flex-col gap-3">
           <h3 class="text-xs font-semibold tracking-wide text-ink-muted uppercase">
             {{ i18n.t().explore.search.booksHeading }}
@@ -198,7 +238,12 @@
                 />
               }
             </div>
-          } @else if (!isSearching() && matchingLocalAuthors().length === 0) {
+          } @else if (
+            !isSearching() &&
+            !isSearchingSagas() &&
+            matchingLocalAuthors().length === 0 &&
+            searchSagaResults().length === 0
+          ) {
             <p
               class="rounded-2xl border border-subtle bg-surface px-4 py-6 text-center text-sm text-ink-secondary"
             >
@@ -206,7 +251,7 @@
             </p>
           }
         </div>
-      } @else if (matchingLocalAuthors().length === 0) {
+      } @else if (searchMode() === 'authors' && matchingLocalAuthors().length === 0) {
         <p
           class="rounded-2xl border border-subtle bg-surface px-4 py-6 text-center text-sm text-ink-secondary"
         >
@@ -317,7 +362,109 @@
       </section>
     }
 
-    <section class="flex min-w-0 flex-col gap-3" aria-labelledby="explore-new-releases-title">
+    @if (showSagasSection()) {
+      <section
+        data-testid="explore-sagas-section"
+        class="flex min-w-0 flex-col gap-3"
+        aria-labelledby="explore-sagas-title"
+        [attr.aria-busy]="isLoadingRecommendedSagas()"
+      >
+        <header class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h2
+              id="explore-sagas-title"
+              class="flex items-center gap-2 font-editorial text-xl font-bold text-ink sm:text-2xl"
+            >
+              <svg
+                [lucideIcon]="Layers"
+                [size]="20"
+                stroke-width="2"
+                class="shrink-0 text-accent-soft-text"
+                aria-hidden="true"
+              ></svg>
+              <span>{{ i18n.t().explore.sections.sagas.title }}</span>
+            </h2>
+            <p class="text-sm text-ink-secondary">
+              {{ i18n.t().explore.sections.sagas.subtitle }}
+            </p>
+          </div>
+
+          @if (canExpandSagas()) {
+            <button
+              type="button"
+              data-testid="explore-sagas-toggle"
+              class="inline-flex min-h-11 w-fit shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-subtle bg-surface px-4 text-sm font-medium text-ink transition-colors duration-150 hover:border-strong hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              [attr.aria-expanded]="isSagasExpanded()"
+              (click)="onToggleSagasExpanded()"
+            >
+              <span>
+                {{
+                  isSagasExpanded()
+                    ? i18n.t().explore.actions.showLess
+                    : i18n.t().explore.actions.viewAll
+                }}
+              </span>
+              <svg
+                [lucideIcon]="isSagasExpanded() ? ChevronUp : ChevronDown"
+                [size]="16"
+                stroke-width="2"
+                aria-hidden="true"
+              ></svg>
+            </button>
+          }
+        </header>
+
+        @if (isLoadingRecommendedSagas() && recommendedSagas().length === 0) {
+          <div
+            class="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-subtle bg-surface px-3.5 py-2 text-sm text-ink-secondary shadow-xs"
+            role="status"
+            aria-live="polite"
+          >
+            <svg
+              [lucideIcon]="Loader"
+              [size]="16"
+              stroke-width="2"
+              class="shrink-0 text-accent motion-safe:animate-spin"
+              aria-hidden="true"
+            ></svg>
+            <span class="truncate">{{ i18n.t().explore.sections.sagas.loading }}</span>
+          </div>
+        } @else {
+          <div
+            [class]="
+              isSagasExpanded()
+                ? 'grid grid-cols-1 gap-3 @[480px]:grid-cols-2 @[760px]:grid-cols-3 @[1080px]:grid-cols-4 @[1400px]:grid-cols-5'
+                : 'no-scrollbar flex w-full min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible md:pb-0 @[1080px]:grid-cols-4 @[1400px]:grid-cols-5'
+            "
+          >
+            @for (saga of recommendedSagas(); track saga.id; let idx = $index) {
+              <div
+                [class]="
+                  isSagasExpanded()
+                    ? 'min-w-0'
+                    : 'w-56 shrink-0 snap-start sm:w-60 md:w-auto md:shrink'
+                "
+                [class.md:hidden]="!isSagasExpanded() && idx >= 5"
+                [class.md:@max-[1079px]:hidden]="!isSagasExpanded() && idx >= 3"
+                [class.md:@max-[1399px]:hidden]="!isSagasExpanded() && idx >= 4"
+              >
+                <app-explore-saga-card
+                  [saga]="saga"
+                  [ownedCount]="getSagaOwnedCount(saga)"
+                  (selectSaga)="onSelectSaga($event)"
+                />
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    <section
+      class="flex min-w-0 flex-col gap-3"
+      aria-labelledby="explore-new-releases-title"
+      [attr.aria-busy]="exploreDiscovery.isLoadingNewReleases()"
+    >
       <header class="flex items-start justify-between gap-2">
         <div class="min-w-0">
           <h2
@@ -356,18 +503,53 @@
         }
       </header>
 
-      @if (
-        exploreDiscovery.isLoadingNewReleases() && exploreDiscovery.newReleasesItems().length === 0
-      ) {
-        <div class="flex min-h-24 items-center gap-2 text-sm text-ink-secondary" role="status">
-          <svg
-            [lucideIcon]="Loader"
-            [size]="18"
-            stroke-width="2"
-            class="motion-safe:animate-spin"
+      @if (exploreDiscovery.isLoadingNewReleases()) {
+        <div
+          class="flex flex-col gap-3"
+          role="status"
+          aria-live="polite"
+          data-testid="explore-new-releases-loading"
+        >
+          <div
+            class="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-subtle bg-surface px-3.5 py-2 text-sm text-ink-secondary shadow-xs"
+          >
+            <svg
+              [lucideIcon]="Loader"
+              [size]="16"
+              stroke-width="2"
+              class="shrink-0 text-accent motion-safe:animate-spin"
+              aria-hidden="true"
+            ></svg>
+            <span class="truncate">{{ newReleasesLoadingLabel() }}</span>
+          </div>
+          <div
+            [class]="
+              isNewReleasesExpanded()
+                ? 'grid grid-cols-2 gap-3 @[520px]:grid-cols-3 @[760px]:grid-cols-4 @[1020px]:grid-cols-5 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7'
+                : 'no-scrollbar flex w-full min-w-0 gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-5 md:overflow-visible md:pb-0 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7'
+            "
             aria-hidden="true"
-          ></svg>
-          <span>{{ i18n.t().explore.status.loading }}</span>
+          >
+            @for (idx of newReleasesSkeletonIndices; track idx) {
+              <div
+                [class]="
+                  isNewReleasesExpanded()
+                    ? 'flex min-w-0 flex-col gap-2'
+                    : 'flex w-40 shrink-0 flex-col gap-2 sm:w-44 md:w-auto md:shrink'
+                "
+                [class.md:@max-[1279px]:hidden]="!isNewReleasesExpanded() && idx === 5"
+                [class.md:@max-[1559px]:hidden]="!isNewReleasesExpanded() && idx === 6"
+              >
+                <div
+                  class="aspect-[2/3] w-full rounded-xl border border-subtle bg-surface-subtle motion-safe:animate-pulse"
+                ></div>
+                <div
+                  class="h-3.5 w-4/5 rounded-md bg-surface-subtle motion-safe:animate-pulse"
+                ></div>
+                <div class="h-3 w-3/5 rounded-md bg-surface-subtle motion-safe:animate-pulse"></div>
+              </div>
+            }
+          </div>
         </div>
       } @else if (exploreDiscovery.newReleasesItems().length > 0) {
         <div
@@ -404,7 +586,11 @@
       }
     </section>
 
-    <section class="flex min-w-0 flex-col gap-3" aria-labelledby="explore-trending-title">
+    <section
+      class="flex min-w-0 flex-col gap-3"
+      aria-labelledby="explore-trending-title"
+      [attr.aria-busy]="exploreDiscovery.isLoadingTrending()"
+    >
       <header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div class="min-w-0">
           <h2
@@ -479,16 +665,41 @@
         }
       </div>
 
-      @if (exploreDiscovery.isLoadingTrending() && exploreDiscovery.trendingItems().length === 0) {
-        <div class="flex min-h-24 items-center gap-2 text-sm text-ink-secondary" role="status">
-          <svg
-            [lucideIcon]="Loader"
-            [size]="18"
-            stroke-width="2"
-            class="motion-safe:animate-spin"
+      @if (exploreDiscovery.isLoadingTrending()) {
+        <div
+          class="flex flex-col gap-3"
+          role="status"
+          aria-live="polite"
+          data-testid="explore-trending-loading"
+        >
+          <div
+            class="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-subtle bg-surface px-3.5 py-2 text-sm text-ink-secondary shadow-xs"
+          >
+            <svg
+              [lucideIcon]="Loader"
+              [size]="16"
+              stroke-width="2"
+              class="shrink-0 text-accent motion-safe:animate-spin"
+              aria-hidden="true"
+            ></svg>
+            <span class="truncate">{{ trendingLoadingLabel() }}</span>
+          </div>
+          <div
+            class="grid grid-cols-2 gap-3 @[520px]:grid-cols-3 @[760px]:grid-cols-4 @[1020px]:grid-cols-5 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7"
             aria-hidden="true"
-          ></svg>
-          <span>{{ i18n.t().explore.status.loading }}</span>
+          >
+            @for (idx of trendingSkeletonIndices; track idx) {
+              <div class="flex min-w-0 flex-col gap-2">
+                <div
+                  class="aspect-[2/3] w-full rounded-xl border border-subtle bg-surface-subtle motion-safe:animate-pulse"
+                ></div>
+                <div
+                  class="h-3.5 w-4/5 rounded-md bg-surface-subtle motion-safe:animate-pulse"
+                ></div>
+                <div class="h-3 w-3/5 rounded-md bg-surface-subtle motion-safe:animate-pulse"></div>
+              </div>
+            }
+          </div>
         </div>
       } @else if (visibleTrending().length > 0) {
         <div
@@ -520,6 +731,12 @@
         (closed)="onCloseBookPreview()"
         (selectAuthor)="onSelectAuthorFromPreview($event)"
       />
+    }
+  }
+
+  @defer (when selectedSaga()) {
+    @if (selectedSaga(); as saga) {
+      <app-explore-saga-preview-modal [saga]="saga" (closed)="onCloseSagaPreview()" />
     }
   }
 </section>

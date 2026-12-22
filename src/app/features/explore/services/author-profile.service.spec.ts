@@ -228,9 +228,51 @@ describe('AuthorProfileService', () => {
     expect(cached?.author.name).toBe('Brandon Sanderson');
     expect(fetchMock.mock.calls.length).toBe(callsAfterFirst);
 
-    const entry = await metadataCache.getEntry('author', 'brandon sanderson', 'en');
+    const entry = await metadataCache.getEntry('author', 'brandon sanderson:en', 'en');
     expect(entry).not.toBeNull();
     expect((entry?.expiresAt ?? 0) - (entry?.createdAt ?? 0)).toBe(METADATA_CACHE_TTL_MS.author);
+  });
+
+  it('keys author cache entries by resolved explore language so es and en scopes stay isolated', async () => {
+    const requestedUrls: string[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      requestedUrls.push(url);
+      if (url.includes('openlibrary.org/search.json')) {
+        const isSpa = url.includes('language%3Aspa');
+        return new Response(
+          JSON.stringify({
+            docs: [
+              {
+                key: '/works/OL1W',
+                title: isSpa ? 'El Imperio Final' : 'The Final Empire',
+                author_name: ['Brandon Sanderson'],
+                language: isSpa ? ['spa'] : ['eng'],
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes('googleapis.com/books/v1/volumes')) {
+        return new Response(JSON.stringify({ items: [] }), { status: 200 });
+      }
+      return new Response('{}', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const esProfile = await service.loadAuthorProfile('Brandon Sanderson', { scopeOverride: 'es' });
+    const enProfile = await service.loadAuthorProfile('Brandon Sanderson', { scopeOverride: 'en' });
+
+    expect(esProfile?.books[0]?.title).toBe('El Imperio Final');
+    expect(enProfile?.books[0]?.title).toBe('The Final Empire');
+    expect(requestedUrls.some((url) => url.includes('language%3Aspa'))).toBe(true);
+    expect(requestedUrls.some((url) => url.includes('language%3Aeng'))).toBe(true);
+
+    const esEntry = await metadataCache.getEntry('author', 'brandon sanderson:es', 'en');
+    const enEntry = await metadataCache.getEntry('author', 'brandon sanderson:en', 'en');
+    expect(esEntry).not.toBeNull();
+    expect(enEntry).not.toBeNull();
   });
 
   it('hydrates cached photo URLs without hitting the network', async () => {
@@ -239,7 +281,7 @@ describe('AuthorProfileService', () => {
 
     await metadataCache.set(
       'author',
-      normalizeSearchText('Ursula K. Le Guin'),
+      `${normalizeSearchText('Ursula K. Le Guin')}:en`,
       {
         author: {
           name: 'Ursula K. Le Guin',

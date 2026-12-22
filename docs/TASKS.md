@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_No active phase — ready for next phase planning (next up: Phase 29A)._
+_No active phase — Phase 29E (`v3.4.3`) is complete. Next up: Phase 29A._
 
 ---
 
@@ -16,7 +16,7 @@ _No active phase — ready for next phase planning (next up: Phase 29A)._
 
 > Full architectural and product specifications for upcoming phases live in [`docs/ROADMAP.md`](ROADMAP.md).
 
-_See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.4.2` phases._
+_See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.4.3` phases._
 
 - [ ] **[Phase 29A: Local eBook Manager Fix, Mobile Dock Flanking Undo/Redo, MIME-Aware Sharing & Share Modal Symmetry](tasks/phase-29/phase-29a-ui-fixes-dock-undo-and-share-polish/index.md)** — _Planned (Next Up — Specs Ready)_ (Readable `/settings` local eBook rows with `/books?bookId=` link; symmetrical mobile Undo/Redo flanking the floating dock at `>= 360px` with `320px` fallback; MIME-aware Web Share fix for `.json` snapshots & local eBooks + Copy JSON; and full-width symmetric button bars across all 3 share modals).
 - [ ] **[Phase 30: UI Evolution, 3-Tab Metadata Sheet, Ownership Spending & Local eReader Import](tasks/phase-30-ui-evolution-metadata-sheet-ereader-import/index.md)** — _Future Roadmap Concept_ (Refined minimalist Light/Dark/AMOLED identity, 3-tab metadata sheet [_About / Publishing / Advanced_], ownership & book spending analytics, and local KOReader/Kobo highlights & progress import).
@@ -30,6 +30,8 @@ _See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.4.2` phases._
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 29E: Explore Sagas Discovery & Bulk Import, Language-Prioritized Author Editions & Instant Loading UX](tasks/phase-29/phase-29e-explore-sagas-author-editions-and-loading-ux/index.md)** — _Completed 2026-12 (`v3.4.3`)_ (Added instant stale-card clearing, per-feed `AbortController` + monotonic tokens, and reduced-motion-safe editorial spinner + skeleton grids on `/explore` Trending/New Releases switches; language-prioritized `AuthorDetailModal` bibliographies (`author-bibliography.utils.ts`, language-keyed cache, `showLanguageBadge`, delimited collapsible `author-original-editions` bottom section); full Sagas Discovery & 1-Click Atomic Bulk Import (`BooksService.addMany()`, `explore-saga.{model,schema,service}`, `explore-saga-providers.utils.ts`, `'sagas'` search mode, Recommended Sagas section, Author Sagas section, and `@defer` `<app-explore-saga-preview-modal>` with local deduplication, `pending`/`completed` toggle, and Undo toast linking to `/series`); fixed `ExploreSearchBar` `untracked()` debounce race condition on immediate `Enter`; bumped version to `3.4.3`; verified 100% `es`/`en` i18n parity, `verify:quiet`, and multi-viewport Playwright E2E `phase-29e-explore-sagas-and-polish.spec.ts`).
 
 - [x] **[Phase 29D: Wide Desktop Layout, Explore Authors Polish, Proactive Avatars & Smart Genre Taxonomy](tasks/phase-29/phase-29d-wide-desktop-explore-polish-and-genre-taxonomy/index.md)** — _Completed 2026-12 (`v3.4.2`)_ (Unified `--page-max-width` container across `/`, `/books`, `/explore`, `/series`, and `/stats` with persisted `/settings?tab=general` **Content Width** preference [`standard` `1720px` / `wide` `2048px` / `fluid` `100%`], anti-FOUC `public/theme-init.js` init, and ultrawide `@container` grid breakpoints; replaced `/explore` desktop **"Your Authors"** horizontal scrollbar with expandable wrapping layout [`AUTHORS_PREVIEW_COUNT = 8`, `MAX_LOCAL_AUTHOR_CHIPS = 30`], library book count pills, and `.no-scrollbar md:flex-wrap` Trending genres; added offline-gated, concurrency-2 proactive author portrait prefetcher [`'author-photo'` namespace, 14d hit / 7d negative cache, initials monograms] in `AuthorProfileService`; shortened `ExploreBookCard` `"For You"` badge to `"Por leer"` / `"From your reads"`; introduced non-destructive bilingual **Smart Genre Taxonomy** engine [`genre-taxonomy.data.ts` + `genre-taxonomy.utils.ts`, 19 Root Genres, compound parser, lossless fallback] powering `/books` Root → Subgenre filtering with raw-tags toggle, deduplicated `/stats` Genre Distribution + drill-down, and `/explore` taste normalization; bumped version to `3.4.2`; and added unit/component regressions + multi-viewport Playwright E2E `phase-29d-wide-layout-explore-and-genres.spec.ts`).
 
