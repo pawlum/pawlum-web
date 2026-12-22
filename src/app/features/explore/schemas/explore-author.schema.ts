@@ -76,6 +76,16 @@ export const CachedExploreAuthorWorksResultSchema = z.object({
   fetchedAt: z.number().finite().min(0),
 });
 
+export const AuthorPhotoCacheRecordSchema = z.object({
+  photoUrl: z.string().min(1).max(1_000).nullable(),
+  checkedAt: z.number().finite().min(0),
+});
+
+export interface AuthorPhotoCacheRecord {
+  readonly photoUrl: string | null;
+  readonly checkedAt: number;
+}
+
 export interface ParsedAuthorSearchMatch {
   readonly key: string;
   readonly name: string;
@@ -282,4 +292,23 @@ export function isValidExploreAuthorWorksResult(
   if (!result.success) return false;
   const author = result.data.author as ExploreAuthorSummary;
   return Boolean(author.name && author.normalizedName);
+}
+
+export function isValidAuthorPhotoCacheRecord(payload: unknown): payload is AuthorPhotoCacheRecord {
+  if (!payload || typeof payload !== 'object') return false;
+  const result = AuthorPhotoCacheRecordSchema.safeParse(payload);
+  if (!result.success) return false;
+  if (result.data.photoUrl === null) return true;
+  return Boolean(isSafeHttpsUrl(result.data.photoUrl));
+}
+
+export function getAuthorInitials(name: string): string {
+  const parts = name
+    .trim()
+    .split(/\s+/)
+    .map((part) => part.match(/[\p{L}\p{N}]/u)?.[0] ?? '')
+    .filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].toUpperCase();
+  return `${parts[0]}${parts[parts.length - 1]}`.toUpperCase();
 }

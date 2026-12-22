@@ -317,7 +317,7 @@ export class AnalyticsService {
   );
 
   readonly genreDistribution = computed<GenreStatItem[]>(() =>
-    computeGenreDistribution(this.hybridDataset())
+    computeGenreDistribution(this.hybridDataset(), this.i18n.locale())
   );
 
   readonly formatDistribution = computed<FormatDistributionItem[]>(
@@ -395,11 +395,21 @@ export class AnalyticsService {
   );
 
   getDrilldownBooks(filter: AnalyticsDrilldownFilter): Book[] {
-    return getAnalyticsDrilldownBooks(filter, this.hybridDataset(), this.referenceDate());
+    return getAnalyticsDrilldownBooks(
+      filter,
+      this.hybridDataset(),
+      this.referenceDate(),
+      this.i18n.locale()
+    );
   }
 
   getDrilldownItems(filter: AnalyticsDrilldownFilter): AnalyticsDrilldownItem[] {
-    return getAnalyticsDrilldownItems(filter, this.hybridDataset(), this.referenceDate());
+    return getAnalyticsDrilldownItems(
+      filter,
+      this.hybridDataset(),
+      this.referenceDate(),
+      this.i18n.locale()
+    );
   }
 
   setReferenceDate(date: Date): void {

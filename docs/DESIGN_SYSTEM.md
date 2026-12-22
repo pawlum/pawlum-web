@@ -42,6 +42,7 @@ Centralized layout and geometry custom properties allow future themes and densit
 | **Border Radii**    | `--radius-card: 1rem`, `--radius-modal: 1rem`, `--radius-control: 0.75rem`, `--radius-option: 0.5rem`, `--radius-pill: 9999px`                                          |
 | **Control Heights** | `--control-height-sm: 2.375rem` (`38px`), `--control-height-md: 2.75rem` (`44px`)                                                                                       |
 | **Modal Widths**    | `--modal-width-md: 42rem`, `--modal-width-lg: 56rem` (`max-w-4xl`), `--modal-width-xl: 64rem` (`max-w-5xl`)                                                             |
+| **Page Width**      | `--page-max-width`: `1720px` (`standard` default), `2048px` (`wide`), `100%` (`fluid`) via `html[data-content-width]` (`theme-init.js` anti-FOUC)                       |
 | **Overlays**        | `--ui-select-max-height: 24rem` (`384px`), `--mobile-dock-clearance: 5.5rem`                                                                                            |
 
 - **Adoption Rule:** All new and touched components MUST consume these semantic tokens (`gap-[var(--space-field-gap)]`, `p-[var(--space-card-padding)]`, `rounded-[var(--radius-card)]`, etc.). Legacy components migrate incrementally in Phase 29.

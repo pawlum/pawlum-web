@@ -1,5 +1,5 @@
 <section
-  class="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6 px-4 py-6 pb-24 sm:px-6 md:pb-8 lg:px-8"
+  class="@container mx-auto flex w-full max-w-[var(--page-max-width,1720px)] min-w-0 flex-col gap-6 px-4 py-6 pb-24 sm:px-6 md:pb-8 lg:px-8"
   aria-labelledby="explore-page-title"
 >
   <header class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -115,6 +115,7 @@
     (modeChange)="onSearchModeChange($event)"
     (clearSearch)="onClearSearch()"
     (selectAuthorChip)="onSelectAuthor($event)"
+    (authorsExpandedChange)="onAuthorsExpandedChange($event)"
   />
 
   @if (isSearchActive()) {
@@ -153,6 +154,13 @@
                     class="h-6 w-6 shrink-0 rounded-full object-cover"
                     (error)="onAuthorPhotoError(author.normalizedName)"
                   />
+                } @else {
+                  <span
+                    class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[10px] font-bold text-accent-soft-text"
+                    aria-hidden="true"
+                  >
+                    {{ authorInitials(author.name) }}
+                  </span>
                 }
                 <span>{{ author.name }}</span>
               </button>
@@ -178,7 +186,9 @@
               <span>{{ i18n.t().explore.search.searching }}</span>
             </div>
           } @else if (searchBookResults().length > 0) {
-            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            <div
+              class="grid grid-cols-2 gap-3 @[520px]:grid-cols-3 @[760px]:grid-cols-4 @[1020px]:grid-cols-5 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7"
+            >
               @for (book of searchBookResults(); track book.id) {
                 <app-explore-book-card
                   [book]="book"
@@ -279,8 +289,8 @@
         <div
           [class]="
             isForYouExpanded()
-              ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'
-              : 'no-scrollbar flex w-full min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-5 md:overflow-visible md:pb-0'
+              ? 'grid grid-cols-2 gap-3 @[520px]:grid-cols-3 @[760px]:grid-cols-4 @[1020px]:grid-cols-5 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7'
+              : 'no-scrollbar flex w-full min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-5 md:overflow-visible md:pb-0 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7'
           "
         >
           @for (book of recommendations(); track book.id; let idx = $index) {
@@ -290,7 +300,9 @@
                   ? 'min-w-0'
                   : 'w-40 shrink-0 snap-start sm:w-44 md:w-auto md:shrink'
               "
-              [class.md:hidden]="!isForYouExpanded() && idx >= 5"
+              [class.md:hidden]="!isForYouExpanded() && idx >= 7"
+              [class.md:@max-[1279px]:hidden]="!isForYouExpanded() && idx === 5"
+              [class.md:@max-[1559px]:hidden]="!isForYouExpanded() && idx === 6"
             >
               <app-explore-book-card
                 [book]="book"
@@ -361,8 +373,8 @@
         <div
           [class]="
             isNewReleasesExpanded()
-              ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'
-              : 'no-scrollbar flex w-full min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-5 md:overflow-visible md:pb-0'
+              ? 'grid grid-cols-2 gap-3 @[520px]:grid-cols-3 @[760px]:grid-cols-4 @[1020px]:grid-cols-5 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7'
+              : 'no-scrollbar flex w-full min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-5 md:overflow-visible md:pb-0 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7'
           "
         >
           @for (book of exploreDiscovery.newReleasesItems(); track book.id; let idx = $index) {
@@ -372,7 +384,9 @@
                   ? 'min-w-0'
                   : 'w-40 shrink-0 snap-start sm:w-44 md:w-auto md:shrink'
               "
-              [class.md:hidden]="!isNewReleasesExpanded() && idx >= 5"
+              [class.md:hidden]="!isNewReleasesExpanded() && idx >= 7"
+              [class.md:@max-[1279px]:hidden]="!isNewReleasesExpanded() && idx === 5"
+              [class.md:@max-[1559px]:hidden]="!isNewReleasesExpanded() && idx === 6"
             >
               <app-explore-book-card
                 [book]="book"
@@ -432,7 +446,9 @@
         }
       </header>
 
-      <div class="flex w-full min-w-0 gap-2 overflow-x-auto pb-1">
+      <div
+        class="no-scrollbar flex w-full min-w-0 gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0"
+      >
         <button
           type="button"
           class="min-h-11 shrink-0 cursor-pointer rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -476,7 +492,7 @@
         </div>
       } @else if (visibleTrending().length > 0) {
         <div
-          class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+          class="grid grid-cols-2 gap-3 @[520px]:grid-cols-3 @[760px]:grid-cols-4 @[1020px]:grid-cols-5 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7"
           [style.content-visibility]="isTrendingExpanded() ? 'auto' : null"
         >
           @for (book of visibleTrending(); track book.id; let idx = $index) {

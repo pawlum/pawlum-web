@@ -51,11 +51,19 @@ export class ExploreBookCard {
   protected readonly reasonLabel = computed(() => {
     const r = this.reason();
     if (!r) return null;
-    const template =
-      r.kind === 'author'
-        ? this.i18n.t().explore.sections.forYou.reasonAuthor
-        : this.i18n.t().explore.sections.forYou.reasonGenre;
-    return template.replace('{seed}', r.seed);
+    if (r.kind === 'author') {
+      return this.i18n.t().explore.sections.forYou.reasonAuthor;
+    }
+    return this.i18n.t().explore.sections.forYou.reasonGenre.replace('{seed}', r.seed);
+  });
+
+  protected readonly reasonTitle = computed(() => {
+    const r = this.reason();
+    if (!r) return null;
+    if (r.kind === 'author') {
+      return `${this.i18n.t().explore.sections.forYou.reasonAuthor} · ${r.seed}`;
+    }
+    return this.i18n.t().explore.sections.forYou.reasonGenre.replace('{seed}', r.seed);
   });
 
   protected readonly bookAriaLabel = computed(() =>

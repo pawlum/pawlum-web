@@ -133,12 +133,54 @@
       </div>
 
       <!-- 3. Genres / Tags (Full-Width Smart Expandable) -->
-      @if (genreFrequencyList().length > 0 || criteria().genres.length > 0) {
+      @if (
+        genreFrequencyList().length > 0 ||
+        rootGenreGroups().length > 0 ||
+        criteria().genres.length > 0
+      ) {
         <section class="flex flex-col gap-2.5 border-t border-subtle pt-4 md:col-span-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
-              {{ i18n.t().catalog.advancedModal.genresTitle }}
-            </span>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+                {{ i18n.t().catalog.advancedModal.genresTitle }}
+              </span>
+
+              @if (hasRootGenreGroups()) {
+                <div
+                  role="group"
+                  class="inline-flex items-center rounded-lg border border-subtle bg-surface-subtle p-0.5"
+                >
+                  <button
+                    type="button"
+                    data-testid="genres-mode-grouped"
+                    (click)="setGenreViewMode('grouped')"
+                    [attr.aria-pressed]="genreViewMode() === 'grouped'"
+                    [class]="
+                      genreViewMode() === 'grouped'
+                        ? 'bg-surface text-ink shadow-2xs'
+                        : 'text-ink-muted hover:text-ink'
+                    "
+                    class="min-h-[28px] rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+                  >
+                    {{ i18n.t().catalog.advancedModal.genresModeGrouped }}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="genres-mode-raw"
+                    (click)="setGenreViewMode('raw')"
+                    [attr.aria-pressed]="genreViewMode() === 'raw'"
+                    [class]="
+                      genreViewMode() === 'raw'
+                        ? 'bg-surface text-ink shadow-2xs'
+                        : 'text-ink-muted hover:text-ink'
+                    "
+                    class="min-h-[28px] rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+                  >
+                    {{ i18n.t().catalog.advancedModal.genresModeRaw }}
+                  </button>
+                </div>
+              }
+            </div>
 
             @if (showGenreSearch()) {
               <div class="relative w-full sm:w-52">
@@ -186,23 +228,23 @@
               {{ i18n.t().catalog.advancedModal.genresAll }}
             </button>
 
-            @for (item of visibleGenres(); track item.tag) {
+            @for (item of visibleGenreItems(); track item.token) {
               <button
                 type="button"
-                (click)="onGenreToggle(item.tag)"
-                [attr.aria-pressed]="isGenreSelected(item.tag)"
+                (click)="onGenreToggle(item.token)"
+                [attr.aria-pressed]="isGenreSelected(item.token)"
                 [class]="
-                  isGenreSelected(item.tag)
+                  isGenreSelected(item.token)
                     ? 'bg-accent text-white shadow-2xs'
                     : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
                 "
                 class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
               >
-                <span>{{ item.tag }}</span>
+                <span>{{ item.label }}</span>
                 <span
                   class="rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums"
                   [class]="
-                    isGenreSelected(item.tag)
+                    isGenreSelected(item.token)
                       ? 'bg-white/20 text-white'
                       : 'bg-surface-subtle text-ink-muted'
                   "
@@ -216,6 +258,45 @@
               </p>
             }
           </div>
+
+          @if (activeSubgenreGroups().length > 0) {
+            <div
+              data-testid="subgenres-strip"
+              class="flex flex-col gap-2 rounded-xl border border-subtle bg-surface-subtle/50 p-3"
+            >
+              <span class="text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
+                {{ i18n.t().catalog.advancedModal.subgenresTitle }}
+              </span>
+              @for (group of activeSubgenreGroups(); track group.token) {
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="mr-1 text-[11px] font-semibold text-ink-secondary">
+                    {{ group.label }}:
+                  </span>
+                  @for (sub of group.subgenres; track sub.key) {
+                    <button
+                      type="button"
+                      (click)="onSubgenreToggle(group, sub)"
+                      [attr.aria-pressed]="isSubgenreSelected(sub)"
+                      [class]="
+                        isSubgenreSelected(sub)
+                          ? 'bg-accent text-white shadow-2xs'
+                          : 'border border-subtle bg-surface text-ink-secondary hover:border-strong hover:text-ink'
+                      "
+                      class="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+                    >
+                      <span>{{ sub.tag }}</span>
+                      <span
+                        class="text-[10px] tabular-nums"
+                        [class]="isSubgenreSelected(sub) ? 'text-white/80' : 'text-ink-muted'"
+                      >
+                        ({{ sub.count }})
+                      </span>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          }
 
           @if (showAllGenresToggle()) {
             <div>

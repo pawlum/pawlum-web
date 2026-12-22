@@ -81,6 +81,9 @@ export interface BooksCatalogI18n {
       genresNoMatch: string;
       genresShowAll: string;
       genresShowLess: string;
+      genresModeGrouped: string;
+      genresModeRaw: string;
+      subgenresTitle: string;
       sagaScopeTitle: string;
       sagaScopeAll: string;
       sagaScopeInSaga: string;
@@ -286,6 +289,9 @@ export const ES_BOOKS_CATALOG: BooksCatalogI18n = {
       genresNoMatch: 'No hay géneros que coincidan',
       genresShowAll: 'Ver todos ({count})',
       genresShowLess: 'Mostrar menos',
+      genresModeGrouped: 'Agrupados',
+      genresModeRaw: 'Todas las etiquetas',
+      subgenresTitle: 'Subgéneros',
       sagaScopeTitle: 'Pertenencia a saga',
       sagaScopeAll: 'Todos',
       sagaScopeInSaga: 'En saga',

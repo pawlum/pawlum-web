@@ -31,6 +31,7 @@ export const EN_EXPLORE: ExploreI18n = {
       modeBooks: 'Books',
       modeAuthors: 'Authors',
       yourAuthors: 'Your authors',
+      authorBooksCountAria: '{author} ({count} books in your library)',
       offlineDisabled: 'Live search is disabled while offline.',
       resultsTitle: 'Search results',
       booksHeading: 'Books',
@@ -43,7 +44,7 @@ export const EN_EXPLORE: ExploreI18n = {
       forYou: {
         title: 'For You',
         subtitle: 'Local picks based on your library, zero telemetry.',
-        reasonAuthor: 'Because you read {seed}',
+        reasonAuthor: 'From your reads',
         reasonGenre: 'Because you like {seed}',
         empty: 'No new recommendations available yet.',
       },

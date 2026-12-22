@@ -7,7 +7,9 @@ import { MetadataCacheService } from '@core/services/metadata-cache.service';
 import { normalizeSearchText } from '@domain/books/utils/text-normalization.utils';
 import {
   extractYearFromDateString,
+  getAuthorInitials,
   inferCountryFromWikipediaDescription,
+  isValidAuthorPhotoCacheRecord,
   parseOpenLibraryAuthorDetail,
   parseWikipediaAuthorSummary,
   pickBestOpenLibraryAuthorMatch,
@@ -80,6 +82,24 @@ describe('explore-author.schema helpers', () => {
         extract: 'A commune in northern France.',
       })
     ).toBeNull();
+  });
+
+  it('computes circular initials monograms and validates AuthorPhotoCacheRecord', () => {
+    expect(getAuthorInitials('Brandon Sanderson')).toBe('BS');
+    expect(getAuthorInitials('Ursula K. Le Guin')).toBe('UG');
+    expect(getAuthorInitials('Plato')).toBe('P');
+    expect(getAuthorInitials('   ')).toBe('?');
+
+    expect(
+      isValidAuthorPhotoCacheRecord({
+        photoUrl: 'https://upload.wikimedia.org/a.jpg',
+        checkedAt: Date.now(),
+      })
+    ).toBe(true);
+    expect(isValidAuthorPhotoCacheRecord({ photoUrl: null, checkedAt: Date.now() })).toBe(true);
+    expect(
+      isValidAuthorPhotoCacheRecord({ photoUrl: 'http://insecure.example/a.jpg', checkedAt: 1 })
+    ).toBe(false);
   });
 });
 
@@ -239,5 +259,130 @@ describe('AuthorProfileService', () => {
       'https://upload.wikimedia.org/wikipedia/commons/leguin.jpg'
     );
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('prefetchAuthorPhotos skips network calls when offlineMode is enabled', async () => {
+    appPreferences.updatePreferences({ offlineMode: true });
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+
+    await service.prefetchAuthorPhotos(['Brandon Sanderson', 'Frank Herbert']);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('prefetchAuthorPhotos limits concurrency to 2, caps batch size, and avoids fetching bibliographies', async () => {
+    let activeRequests = 0;
+    let maxActiveRequests = 0;
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      activeRequests += 1;
+      maxActiveRequests = Math.max(maxActiveRequests, activeRequests);
+      await new Promise((resolve) => setTimeout(resolve, 15));
+      activeRequests -= 1;
+
+      if (url.includes('wikipedia.org/api/rest_v1/page/summary/')) {
+        const slug = decodeURIComponent(url.split('/').pop() ?? 'author');
+        return new Response(
+          JSON.stringify({
+            type: 'standard',
+            title: slug.replace(/_/g, ' '),
+            description: 'American writer',
+            extract: 'Notable writer of fiction.',
+            thumbnail: { source: `https://upload.wikimedia.org/${slug}.jpg` },
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response('{}', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await service.prefetchAuthorPhotos(
+      ['Author One', 'Author Two', 'Author Three', 'Author Four', 'Author Five'],
+      { maxCount: 4, concurrency: 2 }
+    );
+
+    expect(maxActiveRequests).toBeLessThanOrEqual(2);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).includes('openlibrary.org/search.json'))
+    ).toBe(false);
+    expect(service.getPhotoUrl('Author One')).toBe('https://upload.wikimedia.org/Author_One.jpg');
+    expect(service.getPhotoUrl('Author Five')).toBeUndefined();
+  });
+
+  it('prefetchAuthorPhotos falls back to Open Library when Wikipedia has no photo', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('wikipedia.org/api/rest_v1/page/summary/')) {
+        return new Response('{}', { status: 404 });
+      }
+      if (url.includes('/search/authors.json')) {
+        return new Response(
+          JSON.stringify({
+            docs: [{ key: 'OL777A', name: 'Robin Hobb', work_count: 30 }],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes('/authors/OL777A.json')) {
+        return new Response(JSON.stringify({ key: '/authors/OL777A', photos: [4242] }), {
+          status: 200,
+        });
+      }
+      return new Response('{}', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await service.prefetchAuthorPhotos(['Robin Hobb']);
+
+    expect(service.getPhotoUrl('Robin Hobb')).toBe(
+      'https://covers.openlibrary.org/a/id/4242-M.jpg'
+    );
+    const entry = await metadataCache.getEntry('author-photo', 'robin hobb', 'en');
+    expect(entry).not.toBeNull();
+    expect((entry?.expiresAt ?? 0) - (entry?.createdAt ?? 0)).toBe(14 * 24 * 60 * 60 * 1000);
+  });
+
+  it('negative-caches misses for 7 days and hydrates them without re-fetching', async () => {
+    const fetchMock = vi.fn(async () => new Response('{}', { status: 404 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await service.prefetchAuthorPhotos(['Unknown Indie Author']);
+    expect(service.getPhotoUrl('Unknown Indie Author')).toBeUndefined();
+    const callsAfterFirst = fetchMock.mock.calls.length;
+    expect(callsAfterFirst).toBeGreaterThan(0);
+
+    const entry = await metadataCache.getEntry('author-photo', 'unknown indie author', 'en');
+    expect(entry).not.toBeNull();
+    expect((entry?.expiresAt ?? 0) - (entry?.createdAt ?? 0)).toBe(7 * 24 * 60 * 60 * 1000);
+
+    // Clear session memory and verify IDB negative cache stops re-fetching
+    service.clearSessionCache();
+    await service.hydrateCachedPhotoUrls(['Unknown Indie Author']);
+    await service.prefetchAuthorPhotos(['Unknown Indie Author']);
+    expect(fetchMock.mock.calls.length).toBe(callsAfterFirst);
+  });
+
+  it('aborts in-flight prefetch cleanly without writing a negative cache entry', async () => {
+    const controller = new AbortController();
+    const fetchMock = vi.fn(
+      (_input: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('Aborted', 'AbortError'));
+          });
+        })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const promise = service.prefetchAuthorPhotos(['Slow Author'], { signal: controller.signal });
+    await Promise.resolve();
+    controller.abort();
+    await promise;
+
+    const entry = await metadataCache.getEntry('author-photo', 'slow author', 'en');
+    expect(entry).toBeNull();
   });
 });

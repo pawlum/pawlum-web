@@ -1,4 +1,4 @@
-export type MetadataCacheNamespace = 'book' | 'saga' | 'explore' | 'author';
+export type MetadataCacheNamespace = 'book' | 'saga' | 'explore' | 'author' | 'author-photo';
 
 export const METADATA_CACHE_MAX_ENTRIES = 150;
 export const METADATA_CACHE_L1_MAX_ENTRIES = 50;
@@ -10,6 +10,7 @@ export const METADATA_CACHE_TTL_MS: Record<MetadataCacheNamespace, number> = {
   saga: 14 * DAY_MS,
   explore: DAY_MS,
   author: 14 * DAY_MS,
+  'author-photo': 14 * DAY_MS,
 };
 
 export interface MetadataCacheReadResult<T> {

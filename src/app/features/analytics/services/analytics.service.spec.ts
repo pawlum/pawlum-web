@@ -799,9 +799,9 @@ describe('AnalyticsService', () => {
     expect(goal.currentPages).toBe(1320);
     expect(goal.requiredPagesPerDay).toBeGreaterThan(0);
 
-    // Genres DNA (case-insensitive merge of 'Sci-Fi' and '  sci-fi  ')
+    // Genres DNA (canonical Root Genre unification of 'Sci-Fi' and '  sci-fi  ')
     const genres = service.genreDistribution();
-    expect(genres[0].genre).toBe('Sci-Fi');
+    expect(genres[0].genre).toBe('Ciencia ficción');
     expect(genres[0].booksCount).toBe(3);
 
     // Length & longevity

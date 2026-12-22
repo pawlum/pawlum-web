@@ -28,6 +28,7 @@ import {
   normalizeShelfList,
   normalizeShelfTag,
 } from '@domain/books/utils/tag-normalization.utils';
+import { buildRootGenreTree, type RootGenreGroup } from '@domain/books/utils/genre-taxonomy.utils';
 
 export {
   computeStatusCounts,
@@ -145,6 +146,10 @@ export class CatalogFilterService {
   readonly selectedGenres = computed(() => {
     return this.criteria().genres;
   });
+
+  readonly rootGenreGroups = computed<RootGenreGroup[]>(() =>
+    buildRootGenreTree(this.booksService.books(), this.i18n.locale())
+  );
 
   readonly genreFrequencyList = computed<Array<{ tag: string; count: number }>>(() => {
     const counts = new Map<string, { tag: string; count: number }>();

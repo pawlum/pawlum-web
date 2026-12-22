@@ -108,6 +108,7 @@ describe('SettingsPage', () => {
           useValue: {
             isBackupOverdue: isBackupOverdueSignal.asReadonly(),
             reducedMotion: signal<'system' | 'reduce'>('system').asReadonly(),
+            contentWidth: signal<'standard' | 'wide' | 'fluid'>('standard').asReadonly(),
             adaptiveCoverTint: signal<boolean>(true).asReadonly(),
             keyboardShortcutsEnabled: signal<boolean>(true).asReadonly(),
             customKeyboardShortcuts: signal({}).asReadonly(),

@@ -36,6 +36,7 @@ import {
   EXPLORE_RECOMMENDATIONS_PROVIDER,
   type RecommendedExploreBookItem,
 } from '../../models/explore-recommendations.model';
+import { getAuthorInitials } from '../../schemas/explore-author.schema';
 import { AuthorProfileService } from '../../services/author-profile.service';
 import { ExploreDiscoveryService } from '../../services/explore-discovery.service';
 import { LocalHeuristicRecommendationsProvider } from '../../services/local-recommendations.provider';
@@ -59,7 +60,7 @@ const DEFAULT_TRENDING_GENRES: readonly string[] = [
 ];
 const TOP_COLLAPSED_COUNT = 10;
 const SECTION_PREVIEW_COUNT = 5;
-const MAX_LOCAL_AUTHOR_CHIPS = 10;
+const MAX_LOCAL_AUTHOR_CHIPS = 30;
 
 @Component({
   selector: 'app-explore-page',
@@ -126,6 +127,10 @@ export class ExplorePage implements OnInit {
   protected readonly selectedBook = signal<ExploreBookItem | null>(null);
 
   private searchAbortController: AbortController | null = null;
+  private photoPrefetchAbortController: AbortController | null = null;
+  private photoPrefetchTimerId: ReturnType<typeof setTimeout> | null = null;
+  private photoPrefetchIdleId: number | null = null;
+  private isDestroyed = false;
 
   protected readonly isOfflineEffective = computed(
     () => this.appPreferences.offlineMode() || this.networkStatus.isOffline()
@@ -212,15 +217,20 @@ export class ExplorePage implements OnInit {
 
   constructor() {
     this.destroyRef.onDestroy(() => {
+      this.isDestroyed = true;
       this.searchAbortController?.abort();
+      this.cancelPhotoPrefetch();
     });
   }
 
   ngOnInit(): void {
     void this.loadFeeds(false);
-    void this.authorProfileService.hydrateCachedPhotoUrls(
-      this.localAuthorChips().map((a) => a.name)
-    );
+    const initialAuthors = this.localAuthorChips().map((a) => a.name);
+    void this.authorProfileService.hydrateCachedPhotoUrls(initialAuthors).then(() => {
+      if (!this.isDestroyed && !this.isOfflineEffective()) {
+        this.scheduleAuthorPhotoPrefetch(initialAuthors.slice(0, 10), 10);
+      }
+    });
   }
 
   protected scopeLabel(scope: ExploreLanguageScope): string {
@@ -331,9 +341,22 @@ export class ExplorePage implements OnInit {
     this.uiState.openAuthorModal(authorName);
   }
 
+  protected onAuthorsExpandedChange(expanded: boolean): void {
+    if (!expanded || this.isOfflineEffective()) return;
+    const extraAuthors = this.localAuthorChips()
+      .slice(8)
+      .map((a) => a.name);
+    if (extraAuthors.length === 0) return;
+    this.scheduleAuthorPhotoPrefetch(extraAuthors, 12);
+  }
+
   protected getAuthorPhoto(normalizedName: string): string | null {
     if (this.failedAuthorPhotos().has(normalizedName)) return null;
     return this.authorProfileService.authorPhotoUrls().get(normalizedName) ?? null;
+  }
+
+  protected authorInitials(name: string): string {
+    return getAuthorInitials(name);
   }
 
   protected onAuthorPhotoError(normalizedName: string): void {
@@ -355,6 +378,51 @@ export class ExplorePage implements OnInit {
   protected onSelectAuthorFromPreview(authorName: string): void {
     this.selectedBook.set(null);
     this.onSelectAuthor(authorName);
+  }
+
+  private scheduleAuthorPhotoPrefetch(authorNames: readonly string[], maxCount: number): void {
+    if (this.isDestroyed || this.isOfflineEffective() || authorNames.length === 0) return;
+    this.cancelPhotoPrefetch();
+
+    const controller = new AbortController();
+    this.photoPrefetchAbortController = controller;
+
+    const run = (): void => {
+      this.photoPrefetchIdleId = null;
+      this.photoPrefetchTimerId = null;
+      if (this.isDestroyed || this.isOfflineEffective() || controller.signal.aborted) return;
+      void this.authorProfileService.prefetchAuthorPhotos(authorNames, {
+        maxCount,
+        concurrency: 2,
+        signal: controller.signal,
+      });
+    };
+
+    const win =
+      typeof window !== 'undefined'
+        ? (window as Window & {
+            requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number;
+          })
+        : null;
+    if (win?.requestIdleCallback) {
+      this.photoPrefetchIdleId = win.requestIdleCallback(run, { timeout: 1_500 });
+    } else {
+      this.photoPrefetchTimerId = setTimeout(run, 150);
+    }
+  }
+
+  private cancelPhotoPrefetch(): void {
+    if (this.photoPrefetchIdleId !== null && typeof window !== 'undefined') {
+      const win = window as Window & { cancelIdleCallback?: (id: number) => void };
+      win.cancelIdleCallback?.(this.photoPrefetchIdleId);
+      this.photoPrefetchIdleId = null;
+    }
+    if (this.photoPrefetchTimerId !== null) {
+      clearTimeout(this.photoPrefetchTimerId);
+      this.photoPrefetchTimerId = null;
+    }
+    this.photoPrefetchAbortController?.abort();
+    this.photoPrefetchAbortController = null;
   }
 
   private async runBookSearch(query: string): Promise<void> {

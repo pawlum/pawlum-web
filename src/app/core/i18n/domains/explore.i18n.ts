@@ -29,6 +29,7 @@ export interface ExploreI18n {
       modeBooks: string;
       modeAuthors: string;
       yourAuthors: string;
+      authorBooksCountAria: string;
       offlineDisabled: string;
       resultsTitle: string;
       booksHeading: string;
@@ -152,6 +153,7 @@ export const ES_EXPLORE: ExploreI18n = {
       modeBooks: 'Libros',
       modeAuthors: 'Autores',
       yourAuthors: 'Tus autores',
+      authorBooksCountAria: '{author} ({count} libros en tu biblioteca)',
       offlineDisabled: 'Búsqueda en vivo desactivada en modo sin conexión.',
       resultsTitle: 'Resultados de búsqueda',
       booksHeading: 'Libros',
@@ -164,7 +166,7 @@ export const ES_EXPLORE: ExploreI18n = {
       forYou: {
         title: 'Para ti',
         subtitle: 'Selección local basada en tu biblioteca, sin telemetría.',
-        reasonAuthor: 'Por leer a {seed}',
+        reasonAuthor: 'Por leer',
         reasonGenre: 'Porque te gusta {seed}',
         empty: 'No hay recomendaciones nuevas disponibles todavía.',
       },

@@ -53,6 +53,11 @@ export interface SettingsShellI18n {
     reducedMotionDescription: string;
     reducedMotionSystem: string;
     reducedMotionReduce: string;
+    contentWidthLabel: string;
+    contentWidthDescription: string;
+    contentWidthStandard: string;
+    contentWidthWide: string;
+    contentWidthFluid: string;
     defaultViewLabel: string;
     viewGrid: string;
     viewDetailed: string;
@@ -121,6 +126,12 @@ export const ES_SETTINGS_SHELL: SettingsShellI18n = {
       'Reduce las transiciones y animaciones de la interfaz o sigue la preferencia del sistema.',
     reducedMotionSystem: 'Sistema',
     reducedMotionReduce: 'Reducido',
+    contentWidthLabel: 'Ancho del contenido',
+    contentWidthDescription:
+      'Ajusta el ancho máximo del espacio de trabajo en monitores grandes y ultrapanorámicos.',
+    contentWidthStandard: 'Estándar',
+    contentWidthWide: 'Amplio',
+    contentWidthFluid: 'Fluido',
     defaultViewLabel: 'Vista del catálogo',
     viewGrid: 'Cuadrícula',
     viewDetailed: 'Detallada',

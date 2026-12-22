@@ -305,4 +305,29 @@ describe('AppPreferencesService', () => {
     expect(service.exploreLanguageScope()).toBe('app');
     expect(service.exploreRecommendationsEnabled()).toBe(true);
   });
+
+  it('defaults contentWidth to standard, syncs DOM attribute + CSS variable, and resets cleanly', () => {
+    TestBed.flushEffects();
+    expect(service.contentWidth()).toBe('standard');
+    expect(document.documentElement.getAttribute('data-content-width')).toBe('standard');
+    expect(document.documentElement.style.getPropertyValue('--page-max-width')).toBe('1720px');
+
+    service.updatePreferences({ contentWidth: 'wide' });
+    TestBed.flushEffects();
+    expect(service.contentWidth()).toBe('wide');
+    expect(document.documentElement.getAttribute('data-content-width')).toBe('wide');
+    expect(document.documentElement.style.getPropertyValue('--page-max-width')).toBe('2048px');
+
+    service.setPreference('contentWidth', 'fluid');
+    TestBed.flushEffects();
+    expect(service.contentWidth()).toBe('fluid');
+    expect(document.documentElement.getAttribute('data-content-width')).toBe('fluid');
+    expect(document.documentElement.style.getPropertyValue('--page-max-width')).toBe('100%');
+
+    service.resetToDefaults();
+    TestBed.flushEffects();
+    expect(service.contentWidth()).toBe('standard');
+    expect(document.documentElement.getAttribute('data-content-width')).toBe('standard');
+    expect(document.documentElement.style.getPropertyValue('--page-max-width')).toBe('1720px');
+  });
 });

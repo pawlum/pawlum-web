@@ -75,6 +75,15 @@
 
   --ui-select-max-height: 24rem;
   --mobile-dock-clearance: 5.5rem;
+  --page-max-width: 1720px;
+}
+
+html[data-content-width='wide'] {
+  --page-max-width: 2048px;
+}
+
+html[data-content-width='fluid'] {
+  --page-max-width: 100%;
 }
 
 @media (min-width: 640px) {

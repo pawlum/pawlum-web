@@ -52,6 +52,8 @@ export interface MetadataProviderPreference {
 
 export type ReducedMotionPreference = 'system' | 'reduce';
 
+export type ContentWidthPreference = 'standard' | 'wide' | 'fluid';
+
 export type CoverMaxDimension = 300 | 360 | 400 | 600;
 
 export type MetadataSearchQuota = 4 | 8 | 12;
@@ -75,6 +77,7 @@ export interface AppPreferences {
   keyboardShortcutsEnabled: boolean;
   customKeyboardShortcuts: CustomKeyboardShortcuts;
   reducedMotion: ReducedMotionPreference;
+  contentWidth: ContentWidthPreference;
   defaultBookFormat: DefaultBookFormat;
   defaultBookStatus: DefaultBookStatus;
   showCardQuickActions: boolean;
@@ -111,6 +114,7 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   keyboardShortcutsEnabled: true,
   customKeyboardShortcuts: {},
   reducedMotion: 'system',
+  contentWidth: 'standard',
   defaultBookFormat: 'physical',
   defaultBookStatus: 'pending',
   showCardQuickActions: true,

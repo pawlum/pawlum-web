@@ -1,5 +1,6 @@
 import { getLocaleCollator } from '../../../core/utils/date-formatter';
 import { BookStatus } from '@domain/books/models/book.model';
+import { resolveGenreEntry } from '@domain/books/utils/genre-taxonomy.utils';
 import { normalizeBookRating } from '../../books/utils/book-form.utils';
 import {
   AnalyticsFormatKey,
@@ -22,7 +23,6 @@ import {
   computeMedian,
   computeStandardDeviation,
   LENGTH_BUCKET_ORDER,
-  normalizeGenreLabel,
   PUBLICATION_ERA_ORDER,
 } from './analytics-metrics.utils';
 import {
@@ -35,7 +35,10 @@ import {
 const FORMAT_KEYS: readonly AnalyticsFormatKey[] = ['physical', 'ebook', 'audiobook'];
 const STATUS_ORDER: readonly BookStatus[] = ['completed', 'reading', 'pending', 'abandoned'];
 
-export function computeGenreDistribution(dataset: HybridDataset): GenreStatItem[] {
+export function computeGenreDistribution(
+  dataset: HybridDataset,
+  locale: 'es' | 'en' = 'es'
+): GenreStatItem[] {
   const { periodBooks, pagesByBookInPeriod } = dataset;
   const totalBooks = periodBooks.length;
   const map = new Map<
@@ -57,9 +60,9 @@ export function computeGenreDistribution(dataset: HybridDataset): GenreStatItem[
     const rating = normalizeBookRating(book.rating);
 
     for (const rawGenre of genres) {
-      const label = normalizeGenreLabel(rawGenre);
-      if (!label) continue;
-      const key = label.toLowerCase();
+      const entry = resolveGenreEntry(rawGenre, locale);
+      if (!entry.rootLabel) continue;
+      const key = entry.rootId ? `root:${entry.rootId}` : `raw:${entry.normalizedRawKey}`;
       if (seenForBook.has(key)) continue;
       seenForBook.add(key);
 
@@ -73,7 +76,7 @@ export function computeGenreDistribution(dataset: HybridDataset): GenreStatItem[
         }
       } else {
         map.set(key, {
-          genre: label,
+          genre: entry.rootLabel,
           booksCount: 1,
           pagesRead: bookPages,
           ratingSum: rating !== undefined && rating > 0 ? rating : 0,

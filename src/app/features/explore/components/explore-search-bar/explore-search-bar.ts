@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   effect,
   inject,
   input,
@@ -9,11 +10,20 @@ import {
   signal,
 } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
-import { LucideDynamicIcon, LucideLoader2, LucideSearch, LucideX } from '@core/icons/lucide-icons';
+import {
+  LucideChevronDown,
+  LucideChevronUp,
+  LucideDynamicIcon,
+  LucideLoader2,
+  LucideSearch,
+  LucideX,
+} from '@core/icons/lucide-icons';
 import type { LocalAuthorCacheEntry } from '../../models/explore-recommendations.model';
+import { getAuthorInitials } from '../../schemas/explore-author.schema';
 import type { ExploreSearchMode } from '../../utils/explore-library-lookup.utils';
 
 const DEBOUNCE_MS = 180;
+const AUTHORS_PREVIEW_COUNT = 8;
 
 @Component({
   selector: 'app-explore-search-bar',
@@ -29,6 +39,10 @@ export class ExploreSearchBar {
   protected readonly Search = LucideSearch;
   protected readonly X = LucideX;
   protected readonly Loader = LucideLoader2;
+  protected readonly ChevronDown = LucideChevronDown;
+  protected readonly ChevronUp = LucideChevronUp;
+
+  protected readonly authorsPreviewCount = AUTHORS_PREVIEW_COUNT;
 
   readonly query = input<string>('');
   readonly mode = input<ExploreSearchMode>('all');
@@ -41,9 +55,14 @@ export class ExploreSearchBar {
   readonly modeChange = output<ExploreSearchMode>();
   readonly clearSearch = output<void>();
   readonly selectAuthorChip = output<string>();
+  readonly authorsExpandedChange = output<boolean>();
 
   protected readonly inputValue = signal('');
   protected readonly failedPhotoNames = signal<ReadonlySet<string>>(new Set());
+  protected readonly isAuthorsExpanded = signal(false);
+  protected readonly canExpandAuthors = computed(
+    () => this.localAuthors().length > AUTHORS_PREVIEW_COUNT
+  );
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly modes: readonly ExploreSearchMode[] = ['all', 'books', 'authors'];
@@ -105,9 +124,26 @@ export class ExploreSearchBar {
     this.selectAuthorChip.emit(authorName);
   }
 
+  protected onToggleAuthorsExpanded(): void {
+    const next = !this.isAuthorsExpanded();
+    this.isAuthorsExpanded.set(next);
+    this.authorsExpandedChange.emit(next);
+  }
+
+  protected authorChipAriaLabel(author: LocalAuthorCacheEntry): string {
+    return this.i18n
+      .t()
+      .explore.search.authorBooksCountAria.replace('{author}', author.name)
+      .replace('{count}', String(author.bookCount));
+  }
+
   protected getAuthorPhoto(normalizedName: string): string | null {
     if (this.failedPhotoNames().has(normalizedName)) return null;
     return this.authorPhotos().get(normalizedName) ?? null;
+  }
+
+  protected authorInitials(name: string): string {
+    return getAuthorInitials(name);
   }
 
   protected onAuthorPhotoError(normalizedName: string): void {

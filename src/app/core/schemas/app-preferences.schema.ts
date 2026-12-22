@@ -37,6 +37,7 @@ const MetadataProviderPreferenceSchema = z.object({
 });
 
 const ReducedMotionPreferenceSchema = z.enum(['system', 'reduce']);
+const ContentWidthPreferenceSchema = z.enum(['standard', 'wide', 'fluid']);
 const MetadataAutoSyncFrequencySchema = z.enum(['off', 'daily', 'weekly', 'monthly']);
 const ExploreRefreshFrequencySchema = z.enum(['daily', 'weekly', 'manual', 'off']);
 const ExploreLanguageScopeSchema = z.enum(['app', 'es', 'en', 'global']);
@@ -183,6 +184,7 @@ export const AppPreferencesSchema = z.object({
     .optional()
     .transform((val) => parseCustomKeyboardShortcuts(val)),
   reducedMotion: ReducedMotionPreferenceSchema.catch(DEFAULT_APP_PREFERENCES.reducedMotion),
+  contentWidth: ContentWidthPreferenceSchema.catch(DEFAULT_APP_PREFERENCES.contentWidth),
   defaultBookFormat: DefaultBookFormatSchema.catch(DEFAULT_APP_PREFERENCES.defaultBookFormat),
   defaultBookStatus: DefaultBookStatusSchema.catch(DEFAULT_APP_PREFERENCES.defaultBookStatus),
   showCardQuickActions: z.boolean().catch(DEFAULT_APP_PREFERENCES.showCardQuickActions),

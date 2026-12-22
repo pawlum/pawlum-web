@@ -1,4 +1,8 @@
 import type { Book } from '@domain/books/models/book.model';
+import {
+  resolveRootGenreId,
+  resolveRootGenreLabel,
+} from '@domain/books/utils/genre-taxonomy.utils';
 import { normalizeSearchText } from '@domain/books/utils/text-normalization.utils';
 import type { ExploreBookItem } from '../models/explore.model';
 import type {
@@ -201,14 +205,15 @@ export function buildReaderTasteProfile(books: readonly Book[]): ReaderTasteProf
       for (let g = 0; g < book.genre.length; g++) {
         const rawGenre = book.genre[g]?.trim();
         if (!rawGenre) continue;
-        const genreKey = normalizeKeySegment(rawGenre);
+        const rootId = resolveRootGenreId(rawGenre);
+        const genreKey = rootId ? rootId : normalizeKeySegment(rawGenre);
         if (!genreKey || seenBookGenres.has(genreKey)) continue;
         seenBookGenres.add(genreKey);
 
         let genreAgg = genreMap.get(genreKey);
         if (!genreAgg) {
           genreAgg = {
-            name: rawGenre,
+            name: rootId ? resolveRootGenreLabel(rootId, 'en') : rawGenre,
             normalizedName: genreKey,
             score: 0,
             bookCount: 0,

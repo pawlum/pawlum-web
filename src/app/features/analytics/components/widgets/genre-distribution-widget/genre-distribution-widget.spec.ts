@@ -104,21 +104,21 @@ describe('GenreDistributionWidgetComponent', () => {
     fixture.detectChanges();
     expect(el.querySelectorAll('[data-testid^="genre-row-"]').length).toBe(9);
 
-    // Switch to pages -> Fantasy (900 pages) comes first
+    // Switch to pages -> Fantasy (900 pages) comes first (canonical ES label: Fantasía)
     (el.querySelector('[data-testid="genre-mode-pages"]') as HTMLButtonElement).click();
     fixture.detectChanges();
     const firstRowPages = el.querySelector('[data-testid^="genre-row-"]');
-    expect(firstRowPages?.getAttribute('data-testid')).toBe('genre-row-Fantasy');
+    expect(firstRowPages?.getAttribute('data-testid')).toBe('genre-row-Fantasía');
 
-    // Switch to rating -> Mystery (9.5) comes first
+    // Switch to rating -> Mystery (9.5) comes first (canonical ES label: Misterio)
     (el.querySelector('[data-testid="genre-mode-rating"]') as HTMLButtonElement).click();
     fixture.detectChanges();
     const firstRowRating = el.querySelector('[data-testid^="genre-row-"]');
-    expect(firstRowRating?.getAttribute('data-testid')).toBe('genre-row-Mystery');
+    expect(firstRowRating?.getAttribute('data-testid')).toBe('genre-row-Misterio');
 
     const emitted: AnalyticsDrilldownFilter[] = [];
     fixture.componentInstance.drilldown.subscribe((f) => emitted.push(f));
     (firstRowRating as HTMLButtonElement).click();
-    expect(emitted).toEqual([{ kind: 'genre', genre: 'Mystery' }]);
+    expect(emitted).toEqual([{ kind: 'genre', genre: 'Misterio' }]);
   });
 });

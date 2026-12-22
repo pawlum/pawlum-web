@@ -18,6 +18,12 @@ import { normalizeSearchText } from '@domain/books/utils/text-normalization.util
 export { matchesFormat, normalizeSearchText };
 import { isValidIsbn } from './isbn.utils';
 import { normalizeGenreKey, normalizeShelfKey } from '@domain/books/utils/tag-normalization.utils';
+import {
+  matchesGenreToken,
+  resolveGenreFilterIndexKey,
+  resolveRootGenreId,
+  toRootGenreToken,
+} from '@domain/books/utils/genre-taxonomy.utils';
 
 export function matchesNormalizedSearch(book: Book, normalizedQuery: string): boolean {
   if (!normalizedQuery) return true;
@@ -47,14 +53,10 @@ export function matchesSeries(book: Book, seriesId?: string): boolean {
 }
 
 export function matchesGenres(book: Book, genres: readonly string[] = []): boolean {
-  const targetKeys = new Set<string>();
-  for (const rawGenre of genres) {
-    const key = normalizeGenreKey(rawGenre);
-    if (key) targetKeys.add(key);
-  }
-  if (targetKeys.size === 0) return true;
+  const tokens = genres.filter((raw) => raw.trim().length > 0);
+  if (tokens.length === 0) return true;
   if (!book.genre || book.genre.length === 0) return false;
-  return book.genre.some((tag) => targetKeys.has(normalizeGenreKey(tag)));
+  return tokens.some((token) => matchesGenreToken(book.genre, token));
 }
 
 export function matchesGenre(book: Book, genre?: string): boolean {
@@ -216,6 +218,10 @@ export function buildBookSearchIndex(books: readonly Book[]): IndexedBookEntry[]
         if (key) {
           genreKeys.add(key);
         }
+        const rootId = resolveRootGenreId(tag);
+        if (rootId) {
+          genreKeys.add(toRootGenreToken(rootId));
+        }
       }
     }
 
@@ -255,7 +261,7 @@ export function filterSecondaryIndexedBooks(
   const normalizedPublisher = normalizeSearchText(criteria.publisher);
   const targetGenreKeys = new Set<string>();
   for (const rawGenre of criteria.genres) {
-    const key = normalizeGenreKey(rawGenre);
+    const key = resolveGenreFilterIndexKey(rawGenre);
     if (key) {
       targetGenreKeys.add(key);
     }

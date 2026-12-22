@@ -345,9 +345,12 @@ describe('ExplorePage', () => {
     const collapsedContainer = section.querySelector('.no-scrollbar');
     expect(collapsedContainer).toBeTruthy();
     expect(collapsedContainer!.className).toContain('md:grid-cols-5');
+    expect(collapsedContainer!.className).toContain('@[1280px]:grid-cols-6');
+    expect(collapsedContainer!.className).toContain('@[1560px]:grid-cols-7');
 
-    const hiddenOnDesktop = section.querySelectorAll('.md\\:hidden');
-    expect(hiddenOnDesktop.length).toBe(3);
+    expect(section.querySelectorAll('.md\\:\\@max-\\[1279px\\]\\:hidden').length).toBe(1);
+    expect(section.querySelectorAll('.md\\:\\@max-\\[1559px\\]\\:hidden').length).toBe(1);
+    expect(section.querySelectorAll('.md\\:hidden').length).toBe(1);
 
     toggleBtn.click();
     fixture.detectChanges();
@@ -356,6 +359,103 @@ describe('ExplorePage', () => {
     expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
     expect(section.querySelector('.no-scrollbar')).toBeNull();
     expect(section.querySelectorAll('.md\\:hidden').length).toBe(0);
+    expect(section.querySelectorAll('.md\\:\\@max-\\[1279px\\]\\:hidden').length).toBe(0);
+    expect(section.querySelectorAll('.md\\:\\@max-\\[1559px\\]\\:hidden').length).toBe(0);
     expect(section.querySelectorAll('app-explore-book-card').length).toBe(8);
+  });
+
+  it('displays author book counts, expands/collapses >8 authors on desktop, and keeps scrollbar hidden on Trending pills', async () => {
+    const manyAuthors = Array.from({ length: 12 }, (_, i) =>
+      makeLibraryBook({
+        id: `auth-book-${i}`,
+        title: `Title ${i}`,
+        author: `Author ${i + 1}`,
+        isbn: `978111111${String(i).padStart(4, '0')}`,
+        status: 'completed',
+        rating: 4,
+      })
+    );
+    manyAuthors.push(
+      makeLibraryBook({
+        id: 'auth-book-extra',
+        title: 'Second Book by Author 1',
+        author: 'Author 1',
+        isbn: '9781111199999',
+        status: 'reading',
+        rating: 5,
+      })
+    );
+    libraryBooks.set(manyAuthors);
+
+    fixture = TestBed.createComponent(ExplorePage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el: HTMLElement = fixture.nativeElement;
+    const authorsList = el.querySelector('[role="list"]') as HTMLElement;
+    expect(authorsList).toBeTruthy();
+    expect(authorsList.className).toContain('no-scrollbar');
+    expect(authorsList.className).toContain('md:flex-wrap');
+
+    const firstChip = authorsList.querySelector('[role="listitem"]') as HTMLButtonElement;
+    expect(firstChip.textContent).toContain('Author 1');
+    expect(firstChip.textContent).toContain('2');
+    expect(firstChip.getAttribute('aria-label')).toContain('2 libros en tu biblioteca');
+
+    const toggleBtn = el.querySelector(
+      '[data-testid="explore-authors-toggle"]'
+    ) as HTMLButtonElement;
+    expect(toggleBtn).toBeTruthy();
+    expect(toggleBtn.textContent).toContain('Ver todos');
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(authorsList.querySelectorAll('.md\\:hidden').length).toBe(4);
+
+    toggleBtn.click();
+    fixture.detectChanges();
+
+    expect(toggleBtn.textContent).toContain('Mostrar menos');
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(authorsList.querySelectorAll('.md\\:hidden').length).toBe(0);
+
+    const trendingSection = el.querySelector('[aria-labelledby="explore-trending-title"]')!;
+    const pillsRow = trendingSection.querySelector('.no-scrollbar') as HTMLElement;
+    expect(pillsRow).toBeTruthy();
+    expect(pillsRow.className).toContain('md:flex-wrap');
+  });
+
+  it('renders short "Por leer" reason badge on For You author recommendations without repeating author name', async () => {
+    (
+      mockRecommendationsProvider.getRecommendations as ReturnType<typeof vi.fn>
+    ).mockResolvedValueOnce([
+      {
+        ...makeBookItem(501, { title: 'Author Pick', author: 'Brandon Sanderson' }),
+        reason: { kind: 'author', seed: 'Brandon Sanderson' },
+      },
+    ]);
+
+    fixture = TestBed.createComponent(ExplorePage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el: HTMLElement = fixture.nativeElement;
+    const forYouSection = el.querySelector('[aria-labelledby="explore-for-you-title"]')!;
+    const badge = forYouSection.querySelector('span[title]') as HTMLElement;
+    expect(badge).toBeTruthy();
+    expect(badge.textContent?.trim()).toBe('Por leer');
+    expect(badge.getAttribute('title')).toBe('Por leer · Brandon Sanderson');
+  });
+
+  it('renders fixed 24x24 circular initials monograms on author chips when no photo is cached', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const firstChip = el.querySelector('[role="listitem"]') as HTMLButtonElement;
+    expect(firstChip).toBeTruthy();
+    const monogram = firstChip.querySelector('span[aria-hidden="true"]') as HTMLElement;
+    expect(monogram).toBeTruthy();
+    expect(monogram.className).toContain('h-6');
+    expect(monogram.className).toContain('w-6');
+    expect(monogram.className).toContain('rounded-full');
+    expect(monogram.textContent?.trim()).toBe('A1');
   });
 });

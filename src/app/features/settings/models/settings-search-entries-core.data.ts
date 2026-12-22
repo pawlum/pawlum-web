@@ -125,6 +125,27 @@ export const SETTINGS_SEARCH_ENTRIES_CORE: readonly SettingsSearchEntry[] = [
     keywords: ['movimiento', 'motion', 'reducido', 'reduced', 'accesibilidad', 'a11y', 'animacion'],
   },
   {
+    id: 'content-width',
+    tab: 'general',
+    settingId: 'pref-content-width',
+    titleEs: 'Ancho del contenido (escritorio amplio)',
+    titleEn: 'Content width (wide desktop)',
+    descriptionEs:
+      'Elige entre Estándar (1720px), Amplio (2048px) o Fluido (100%) para monitores grandes.',
+    descriptionEn: 'Choose Standard (1720px), Wide (2048px), or Fluid (100%) for large displays.',
+    keywords: [
+      'ancho',
+      'pantalla',
+      'escritorio',
+      'width',
+      'wide',
+      'fluid',
+      'layout',
+      'contenedor',
+      'ultrawide',
+    ],
+  },
+  {
     id: 'catalog-reading',
     tab: 'catalog',
     settingId: 'catalog-reading',

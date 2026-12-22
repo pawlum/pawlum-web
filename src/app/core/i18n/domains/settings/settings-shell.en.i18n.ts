@@ -62,6 +62,12 @@ export const EN_SETTINGS_SHELL: SettingsShellI18n = {
       'Reduce interface transitions and motion effects or follow your system preference.',
     reducedMotionSystem: 'System',
     reducedMotionReduce: 'Reduced',
+    contentWidthLabel: 'Content width',
+    contentWidthDescription:
+      'Adjust the maximum workspace width on large and ultrawide desktop displays.',
+    contentWidthStandard: 'Standard',
+    contentWidthWide: 'Wide',
+    contentWidthFluid: 'Fluid',
     defaultViewLabel: 'Catalog view',
     viewGrid: 'Grid',
     viewDetailed: 'Detailed',

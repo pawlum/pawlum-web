@@ -42,6 +42,7 @@
       @if (reasonLabel(); as label) {
         <span
           class="line-clamp-1 inline-flex w-fit max-w-full items-center rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent-soft-text"
+          [attr.title]="reasonTitle()"
         >
           {{ label }}
         </span>

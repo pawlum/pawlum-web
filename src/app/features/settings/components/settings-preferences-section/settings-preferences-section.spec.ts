@@ -232,4 +232,39 @@ describe('SettingsPreferencesSectionComponent', () => {
       expect(btn.getAttribute('aria-pressed')).toBe('true');
     }
   });
+
+  it('should switch content width between standard, wide, and fluid via AppPreferencesService', () => {
+    const fixture = TestBed.createComponent(SettingsPreferencesSectionComponent);
+    const appPreferences = TestBed.inject(AppPreferencesService);
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const standardBtn = host.querySelector(
+      '[data-testid="content-width-standard-btn"]'
+    ) as HTMLButtonElement;
+    const wideBtn = host.querySelector(
+      '[data-testid="content-width-wide-btn"]'
+    ) as HTMLButtonElement;
+    const fluidBtn = host.querySelector(
+      '[data-testid="content-width-fluid-btn"]'
+    ) as HTMLButtonElement;
+
+    expect(standardBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(wideBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(fluidBtn.getAttribute('aria-pressed')).toBe('false');
+
+    wideBtn.click();
+    fixture.detectChanges();
+    expect(appPreferences.contentWidth()).toBe('wide');
+    expect(wideBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(document.documentElement.getAttribute('data-content-width')).toBe('wide');
+    expect(document.documentElement.style.getPropertyValue('--page-max-width')).toBe('2048px');
+
+    fluidBtn.click();
+    fixture.detectChanges();
+    expect(appPreferences.contentWidth()).toBe('fluid');
+    expect(fluidBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(document.documentElement.getAttribute('data-content-width')).toBe('fluid');
+    expect(document.documentElement.style.getPropertyValue('--page-max-width')).toBe('100%');
+  });
 });

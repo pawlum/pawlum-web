@@ -73,6 +73,44 @@
       </div>
     </div>
 
+    <!-- Row 2b: Content Width (Standard / Wide / Fluid) -->
+    <div
+      data-setting-id="pref-content-width"
+      data-testid="pref-row-content-width"
+      class="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+    >
+      <div class="min-w-0 space-y-0.5">
+        <span id="settings-content-width-label" class="block text-sm font-semibold text-ink">
+          {{ i18n.t().settings.preferences.contentWidthLabel }}
+        </span>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.preferences.contentWidthDescription }}
+        </p>
+      </div>
+      <div
+        role="group"
+        aria-labelledby="settings-content-width-label"
+        class="grid h-11 w-full grid-cols-3 gap-1 rounded-[0.875rem] border border-subtle bg-surface-subtle p-1 sm:w-64 sm:shrink-0 lg:w-80"
+      >
+        @for (width of contentWidthOptions; track width) {
+          <button
+            type="button"
+            [attr.data-testid]="'content-width-' + width + '-btn'"
+            [attr.aria-pressed]="appPreferences.contentWidth() === width"
+            (click)="setContentWidth(width)"
+            [class]="
+              appPreferences.contentWidth() === width
+                ? 'bg-surface-elevated text-ink shadow-sm'
+                : 'text-ink-secondary hover:text-ink'
+            "
+            class="inline-flex h-full min-w-0 flex-1 items-center justify-center rounded-[0.625rem] px-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:text-sm"
+          >
+            <span class="truncate">{{ getContentWidthLabel(width) }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
     <!-- Row 3: Accent Color (Ordered 5-Column Chromatic Grid) -->
     <div data-setting-id="pref-accent" class="space-y-3 py-4" data-testid="pref-row-accent">
       <span

@@ -13,6 +13,7 @@ import {
   PublicationYearBounds,
   SeriesFilterOption,
 } from './catalog-advanced-filters-modal';
+import type { RootGenreGroup } from '@domain/books/utils/genre-taxonomy.utils';
 
 @Component({
   standalone: true,
@@ -24,6 +25,7 @@ import {
         [filteredBooksCount]="filteredBooksCount()"
         [availableFormats]="availableFormats()"
         [genreFrequencyList]="genreFrequencyList()"
+        [rootGenreGroups]="rootGenreGroups()"
         [availablePublishers]="availablePublishers()"
         [availableReadingYears]="availableReadingYears()"
         [availableSeriesOptions]="availableSeriesOptions()"
@@ -55,6 +57,7 @@ class TestHostComponent {
     { tag: 'Biografía', count: 2 },
     { tag: 'Poesía', count: 1 },
   ]);
+  readonly rootGenreGroups = signal<RootGenreGroup[]>([]);
   readonly availablePublishers = signal<NamedCountOption[]>([
     { name: 'Minotauro', count: 5 },
     { name: 'Nova', count: 4 },
@@ -240,5 +243,61 @@ describe('CatalogAdvancedFiltersModalComponent', () => {
     expect(panel.className).not.toContain('rounded-t-2xl');
     expect(body.className).toContain('md:grid-cols-2');
     expect(body.querySelectorAll('.md\\:col-span-2').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('supports grouped root genres toggle, contextual subgenres drill-down, and raw tags fallback', () => {
+    host.rootGenreGroups.set([
+      {
+        rootId: 'science-fiction',
+        token: 'root:science-fiction',
+        label: 'Ciencia ficción',
+        bookCount: 3,
+        subgenres: [
+          { key: 'sci-fi', tag: 'Sci-Fi', count: 2 },
+          { key: 'space opera', tag: 'Space Opera', count: 1 },
+        ],
+      },
+      {
+        rootId: 'fantasy',
+        token: 'root:fantasy',
+        label: 'Fantasía',
+        bookCount: 1,
+        subgenres: [{ key: 'epic fantasy', tag: 'Epic Fantasy', count: 1 }],
+      },
+    ]);
+    fixture.detectChanges();
+
+    const groupedToggle = fixture.debugElement.query(By.css('[data-testid="genres-mode-grouped"]'));
+    const rawToggle = fixture.debugElement.query(By.css('[data-testid="genres-mode-raw"]'));
+    expect(groupedToggle).toBeTruthy();
+    expect(rawToggle).toBeTruthy();
+    expect(fixture.debugElement.query(By.css('[data-testid="subgenres-strip"]'))).toBeNull();
+
+    // Selecting the Science Fiction root group emits root:science-fiction and reveals subgenres
+    const scifiRootBtn = fixture.debugElement
+      .queryAll(By.css('button'))
+      .find((b) => b.nativeElement.textContent.includes('Ciencia ficción'));
+    scifiRootBtn!.nativeElement.click();
+    fixture.detectChanges();
+
+    expect(host.lastCriteriaChange).toEqual({ genres: ['root:science-fiction'] });
+    const subgenresStrip = fixture.debugElement.query(By.css('[data-testid="subgenres-strip"]'));
+    expect(subgenresStrip).toBeTruthy();
+    expect(subgenresStrip.nativeElement.textContent).toContain('Space Opera');
+
+    // Clicking a subgenre replaces the parent root token with the raw subgenre tag
+    const spaceOperaBtn = subgenresStrip
+      .queryAll(By.css('button'))
+      .find((b) => b.nativeElement.textContent.includes('Space Opera'));
+    spaceOperaBtn!.nativeElement.click();
+    fixture.detectChanges();
+
+    expect(host.lastCriteriaChange).toEqual({ genres: ['Space Opera'] });
+
+    // Switching to raw mode hides the mode-grouped pills and shows raw tags directly
+    rawToggle.nativeElement.click();
+    fixture.detectChanges();
+    expect(rawToggle.attributes['aria-pressed']).toBe('true');
+    expect(fixture.debugElement.query(By.css('[data-testid="subgenres-strip"]'))).toBeNull();
   });
 });

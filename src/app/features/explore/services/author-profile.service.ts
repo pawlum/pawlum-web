@@ -9,6 +9,8 @@ import type {
   ExploreLanguageScope,
 } from '../models/explore.model';
 import {
+  type AuthorPhotoCacheRecord,
+  isValidAuthorPhotoCacheRecord,
   isValidExploreAuthorWorksResult,
   parseOpenLibraryAuthorDetail,
   parseWikipediaAuthorSummary,
@@ -18,12 +20,22 @@ import { fetchAuthorWorks, resolveExploreLanguage } from '../utils/explore-provi
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const AUTHOR_CACHE_TTL_MS = 14 * DAY_MS;
+const AUTHOR_PHOTO_HIT_TTL_MS = 14 * DAY_MS;
+const AUTHOR_PHOTO_MISS_TTL_MS = 7 * DAY_MS;
+const DEFAULT_PREFETCH_MAX_COUNT = 12;
+const DEFAULT_PREFETCH_CONCURRENCY = 2;
 const AUTHOR_PROFILE_TIMEOUT_MS = 6_000;
 
 export interface LoadAuthorProfileOptions {
   readonly scopeOverride?: ExploreLanguageScope;
   readonly forceRefresh?: boolean;
   readonly limit?: number;
+  readonly signal?: AbortSignal;
+}
+
+export interface PrefetchAuthorPhotosOptions {
+  readonly maxCount?: number;
+  readonly concurrency?: number;
   readonly signal?: AbortSignal;
 }
 
@@ -59,6 +71,8 @@ export class AuthorProfileService {
   private readonly metadataCache = inject(MetadataCacheService);
 
   private readonly sessionCache = new Map<string, ExploreAuthorWorksResult>();
+  private readonly negativePhotoCache = new Set<string>();
+  private readonly inFlightPhotoPrefetches = new Set<string>();
   private readonly _authorPhotoUrls = signal<ReadonlyMap<string, string>>(new Map());
   readonly authorPhotoUrls = this._authorPhotoUrls.asReadonly();
 
@@ -99,7 +113,25 @@ export class AuthorProfileService {
         if (cached?.author.photoUrl) {
           updates.set(normalized, cached.author.photoUrl);
           this.sessionCache.set(sessionKey, cached);
+          this.negativePhotoCache.delete(sessionKey);
           changed = true;
+          return;
+        }
+
+        const photoCached = await this.metadataCache.get<AuthorPhotoCacheRecord>(
+          'author-photo',
+          normalized,
+          locale,
+          isValidAuthorPhotoCacheRecord
+        );
+        if (photoCached) {
+          if (photoCached.photoUrl) {
+            updates.set(normalized, photoCached.photoUrl);
+            this.negativePhotoCache.delete(sessionKey);
+            changed = true;
+          } else {
+            this.negativePhotoCache.add(sessionKey);
+          }
         }
       })
     );
@@ -107,6 +139,71 @@ export class AuthorProfileService {
     if (changed) {
       this._authorPhotoUrls.set(updates);
     }
+  }
+
+  async prefetchAuthorPhotos(
+    authorNames: readonly string[],
+    options: PrefetchAuthorPhotosOptions = {}
+  ): Promise<void> {
+    if (this.appPreferences.offlineMode() || authorNames.length === 0 || options.signal?.aborted) {
+      return;
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return;
+    }
+
+    const locale = this.i18n.locale();
+    const maxCount = Math.max(1, options.maxCount ?? DEFAULT_PREFETCH_MAX_COUNT);
+    const concurrency = Math.max(1, options.concurrency ?? DEFAULT_PREFETCH_CONCURRENCY);
+    const knownPhotos = this._authorPhotoUrls();
+    const seen = new Set<string>();
+    const queue: Array<{ name: string; normalized: string; sessionKey: string }> = [];
+
+    for (const rawName of authorNames) {
+      const cleaned = rawName.trim();
+      const normalized = normalizeSearchText(cleaned);
+      if (!cleaned || !normalized || seen.has(normalized)) continue;
+      seen.add(normalized);
+
+      const sessionKey = this.buildSessionKey(cleaned, locale);
+      if (
+        knownPhotos.has(normalized) ||
+        this.negativePhotoCache.has(sessionKey) ||
+        this.inFlightPhotoPrefetches.has(sessionKey)
+      ) {
+        continue;
+      }
+
+      queue.push({ name: cleaned, normalized, sessionKey });
+      if (queue.length >= maxCount) break;
+    }
+
+    if (queue.length === 0) return;
+
+    let cursor = 0;
+    const worker = async (): Promise<void> => {
+      while (cursor < queue.length) {
+        if (options.signal?.aborted || this.appPreferences.offlineMode()) return;
+        const item = queue[cursor++];
+        if (!item || this.inFlightPhotoPrefetches.has(item.sessionKey)) continue;
+
+        this.inFlightPhotoPrefetches.add(item.sessionKey);
+        try {
+          await this.prefetchSingleAuthorPhoto(
+            item.name,
+            item.normalized,
+            item.sessionKey,
+            locale,
+            options.signal
+          );
+        } finally {
+          this.inFlightPhotoPrefetches.delete(item.sessionKey);
+        }
+      }
+    };
+
+    const workerCount = Math.min(concurrency, queue.length);
+    await Promise.all(Array.from({ length: workerCount }, () => worker()));
   }
 
   async getCachedAuthorProfile(
@@ -224,6 +321,9 @@ export class AuthorProfileService {
     };
 
     this.sessionCache.set(sessionKey, result);
+    if (enrichedAuthor.photoUrl) {
+      this.negativePhotoCache.delete(sessionKey);
+    }
     this.recordPhotoUrl(normalized, enrichedAuthor.photoUrl);
 
     await this.metadataCache.set('author', normalized, result, locale, AUTHOR_CACHE_TTL_MS);
@@ -233,7 +333,101 @@ export class AuthorProfileService {
 
   clearSessionCache(): void {
     this.sessionCache.clear();
+    this.negativePhotoCache.clear();
+    this.inFlightPhotoPrefetches.clear();
     this._authorPhotoUrls.set(new Map());
+  }
+
+  private async prefetchSingleAuthorPhoto(
+    authorName: string,
+    normalizedName: string,
+    sessionKey: string,
+    locale: 'es' | 'en',
+    signal?: AbortSignal
+  ): Promise<void> {
+    if (signal?.aborted || this.appPreferences.offlineMode()) return;
+
+    const sessionHit = this.sessionCache.get(sessionKey);
+    if (sessionHit?.author.photoUrl) {
+      this.negativePhotoCache.delete(sessionKey);
+      this.recordPhotoUrl(normalizedName, sessionHit.author.photoUrl);
+      return;
+    }
+
+    const fullCached = await this.metadataCache.get<ExploreAuthorWorksResult>(
+      'author',
+      normalizedName,
+      locale,
+      isValidExploreAuthorWorksResult
+    );
+    if (fullCached?.author.photoUrl) {
+      this.sessionCache.set(sessionKey, fullCached);
+      this.negativePhotoCache.delete(sessionKey);
+      this.recordPhotoUrl(normalizedName, fullCached.author.photoUrl);
+      return;
+    }
+
+    const photoCached = await this.metadataCache.get<AuthorPhotoCacheRecord>(
+      'author-photo',
+      normalizedName,
+      locale,
+      isValidAuthorPhotoCacheRecord
+    );
+    if (photoCached) {
+      if (photoCached.photoUrl) {
+        this.negativePhotoCache.delete(sessionKey);
+        this.recordPhotoUrl(normalizedName, photoCached.photoUrl);
+      } else {
+        this.negativePhotoCache.add(sessionKey);
+      }
+      return;
+    }
+
+    if (signal?.aborted || this.appPreferences.offlineMode()) return;
+
+    let photoUrl: string | undefined;
+    const wikiSummary = await this.fetchWikipediaAuthorSummary(authorName, locale, signal);
+    if (signal?.aborted) return;
+    photoUrl = wikiSummary?.photoUrl;
+
+    if (!photoUrl && !this.appPreferences.offlineMode()) {
+      try {
+        const olProfile = await this.fetchOpenLibraryAuthorProfile(authorName, signal);
+        if (signal?.aborted) return;
+        photoUrl = olProfile?.photoUrl;
+      } catch {
+        if (signal?.aborted) return;
+        photoUrl = undefined;
+      }
+    }
+
+    if (signal?.aborted) return;
+
+    const record: AuthorPhotoCacheRecord = {
+      photoUrl: photoUrl ?? null,
+      checkedAt: Date.now(),
+    };
+
+    if (photoUrl) {
+      this.negativePhotoCache.delete(sessionKey);
+      this.recordPhotoUrl(normalizedName, photoUrl);
+      await this.metadataCache.set(
+        'author-photo',
+        normalizedName,
+        record,
+        locale,
+        AUTHOR_PHOTO_HIT_TTL_MS
+      );
+    } else {
+      this.negativePhotoCache.add(sessionKey);
+      await this.metadataCache.set(
+        'author-photo',
+        normalizedName,
+        record,
+        locale,
+        AUTHOR_PHOTO_MISS_TTL_MS
+      );
+    }
   }
 
   private recordPhotoUrl(normalizedName: string, photoUrl: string | undefined): void {
