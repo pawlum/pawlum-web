@@ -32,6 +32,13 @@ import {
 } from '../../../models/catalog-filter.model';
 import { countActiveSecondaryFilters } from '../../../services/catalog-filter.service';
 import { normalizeGenreKey, normalizeShelfKey } from '@domain/books/utils/tag-normalization.utils';
+import {
+  parseRootGenreToken,
+  resolveRootGenreId,
+  toRootGenreToken,
+  type RootGenreGroup,
+  type RootGenreSubgenre,
+} from '@domain/books/utils/genre-taxonomy.utils';
 import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
 
 export interface GenreFrequencyItem {
@@ -84,6 +91,7 @@ export class CatalogAdvancedFiltersModalComponent implements OnDestroy {
   readonly filteredBooksCount = input.required<number>();
   readonly availableFormats = input<string[]>(['Físico', 'Ebook', 'Audiolibro']);
   readonly genreFrequencyList = input<GenreFrequencyItem[]>([]);
+  readonly rootGenreGroups = input<RootGenreGroup[]>([]);
   readonly shelfFrequencyList = input<GenreFrequencyItem[]>([]);
   readonly availablePublishers = input<NamedCountOption[]>([]);
   readonly availableReadingYears = input<number[]>([]);
@@ -98,6 +106,7 @@ export class CatalogAdvancedFiltersModalComponent implements OnDestroy {
   // Internal UI state
   protected readonly genreSearchQuery = signal<string>('');
   protected readonly showAllGenres = signal<boolean>(false);
+  protected readonly genreViewMode = signal<'grouped' | 'raw'>('grouped');
 
   // Icons
   protected readonly Filter = LucideFilter;
@@ -127,15 +136,44 @@ export class CatalogAdvancedFiltersModalComponent implements OnDestroy {
     countActiveSecondaryFilters(this.criteria())
   );
 
-  protected readonly showGenreSearch = computed(
-    () => this.genreFrequencyList().length > DEFAULT_GENRE_LIMIT
+  protected readonly hasRootGenreGroups = computed(() => this.rootGenreGroups().length > 0);
+
+  protected readonly isGroupedGenreMode = computed(
+    () => this.hasRootGenreGroups() && this.genreViewMode() === 'grouped'
   );
 
-  protected readonly visibleGenres = computed<GenreFrequencyItem[]>(() => {
-    const all = this.genreFrequencyList();
+  protected readonly activeGenreDisplayList = computed<
+    Array<{ token: string; label: string; count: number }>
+  >(() => {
+    if (this.isGroupedGenreMode()) {
+      return this.rootGenreGroups().map((group) => ({
+        token: group.token,
+        label: group.label,
+        count: group.bookCount,
+      }));
+    }
+    return this.genreFrequencyList().map((item) => ({
+      token: item.tag,
+      label: item.tag,
+      count: item.count,
+    }));
+  });
+
+  protected readonly showGenreSearch = computed(
+    () => this.activeGenreDisplayList().length > DEFAULT_GENRE_LIMIT
+  );
+
+  protected readonly visibleGenreItems = computed<
+    Array<{ token: string; label: string; count: number }>
+  >(() => {
+    const all = this.activeGenreDisplayList();
     const query = normalizeGenreKey(this.genreSearchQuery());
     if (query) {
-      return all.filter((item) => normalizeGenreKey(item.tag).includes(query));
+      return all.filter(
+        (item) =>
+          normalizeGenreKey(item.label).includes(query) ||
+          normalizeGenreKey(item.token).includes(query)
+      );
     }
 
     if (this.showAllGenres() || all.length <= DEFAULT_GENRE_LIMIT) {
@@ -143,18 +181,45 @@ export class CatalogAdvancedFiltersModalComponent implements OnDestroy {
     }
 
     const top = all.slice(0, DEFAULT_GENRE_LIMIT);
-    const topKeys = new Set(top.map((item) => normalizeGenreKey(item.tag)));
+    const topKeys = new Set(top.map((item) => normalizeGenreKey(item.token)));
     const selectedKeys = new Set(this.criteria().genres.map((g) => normalizeGenreKey(g)));
     const extraSelected = all.filter((item) => {
-      const key = normalizeGenreKey(item.tag);
+      const key = normalizeGenreKey(item.token);
       return selectedKeys.has(key) && !topKeys.has(key);
     });
 
     return [...top, ...extraSelected];
   });
 
+  protected readonly visibleGenres = computed<GenreFrequencyItem[]>(() =>
+    this.visibleGenreItems().map((item) => ({ tag: item.token, count: item.count }))
+  );
+
+  protected readonly activeSubgenreGroups = computed<RootGenreGroup[]>(() => {
+    if (!this.isGroupedGenreMode()) return [];
+    const selected = this.criteria().genres;
+    if (selected.length === 0) return [];
+
+    const activeRootIds = new Set<string>();
+    for (const token of selected) {
+      const rootId = parseRootGenreToken(token) ?? resolveRootGenreId(token);
+      if (rootId) {
+        activeRootIds.add(toRootGenreToken(rootId));
+      }
+    }
+    if (activeRootIds.size === 0) return [];
+
+    return this.rootGenreGroups().filter(
+      (group) =>
+        group.rootId !== null &&
+        activeRootIds.has(toRootGenreToken(group.rootId)) &&
+        group.subgenres.length > 1
+    );
+  });
+
   protected readonly showAllGenresToggle = computed(
-    () => this.genreFrequencyList().length > DEFAULT_GENRE_LIMIT && !this.genreSearchQuery().trim()
+    () =>
+      this.activeGenreDisplayList().length > DEFAULT_GENRE_LIMIT && !this.genreSearchQuery().trim()
   );
 
   protected readonly showSeriesDropdown = computed(
@@ -207,19 +272,75 @@ export class CatalogAdvancedFiltersModalComponent implements OnDestroy {
     this.criteriaChange.emit({ genres: [] });
   }
 
+  protected setGenreViewMode(mode: 'grouped' | 'raw'): void {
+    this.genreViewMode.set(mode);
+    this.genreSearchQuery.set('');
+  }
+
   protected onGenreToggle(genre: string): void {
     const normalizedTarget = normalizeGenreKey(genre);
     const current = this.criteria().genres;
     const exists = current.some((g) => normalizeGenreKey(g) === normalizedTarget);
+    const targetRootId = parseRootGenreToken(genre);
+
+    if (targetRootId) {
+      const rootToken = toRootGenreToken(targetRootId);
+      const next = exists
+        ? current.filter((g) => normalizeGenreKey(g) !== normalizeGenreKey(rootToken))
+        : [
+            ...current.filter((g) => {
+              const gRoot = parseRootGenreToken(g) ?? resolveRootGenreId(g);
+              return gRoot !== targetRootId;
+            }),
+            rootToken,
+          ];
+      this.criteriaChange.emit({ genres: next });
+      return;
+    }
+
     const updated = exists
       ? current.filter((g) => normalizeGenreKey(g) !== normalizedTarget)
       : [...current, genre];
     this.criteriaChange.emit({ genres: updated });
   }
 
+  protected onSubgenreToggle(group: RootGenreGroup, sub: RootGenreSubgenre): void {
+    const current = this.criteria().genres;
+    const subKey = normalizeGenreKey(sub.tag);
+    const rootTokenKey = group.rootId ? normalizeGenreKey(toRootGenreToken(group.rootId)) : '';
+    const hasSub = current.some((g) => normalizeGenreKey(g) === subKey);
+
+    if (hasSub) {
+      const withoutSub = current.filter((g) => normalizeGenreKey(g) !== subKey);
+      this.criteriaChange.emit({ genres: withoutSub });
+      return;
+    }
+
+    // Replace parent root token with the narrowed raw subgenre so filter precision tightens immediately.
+    const withoutParentRoot = rootTokenKey
+      ? current.filter((g) => normalizeGenreKey(g) !== rootTokenKey)
+      : current;
+    this.criteriaChange.emit({ genres: [...withoutParentRoot, sub.tag] });
+  }
+
   protected isGenreSelected(genre: string): boolean {
     const normalizedTarget = normalizeGenreKey(genre);
-    return this.criteria().genres.some((g) => normalizeGenreKey(g) === normalizedTarget);
+    if (this.criteria().genres.some((g) => normalizeGenreKey(g) === normalizedTarget)) {
+      return true;
+    }
+    const targetRootId = parseRootGenreToken(genre);
+    if (targetRootId && this.isGroupedGenreMode()) {
+      return this.criteria().genres.some((g) => {
+        if (parseRootGenreToken(g) !== null) return false;
+        return resolveRootGenreId(g) === targetRootId;
+      });
+    }
+    return false;
+  }
+
+  protected isSubgenreSelected(sub: RootGenreSubgenre): boolean {
+    const subKey = normalizeGenreKey(sub.tag);
+    return this.criteria().genres.some((g) => normalizeGenreKey(g) === subKey);
   }
 
   protected onSagaScopeSelect(sagaScope: CatalogSagaScope): void {
@@ -377,7 +498,7 @@ export class CatalogAdvancedFiltersModalComponent implements OnDestroy {
       .t()
       .catalog.advancedModal.genresShowAll.replace(
         '{count}',
-        String(this.genreFrequencyList().length)
+        String(this.activeGenreDisplayList().length)
       );
   }
 

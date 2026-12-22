@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   canCopyImageToClipboard,
   canShareFiles,
+  canShareFileType,
   canUseWebShare,
   copyImageBlobToClipboard,
   copyTextToClipboard,
@@ -95,6 +96,49 @@ describe('web-share.utils', () => {
     expect(canShareFiles()).toBe(false);
 
     const status = await shareBlobFile(new Blob(['png'], { type: 'image/png' }), 'c.png', 'T');
+    expect(status).toBe('unsupported');
+  });
+
+  it('probes Web Share support per MIME type via canShareFileType', () => {
+    const canShareMock = vi.fn((data?: ShareData) => {
+      const mime = data?.files?.[0]?.type;
+      return mime === 'image/png';
+    });
+
+    Object.defineProperty(navigator, 'share', {
+      value: vi.fn().mockResolvedValue(undefined),
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(navigator, 'canShare', {
+      value: canShareMock,
+      configurable: true,
+      writable: true,
+    });
+
+    expect(canShareFileType('image/png', 'card.png')).toBe(true);
+    expect(canShareFileType('application/json', 'snapshot.json')).toBe(false);
+    expect(canShareFileType('application/epub+zip', 'book.epub')).toBe(false);
+  });
+
+  it('returns unsupported when navigator.share throws NotAllowedError', async () => {
+    const notAllowedError = new DOMException('Not allowed', 'NotAllowedError');
+    Object.defineProperty(navigator, 'share', {
+      value: vi.fn().mockRejectedValue(notAllowedError),
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(navigator, 'canShare', {
+      value: vi.fn().mockReturnValue(true),
+      configurable: true,
+      writable: true,
+    });
+
+    const status = await shareBlobFile(
+      new Blob(['{}'], { type: 'application/json' }),
+      'snapshot.json',
+      'Snapshot'
+    );
     expect(status).toBe('unsupported');
   });
 

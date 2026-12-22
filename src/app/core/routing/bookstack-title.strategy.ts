@@ -12,6 +12,7 @@ const VALID_ROUTE_TITLE_KEYS: ReadonlySet<string> = new Set<RouteTitleKey>([
   'books',
   'series',
   'stats',
+  'explore',
   'settings',
   'about',
   'reader',

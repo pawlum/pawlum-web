@@ -28,6 +28,7 @@ export interface SettingsStorageI18n {
     ebookManagerToggleCollapse: string;
     ebookManagerEmpty: string;
     ebookDeleteFileOnlyAction: string;
+    ebookOpenBookAriaPrefix: string;
     ebookDeleteConfirmTitle: string;
     ebookDeleteConfirmMessage: string;
     ebookDeleteConfirmAction: string;
@@ -79,6 +80,7 @@ export const ES_SETTINGS_STORAGE: SettingsStorageI18n = {
     ebookManagerToggleCollapse: 'Ocultar archivos',
     ebookManagerEmpty: 'No hay archivos eBook almacenados localmente.',
     ebookDeleteFileOnlyAction: 'Eliminar solo archivo eBook',
+    ebookOpenBookAriaPrefix: 'Abrir en el catálogo: ',
     ebookDeleteConfirmTitle: '¿Eliminar archivo eBook local?',
     ebookDeleteConfirmMessage:
       'Se eliminará el binario de IndexedDB para liberar espacio. La ficha del libro, portada, notas y sesiones de lectura se conservarán intactas.',
@@ -99,58 +101,5 @@ export const ES_SETTINGS_STORAGE: SettingsStorageI18n = {
     diagnosticsLabel: 'Diagnóstico',
     diagnosticsVersionPrefix: 'v',
     diagnosticsStoresLabel: 'almacenes',
-  },
-};
-
-export const EN_SETTINGS_STORAGE: SettingsStorageI18n = {
-  storage: {
-    sectionTitle: 'Local storage inspector',
-    sectionDescription:
-      'Inspect the storage footprint of your library, covers, and reading sessions in this browser.',
-    engineLabel: 'Active engine',
-    engineIndexedDb: 'IndexedDB',
-    engineLocalStorage: 'LocalStorage (fallback)',
-    healthLabel: 'Quota status',
-    healthHealthy: 'Healthy',
-    healthModerate: 'Moderate',
-    healthNearLimit: 'Near limit',
-    totalUsedLabel: 'Total Pawlum usage',
-    browserQuotaLabel: 'Browser quota',
-    quotaUnavailable: 'Unavailable',
-    categoryBooksMetadata: 'Book metadata',
-    categoryCoversBase64: 'Local covers (Base64)',
-    categoryEbookFiles: 'eBook files (IndexedDB)',
-    categoryReadingLogs: 'Reading sessions',
-    categoryAnnotations: 'Notes & quotes',
-    categoryPreferences: 'Settings & goals',
-    booksCountLabel: 'Books',
-    coversCountLabel: 'Local covers',
-    ebookFilesCountLabel: 'eBooks',
-    logsCountLabel: 'Sessions',
-    annotationsCountLabel: 'Annotations',
-    ebookManagerTitle: 'Local eBook files manager',
-    ebookManagerToggleExpand: 'View files',
-    ebookManagerToggleCollapse: 'Hide files',
-    ebookManagerEmpty: 'No eBook files stored locally.',
-    ebookDeleteFileOnlyAction: 'Delete eBook file only',
-    ebookDeleteConfirmTitle: 'Delete local eBook file?',
-    ebookDeleteConfirmMessage:
-      'The binary file will be removed from IndexedDB to free up space. Book metadata, cover, notes, and reading sessions will remain intact.',
-    ebookDeleteConfirmAction: 'Delete file',
-    ebookDeletedFeedback: 'eBook file deleted. Metadata and reading sessions preserved.',
-    ebookUnknownBookTitle: 'Untitled book',
-    refreshAction: 'Refresh',
-    persistenceLabel: 'Persistence',
-    persistencePersisted: 'Protected from eviction',
-    persistenceBestEffort: 'Best-effort',
-    persistenceUnsupported: 'Unsupported',
-    requestPersistentAction: 'Request persistent storage',
-    requestPersistentGranted: 'Storage protected against automatic browser eviction.',
-    requestPersistentDenied:
-      'Browser kept best-effort storage; installing as PWA or bookmarking increases approval.',
-    requestPersistentUnsupported: 'This browser does not support requesting persistent storage.',
-    diagnosticsLabel: 'Diagnostics',
-    diagnosticsVersionPrefix: 'v',
-    diagnosticsStoresLabel: 'stores',
   },
 };

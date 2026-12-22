@@ -149,17 +149,18 @@
               </p>
             }
 
-            <div class="flex flex-wrap items-center gap-2">
-              @if (canShareFiles) {
+            <div data-testid="entity-share-card-actions" [class]="cardActionsGridClass">
+              @if (canShareCardPng) {
                 <button
                   type="button"
                   data-testid="entity-share-card-share-btn"
                   [disabled]="isRenderingCard() || !previewBlobUrl()"
                   (click)="shareCard()"
-                  class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-50 motion-reduce:transition-none"
+                  [class]="canCopyImage ? 'col-span-2 sm:col-span-1' : ''"
+                  class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-50 motion-reduce:transition-none"
                 >
-                  <svg [lucideIcon]="Share2" [size]="15" aria-hidden="true"></svg>
-                  <span>{{ i18n.t().entityShare.shareAction }}</span>
+                  <svg [lucideIcon]="Share2" [size]="15" class="shrink-0" aria-hidden="true"></svg>
+                  <span class="truncate">{{ i18n.t().entityShare.shareAction }}</span>
                 </button>
               }
 
@@ -169,10 +170,15 @@
                   data-testid="entity-share-card-copy-btn"
                   [disabled]="isRenderingCard() || !previewBlobUrl()"
                   (click)="copyCardImage()"
-                  class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle disabled:opacity-50 motion-reduce:transition-none"
+                  class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-strong bg-surface-elevated px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle disabled:opacity-50 motion-reduce:transition-none"
                 >
-                  <svg [lucideIcon]="ClipboardCopy" [size]="15" aria-hidden="true"></svg>
-                  <span>{{ i18n.t().entityShare.copyImageAction }}</span>
+                  <svg
+                    [lucideIcon]="ClipboardCopy"
+                    [size]="15"
+                    class="shrink-0"
+                    aria-hidden="true"
+                  ></svg>
+                  <span class="truncate">{{ i18n.t().entityShare.copyImageAction }}</span>
                 </button>
               }
 
@@ -181,10 +187,14 @@
                 data-testid="entity-share-card-download-btn"
                 [disabled]="isRenderingCard() || !previewBlobUrl()"
                 (click)="downloadCardPng()"
-                class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle disabled:opacity-50 motion-reduce:transition-none"
+                [class]="
+                  canShareCardPng
+                    ? 'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-strong bg-surface-elevated px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle disabled:opacity-50 motion-reduce:transition-none'
+                    : 'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-50 motion-reduce:transition-none'
+                "
               >
-                <svg [lucideIcon]="Download" [size]="15" aria-hidden="true"></svg>
-                <span>{{ i18n.t().entityShare.downloadPngAction }}</span>
+                <svg [lucideIcon]="Download" [size]="15" class="shrink-0" aria-hidden="true"></svg>
+                <span class="truncate">{{ i18n.t().entityShare.downloadPngAction }}</span>
               </button>
             </div>
           </div>
@@ -280,15 +290,22 @@
               class="max-h-56 overflow-y-auto rounded-xl border border-subtle bg-surface-subtle p-3.5 font-mono text-xs whitespace-pre-wrap text-ink"
               >{{ summaryText() }}</pre>
 
-            <button
-              type="button"
-              data-testid="entity-share-copy-summary-btn"
-              (click)="copySummary()"
-              class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover motion-reduce:transition-none"
-            >
-              <svg [lucideIcon]="ClipboardCopy" [size]="15" aria-hidden="true"></svg>
-              <span>{{ i18n.t().entityShare.copySummaryAction }}</span>
-            </button>
+            <div data-testid="entity-share-summary-actions" class="grid w-full grid-cols-1 gap-2.5">
+              <button
+                type="button"
+                data-testid="entity-share-copy-summary-btn"
+                (click)="copySummary()"
+                class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover motion-reduce:transition-none"
+              >
+                <svg
+                  [lucideIcon]="ClipboardCopy"
+                  [size]="15"
+                  class="shrink-0"
+                  aria-hidden="true"
+                ></svg>
+                <span class="truncate">{{ i18n.t().entityShare.copySummaryAction }}</span>
+              </button>
+            </div>
           </div>
         }
 
@@ -315,16 +332,16 @@
               {{ i18n.t().entityShare.snapshotPrivacyNote }}
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-              @if (canShareFiles) {
+            <div data-testid="entity-share-snapshot-actions" [class]="snapshotActionsGridClass">
+              @if (canShareSnapshotJson) {
                 <button
                   type="button"
                   data-testid="entity-share-snapshot-share-btn"
                   (click)="shareSnapshot()"
-                  class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover motion-reduce:transition-none"
+                  class="col-span-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover motion-reduce:transition-none sm:col-span-1"
                 >
-                  <svg [lucideIcon]="Share2" [size]="15" aria-hidden="true"></svg>
-                  <span>{{ i18n.t().entityShare.shareSnapshotAction }}</span>
+                  <svg [lucideIcon]="Share2" [size]="15" class="shrink-0" aria-hidden="true"></svg>
+                  <span class="truncate">{{ i18n.t().entityShare.shareSnapshotAction }}</span>
                 </button>
               }
 
@@ -332,10 +349,29 @@
                 type="button"
                 data-testid="entity-share-snapshot-download-btn"
                 (click)="downloadSnapshot()"
-                class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle motion-reduce:transition-none"
+                [class]="
+                  canShareSnapshotJson
+                    ? 'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-strong bg-surface-elevated px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle motion-reduce:transition-none'
+                    : 'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover motion-reduce:transition-none'
+                "
               >
-                <svg [lucideIcon]="Download" [size]="15" aria-hidden="true"></svg>
-                <span>{{ i18n.t().entityShare.downloadSnapshotAction }}</span>
+                <svg [lucideIcon]="Download" [size]="15" class="shrink-0" aria-hidden="true"></svg>
+                <span class="truncate">{{ i18n.t().entityShare.downloadSnapshotAction }}</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="entity-share-snapshot-copy-btn"
+                (click)="copySnapshotJson()"
+                class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-strong bg-surface-elevated px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle motion-reduce:transition-none"
+              >
+                <svg
+                  [lucideIcon]="ClipboardCopy"
+                  [size]="15"
+                  class="shrink-0"
+                  aria-hidden="true"
+                ></svg>
+                <span class="truncate">{{ i18n.t().entityShare.copyJsonAction }}</span>
               </button>
             </div>
           </div>
@@ -362,17 +398,24 @@
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-              @if (canShareFiles) {
+            <div
+              data-testid="entity-share-ebook-actions"
+              [class]="
+                canShareLocalEbook()
+                  ? 'grid w-full grid-cols-2 gap-2.5'
+                  : 'grid w-full grid-cols-1 gap-2.5'
+              "
+            >
+              @if (canShareLocalEbook()) {
                 <button
                   type="button"
                   data-testid="entity-share-ebook-share-btn"
                   [disabled]="isBusy()"
                   (click)="shareLocalEbook()"
-                  class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-50 motion-reduce:transition-none"
+                  class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-50 motion-reduce:transition-none"
                 >
-                  <svg [lucideIcon]="Share2" [size]="15" aria-hidden="true"></svg>
-                  <span>{{ i18n.t().entityShare.shareEbookAction }}</span>
+                  <svg [lucideIcon]="Share2" [size]="15" class="shrink-0" aria-hidden="true"></svg>
+                  <span class="truncate">{{ i18n.t().entityShare.shareEbookAction }}</span>
                 </button>
               }
 
@@ -381,10 +424,14 @@
                 data-testid="entity-share-ebook-download-btn"
                 [disabled]="isBusy()"
                 (click)="downloadLocalEbook()"
-                class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle disabled:opacity-50 motion-reduce:transition-none"
+                [class]="
+                  canShareLocalEbook()
+                    ? 'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-strong bg-surface-elevated px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle disabled:opacity-50 motion-reduce:transition-none'
+                    : 'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-50 motion-reduce:transition-none'
+                "
               >
-                <svg [lucideIcon]="Download" [size]="15" aria-hidden="true"></svg>
-                <span>{{ i18n.t().entityShare.downloadEbookAction }}</span>
+                <svg [lucideIcon]="Download" [size]="15" class="shrink-0" aria-hidden="true"></svg>
+                <span class="truncate">{{ i18n.t().entityShare.downloadEbookAction }}</span>
               </button>
             </div>
           </div>

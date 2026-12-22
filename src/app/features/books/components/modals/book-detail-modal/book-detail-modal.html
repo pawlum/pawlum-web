@@ -102,9 +102,19 @@
               >
                 {{ currentBook.title }}
               </h2>
-              <p class="text-sm font-medium break-words text-ink-secondary sm:text-base">
+              <button
+                type="button"
+                data-testid="detail-author-btn-mobile"
+                class="cursor-pointer rounded text-left text-sm font-medium break-words text-ink-secondary transition-colors hover:text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:text-base"
+                [attr.aria-label]="
+                  i18n
+                    .t()
+                    .explore.authorModal.openAuthorAria.replace('{author}', currentBook.author)
+                "
+                (click)="onAuthorClick(currentBook.author)"
+              >
                 {{ currentBook.author }}
-              </p>
+              </button>
 
               <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
                 @if (currentBook.rating !== undefined && currentBook.rating !== null) {
@@ -427,9 +437,19 @@
                 >
                   {{ currentBook.title }}
                 </h2>
-                <p class="mt-1 text-base font-medium text-ink-secondary">
+                <button
+                  type="button"
+                  data-testid="detail-author-btn-desktop"
+                  class="mt-1 cursor-pointer rounded text-left text-base font-medium text-ink-secondary transition-colors hover:text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                  [attr.aria-label]="
+                    i18n
+                      .t()
+                      .explore.authorModal.openAuthorAria.replace('{author}', currentBook.author)
+                  "
+                  (click)="onAuthorClick(currentBook.author)"
+                >
                   {{ currentBook.author }}
-                </p>
+                </button>
               </div>
 
               <div class="flex flex-wrap items-center gap-1.5">

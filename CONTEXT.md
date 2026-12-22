@@ -9,7 +9,7 @@
 ## 2. Architecture Decisions (ADR Summary)
 
 1. **Angular 22+ Signal-First:** Standalone `OnPush`, native `@if`/`@for`/`@defer`, lazy routes, Signals only (no `BehaviorSubject` in production).
-2. **Dockable Editorial Shell (Tailwind v4 `@theme`):** Desktop `SidebarComponent` (4-edge magnetic drag-and-snap, `dock-snap.utils.ts`); mobile floating `BottomNavComponent` (`bottom`/`top`, safe-area aware). 5 WCAG AA `[data-accent]` palettes, `light`/`dark`/`system` (`ThemeService`), `CoverColorService` `--book-tint` ambient wash (neutral fallback when `adaptiveCoverTint` is off), `withViewTransitions`, `@container` grids, and strict `reduced-motion` guards.
+2. **Dockable Editorial Shell (Tailwind v4 `@theme`):** Desktop `SidebarComponent` (4-edge magnetic drag-and-snap, `dock-snap.utils.ts`); mobile floating `BottomNavComponent` (`bottom`/`top`, safe-area aware). Unified `--page-max-width` workspace width (`contentWidth`: `standard` `1720px` / `wide` `2048px` / `fluid` `100%`, anti-FOUC via `theme-init.js`). 5 WCAG AA `[data-accent]` palettes, `light`/`dark`/`system` (`ThemeService`), `CoverColorService` `--book-tint` ambient wash (neutral fallback when `adaptiveCoverTint` is off), `withViewTransitions`, ultrawide `@container` grids, and strict `reduced-motion` guards.
 3. **Bundle & Runtime Efficiency:** Pure SVG `<svg [lucideIcon]>` registry (`core/icons/`), Zod `jitless: true` tree-shaking (`zod-config.ts`), lazy `en.ts` locale (`I18nService`), `@defer` modals/widgets, `content-visibility: auto`, progressive `IntersectionObserver` windowing, `120ms` debounced search, `transition-all` banned.
 4. **Media & Sync:** `ImageOptimizerService` compresses covers (`<= 400px`, `0.75` WebP/JPEG). `ReadingLog` mutations bidirectionally sync `Book.currentPage` and status. Modals use `host` Escape, `viewChild()` focus, and ref-counted `UiStateService` scroll locks.
 5. **IndexedDB v8, Crypto v2 & Workers:** Stores: `books` (`by_status`), `readingLogs` (`by_bookId`, `by_date`), `seriesMetadata`, `ebookFiles`, `ebookMetadata`, `bookCovers` (Blob), `readingAnnotations` (`by_bookId`, `by_type`), `metadataCache` (`by_expiresAt`, `by_lastAccessedAt`, 150-entry LRU, 7d book / 14d saga TTL, excluded from backups). Ref-counted `250`-entry LRU `CoverBlobService` + `ResolveCoverPipe`. `TabSyncService` (`BroadcastChannel('bookstack-sync')`). `foliate-sanitizer.utils.ts` + `<meta CSP script-src 'none'>`. `backup-crypto.utils.ts` v2 (`600_000` PBKDF2-SHA256 + AES-GCM AAD, v1 decrypt preserved). `zip-archive.utils.ts` bounds + SHA-256 `integrity.json`. Heavy `.ZIP`/crypto runs in `portability.worker.ts` with fallback.
@@ -26,7 +26,7 @@ src/
 ├── test-setup.ts                              # Vitest setup (zod-config.ts, fake-indexeddb, matchMedia)
 ├── styles.css                                 # Tailwind v4 @theme tokens, dark variant, reduced-motion, shared UI
 └── app/
-    ├── app.config.ts / app.routes.ts          # Root config & lazy routes (/, /books, /series, /stats, /settings, /about, /reader/:id)
+    ├── app.config.ts / app.routes.ts          # Root config & lazy routes (/, /books, /series, /explore, /stats, /settings, /about, /reader/:id)
     ├── app.ts / app.html                      # Shell (<app-sidebar>, <main>, <app-bottom-nav>, @defer modals)
     ├── core/                                  # @core/* — zero domain/feature imports
     │   ├── zod-config.ts                      # Global Zod jitless: true config
@@ -46,7 +46,7 @@ src/
     │   ├── schemas/entity-share-snapshot.schema.ts  # Zod v4 portable book/saga share snapshots
     │   └── utils/{book-display,entity-share-card,reading-speed,web-share}.utils.ts
     ├── domain/                                # @domain/* — zero feature imports
-    │   ├── books/{models,schemas,services,utils}/   # book.model, ebook.model, reading-goals.schema, books.service (+ books-mutation/books-cascade utils), ebook-storage.service, reading-log.service, ebook-sync.utils, temporal-bounds.utils
+    │   ├── books/{models,schemas,services,utils}/   # book.model, ebook.model, reading-goals.schema, books.service (+ addMany, books-mutation/books-cascade utils), ebook-storage.service, reading-log.service, ebook-sync.utils, genre-taxonomy.{data,utils}, tag-normalization.utils, temporal-bounds.utils
     │   └── series/{models,schemas,services,utils}/  # series.model, series.schema, series.service, series.utils
     └── features/                              # @features/*
         ├── dashboard/                         # (/) pages/dashboard-page, utils/streak-tier.utils.ts, components/{currently-reading-hero,reading-streak-widget,annual-goal-card,recent-activity-feed}
@@ -59,13 +59,14 @@ src/
         │   ├── pages/books-page/              # books-page + books-page-actions.service + books-bulk/books-shelf-filter utils
         │   └── components/                    # cards/{grid,detailed,compact-row}, modals/{create,edit,detail,advanced-filters,custom-shelves,ebook-attach,reading-log-editor}, form/{book-form-fields,metadata-lookup,cover-picker,isbn-scanner,tag-chips-input}, catalog/{toolbar,shelves-strip,bulk-action-bar}
         ├── analytics/                         # (/stats) models/, services/analytics.service.ts, utils/{hybrid-distribution,reading-card-export}.utils.ts, components/{layout,modals (+ presets-modal),widgets}, pages/stats-page/
+        ├── explore/                           # (/explore) models/{explore,explore-recommendations,explore-saga}.model.ts, schemas/{explore,explore-author,explore-recommendations,explore-saga}.schema.ts, services/{author-profile,explore-discovery,explore-saga,local-recommendations.provider}.service.ts, utils/{author-bibliography,explore-fusion,explore-genre-normalization,explore-library-lookup,explore-providers,explore-saga-providers,reader-taste-profile}.utils.ts, components/{author-detail-modal,explore-search-bar,explore-book-card,explore-author-panel,explore-book-preview-modal,explore-saga-card,explore-saga-preview-modal}, pages/explore-page/
         ├── series/                            # (/series) models/series-metadata-lookup.model.ts, services/series-metadata-lookup.service.ts, components/{toolbar,advanced-filters-modal,saga-bento-card,saga-detail-modal}, pages/series-page/
         ├── settings/                          # (/settings) models/{backup-crypto,cover-enrichment,data-health,data-portability,portability-worker,settings-navigation (+ search-entries-core/data)}, schemas/backup.schema.ts, services/{cover-enrichment,data-health,data-portability,metadata-auto-sync,portability-worker}, workers/portability.worker.ts, utils/{backup-crypto,passphrase-strength,backup-merge,cover-enrichment-merge,cover-visual-assistant,csv-catalog,csv-external-presets,csv-primitives,data-health-analyzers,data-portability-{covers,export,format,import,import-runner,reset,storage,stores},ebook-export-tree,metadata-audit,storage-breakdown,zip-archive,zip-backup-{export,import,integrity,restore},zip-backup}.utils.ts, components/{14 panels}, pages/settings-page/
         ├── about/pages/about-page/            # (/about)
         └── reader/                            # (/reader/:id) models/reader.model.ts, services/{reader-calibration-sync,reader-loader,reader-persistence,reader-session-tracker,reader-ui,reader-undo-coordinator}.service.ts, utils/{foliate-mount,foliate-sanitizer,foliate-view-helpers,reader-bookmarks,reader-browser,reader-calibration,reader-iframe-gestures,reader-keyboard,reader-progress,reader-stylesheet,reader-tap-zone}.utils.ts, components/{viewport,hud,toc-drawer,search-drawer,bookmarks-drawer,appearance-panel,selection-popover}, pages/reader-page/
 
-tests/e2e/                                     # 27 Playwright specs (+ fixtures/sample-book.epub)
-public/theme-init.js                           # Synchronous pre-paint theme/accent/reduced-motion IIFE
+tests/e2e/                                     # 32 Playwright specs (+ fixtures/sample-book.epub)
+public/theme-init.js                           # Synchronous pre-paint theme/accent/reduced-motion/content-width IIFE
 scripts/verify-quiet.mjs                       # Quiet cached verification gate
 scripts/capture-readme-screenshots.mjs         # Opt-in README screenshot generator
 ```

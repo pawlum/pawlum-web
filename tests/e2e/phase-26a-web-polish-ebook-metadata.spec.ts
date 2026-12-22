@@ -208,9 +208,11 @@ test.describe('Phase 26A: Web Polish, eBook UX, Metadata & Settings Auto-Sync E2
     const annotationsPlaceholder = page.getByTestId('detail-annotations-placeholder');
     const annotationsSection = page.getByTestId('book-annotations-section');
     await expect(annotationsPlaceholder.or(annotationsSection)).toBeVisible({ timeout: 10000 });
-    if (await annotationsPlaceholder.isVisible()) {
-      await annotationsPlaceholder.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-    }
+    await annotationsPlaceholder
+      .evaluate((el) => el.scrollIntoView({ block: 'center' }), undefined, { timeout: 1500 })
+      .catch(() => {
+        // @defer may already have replaced the placeholder with the annotations section.
+      });
     await expect(annotationsSection).toBeVisible({ timeout: 10000 });
     await expect(annotationsSection).toContainText(selectedText);
     await expect(annotationsSection).toContainText('Nota rápida de prueba desde el lector');

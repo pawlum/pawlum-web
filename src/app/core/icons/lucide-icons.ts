@@ -249,6 +249,19 @@ export const LucideColumns2: LucideIconData = {
     ['path', { d: 'M12 3v18' }],
   ],
 };
+export const LucideCompass: LucideIconData = {
+  name: 'compass',
+  size: 24,
+  node: [
+    [
+      'path',
+      {
+        d: 'm16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z',
+      },
+    ],
+    ['circle', { cx: '12', cy: '12', r: '10' }],
+  ],
+};
 export const LucideDatabase: LucideIconData = {
   name: 'database',
   size: 24,
@@ -1020,6 +1033,14 @@ export const LucideUndo2: LucideIconData = {
   node: [
     ['path', { d: 'M9 14 4 9l5-5' }],
     ['path', { d: 'M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11' }],
+  ],
+};
+export const LucideUser: LucideIconData = {
+  name: 'user',
+  size: 24,
+  node: [
+    ['path', { d: 'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2' }],
+    ['circle', { cx: '12', cy: '7', r: '4' }],
   ],
 };
 export const LucideX: LucideIconData = {

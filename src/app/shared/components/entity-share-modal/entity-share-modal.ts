@@ -44,7 +44,7 @@ import {
 } from '@shared/utils/entity-share-card.utils';
 import {
   canCopyImageToClipboard,
-  canShareFiles,
+  canShareFileType,
   copyImageBlobToClipboard,
   copyTextToClipboard,
   downloadBlobFile,
@@ -104,8 +104,38 @@ export class EntityShareModalComponent {
 
   private feedbackTimerId: ReturnType<typeof setTimeout> | null = null;
 
-  protected readonly canShareFiles = canShareFiles();
+  protected readonly canShareCardPng = canShareFileType('image/png', 'card.png');
+  protected readonly canShareSnapshotJson = canShareFileType('application/json', 'snapshot.json');
   protected readonly canCopyImage = canCopyImageToClipboard();
+
+  protected readonly cardActionsGridClass =
+    (this.canShareCardPng ? 1 : 0) + (this.canCopyImage ? 1 : 0) + 1 === 3
+      ? 'grid w-full grid-cols-2 gap-2.5 sm:grid-cols-3'
+      : (this.canShareCardPng ? 1 : 0) + (this.canCopyImage ? 1 : 0) + 1 === 2
+        ? 'grid w-full grid-cols-2 gap-2.5'
+        : 'grid w-full grid-cols-1 gap-2.5';
+
+  protected readonly snapshotActionsGridClass = this.canShareSnapshotJson
+    ? 'grid w-full grid-cols-2 gap-2.5 sm:grid-cols-3'
+    : 'grid w-full grid-cols-2 gap-2.5';
+
+  protected readonly canShareLocalEbook = computed(() => {
+    if (this.mode() !== 'book') {
+      return false;
+    }
+    const currentBook = this.book();
+    if (!currentBook) {
+      return false;
+    }
+    const meta = this.ebookStorage.ebookIndex().get(currentBook.id);
+    if (!meta) {
+      return false;
+    }
+    return canShareFileType(
+      meta.mimeType || 'application/octet-stream',
+      meta.fileName || 'book.bin'
+    );
+  });
 
   protected readonly entityTitle = computed(() => {
     if (this.mode() === 'saga') {
@@ -304,9 +334,22 @@ export class EntityShareModalComponent {
     const t = this.i18n.t().entityShare;
     if (status === 'shared') {
       this.showFeedback(t.feedbackShared, false);
+    } else if (status === 'unsupported') {
+      const ok = downloadBlobFile(built.blob, built.filename);
+      this.showFeedback(ok ? t.feedbackDownloaded : t.feedbackDownloadFailed, !ok);
     } else if (status === 'failed') {
       this.showFeedback(t.feedbackShareFailed, true);
     }
+  }
+
+  protected async copySnapshotJson(): Promise<void> {
+    const built = this.buildSnapshotJson();
+    if (!built) {
+      return;
+    }
+    const ok = await copyTextToClipboard(built.json);
+    const t = this.i18n.t().entityShare;
+    this.showFeedback(ok ? t.feedbackJsonCopied : t.feedbackCopyFailed, !ok);
   }
 
   protected downloadSnapshot(): void {
@@ -341,7 +384,7 @@ export class EntityShareModalComponent {
       } else if (status === 'unsupported') {
         const downloaded = downloadBlobFile(typedBlob, record.fileName);
         this.showFeedback(
-          downloaded ? t.feedbackDownloaded : t.feedbackDownloadFailed,
+          downloaded ? t.ebookDownloadFallbackNotice : t.feedbackDownloadFailed,
           !downloaded
         );
       } else if (status === 'failed') {
@@ -375,7 +418,7 @@ export class EntityShareModalComponent {
     }
   }
 
-  private buildSnapshotBlob(): { blob: Blob; filename: string } | null {
+  private buildSnapshotJson(): { json: string; filename: string } | null {
     if (this.mode() === 'saga') {
       const currentSaga = this.saga();
       if (!currentSaga) {
@@ -383,7 +426,7 @@ export class EntityShareModalComponent {
       }
       const snapshot = buildSagaShareSnapshot(currentSaga);
       return {
-        blob: new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' }),
+        json: JSON.stringify(snapshot, null, 2),
         filename: buildEntityShareSnapshotFilename('saga', currentSaga.name),
       };
     }
@@ -394,8 +437,19 @@ export class EntityShareModalComponent {
     }
     const snapshot = buildBookShareSnapshot(currentBook);
     return {
-      blob: new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' }),
+      json: JSON.stringify(snapshot, null, 2),
       filename: buildEntityShareSnapshotFilename('book', currentBook.title),
+    };
+  }
+
+  private buildSnapshotBlob(): { blob: Blob; filename: string } | null {
+    const built = this.buildSnapshotJson();
+    if (!built) {
+      return null;
+    }
+    return {
+      blob: new Blob([built.json], { type: 'application/json' }),
+      filename: built.filename,
     };
   }
 

@@ -83,6 +83,18 @@ export class ReadingCardPreviewModalComponent {
   protected readonly canCopyImage = canCopyImageToClipboard();
   protected readonly canCopyText = canCopyTextToClipboard();
 
+  protected readonly actionsCount =
+    (this.canCopyText ? 1 : 0) + (this.canCopyImage ? 1 : 0) + 1 + (this.canNativeShare ? 1 : 0);
+
+  protected readonly actionsGridClass =
+    this.actionsCount >= 4
+      ? 'grid w-full grid-cols-2 gap-2.5'
+      : this.actionsCount === 3
+        ? 'grid w-full grid-cols-2 gap-2.5 sm:grid-cols-3'
+        : this.actionsCount === 2
+          ? 'grid w-full grid-cols-2 gap-2.5'
+          : 'grid w-full grid-cols-1 gap-2.5';
+
   private feedbackTimerId: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly effectivePayload = computed<ReadingCardPayload>(() => ({

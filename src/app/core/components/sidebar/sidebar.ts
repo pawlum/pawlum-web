@@ -14,6 +14,7 @@ import {
   LucideBarChart2,
   LucideBook,
   LucideChevronLeft,
+  LucideCompass,
   LucideDynamicIcon,
   LucideGitBranch,
   LucideGripVertical,
@@ -69,6 +70,7 @@ export class SidebarComponent implements OnDestroy {
   protected readonly Book = LucideBook;
   protected readonly Series = LucideLayers;
   protected readonly Stats = LucideBarChart2;
+  protected readonly Explore = LucideCompass;
   protected readonly Settings = LucideSettings;
   protected readonly Home = LucideHome;
   protected readonly ChevronLeft = LucideChevronLeft;
@@ -93,6 +95,7 @@ export class SidebarComponent implements OnDestroy {
       { path: '/books', label: nav.books, icon: this.Book },
       { path: '/series', label: nav.series, icon: this.Series },
       { path: '/stats', label: nav.stats, icon: this.Stats },
+      { path: '/explore', label: nav.explore, icon: this.Explore },
     ] as const;
   });
 

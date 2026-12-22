@@ -190,6 +190,10 @@ export class SagaDetailModalComponent implements OnDestroy {
     );
   });
 
+  protected onAuthorClick(authorName: string): void {
+    this.uiState.openAuthorModal(authorName);
+  }
+
   protected handleEscape(): void {
     if (this.confirmDialogService.activeDialog() !== null) {
       return;

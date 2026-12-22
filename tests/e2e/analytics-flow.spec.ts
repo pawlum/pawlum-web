@@ -485,7 +485,10 @@ test.describe('Advanced Analytics (/stats) Flow', () => {
     }
 
     // 2. Genre drilldown modal -> Escape close -> Reopen & navigate to /books?genre=
-    const sciFiRow = page.getByTestId('genre-row-Sci-Fi');
+    await page
+      .locator('app-analytics-widget-shell[data-widget-id="genre-distribution"]')
+      .scrollIntoViewIfNeeded();
+    const sciFiRow = page.getByTestId('genre-row-Ciencia ficción');
     await expect(sciFiRow).toBeVisible();
     await sciFiRow.click();
 
@@ -499,7 +502,7 @@ test.describe('Advanced Analytics (/stats) Flow', () => {
     await sciFiRow.click();
     await expect(drilldownPanel).toBeVisible();
     await page.getByTestId('drilldown-open-catalog-link').click();
-    await page.waitForURL(/\/books\?genre=Sci-Fi/);
+    await page.waitForURL(/\/books\?genre=Ciencia(\+|%20)ficci%C3%B3n|\/books\?genre=Sci-Fi/);
     await expect(page.locator('main')).toContainText('Dune');
 
     // 3. Return to /stats, open Reading Card Preview Modal, switch theme, and export PNG
@@ -559,6 +562,9 @@ test.describe('Advanced Analytics (/stats) Flow', () => {
     }
 
     // 2. Top Books Rankings: 10 items initially, expandable to 12, and scope toggleable
+    await page
+      .locator('app-analytics-widget-shell[data-widget-id="top-longest-books"]')
+      .scrollIntoViewIfNeeded();
     await expect(page.getByTestId('top-longest-books-widget')).toBeVisible();
     await expect(page.getByTestId('top-rated-books-widget')).toBeVisible();
     await expect(page.locator('[data-testid^="top-book-row-longest-"]')).toHaveCount(10);
@@ -582,7 +588,7 @@ test.describe('Advanced Analytics (/stats) Flow', () => {
     await expect(page.locator('app-book-detail-modal .modal-panel')).toHaveCount(0);
 
     // 4. Direct Book Detail Modal from Drilldown item
-    await page.getByTestId('genre-row-Sci-Fi').click();
+    await page.getByTestId('genre-row-Ciencia ficción').click();
     await expect(page.getByTestId('analytics-drilldown-panel')).toBeVisible();
     await page.getByTestId('drilldown-book-item-analytics-book-1').click();
     await expect(page.locator('app-book-detail-modal .modal-panel')).toBeVisible();

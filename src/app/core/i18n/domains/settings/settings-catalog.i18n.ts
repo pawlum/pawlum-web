@@ -79,6 +79,24 @@ export interface SettingsCatalogI18n {
     annualGoalsPagesLabel: string;
     annualGoalsSaveAction: string;
     annualGoalsSavedToast: string;
+    exploreCardTitle: string;
+    exploreCardDescription: string;
+    exploreRefreshLabel: string;
+    exploreRefreshDaily: string;
+    exploreRefreshWeekly: string;
+    exploreRefreshManual: string;
+    exploreRefreshOff: string;
+    exploreLanguageScopeLabel: string;
+    exploreLanguageApp: string;
+    exploreLanguageEs: string;
+    exploreLanguageEn: string;
+    exploreLanguageGlobal: string;
+    exploreRecommendationsLabel: string;
+    exploreRecommendationsDescription: string;
+    exploreClearCacheLabel: string;
+    exploreClearCacheDescription: string;
+    exploreClearCacheAction: string;
+    exploreCacheClearedToast: string;
   };
 }
 
@@ -178,101 +196,26 @@ export const ES_SETTINGS_CATALOG: SettingsCatalogI18n = {
     annualGoalsPagesLabel: 'Objetivo de páginas',
     annualGoalsSaveAction: 'Guardar metas',
     annualGoalsSavedToast: 'Metas anuales guardadas.',
-  },
-};
-
-export const EN_SETTINGS_CATALOG: SettingsCatalogI18n = {
-  catalogReading: {
-    displayCardTitle: 'Catalog & cards',
-    displayCardDescription:
-      'Configure default view, initial sort order, and visible card elements.',
-    defaultViewLabel: 'Default catalog view',
-    viewGrid: 'Grid',
-    viewDetailed: 'Detailed',
-    viewCompact: 'Compact',
-    defaultSortLabel: 'Default catalog sort',
-    showCardActionsLabel: 'Quick actions on cards',
-    showCardActionsDescription:
-      'Show log reading, view, edit, and delete buttons on each book card.',
-    showCardProgressLabel: 'Progress bar on grid cards',
-    showCardProgressDescription: 'Show the bottom progress bar overlay on covers in grid view.',
-    readingCardTitle: 'New book & reading session defaults',
-    readingCardDescription: 'Speed up book creation and quick page logging from the dashboard.',
-    defaultFormatLabel: 'Default format',
-    defaultStatusLabel: 'Default initial status',
-    trackReadingTimeLabel: 'Track reading time (minutes)',
-    trackReadingTimeDescription:
-      'Include the minutes duration field when logging sessions (prepares reading pace analytics).',
-    readingSpeedLabel: 'Reading speed (WPM)',
-    readingSpeedDescription:
-      'Used for reader ETAs and backlog reading hour projections when session duration logs are unavailable.',
-    readingSpeedUnit: 'WPM',
-    readingSpeedTestAction: 'Take speed test',
-    readingSpeedResetAction: 'Reset (250)',
-    readingSpeedSavedToast: 'Reading speed updated.',
-    confirmationsCardTitle: 'Confirmation dialogs',
-    confirmationsCardDescription:
-      'Enable or silence individual prompts before destructive or special actions.',
-    confirmDeleteReadingLogLabel: 'Ask before deleting a reading session',
-    confirmUnlinkSagaBookLabel: 'Ask before unlinking a book from a saga',
-    confirmManualAntiqueYearLabel: 'Ask before saving an antique publication year (< 1900)',
-    restoreAllConfirmations: 'Restore all confirmations',
-    analyticsLayoutCardTitle: 'Analytics Studio Layout',
-    analyticsLayoutCardDescription:
-      'Choose a layout preset for /stats or reset your widget order and visibility.',
-    analyticsPresetLabel: 'Dashboard preset',
-    analyticsPresetEditorial: 'Editorial balanced (default)',
-    analyticsPresetMinimalist: 'Minimalist focus (4 core widgets)',
-    analyticsPresetDeepData: 'Deep library & data',
-    analyticsPresetCustom: 'Custom',
-    analyticsResetLayoutAction: 'Reset layout',
-    analyticsOpenStudioLink: 'Open Studio at /stats',
-    ebookReaderCardTitle: 'eBooks & Reader',
-    ebookReaderCardDescription:
-      'Configure how metadata is merged when attaching digital files and your default reader appearance.',
-    ebookMergePolicyLabel: 'Metadata merge policy',
-    ebookMergePolicyDescription:
-      'Choose how to handle title, author, synopsis, or cover when attaching an EPUB/PDF.',
-    ebookMergePolicyAsk: 'Ask every time',
-    ebookMergePolicyFillEmpty: 'Auto-fill empty fields only',
-    ebookMergePolicyNever: 'Never overwrite metadata',
-    ebookPreservePhysicalPagesLabel: 'Always preserve existing physical page count',
-    ebookPreservePhysicalPagesDescription:
-      'Prevents estimated eBook page counts from replacing your physical edition page count.',
-    ebookAutoLogSessionsLabel: 'Automatically log reading sessions from the reader',
-    ebookAutoLogSessionsDescription:
-      'Saves reading time and pages read to your log when closing or pausing the built-in reader.',
-    readerDefaultsHeading: 'Default reader appearance',
-    readerThemeLabel: 'Reader theme',
-    readerThemeAuto: 'Follow Pawlum',
-    readerThemePaper: 'Paper',
-    readerThemeSepia: 'Sepia',
-    readerThemeNight: 'Night',
-    readerThemeMidnight: 'Midnight',
-    readerLayoutLabel: 'Layout mode',
-    readerLayoutPaginated: 'Paginated',
-    readerLayoutScrolled: 'Scrolled',
-    readerFontFamilyLabel: 'Font family',
-    readerFontSerif: 'Editorial serif',
-    readerFontSans: 'Modern sans',
-    readerFontMono: 'Monospace',
-    readerFontDyslexic: 'High legibility (OpenDyslexic)',
-    readerFontSizeLabel: 'Font size',
-    readerLineHeightLabel: 'Line height',
-    readerMarginLabel: 'Side margins',
-    readerAlignLabel: 'Text alignment',
-    readerAlignLeft: 'Left',
-    readerAlignJustify: 'Justified',
-    readerAutoHideHudLabel: 'Auto-hide controls while reading',
-    readerAutoHideHudDescription:
-      'Automatically hides the top and bottom reader toolbars when turning pages or scrolling.',
-    readerResetDefaultsAction: 'Reset reader appearance',
-    annualGoalsCardTitle: 'Annual reading goals',
-    annualGoalsCardDescription:
-      'Set your yearly targets for completed books and pages read. Synced automatically with Dashboard and Analytics.',
-    annualGoalsBooksLabel: 'Target books',
-    annualGoalsPagesLabel: 'Target pages',
-    annualGoalsSaveAction: 'Save goals',
-    annualGoalsSavedToast: 'Annual goals saved.',
+    exploreCardTitle: 'Explorar y descubrimiento',
+    exploreCardDescription:
+      'Controla la frecuencia de actualización, el idioma de novedades y las recomendaciones locales en /explore.',
+    exploreRefreshLabel: 'Actualización automática',
+    exploreRefreshDaily: 'Diaria (recomendado)',
+    exploreRefreshWeekly: 'Semanal',
+    exploreRefreshManual: 'Solo manual',
+    exploreRefreshOff: 'Desactivada',
+    exploreLanguageScopeLabel: 'Idioma y región de descubrimiento',
+    exploreLanguageApp: 'Seguir idioma de la app',
+    exploreLanguageEs: 'Español',
+    exploreLanguageEn: 'Inglés',
+    exploreLanguageGlobal: 'Global',
+    exploreRecommendationsLabel: 'Recomendaciones personalizadas locales',
+    exploreRecommendationsDescription:
+      'Calcula sugerencias en tu dispositivo usando tus géneros, autores mejor valorados y biblioteca local sin enviar telemetría.',
+    exploreClearCacheLabel: 'Caché de Explorar',
+    exploreClearCacheDescription:
+      'Elimina las listas diarias, novedades y búsquedas en caché de /explore.',
+    exploreClearCacheAction: 'Limpiar caché de Explorar',
+    exploreCacheClearedToast: 'Caché de Explorar eliminada.',
   },
 };

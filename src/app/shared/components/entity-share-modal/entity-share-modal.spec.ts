@@ -1,10 +1,11 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CoverBlobService } from '@core/services/cover-blob.service';
 import { UiStateService } from '@core/services/ui-state.service';
 import { Book } from '@domain/books/models/book.model';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { parseEntityShareSnapshot } from '@shared/schemas/entity-share-snapshot.schema';
 import { EntityShareModalComponent } from './entity-share-modal';
 
 const SAMPLE_BOOK: Book = {
@@ -84,6 +85,29 @@ function setupTestBed(hasLocalEbook: boolean) {
 }
 
 describe('EntityShareModalComponent', () => {
+  const originalShare = navigator.share;
+  const originalCanShare = navigator.canShare;
+  const originalClipboard = navigator.clipboard;
+
+  afterEach(() => {
+    Object.defineProperty(navigator, 'share', {
+      value: originalShare,
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(navigator, 'canShare', {
+      value: originalCanShare,
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: originalClipboard,
+      configurable: true,
+      writable: true,
+    });
+    vi.restoreAllMocks();
+  });
+
   it('hides the eBook tab when the book has no attached local eBook', () => {
     const { fixture, mockUiState } = setupTestBed(false);
     const el: HTMLElement = fixture.nativeElement;
@@ -131,5 +155,113 @@ describe('EntityShareModalComponent', () => {
     fixture.detectChanges();
 
     expect(preview?.textContent).toContain('oceanic planet');
+  });
+
+  it('hides native share and promotes Download on snapshot and eBook tabs when MIME is blocked', () => {
+    Object.defineProperty(navigator, 'share', {
+      value: vi.fn().mockResolvedValue(undefined),
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(navigator, 'canShare', {
+      value: vi.fn((data?: ShareData) => data?.files?.[0]?.type === 'image/png'),
+      configurable: true,
+      writable: true,
+    });
+
+    const { fixture } = setupTestBed(true);
+    const el: HTMLElement = fixture.nativeElement;
+
+    el.querySelector<HTMLButtonElement>('[data-testid="entity-share-tab-snapshot"]')?.click();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="entity-share-snapshot-share-btn"]')).toBeNull();
+    const snapshotDownload = el.querySelector<HTMLButtonElement>(
+      '[data-testid="entity-share-snapshot-download-btn"]'
+    );
+    expect(snapshotDownload?.className).toContain('bg-accent');
+    expect(el.querySelector('[data-testid="entity-share-snapshot-copy-btn"]')).not.toBeNull();
+
+    el.querySelector<HTMLButtonElement>('[data-testid="entity-share-tab-ebook"]')?.click();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="entity-share-ebook-share-btn"]')).toBeNull();
+    const ebookDownload = el.querySelector<HTMLButtonElement>(
+      '[data-testid="entity-share-ebook-download-btn"]'
+    );
+    expect(ebookDownload?.className).toContain('bg-accent');
+  });
+
+  it('copies valid Zod-parseable snapshot JSON and shows positive feedback', async () => {
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      configurable: true,
+      writable: true,
+    });
+
+    const { fixture } = setupTestBed(false);
+    const el: HTMLElement = fixture.nativeElement;
+
+    el.querySelector<HTMLButtonElement>('[data-testid="entity-share-tab-snapshot"]')?.click();
+    fixture.detectChanges();
+
+    el.querySelector<HTMLButtonElement>('[data-testid="entity-share-snapshot-copy-btn"]')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(writeTextMock).toHaveBeenCalledTimes(1);
+    const copiedJson = writeTextMock.mock.calls[0][0] as string;
+    const parsed = parseEntityShareSnapshot(JSON.parse(copiedJson));
+    expect(parsed.success).toBe(true);
+
+    const feedback = el.querySelector('[data-testid="entity-share-feedback"]');
+    expect(feedback?.textContent?.trim()).toContain('JSON');
+  });
+
+  it('falls back to download instead of showing an error when snapshot or eBook share returns unsupported', async () => {
+    Object.defineProperty(navigator, 'share', {
+      value: vi.fn().mockRejectedValue(new DOMException('Not allowed', 'NotAllowedError')),
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(navigator, 'canShare', {
+      value: vi.fn().mockReturnValue(true),
+      configurable: true,
+      writable: true,
+    });
+
+    const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-url');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {
+      // no-op
+    });
+
+    const { fixture } = setupTestBed(true);
+    const el: HTMLElement = fixture.nativeElement;
+
+    el.querySelector<HTMLButtonElement>('[data-testid="entity-share-tab-snapshot"]')?.click();
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('[data-testid="entity-share-snapshot-share-btn"]')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(el.querySelector('[data-testid="entity-share-feedback"]')?.className).not.toContain(
+      'rose'
+    );
+
+    el.querySelector<HTMLButtonElement>('[data-testid="entity-share-tab-ebook"]')?.click();
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('[data-testid="entity-share-ebook-share-btn"]')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(2);
+    expect(clickSpy).toHaveBeenCalledTimes(2);
+    expect(el.querySelector('[data-testid="entity-share-feedback"]')?.className).not.toContain(
+      'rose'
+    );
   });
 });

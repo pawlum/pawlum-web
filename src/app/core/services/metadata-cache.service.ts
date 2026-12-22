@@ -5,6 +5,7 @@ import {
   METADATA_CACHE_TTL_MS,
   MetadataCacheEntry,
   MetadataCacheNamespace,
+  MetadataCacheReadResult,
   MetadataCacheStats,
 } from '../models/metadata-cache.model';
 import { StorageAdapterService } from './storage-adapter.service';
@@ -26,7 +27,10 @@ function isValidEntry(raw: unknown): raw is MetadataCacheEntry<unknown> {
     typeof e['key'] === 'string' &&
     e['key'].length >= 1 &&
     e['key'].length <= 512 &&
-    (e['namespace'] === 'book' || e['namespace'] === 'saga') &&
+    (e['namespace'] === 'book' ||
+      e['namespace'] === 'saga' ||
+      e['namespace'] === 'explore' ||
+      e['namespace'] === 'author') &&
     typeof e['createdAt'] === 'number' &&
     Number.isFinite(e['createdAt']) &&
     e['createdAt'] >= 0 &&
@@ -116,12 +120,12 @@ export class MetadataCacheService {
     }
   }
 
-  async get<T>(
+  async getEntry<T>(
     namespace: MetadataCacheNamespace,
     rawKey: string,
     locale = 'es',
     validator?: (payload: unknown) => payload is T
-  ): Promise<T | null> {
+  ): Promise<MetadataCacheReadResult<T> | null> {
     const trimmed = rawKey.trim();
     if (!trimmed) {
       return null;
@@ -142,7 +146,11 @@ export class MetadataCacheService {
       const touched: MetadataCacheEntry<unknown> = { ...l1Hit, lastAccessedAt: now };
       this.setL1(key, touched);
       void this.putEntry(touched);
-      return touched.payload as T;
+      return {
+        payload: touched.payload as T,
+        createdAt: touched.createdAt,
+        expiresAt: touched.expiresAt,
+      };
     }
 
     const rawEntry = await this.getCacheEntry<unknown>(key);
@@ -172,14 +180,29 @@ export class MetadataCacheService {
     const touched: MetadataCacheEntry<unknown> = { ...entry, lastAccessedAt: now };
     this.setL1(key, touched);
     void this.putEntry(touched);
-    return touched.payload as T;
+    return {
+      payload: touched.payload as T,
+      createdAt: touched.createdAt,
+      expiresAt: touched.expiresAt,
+    };
+  }
+
+  async get<T>(
+    namespace: MetadataCacheNamespace,
+    rawKey: string,
+    locale = 'es',
+    validator?: (payload: unknown) => payload is T
+  ): Promise<T | null> {
+    const entry = await this.getEntry(namespace, rawKey, locale, validator);
+    return entry ? entry.payload : null;
   }
 
   async set<T>(
     namespace: MetadataCacheNamespace,
     rawKey: string,
     payload: T,
-    locale = 'es'
+    locale = 'es',
+    ttlMs?: number
   ): Promise<void> {
     const trimmed = rawKey.trim();
     if (!trimmed || payload === null || payload === undefined) {
@@ -190,6 +213,10 @@ export class MetadataCacheService {
       return;
     }
 
+    const effectiveTtlMs =
+      typeof ttlMs === 'number' && Number.isFinite(ttlMs) && ttlMs > 0
+        ? ttlMs
+        : METADATA_CACHE_TTL_MS[namespace];
     const key = normalizeMetadataCacheKey(namespace, trimmed, locale);
     const now = Date.now();
     const entry: MetadataCacheEntry<T> = {
@@ -197,7 +224,7 @@ export class MetadataCacheService {
       namespace,
       createdAt: now,
       lastAccessedAt: now,
-      expiresAt: now + METADATA_CACHE_TTL_MS[namespace],
+      expiresAt: now + effectiveTtlMs,
       payload,
     };
 
@@ -305,6 +332,52 @@ export class MetadataCacheService {
     this._stats.set(EMPTY_STATS);
   }
 
+  async clearByPrefix(prefix: string): Promise<number> {
+    const normalizedPrefix = prefix.trim().toLowerCase();
+    if (!normalizedPrefix) {
+      return 0;
+    }
+
+    let removedCount = 0;
+    for (const key of Array.from(this.l1.keys())) {
+      if (key.startsWith(normalizedPrefix)) {
+        this.l1.delete(key);
+        removedCount++;
+      }
+    }
+
+    const existing = await this.getAllEntries<unknown>();
+    const keysToDelete: string[] = [];
+    const remaining: Array<{ key: string; namespace: MetadataCacheNamespace }> = [];
+
+    for (const raw of existing) {
+      if (!isValidEntry(raw)) {
+        continue;
+      }
+      if (raw.key.startsWith(normalizedPrefix)) {
+        keysToDelete.push(raw.key);
+      } else {
+        remaining.push({ key: raw.key, namespace: raw.namespace });
+      }
+    }
+
+    if (keysToDelete.length > 0) {
+      await this.runTx((store) => {
+        for (const deleteKey of keysToDelete) {
+          store.delete(deleteKey);
+        }
+      });
+      removedCount = Math.max(removedCount, keysToDelete.length);
+    }
+
+    this.applyStatsFromList(remaining);
+    return removedCount;
+  }
+
+  async clearExploreCache(): Promise<number> {
+    return this.clearByPrefix('explore:');
+  }
+
   async refreshStats(): Promise<MetadataCacheStats> {
     const now = Date.now();
     const existing = await this.getAllEntries<unknown>();
@@ -343,15 +416,18 @@ export class MetadataCacheService {
   ): MetadataCacheStats {
     let bookCount = 0;
     let sagaCount = 0;
+    let otherCount = 0;
     for (const entry of entries) {
       if (entry.namespace === 'book') {
         bookCount++;
-      } else {
+      } else if (entry.namespace === 'saga') {
         sagaCount++;
+      } else {
+        otherCount++;
       }
     }
     return {
-      entryCount: bookCount + sagaCount,
+      entryCount: bookCount + sagaCount + otherCount,
       bookCount,
       sagaCount,
     };

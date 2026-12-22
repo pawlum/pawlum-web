@@ -1,12 +1,9 @@
 import { getLocaleCollator } from '../../../core/utils/date-formatter';
 import { Book } from '@domain/books/models/book.model';
+import { resolveGenreEntry } from '@domain/books/utils/genre-taxonomy.utils';
 import { normalizeBookRating } from '../../books/utils/book-form.utils';
 import { AnalyticsDrilldownFilter, AnalyticsDrilldownItem } from '../models/analytics.model';
-import {
-  classifyLengthBucket,
-  classifyPublicationEra,
-  normalizeGenreLabel,
-} from './analytics-metrics.utils';
+import { classifyLengthBucket, classifyPublicationEra } from './analytics-metrics.utils';
 import { HybridDataset, mapAnalyticsFormatKeys } from './analytics-period.utils';
 
 function toDrilldownItem(
@@ -33,7 +30,8 @@ function toDrilldownItem(
 export function getAnalyticsDrilldownItems(
   filter: AnalyticsDrilldownFilter,
   dataset: HybridDataset,
-  refDate: Date
+  refDate: Date,
+  locale: 'es' | 'en' = 'es'
 ): AnalyticsDrilldownItem[] {
   const {
     periodBooks,
@@ -49,10 +47,17 @@ export function getAnalyticsDrilldownItems(
 
   switch (filter.kind) {
     case 'genre': {
-      const target = normalizeGenreLabel(filter.genre).toLowerCase();
+      const targetEntry = resolveGenreEntry(filter.genre, locale);
+      const targetKey = targetEntry.rootId
+        ? `root:${targetEntry.rootId}`
+        : `raw:${targetEntry.normalizedRawKey}`;
       return mapPeriodBooks(
         periodBooks.filter((book) =>
-          (book.genre ?? []).some((g) => normalizeGenreLabel(g).toLowerCase() === target)
+          (book.genre ?? []).some((g) => {
+            const entry = resolveGenreEntry(g, locale);
+            const key = entry.rootId ? `root:${entry.rootId}` : `raw:${entry.normalizedRawKey}`;
+            return key === targetKey;
+          })
         )
       );
     }
@@ -164,7 +169,8 @@ export function getAnalyticsDrilldownItems(
 export function getAnalyticsDrilldownBooks(
   filter: AnalyticsDrilldownFilter,
   dataset: HybridDataset,
-  refDate: Date
+  refDate: Date,
+  locale: 'es' | 'en' = 'es'
 ): Book[] {
-  return getAnalyticsDrilldownItems(filter, dataset, refDate).map((item) => item.book);
+  return getAnalyticsDrilldownItems(filter, dataset, refDate, locale).map((item) => item.book);
 }

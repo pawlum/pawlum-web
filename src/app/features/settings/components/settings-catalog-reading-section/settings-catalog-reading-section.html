@@ -840,6 +840,132 @@
   </div>
 </section>
 
+<!-- Explore & Discovery Settings -->
+<section
+  id="settings-explore-discovery"
+  class="flex flex-col gap-[var(--space-group-gap)] rounded-[var(--radius-card)] border border-subtle bg-surface p-[var(--space-card-padding)] shadow-sm"
+  aria-labelledby="settings-explore-heading"
+>
+  <div class="space-y-1">
+    <h2
+      id="settings-explore-heading"
+      class="font-editorial text-xl leading-snug font-bold text-ink"
+    >
+      {{ i18n.t().settings.catalogReading.exploreCardTitle }}
+    </h2>
+    <p class="max-w-2xl text-sm text-ink-secondary">
+      {{ i18n.t().settings.catalogReading.exploreCardDescription }}
+    </p>
+  </div>
+
+  <div class="divide-y divide-subtle">
+    <div
+      data-setting-id="pref-explore-refresh"
+      class="flex flex-col gap-[var(--space-field-gap)] py-[var(--space-row-py)] sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+    >
+      <span id="settings-explore-refresh-label" class="field-label mb-0 block truncate">
+        {{ i18n.t().settings.catalogReading.exploreRefreshLabel }}
+      </span>
+      <div class="w-full sm:w-72 sm:shrink-0">
+        <app-ui-select
+          id="settings-explore-refresh"
+          testId="explore-refresh-select"
+          class="block w-full"
+          [ariaLabelledBy]="'settings-explore-refresh-label'"
+          [options]="exploreRefreshOptions()"
+          [value]="appPreferences.exploreRefreshFrequency()"
+          (valueChange)="onExploreRefreshChange($event)"
+        />
+      </div>
+    </div>
+
+    <div
+      data-setting-id="pref-explore-language"
+      class="flex flex-col gap-[var(--space-field-gap)] py-[var(--space-row-py)] sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+    >
+      <span id="settings-explore-language-label" class="field-label mb-0 block truncate">
+        {{ i18n.t().settings.catalogReading.exploreLanguageScopeLabel }}
+      </span>
+      <div class="w-full sm:w-72 sm:shrink-0">
+        <app-ui-select
+          id="settings-explore-language"
+          testId="explore-language-select"
+          class="block w-full"
+          [ariaLabelledBy]="'settings-explore-language-label'"
+          [options]="exploreLanguageOptions()"
+          [value]="appPreferences.exploreLanguageScope()"
+          (valueChange)="onExploreLanguageScopeChange($event)"
+        />
+      </div>
+    </div>
+
+    <div
+      data-setting-id="pref-explore-recommendations"
+      class="flex items-center justify-between gap-4 py-[var(--space-row-py)]"
+    >
+      <div class="min-w-0 space-y-0.5">
+        <span
+          id="settings-explore-recommendations-label"
+          class="block text-sm font-semibold text-ink"
+        >
+          {{ i18n.t().settings.catalogReading.exploreRecommendationsLabel }}
+        </span>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.catalogReading.exploreRecommendationsDescription }}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        data-testid="toggle-explore-recommendations"
+        aria-labelledby="settings-explore-recommendations-label"
+        [attr.aria-checked]="appPreferences.exploreRecommendationsEnabled()"
+        (click)="toggleExploreRecommendations()"
+        [class]="
+          appPreferences.exploreRecommendationsEnabled()
+            ? 'border-accent bg-accent'
+            : 'border-strong bg-surface-subtle'
+        "
+        class="relative inline-flex h-7 w-12 min-w-[48px] shrink-0 cursor-pointer items-center rounded-full border p-0.5 transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+      >
+        <span class="sr-only">{{
+          i18n.t().settings.catalogReading.exploreRecommendationsLabel
+        }}</span>
+        <span
+          [class]="
+            appPreferences.exploreRecommendationsEnabled()
+              ? 'translate-x-5 bg-white'
+              : 'translate-x-0 bg-ink-muted'
+          "
+          class="pointer-events-none inline-block h-5 w-5 rounded-full shadow-xs transition-transform motion-reduce:transition-none"
+        ></span>
+      </button>
+    </div>
+
+    <div
+      data-setting-id="pref-explore-clear-cache"
+      class="flex flex-col gap-3 pt-[var(--space-row-py)] sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div class="min-w-0 space-y-0.5">
+        <span class="block text-sm font-semibold text-ink">
+          {{ i18n.t().settings.catalogReading.exploreClearCacheLabel }}
+        </span>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.catalogReading.exploreClearCacheDescription }}
+        </p>
+      </div>
+      <button
+        type="button"
+        data-testid="explore-clear-cache-btn"
+        (click)="clearExploreCache()"
+        class="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+      >
+        {{ i18n.t().settings.catalogReading.exploreClearCacheAction }}
+      </button>
+    </div>
+  </div>
+</section>
+
 @if (hasOpenedSpeedTest()) {
   @defer {
     <app-reading-speed-test-modal [isOpen]="isSpeedTestOpen()" (closed)="closeSpeedTest()" />

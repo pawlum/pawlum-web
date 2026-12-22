@@ -52,4 +52,12 @@ describe('app-preferences.schema', () => {
     expect(valid.metadataAutoSyncFrequency).toBe('weekly');
     expect(valid.lastMetadataAutoSyncAt).toBe('2026-12-01T10:00:00.000Z');
   });
+
+  it('defaults contentWidth to standard, accepts valid modes, and falls back on invalid values', () => {
+    expect(parseAppPreferences({}).contentWidth).toBe('standard');
+    expect(parseAppPreferences({ contentWidth: 'ultrawide' }).contentWidth).toBe('standard');
+    expect(parseAppPreferences({ contentWidth: 123 }).contentWidth).toBe('standard');
+    expect(parseAppPreferences({ contentWidth: 'wide' }).contentWidth).toBe('wide');
+    expect(parseAppPreferences({ contentWidth: 'fluid' }).contentWidth).toBe('fluid');
+  });
 });

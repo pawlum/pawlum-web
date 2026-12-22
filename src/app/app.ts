@@ -16,13 +16,7 @@ import { BottomNavComponent } from './core/components/bottom-nav/bottom-nav';
 import { CommandPaletteComponent } from './core/components/command-palette/command-palette';
 import { ConfirmDialogComponent } from './core/components/confirm-dialog/confirm-dialog';
 import { SidebarComponent } from './core/components/sidebar/sidebar';
-import {
-  LucideDynamicIcon,
-  LucideRedo2,
-  LucideRefreshCw,
-  LucideUndo2,
-  LucideX,
-} from './core/icons/lucide-icons';
+import { LucideDynamicIcon, LucideRefreshCw, LucideX } from './core/icons/lucide-icons';
 import { I18nService } from './core/i18n/i18n.service';
 import { AppPreferencesService } from './core/services/app-preferences.service';
 import { ConfirmDialogService } from './core/services/confirm-dialog.service';
@@ -31,9 +25,9 @@ import { KeyboardShortcutsService } from './core/services/keyboard-shortcuts.ser
 import { NetworkStatusService } from './core/services/network-status.service';
 import { PwaLifecycleService } from './core/services/pwa-lifecycle.service';
 import { UiStateService } from './core/services/ui-state.service';
-import { UndoHistoryService } from './core/services/undo-history.service';
 import { getSnapPreviewRect } from './core/utils/dock-snap.utils';
 import { BookCreateModalComponent } from '@features/books/components/modals/book-create-modal/book-create-modal';
+import { AuthorDetailModal } from '@features/explore/components/author-detail-modal/author-detail-modal';
 import { BooksService } from '@domain/books/services/books.service';
 
 @Component({
@@ -43,6 +37,7 @@ import { BooksService } from '@domain/books/services/books.service';
     SidebarComponent,
     BottomNavComponent,
     BookCreateModalComponent,
+    AuthorDetailModal,
     CommandPaletteComponent,
     ConfirmDialogComponent,
     LucideDynamicIcon,
@@ -63,11 +58,8 @@ export class App {
   protected readonly dockPosition = inject(DockPositionService);
   protected readonly keyboardShortcuts = inject(KeyboardShortcutsService);
   protected readonly pwaLifecycle = inject(PwaLifecycleService);
-  protected readonly undoHistory = inject(UndoHistoryService);
   protected readonly i18n = inject(I18nService);
   protected readonly RefreshCwIcon = LucideRefreshCw;
-  protected readonly UndoIcon = LucideUndo2;
-  protected readonly RedoIcon = LucideRedo2;
   protected readonly CloseIcon = LucideX;
   protected readonly isFallbackTransitionActive = signal(false);
   protected readonly isReaderRoute = signal(this.isReaderUrl(this.router.url));

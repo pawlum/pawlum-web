@@ -144,6 +144,28 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
         });
       }
 
+      const metadataPatch: Record<string, unknown> = {};
+      if (prefill.title !== undefined) metadataPatch['title'] = prefill.title;
+      if (prefill.author !== undefined) metadataPatch['author'] = prefill.author;
+      if (prefill.isbn !== undefined) metadataPatch['isbn'] = prefill.isbn;
+      if (prefill.publisher !== undefined) metadataPatch['publisher'] = prefill.publisher;
+      if (prefill.publicationYear !== undefined) {
+        metadataPatch['publicationYear'] = prefill.publicationYear;
+        this.providerApprovedYear.set(prefill.publicationYear);
+      }
+      if (prefill.totalPages !== undefined && prefill.totalPages > 0) {
+        metadataPatch['totalPages'] = String(prefill.totalPages);
+      }
+      if (prefill.synopsis !== undefined) metadataPatch['synopsis'] = prefill.synopsis;
+      if (prefill.coverUrl !== undefined) metadataPatch['coverUrl'] = prefill.coverUrl;
+      if (prefill.status !== undefined) metadataPatch['status'] = prefill.status;
+      if (Object.keys(metadataPatch).length > 0) {
+        this.createForm.patchValue(metadataPatch);
+      }
+      if (prefill.genres?.length) {
+        this.selectedGenres.set([...prefill.genres]);
+      }
+
       if (prefill.openEbookImport) {
         const launchedFile = this.pwaLifecycle.consumePendingLaunchEbookFile();
         if (launchedFile) {

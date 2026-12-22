@@ -135,4 +135,27 @@ describe('MetadataCacheService', () => {
     const db = await storageAdapter.getDatabase();
     expect(db ? await idbGetAll(db, storageAdapter.metadataCacheStoreName) : []).toEqual([]);
   });
+
+  it('supports explore namespace with custom TTL and clears only explore entries via clearExploreCache()', async () => {
+    const start = new Date('2026-03-01T00:00:00.000Z').getTime();
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(start);
+    try {
+      await service.set('book', 'isbn:keep', { title: 'Keep' }, 'es');
+      await service.set('explore', 'trending:all', { items: ['a'] }, 'es', 60_000);
+
+      expect(service.stats().entryCount).toBe(2);
+      const entry = await service.getEntry<{ items: string[] }>('explore', 'trending:all', 'es');
+      expect(entry?.payload).toEqual({ items: ['a'] });
+      expect(entry?.expiresAt).toBe(start + 60_000);
+
+      const removed = await service.clearExploreCache();
+      expect(removed).toBe(1);
+      expect(await service.get('explore', 'trending:all', 'es')).toBeNull();
+      expect(await service.get<{ title: string }>('book', 'isbn:keep', 'es')).toEqual({
+        title: 'Keep',
+      });
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
 });

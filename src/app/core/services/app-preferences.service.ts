@@ -1,4 +1,5 @@
-import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import {
   ANALYTICS_WIDGET_REGISTRY,
   AnalyticsBuiltinPresetId,
@@ -10,6 +11,7 @@ import {
 import {
   AppPreferences,
   ConfigurableMetadataProvider,
+  ContentWidthPreference,
   DEFAULT_APP_PREFERENCES,
   DEFAULT_EBOOK_READER_PREFERENCES,
   DEFAULT_READING_SPEED_WPM,
@@ -29,10 +31,17 @@ import { TabSyncService } from './tab-sync.service';
 
 const BACKUP_OVERDUE_MS = 30 * 24 * 60 * 60 * 1000;
 
+const CONTENT_WIDTH_MAX_MAP: Record<ContentWidthPreference, string> = {
+  standard: '1720px',
+  wide: '2048px',
+  fluid: '100%',
+};
+
 @Injectable({
   providedIn: 'root',
 })
 export class AppPreferencesService {
+  private readonly document = inject(DOCUMENT);
   private readonly storage = inject(StorageAdapterService);
   private readonly tabSync = inject(TabSyncService);
   private readonly destroyRef = inject(DestroyRef);
@@ -51,6 +60,7 @@ export class AppPreferencesService {
     resolveEffectiveShortcuts(this._preferences().customKeyboardShortcuts)
   );
   readonly reducedMotion = computed(() => this._preferences().reducedMotion);
+  readonly contentWidth = computed(() => this._preferences().contentWidth);
   readonly defaultBookFormat = computed(() => this._preferences().defaultBookFormat);
   readonly defaultBookStatus = computed(() => this._preferences().defaultBookStatus);
   readonly showCardQuickActions = computed(() => this._preferences().showCardQuickActions);
@@ -89,6 +99,11 @@ export class AppPreferencesService {
   );
   readonly ebookAutoLogSessions = computed(() => this._preferences().ebookAutoLogSessions);
   readonly readerPreferences = computed(() => this._preferences().readerPreferences);
+  readonly exploreRefreshFrequency = computed(() => this._preferences().exploreRefreshFrequency);
+  readonly exploreLanguageScope = computed(() => this._preferences().exploreLanguageScope);
+  readonly exploreRecommendationsEnabled = computed(
+    () => this._preferences().exploreRecommendationsEnabled
+  );
 
   readonly isBackupOverdue = computed(() => {
     const exportedAt = this._preferences().lastBackupExportedAt;
@@ -103,6 +118,9 @@ export class AppPreferencesService {
   });
 
   constructor() {
+    effect(() => {
+      this.applyContentWidthToDocument(this.contentWidth());
+    });
     this.tabSync.onRemoteChange(
       ['preferences', 'factoryReset'],
       () => this.rehydrateFromStorage(),
@@ -110,6 +128,15 @@ export class AppPreferencesService {
         destroyRef: this.destroyRef,
       }
     );
+  }
+
+  private applyContentWidthToDocument(width: ContentWidthPreference): void {
+    const root = this.document?.documentElement;
+    if (!root) {
+      return;
+    }
+    root.setAttribute('data-content-width', width);
+    root.style.setProperty('--page-max-width', CONTENT_WIDTH_MAX_MAP[width]);
   }
 
   rehydrateFromStorage(): void {

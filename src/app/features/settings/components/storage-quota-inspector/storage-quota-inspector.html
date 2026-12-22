@@ -175,34 +175,58 @@
             @for (entry of ebookEntries(); track entry.bookId) {
               <li
                 [attr.data-testid]="'ebook-storage-row-' + entry.bookId"
-                class="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5"
+                class="flex flex-col gap-2.5 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div class="min-w-0 flex-1 space-y-0.5">
-                  <p class="truncate text-sm font-semibold text-ink">
-                    {{ entry.title }}
-                  </p>
-                  <p class="truncate text-xs text-ink-secondary">
-                    <span class="font-mono uppercase">{{ entry.format }}</span>
-                    · {{ entry.fileName }}
+                <div class="min-w-0 flex-1 space-y-1">
+                  <a
+                    [routerLink]="['/books']"
+                    [queryParams]="{ bookId: entry.bookId }"
+                    [attr.data-testid]="'ebook-storage-book-link-' + entry.bookId"
+                    [attr.aria-label]="
+                      i18n.t().settings.storage.ebookOpenBookAriaPrefix + entry.title
+                    "
+                    class="group inline-flex max-w-full items-center gap-1.5 rounded-md text-sm font-semibold text-ink transition-colors hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                  >
+                    <span class="line-clamp-2">{{ entry.title }}</span>
+                    <svg
+                      [lucideIcon]="ExternalLink"
+                      size="14"
+                      stroke-width="2"
+                      aria-hidden="true"
+                      class="shrink-0 text-ink-secondary transition-colors group-hover:text-accent"
+                    ></svg>
+                  </a>
+                  <p class="flex flex-wrap items-center gap-1.5 text-xs text-ink-secondary">
+                    <span
+                      class="rounded border border-subtle bg-surface-elevated px-1.5 py-0.5 font-mono text-xs font-semibold text-ink-secondary uppercase"
+                    >
+                      {{ entry.format }}
+                    </span>
+                    <span class="min-w-0 truncate">{{ entry.fileName }}</span>
                     @if (entry.author) {
-                      · {{ entry.author }}
+                      <span class="text-ink-secondary" aria-hidden="true">·</span>
+                      <span class="truncate">{{ entry.author }}</span>
                     }
                   </p>
                 </div>
 
-                <div class="flex shrink-0 items-center gap-3">
+                <div class="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
                   <span class="font-mono text-xs font-semibold text-ink tabular-nums">
                     {{ entry.formattedSize }}
                   </span>
                   <button
                     type="button"
                     [attr.data-testid]="'delete-ebook-file-' + entry.bookId"
+                    [attr.aria-label]="
+                      i18n.t().settings.storage.ebookDeleteFileOnlyAction + ': ' + entry.title
+                    "
+                    [title]="i18n.t().settings.storage.ebookDeleteFileOnlyAction"
                     [disabled]="deletingEbookBookId() === entry.bookId"
                     (click)="deleteEbookFileOnly(entry.bookId)"
                     class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-950"
                   >
                     <svg [lucideIcon]="Trash2" size="14" stroke-width="2" aria-hidden="true"></svg>
-                    <span>{{ i18n.t().settings.storage.ebookDeleteFileOnlyAction }}</span>
+                    <span>{{ i18n.t().confirmDialog.delete }}</span>
                   </button>
                 </div>
               </li>

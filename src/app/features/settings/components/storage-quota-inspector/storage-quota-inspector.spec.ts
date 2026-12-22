@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { EbookFileInfo } from '@domain/books/models/ebook.model';
@@ -37,6 +38,7 @@ describe('StorageQuotaInspectorComponent', () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [StorageQuotaInspectorComponent],
+      providers: [provideRouter([])],
     }).compileComponents();
   });
 
@@ -287,6 +289,19 @@ describe('StorageQuotaInspectorComponent', () => {
     expect(rows[0].getAttribute('data-testid')).toBe('ebook-storage-row-book-large');
     expect(rows[1].getAttribute('data-testid')).toBe('ebook-storage-row-book-small');
 
+    const largeLink = root.querySelector(
+      '[data-testid="ebook-storage-book-link-book-large"]'
+    ) as HTMLAnchorElement;
+    expect(largeLink).not.toBeNull();
+    expect(largeLink.textContent).toContain('Large Monograph');
+    expect(largeLink.getAttribute('href')).toBe('/books?bookId=book-large');
+    expect(largeLink.getAttribute('aria-label')).toContain('Large Monograph');
+
+    const smallLink = root.querySelector(
+      '[data-testid="ebook-storage-book-link-book-small"]'
+    ) as HTMLAnchorElement;
+    expect(smallLink.getAttribute('href')).toBe('/books?bookId=book-small');
+
     let refreshCount = 0;
     fixture.componentInstance.refreshRequested.subscribe(() => {
       refreshCount++;
@@ -295,6 +310,9 @@ describe('StorageQuotaInspectorComponent', () => {
     const deleteLargeBtn = root.querySelector(
       '[data-testid="delete-ebook-file-book-large"]'
     ) as HTMLButtonElement;
+    expect(deleteLargeBtn.textContent?.trim()).toBe('Eliminar');
+    expect(deleteLargeBtn.getAttribute('title')).toBe('Eliminar solo archivo eBook');
+    expect(deleteLargeBtn.getAttribute('aria-label')).toContain('Large Monograph');
     deleteLargeBtn.click();
     await fixture.whenStable();
     fixture.detectChanges();

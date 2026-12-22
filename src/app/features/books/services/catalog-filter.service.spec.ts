@@ -815,5 +815,31 @@ describe('CatalogFilter Engine & Utility Functions', () => {
       service.resetFilters();
       expect(service.filteredBooks().length).toBe(3);
     });
+
+    it('groups multilingual genres into rootGenreGroups and filters by root:<id> token', () => {
+      mockBooksSignal.set([
+        { ...sampleBooks[0], id: 'b-scifi-1', genre: ['Sci-Fi'] },
+        { ...sampleBooks[1], id: 'b-scifi-2', genre: ['Science Fiction', 'Space Opera'] },
+        { ...sampleBooks[2], id: 'b-fantasy-1', genre: ['Fantasía'] },
+      ]);
+
+      const scifiGroup = service.rootGenreGroups().find((g) => g.rootId === 'science-fiction');
+      expect(scifiGroup).toBeDefined();
+      expect(scifiGroup?.bookCount).toBe(2);
+      expect(scifiGroup?.label).toBe('Ciencia ficción');
+      expect(scifiGroup?.subgenres.map((s) => s.tag)).toEqual(
+        expect.arrayContaining(['Sci-Fi', 'Science Fiction', 'Space Opera'])
+      );
+
+      service.setGenres(['root:science-fiction']);
+      expect(service.filteredBooks().map((b) => b.id)).toEqual(
+        expect.arrayContaining(['b-scifi-1', 'b-scifi-2'])
+      );
+      expect(service.filteredBooks()).toHaveLength(2);
+
+      // Narrowing to a raw subgenre matches only that book
+      service.setGenres(['Space Opera']);
+      expect(service.filteredBooks().map((b) => b.id)).toEqual(['b-scifi-2']);
+    });
   });
 });

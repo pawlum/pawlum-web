@@ -29,5 +29,21 @@
         ]
       }
     }
+  ],
+  "dataGroups": [
+    {
+      "name": "explore-remote-covers",
+      "urls": [
+        "https://covers.openlibrary.org/**",
+        "https://books.google.com/books/content**",
+        "https://upload.wikimedia.org/wikipedia/commons/thumb/**"
+      ],
+      "cacheConfig": {
+        "strategy": "performance",
+        "maxSize": 150,
+        "maxAge": "14d",
+        "timeout": "10s"
+      }
+    }
   ]
 }

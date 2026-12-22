@@ -12,7 +12,10 @@ import {
 } from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { SupportedLocale } from '../../../../core/i18n/i18n.types';
-import { ReducedMotionPreference } from '../../../../core/models/app-preferences.model';
+import {
+  ContentWidthPreference,
+  ReducedMotionPreference,
+} from '../../../../core/models/app-preferences.model';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { DockPositionService } from '../../../../core/services/dock-position.service';
 import { AccentPalette, ThemeMode, ThemeService } from '../../../../core/services/theme.service';
@@ -90,6 +93,11 @@ export class SettingsPreferencesSectionComponent {
     'system',
     'reduce',
   ];
+  protected readonly contentWidthOptions: readonly ContentWidthPreference[] = [
+    'standard',
+    'wide',
+    'fluid',
+  ];
 
   protected readonly localeOptions = computed<readonly UiSelectOption[]>(() => [
     { value: 'es', label: this.i18n.t().settings.spanishOption },
@@ -148,6 +156,20 @@ export class SettingsPreferencesSectionComponent {
   protected getReducedMotionLabel(mode: ReducedMotionPreference): string {
     const prefs = this.i18n.t().settings.preferences;
     return mode === 'reduce' ? prefs.reducedMotionReduce : prefs.reducedMotionSystem;
+  }
+
+  protected setContentWidth(width: ContentWidthPreference): void {
+    this.appPreferences.updatePreferences({ contentWidth: width });
+  }
+
+  protected getContentWidthLabel(width: ContentWidthPreference): string {
+    const prefs = this.i18n.t().settings.preferences;
+    const labels: Record<ContentWidthPreference, string> = {
+      standard: prefs.contentWidthStandard,
+      wide: prefs.contentWidthWide,
+      fluid: prefs.contentWidthFluid,
+    };
+    return labels[width];
   }
 
   protected setDesktopDock(position: DockPosition): void {

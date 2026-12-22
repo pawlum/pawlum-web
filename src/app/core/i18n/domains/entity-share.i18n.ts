@@ -36,6 +36,7 @@ export interface EntityShareI18n {
     snapshotPrivacyBadge: string;
     snapshotPrivacyNote: string;
     shareSnapshotAction: string;
+    copyJsonAction: string;
     downloadSnapshotAction: string;
     ebookTitle: string;
     ebookLegalNoticeTitle: string;
@@ -43,8 +44,10 @@ export interface EntityShareI18n {
     shareEbookAction: string;
     downloadEbookAction: string;
     ebookMissingError: string;
+    ebookDownloadFallbackNotice: string;
     feedbackShared: string;
     feedbackCopied: string;
+    feedbackJsonCopied: string;
     feedbackDownloaded: string;
     feedbackShareFailed: string;
     feedbackCopyFailed: string;
@@ -93,6 +96,7 @@ export const ES_ENTITY_SHARE: EntityShareI18n = {
     snapshotPrivacyNote:
       'No incluye notas privadas, sesiones de lectura, préstamos, anotaciones ni progreso del lector.',
     shareSnapshotAction: 'Compartir .json',
+    copyJsonAction: 'Copiar JSON',
     downloadSnapshotAction: 'Descargar .json',
     ebookTitle: 'Compartir archivo eBook local',
     ebookLegalNoticeTitle: 'Aviso legal de uso responsable',
@@ -101,69 +105,14 @@ export const ES_ENTITY_SHARE: EntityShareI18n = {
     shareEbookAction: 'Compartir archivo',
     downloadEbookAction: 'Exportar copia',
     ebookMissingError: 'No se encontró el archivo eBook en el almacenamiento local.',
+    ebookDownloadFallbackNotice:
+      'Este navegador no permite compartir este archivo; se ha descargado una copia.',
     feedbackShared: 'Compartido correctamente.',
     feedbackCopied: 'Copiado al portapapeles.',
+    feedbackJsonCopied: 'JSON copiado al portapapeles.',
     feedbackDownloaded: 'Archivo descargado.',
     feedbackShareFailed: 'No se pudo abrir el menú de compartir.',
     feedbackCopyFailed: 'No se pudo copiar al portapapeles.',
     feedbackDownloadFailed: 'No se pudo descargar el archivo.',
-  },
-};
-
-export const EN_ENTITY_SHARE: EntityShareI18n = {
-  entityShare: {
-    triggerAction: 'Share',
-    triggerBookAria: 'Share book',
-    triggerSagaAria: 'Share saga',
-    modalTitleBook: 'Share book',
-    modalTitleSaga: 'Share saga',
-    modalSubtitle: 'Choose how to share this entry without exposing your private notes or logs.',
-    closeAria: 'Close share modal',
-    tabCard: 'Visual card',
-    tabSummary: 'Summary',
-    tabSnapshot: '.json snapshot',
-    tabEbook: 'eBook',
-    cardPreviewAlt: 'Share card preview',
-    cardRendering: 'Rendering visual card…',
-    cardRenderError: 'Could not render the visual card in this browser.',
-    cardOfflineNote:
-      'Offline mode active: remote covers are replaced with a typographic cover fallback.',
-    shareAction: 'Share',
-    copyImageAction: 'Copy image',
-    downloadPngAction: 'Download PNG',
-    summaryTitle: 'Spoiler-safe summary',
-    summaryHint: 'Synopsis and quotes are off by default to prevent accidental spoilers.',
-    includeSynopsisLabel: 'Include synopsis',
-    includeQuoteLabel: 'Include quote',
-    selectQuoteLabel: 'Selected quote',
-    noQuotesAvailable: 'This book has no saved quotes yet.',
-    noSynopsisAvailable: 'No synopsis available.',
-    copySummaryAction: 'Copy summary',
-    synopsisPrefix: 'Synopsis',
-    quotePrefix: 'Quote',
-    averageRatingPrefix: 'Average',
-    pagesUnit: 'pp.',
-    volumesUnit: 'vols.',
-    snapshotTitle: 'Portable snapshot (.json)',
-    snapshotDescription:
-      'Export bibliographic metadata only so it can be merged into another Pawlum via Settings → Data.',
-    snapshotPrivacyBadge: 'Privacy protected',
-    snapshotPrivacyNote:
-      'Excludes private notes, reading logs, loans, annotations, and reader progress.',
-    shareSnapshotAction: 'Share .json',
-    downloadSnapshotAction: 'Download .json',
-    ebookTitle: 'Share local eBook file',
-    ebookLegalNoticeTitle: 'Responsible use legal notice',
-    ebookLegalNoticeBody:
-      'Only share DRM-free, public-domain, or personally authorized files that your license allows you to redistribute.',
-    shareEbookAction: 'Share file',
-    downloadEbookAction: 'Export copy',
-    ebookMissingError: 'The local eBook file could not be found in storage.',
-    feedbackShared: 'Shared successfully.',
-    feedbackCopied: 'Copied to clipboard.',
-    feedbackDownloaded: 'File downloaded.',
-    feedbackShareFailed: 'Could not open the system share sheet.',
-    feedbackCopyFailed: 'Could not copy to clipboard.',
-    feedbackDownloadFailed: 'Could not download the file.',
   },
 };

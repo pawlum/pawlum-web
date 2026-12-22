@@ -197,4 +197,9 @@ describe('BookGridCardComponent', () => {
     expect(pill).not.toBeNull();
     expect((pill.nativeElement as HTMLElement).textContent?.trim().toLowerCase()).toBe('epub');
   });
+
+  it('should not render per-card backdrop-blur compositor classes', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.innerHTML).not.toMatch(/backdrop-blur-/);
+  });
 });

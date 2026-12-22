@@ -26,6 +26,20 @@ export function canShareFiles(files?: File[]): boolean {
 }
 
 /**
+ * Checks whether sharing a specific MIME type and filename is supported via Web Share API.
+ */
+export function canShareFileType(mimeType: string, sampleFilename: string): boolean {
+  try {
+    const probe = new File(['x'], sampleFilename, {
+      type: mimeType || 'application/octet-stream',
+    });
+    return canShareFiles([probe]);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Checks whether writing PNG image blobs to the Clipboard API is supported.
  */
 export function canCopyImageToClipboard(): boolean {
@@ -74,6 +88,9 @@ export async function shareBlobFile(
   } catch (error) {
     if (isAbortError(error)) {
       return 'cancelled';
+    }
+    if (isNotAllowedError(error)) {
+      return 'unsupported';
     }
     return 'failed';
   }
@@ -142,4 +159,11 @@ function isAbortError(error: unknown): boolean {
     return false;
   }
   return 'name' in error && (error as { name?: unknown }).name === 'AbortError';
+}
+
+function isNotAllowedError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+  return 'name' in error && (error as { name?: unknown }).name === 'NotAllowedError';
 }

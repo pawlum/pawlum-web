@@ -1,0 +1,343 @@
+<div
+  class="fixed inset-0 z-[60] flex items-end justify-center bg-black/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+  role="presentation"
+  (click)="onBackdropClick($event)"
+>
+  <div
+    data-testid="explore-saga-preview-modal"
+    class="flex max-h-[100dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-subtle bg-surface shadow-2xl sm:max-h-[90dvh] sm:rounded-3xl"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="explore-saga-modal-title"
+  >
+    <header
+      class="flex shrink-0 items-start justify-between gap-3 border-b border-subtle px-5 py-4 sm:px-6"
+    >
+      <div class="flex min-w-0 flex-1 items-start gap-3.5">
+        <div
+          class="relative flex h-16 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-subtle bg-surface-subtle"
+          aria-hidden="true"
+        >
+          @if (previewCovers().length > 0) {
+            <img
+              [src]="previewCovers()[0]"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              class="h-full w-full object-cover"
+              (error)="onCoverError(previewCovers()[0])"
+            />
+          } @else {
+            <span class="text-accent-soft-text">
+              <svg [lucideIcon]="LayersIcon" [size]="22" stroke-width="2"></svg>
+            </span>
+          }
+        </div>
+
+        <div class="min-w-0 flex-1">
+          <h2
+            id="explore-saga-modal-title"
+            class="font-editorial text-xl leading-snug font-bold break-words text-ink sm:text-2xl"
+          >
+            {{ currentSaga().title }}
+          </h2>
+          @if (currentSaga().authors.length > 0) {
+            <p class="mt-0.5 truncate text-sm text-ink-secondary">
+              {{ currentSaga().authors.join(', ') }}
+            </p>
+          }
+          <div class="mt-2 flex flex-wrap items-center gap-1.5">
+            <span
+              class="inline-flex items-center rounded-full border border-subtle bg-surface-subtle px-2.5 py-0.5 text-xs font-medium text-ink-secondary tabular-nums"
+            >
+              {{ volumesHeading() }}
+            </span>
+            @if (publicationStatusLabel(); as statusLabel) {
+              <span
+                class="inline-flex items-center rounded-full border border-accent-border bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent-soft-text"
+              >
+                {{ statusLabel }}
+              </span>
+            }
+          </div>
+        </div>
+      </div>
+
+      <button
+        #closeButton
+        type="button"
+        data-testid="explore-saga-modal-close"
+        class="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-subtle bg-surface text-ink-secondary transition-colors duration-150 hover:bg-surface-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+        [disabled]="isImporting()"
+        [attr.aria-label]="i18n.t().explore.sagaModal.close"
+        (click)="closed.emit()"
+      >
+        <svg [lucideIcon]="CloseIcon" [size]="20" stroke-width="2" aria-hidden="true"></svg>
+      </button>
+    </header>
+
+    <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4 sm:px-6">
+      @if (currentSaga().description; as desc) {
+        <p class="text-sm leading-relaxed text-ink-secondary">{{ desc }}</p>
+      }
+
+      @if (isOfflineEffective()) {
+        <div
+          class="flex items-center gap-2 rounded-xl border border-subtle bg-surface-subtle px-3.5 py-2.5 text-xs text-ink-secondary"
+          role="status"
+        >
+          <svg
+            [lucideIcon]="WifiOff"
+            [size]="16"
+            stroke-width="2"
+            class="shrink-0"
+            aria-hidden="true"
+          ></svg>
+          <span>{{ i18n.t().explore.sagaModal.offlineHint }}</span>
+        </div>
+      } @else if (isHydrating()) {
+        <div
+          class="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-subtle bg-surface-subtle px-3 py-1.5 text-xs text-ink-secondary"
+          role="status"
+          aria-live="polite"
+        >
+          <svg
+            [lucideIcon]="Loader"
+            [size]="14"
+            stroke-width="2"
+            class="shrink-0 text-accent motion-safe:animate-spin"
+            aria-hidden="true"
+          ></svg>
+          <span class="truncate">{{ i18n.t().explore.sagaModal.hydrating }}</span>
+        </div>
+      }
+
+      @if (importError(); as err) {
+        <div
+          class="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:text-red-300"
+          role="alert"
+        >
+          <svg
+            [lucideIcon]="AlertCircle"
+            [size]="16"
+            stroke-width="2"
+            class="shrink-0"
+            aria-hidden="true"
+          ></svg>
+          <span>{{ err }}</span>
+        </div>
+      }
+
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+            {{ volumesHeading() }}
+          </h3>
+
+          @if (actionableMatches().length > 0) {
+            <button
+              type="button"
+              data-testid="explore-saga-select-all"
+              class="inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-xl px-3 text-xs font-semibold text-accent-soft-text transition-colors duration-150 hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+              [disabled]="isImporting()"
+              (click)="onToggleSelectAll()"
+            >
+              {{
+                allActionableSelected()
+                  ? i18n.t().explore.sagaModal.deselectAll
+                  : i18n.t().explore.sagaModal.selectAll
+              }}
+            </button>
+          }
+        </div>
+
+        @if (volumeMatches().length === 0) {
+          <p
+            class="rounded-2xl border border-subtle bg-surface-subtle px-4 py-6 text-center text-sm text-ink-secondary"
+          >
+            {{ i18n.t().explore.sagaModal.emptyVolumes }}
+          </p>
+        } @else {
+          <ul class="flex flex-col gap-2" role="list">
+            @for (match of volumeMatches(); track match.volume.id; let idx = $index) {
+              <li>
+                <label
+                  [for]="'saga-vol-' + idx"
+                  class="flex min-h-16 w-full items-center gap-3 rounded-2xl border px-3 py-2.5 transition-colors duration-150"
+                  [class]="
+                    match.alreadyLinkedToSaga
+                      ? 'cursor-default border-subtle bg-surface-subtle/60 opacity-80'
+                      : isVolumeSelected(match.volume.id)
+                        ? 'cursor-pointer border-accent-border bg-accent-soft/40'
+                        : 'cursor-pointer border-subtle bg-surface hover:bg-surface-subtle/70'
+                  "
+                >
+                  <input
+                    [id]="'saga-vol-' + idx"
+                    [name]="'sagaVolume-' + idx"
+                    type="checkbox"
+                    class="h-5 w-5 shrink-0 cursor-pointer rounded border-subtle accent-accent disabled:cursor-not-allowed"
+                    [checked]="match.alreadyLinkedToSaga || isVolumeSelected(match.volume.id)"
+                    [disabled]="match.alreadyLinkedToSaga || isImporting()"
+                    (change)="onToggleVolume(match.volume.id, match.alreadyLinkedToSaga)"
+                  />
+
+                  <div
+                    class="relative flex h-12 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-subtle bg-surface-subtle"
+                    aria-hidden="true"
+                  >
+                    @if (match.volume.coverUrl && !hasCoverError(match.volume.coverUrl)) {
+                      <img
+                        [src]="match.volume.coverUrl"
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        class="h-full w-full object-cover"
+                        (error)="onCoverError(match.volume.coverUrl)"
+                      />
+                    } @else {
+                      <span class="text-[10px] font-bold text-ink-muted tabular-nums">
+                        #{{ match.volume.volumeNumber ?? idx + 1 }}
+                      </span>
+                    }
+                  </div>
+
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-baseline gap-1.5">
+                      @if (match.volume.volumeNumber !== undefined) {
+                        <span class="text-xs font-bold text-accent-soft-text tabular-nums">
+                          #{{ match.volume.volumeNumber }}
+                        </span>
+                      }
+                      <span class="truncate text-sm font-semibold text-ink">
+                        {{ match.volume.title }}
+                      </span>
+                    </div>
+
+                    <div
+                      class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-secondary"
+                    >
+                      @if (match.volume.publicationYear) {
+                        <span class="tabular-nums">{{ match.volume.publicationYear }}</span>
+                      }
+                      @if (match.volume.author) {
+                        <span class="truncate">{{ match.volume.author }}</span>
+                      }
+                      @if (match.volume.totalPages && match.volume.totalPages > 0) {
+                        <span class="tabular-nums">
+                          {{
+                            i18n
+                              .t()
+                              .explore.card.pagesShort.replace(
+                                '{pages}',
+                                '' + match.volume.totalPages
+                              )
+                          }}
+                        </span>
+                      }
+                    </div>
+                  </div>
+
+                  <div class="shrink-0">
+                    @if (match.alreadyLinkedToSaga) {
+                      <span
+                        class="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap text-emerald-700 dark:text-emerald-300"
+                      >
+                        <svg
+                          [lucideIcon]="CheckIcon"
+                          [size]="11"
+                          stroke-width="2.5"
+                          aria-hidden="true"
+                        ></svg>
+                        <span>{{ i18n.t().explore.sagaModal.alreadyInSaga }}</span>
+                      </span>
+                    } @else if (match.existingBook) {
+                      <span
+                        class="inline-flex items-center rounded-full border border-accent-border bg-accent-soft px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap text-accent-soft-text"
+                      >
+                        {{ i18n.t().explore.sagaModal.inLibraryWillLink }}
+                      </span>
+                    } @else {
+                      <span
+                        class="inline-flex items-center rounded-full border border-subtle bg-surface-subtle px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap text-ink-secondary"
+                      >
+                        {{ i18n.t().explore.sagaModal.newVolume }}
+                      </span>
+                    }
+                  </div>
+                </label>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+
+    <footer
+      class="flex shrink-0 flex-col gap-3 border-t border-subtle bg-surface-subtle/40 px-5 py-4 sm:px-6"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-medium text-ink-secondary">
+          {{ i18n.t().explore.sagaModal.initialStatusLabel }}
+        </span>
+        <div
+          class="inline-flex rounded-xl border border-subtle bg-surface p-0.5"
+          role="group"
+          [attr.aria-label]="i18n.t().explore.sagaModal.initialStatusLabel"
+        >
+          <button
+            type="button"
+            data-testid="explore-saga-status-pending"
+            class="min-h-11 cursor-pointer rounded-lg px-3 text-xs font-semibold whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+            [class]="
+              initialStatus() === 'pending'
+                ? 'bg-accent text-white shadow-xs'
+                : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+            "
+            [attr.aria-pressed]="initialStatus() === 'pending'"
+            [disabled]="isImporting()"
+            (click)="onSetInitialStatus('pending')"
+          >
+            {{ i18n.t().explore.sagaModal.statusPending }}
+          </button>
+          <button
+            type="button"
+            data-testid="explore-saga-status-completed"
+            class="min-h-11 cursor-pointer rounded-lg px-3 text-xs font-semibold whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+            [class]="
+              initialStatus() === 'completed'
+                ? 'bg-accent text-white shadow-xs'
+                : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+            "
+            [attr.aria-pressed]="initialStatus() === 'completed'"
+            [disabled]="isImporting()"
+            (click)="onSetInitialStatus('completed')"
+          >
+            {{ i18n.t().explore.sagaModal.statusCompleted }}
+          </button>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        data-testid="explore-saga-import-btn"
+        class="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-55"
+        [disabled]="isImporting() || selectedActionableStats().total === 0"
+        (click)="onImport()"
+      >
+        @if (isImporting()) {
+          <svg
+            [lucideIcon]="Loader"
+            [size]="16"
+            stroke-width="2"
+            class="motion-safe:animate-spin"
+            aria-hidden="true"
+          ></svg>
+        } @else {
+          <svg [lucideIcon]="LayersIcon" [size]="16" stroke-width="2" aria-hidden="true"></svg>
+        }
+        <span>{{ primaryCtaLabel() }}</span>
+      </button>
+    </footer>
+  </div>
+</div>

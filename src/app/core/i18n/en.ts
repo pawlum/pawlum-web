@@ -1,13 +1,14 @@
-import { EN_ABOUT } from './domains/about.i18n';
-import { EN_ANALYTICS } from './domains/analytics.i18n';
-import { EN_BOOKS } from './domains/books.i18n';
-import { EN_DASHBOARD } from './domains/dashboard.i18n';
-import { EN_ENTITY_SHARE } from './domains/entity-share.i18n';
-import { EN_READER } from './domains/reader.i18n';
-import { EN_SERIES } from './domains/series.i18n';
-import { EN_SETTINGS } from './domains/settings.i18n';
-import { EN_SHELL } from './domains/shell.i18n';
-import { TranslationDictionary } from './i18n.types';
+import { EN_ABOUT } from './domains/about.en.i18n';
+import { EN_ANALYTICS } from './domains/analytics.en.i18n';
+import { EN_BOOKS } from './domains/books.en.i18n';
+import { EN_DASHBOARD } from './domains/dashboard.en.i18n';
+import { EN_ENTITY_SHARE } from './domains/entity-share.en.i18n';
+import { EN_EXPLORE } from './domains/explore.en.i18n';
+import { EN_READER } from './domains/reader.en.i18n';
+import { EN_SERIES } from './domains/series.en.i18n';
+import { EN_SETTINGS } from './domains/settings.en.i18n';
+import { EN_SHELL } from './domains/shell.en.i18n';
+import type { TranslationDictionary } from './i18n.types';
 
 export const EN_TRANSLATIONS: TranslationDictionary = {
   ...EN_SHELL,
@@ -19,4 +20,5 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
   ...EN_ABOUT,
   ...EN_READER,
   ...EN_ENTITY_SHARE,
+  ...EN_EXPLORE,
 };
