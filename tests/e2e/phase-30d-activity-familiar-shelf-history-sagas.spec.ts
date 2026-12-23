@@ -184,10 +184,12 @@ test.describe('Phase 30D: Activity Grid, Paw Heatmap, Draggable Familiar, Discov
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/');
       await page.waitForSelector('app-monthly-activity-widget');
-      // Scroll to bottom to trigger `@defer (on viewport)` for the Discovery Shelf
-      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      // Scroll to bottom repeatedly if layout grows until `@defer (on viewport)` renders the Discovery Shelf
       const shelf = page.getByTestId('discovery-shelf-widget');
-      await expect(shelf).toBeVisible();
+      await expect(async () => {
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await expect(shelf).toBeVisible({ timeout: 2000 });
+      }).toPass({ timeout: 10000 });
       await shelf.scrollIntoViewIfNeeded();
 
       const cards = shelf.getByTestId('discovery-shelf-card');

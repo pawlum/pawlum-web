@@ -116,12 +116,14 @@ test.describe('Phase 30B: Dashboard Motifs, Discovery Shelf & Reading Familiar v
     await expect(shelf.getByRole('button', { name: 'Neuromancer', exact: true })).toBeVisible();
     expect(externalRequests).toEqual([]);
 
-    // Switch to editorial theme and verify minimal shelf ledge
+    // Switch to editorial theme and verify editorial shelf ledge
     await setThemePack(page, 'editorial');
     await page.goto('/');
     await expect(page.locator('app-monthly-activity-widget')).toBeVisible();
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await expect(page.getByTestId('minimal-shelf-ledge')).toBeVisible();
+    await expect(async () => {
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await expect(page.getByTestId('editorial-shelf-ledge')).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 10000 });
     await expect(page.getByTestId('feline-shelf-ledge')).toHaveCount(0);
 
     // Toggle Discovery Shelf off in Settings and verify it hides

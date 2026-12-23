@@ -237,7 +237,7 @@ test.describe('Phase 29A: Storage Inspector, Dock Undo/Redo & Symmetric Share Mo
     await seedLibrary(page, '/books', PHASE_29A_BOOKS, PHASE_29A_LOGS);
 
     // Perform an undoable mutation so mobile Undo/Redo buttons appear
-    await page.getByRole('button', { name: 'Crear nuevo libro' }).click();
+    await page.getByTestId('top-header-add-book-btn').click();
     await page.locator('#create-book-title').fill('El Imperio Final');
     await page.locator('#create-book-author').fill('Brandon Sanderson');
     await page.locator('#create-book-total-pages').fill('541');

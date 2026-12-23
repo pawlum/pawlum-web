@@ -177,7 +177,7 @@ test.describe('Phase 22A eBook Storage, Metadata Extraction & ZIP Portability E2
 
     // 2. Create a book with attached eBook
     await page.goto('/books');
-    await page.getByRole('button', { name: 'Crear nuevo libro' }).click();
+    await page.getByTestId('top-header-add-book-btn').click();
     await page.getByTestId('create-import-ebook-btn').click();
     await attachSampleEpubInModal(page);
     await page
@@ -334,7 +334,7 @@ test.describe('Phase 22A eBook Storage, Metadata Extraction & ZIP Portability E2
     await page.setViewportSize({ width: 375, height: 812 });
 
     await page.goto('/books');
-    await page.getByRole('button', { name: 'Crear nuevo libro' }).click();
+    await page.getByTestId('top-header-add-book-btn').click();
     await page.getByTestId('create-import-ebook-btn').click();
     await attachSampleEpubInModal(page);
 

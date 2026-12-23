@@ -414,7 +414,7 @@ test.describe('Phase 10: ISBN Lookup & Metadata Auto-Fill Flows', () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/books');
 
-    await page.getByRole('button', { name: 'Crear nuevo libro' }).click();
+    await page.getByTestId('top-header-add-book-btn').click();
     await expect(page.locator('#create-modal-title')).toBeVisible();
 
     const lookupPanel = page.locator('app-book-metadata-lookup');
@@ -681,7 +681,7 @@ test.describe('Phase 10: ISBN Lookup & Metadata Auto-Fill Flows', () => {
       await page.setViewportSize({ width, height });
       await page.goto('/books');
 
-      await page.getByRole('button', { name: 'Crear nuevo libro' }).click();
+      await page.getByTestId('top-header-add-book-btn').click();
       await expect(page.locator('#create-modal-title')).toBeVisible();
 
       const lookupPanel = page.locator('app-book-metadata-lookup');

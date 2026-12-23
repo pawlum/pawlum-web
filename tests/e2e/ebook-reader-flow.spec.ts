@@ -7,7 +7,7 @@ async function createBookWithSampleEpub(page: Page, totalPages = 300): Promise<v
   await page.goto('/books');
   await expect(page.getByText('No hay libros todavía.')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Crear nuevo libro' }).click();
+  await page.getByTestId('top-header-add-book-btn').click();
   await expect(page.locator('#create-modal-title')).toBeVisible();
   await page.getByTestId('create-import-ebook-btn').click();
 
