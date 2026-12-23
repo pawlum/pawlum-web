@@ -8,6 +8,7 @@ import {
   LucidePanelLeft,
   LucidePanelRight,
   LucidePanelTop,
+  LucideSparkles,
   LucideSun,
 } from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -16,6 +17,13 @@ import {
   ContentWidthPreference,
   ReducedMotionPreference,
 } from '../../../../core/models/app-preferences.model';
+import { FamiliarVisibilityMode } from '../../../../core/models/reading-familiar.model';
+import {
+  THEME_PACK_REGISTRY,
+  ThemePackDefinition,
+  ThemePackId,
+  getThemePackDefinition,
+} from '../../../../core/models/theme-pack.model';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { DockPositionService } from '../../../../core/services/dock-position.service';
 import { AccentPalette, ThemeMode, ThemeService } from '../../../../core/services/theme.service';
@@ -28,7 +36,8 @@ interface AccentSwatchOption {
   readonly colorHex: string;
 }
 
-type ThemeModeIcon = typeof LucideSun | typeof LucideMoon | typeof LucideMonitor;
+type ThemeModeIcon =
+  typeof LucideSun | typeof LucideMoon | typeof LucideSparkles | typeof LucideMonitor;
 type DockPositionIcon =
   | typeof LucidePanelLeft
   | typeof LucidePanelRight
@@ -52,6 +61,7 @@ const ACCENT_SWATCH_OPTIONS: readonly AccentSwatchOption[] = [
 const THEME_MODE_OPTIONS: readonly ThemeModeOption[] = [
   { mode: 'light', testId: 'theme-light-btn', icon: LucideSun },
   { mode: 'dark', testId: 'theme-dark-btn', icon: LucideMoon },
+  { mode: 'amoled', testId: 'theme-amoled-btn', icon: LucideSparkles },
   { mode: 'system', testId: 'theme-system-btn', icon: LucideMonitor },
 ] as const;
 
@@ -79,8 +89,12 @@ export class SettingsPreferencesSectionComponent {
   protected readonly appPreferences = inject(AppPreferencesService);
 
   protected readonly Check = LucideCheck;
+  protected readonly themePacks: readonly ThemePackDefinition[] = THEME_PACK_REGISTRY;
   protected readonly themeOptions = THEME_MODE_OPTIONS;
   protected readonly accentSwatches = ACCENT_SWATCH_OPTIONS;
+  protected readonly activePackDefaultAccent = computed<AccentPalette>(
+    () => getThemePackDefinition(this.themeService.themePack()).defaultAccent
+  );
   protected readonly dockIcons = DOCK_POSITION_ICONS;
   protected readonly desktopDockPositions: readonly DockPosition[] = [
     'left',
@@ -98,6 +112,11 @@ export class SettingsPreferencesSectionComponent {
     'wide',
     'fluid',
   ];
+  protected readonly readingFamiliarModes: readonly FamiliarVisibilityMode[] = [
+    'auto',
+    'always',
+    'hidden',
+  ];
 
   protected readonly localeOptions = computed<readonly UiSelectOption[]>(() => [
     { value: 'es', label: this.i18n.t().settings.spanishOption },
@@ -113,11 +132,24 @@ export class SettingsPreferencesSectionComponent {
     this.themeService.setTheme(theme);
   }
 
+  protected setThemePack(packId: ThemePackId): void {
+    this.themeService.setThemePack(packId);
+  }
+
+  protected getThemePackCopy(packId: ThemePackId): {
+    name: string;
+    description: string;
+    fontLabel: string;
+  } {
+    return this.i18n.t().settings.preferences.themePacks[packId];
+  }
+
   protected getThemeLabel(mode: ThemeMode): string {
     const prefs = this.i18n.t().settings.preferences;
     const labels: Record<ThemeMode, string> = {
       light: prefs.themeLight,
       dark: prefs.themeDark,
+      amoled: prefs.themeAmoled,
       system: prefs.themeSystem,
     };
     return labels[mode];
@@ -147,6 +179,32 @@ export class SettingsPreferencesSectionComponent {
     this.appPreferences.updatePreferences({
       showDashboardQuoteRecall: !this.appPreferences.showDashboardQuoteRecall(),
     });
+  }
+
+  protected toggleDashboardDiscoveryShelf(): void {
+    this.appPreferences.updatePreferences({
+      showDashboardDiscoveryShelf: !this.appPreferences.showDashboardDiscoveryShelf(),
+    });
+  }
+
+  protected toggleShowTopHeader(): void {
+    this.appPreferences.updatePreferences({
+      showTopHeader: !this.appPreferences.showTopHeader(),
+    });
+  }
+
+  protected setReadingFamiliarMode(mode: FamiliarVisibilityMode): void {
+    this.appPreferences.updatePreferences({ readingFamiliarMode: mode });
+  }
+
+  protected getReadingFamiliarModeLabel(mode: FamiliarVisibilityMode): string {
+    const prefs = this.i18n.t().settings.preferences;
+    const labels: Record<FamiliarVisibilityMode, string> = {
+      auto: prefs.readingFamiliarAuto,
+      always: prefs.readingFamiliarAlways,
+      hidden: prefs.readingFamiliarHidden,
+    };
+    return labels[mode];
   }
 
   protected setReducedMotion(mode: ReducedMotionPreference): void {

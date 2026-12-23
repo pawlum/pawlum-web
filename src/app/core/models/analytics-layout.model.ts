@@ -12,6 +12,7 @@ export const ANALYTICS_WIDGET_IDS = [
   'publication-eras',
   'saga-analytics',
   'backlog-publishers',
+  'ownership-spending',
   'personal-records',
   'top-longest-books',
   'top-rated-books',
@@ -130,6 +131,12 @@ export const ANALYTICS_WIDGET_REGISTRY: Readonly<
     defaultSpan: 'compact',
     allowSpanToggle: true,
   },
+  'ownership-spending': {
+    id: 'ownership-spending',
+    defaultVisible: true,
+    defaultSpan: 'full',
+    allowSpanToggle: true,
+  },
   'personal-records': {
     id: 'personal-records',
     defaultVisible: true,
@@ -169,6 +176,7 @@ const DEEP_DATA_ORDER: readonly AnalyticsWidgetId[] = [
   'top-rated-books',
   'saga-analytics',
   'backlog-publishers',
+  'ownership-spending',
   'reading-velocity',
   'activity-heatmap',
   'reading-habits',

@@ -170,7 +170,7 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
     await page.goto('/books');
     await expect(page.locator('html')).toHaveClass(/dark/);
     await expect(page.locator('app-book-compact-row')).toHaveCount(1);
-    await expect(page.getByText('Elantris')).toBeVisible();
+    await expect(page.locator('app-book-compact-row').getByText('Elantris')).toBeVisible();
   });
 
   test('displays non-zero storage quota breakdown for seeded books, Base64 cover, and logs', async ({
@@ -437,20 +437,27 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
         ).toBeGreaterThanOrEqual(20);
       }
 
-      // Verify interface preference controls on General tab share exact 44px height
+      // Verify interface preference controls on General tab meet >= 44px touch target ergonomics
+      // (4-option theme selector wraps cleanly into a 2x2 grid on narrow mobile viewports < 640px)
       await page.getByTestId(`${tabTestIdPrefix}general`).click();
       const languageControl = page.locator('#settings-language');
       const themeControl = page.locator('[role="group"][aria-labelledby="settings-theme-label"]');
-      const controlBoxes = await Promise.all([
-        languageControl.boundingBox(),
-        themeControl.boundingBox(),
-      ]);
-      for (const box of controlBoxes) {
-        expect(box).not.toBeNull();
+      const languageBox = await languageControl.boundingBox();
+      expect(languageBox).not.toBeNull();
+      expect(
+        Math.abs(languageBox!.height - 44),
+        `Language control height ${languageBox!.height}px != 44px at ${vp.width}px`
+      ).toBeLessThanOrEqual(1);
+
+      const themeButtons = themeControl.getByRole('button');
+      await expect(themeButtons).toHaveCount(4);
+      for (let i = 0; i < 4; i++) {
+        const btnBox = await themeButtons.nth(i).boundingBox();
+        expect(btnBox, `Theme button ${i} boundingBox missing at ${vp.width}px`).not.toBeNull();
         expect(
-          Math.abs(box!.height - 44),
-          `Control height ${box!.height}px != 44px at ${vp.width}px`
-        ).toBeLessThanOrEqual(1);
+          btnBox!.height,
+          `Theme button ${i} height ${btnBox!.height}px < 44px at ${vp.width}px`
+        ).toBeGreaterThanOrEqual(44);
       }
     }
 
@@ -1251,7 +1258,7 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
     const diagDownloadPromise = page.waitForEvent('download');
     await page.getByTestId('export-diagnostics-btn').click();
     const diagDownload = await diagDownloadPromise;
-    expect(diagDownload.suggestedFilename()).toMatch(/^bookstack-diagnostics-.*\.json$/i);
+    expect(diagDownload.suggestedFilename()).toMatch(/^pawlum-diagnostics-.*\.json$/i);
 
     await page.goto('/books');
     await expect(page.getByText('Nacidos de la Bruma')).toBeVisible();

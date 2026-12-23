@@ -148,13 +148,16 @@ describe('DashboardPage', () => {
     expect(root.textContent).toContain('Author A');
   });
 
-  it('should render reading streak, annual goals, and recent activity feed components', () => {
+  it('should omit reading streak widget while keeping the 4 balanced right-column Bento cards and activity feed', () => {
     const fixture = TestBed.createComponent(DashboardPage);
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.querySelector('app-reading-streak-widget')).not.toBeNull();
+    expect(root.querySelector('app-reading-streak-widget')).toBeNull();
     expect(root.querySelector('app-annual-goal-card')).not.toBeNull();
+    const monthlyWidget = root.querySelector('app-monthly-activity-widget');
+    expect(monthlyWidget).not.toBeNull();
+    expect(monthlyWidget?.className).not.toContain('col-span-2');
     expect(root.querySelector('app-recent-activity-feed')).not.toBeNull();
   });
 
@@ -200,11 +203,19 @@ describe('DashboardPage', () => {
     expect(root.textContent).not.toContain('Total (6m)');
     expect(root.querySelectorAll('[role="list"] [role="listitem"]').length).toBe(0);
 
-    const statsLink = root.querySelector('a[href="/stats"]');
-    expect(statsLink).not.toBeNull();
-    expect(statsLink?.textContent).toContain('Ver historial');
+    const statsLinks = Array.from(root.querySelectorAll('a[href="/stats"]'));
+    expect(statsLinks.length).toBeGreaterThanOrEqual(2);
 
-    const metricsCard = statsLink?.closest('article');
+    const monthlyWidget = root.querySelector('app-monthly-activity-widget');
+    expect(monthlyWidget).not.toBeNull();
+    expect(monthlyWidget?.querySelector('a[href="/stats"]')?.textContent).toContain(
+      'Ver estadísticas'
+    );
+
+    const quickMetricsLink = statsLinks.find((link) => link.textContent?.includes('Ver historial'));
+    expect(quickMetricsLink).not.toBeUndefined();
+
+    const metricsCard = quickMetricsLink?.closest('article');
     expect(metricsCard?.className).toContain('h-full');
   });
 

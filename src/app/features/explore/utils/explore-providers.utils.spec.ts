@@ -12,10 +12,12 @@ import {
 } from './explore-genre-normalization.utils';
 import {
   deduplicateExploreBooks,
+  fetchAppleBooksExploreSearch,
   fetchAuthorWorks,
   fetchNewReleases,
   fetchOpenLibraryTrending,
   resolveExploreLanguage,
+  strictFilterByLanguage,
 } from './explore-providers.utils';
 
 function makeJsonResponse(body: unknown, ok = true, status = 200): Response {
@@ -157,7 +159,7 @@ describe('explore-providers.utils', () => {
     expect(deduped[1].publicationYear).toBe(1967);
   });
 
-  it('falls back from daily to weekly trending when daily returns empty or fails', async () => {
+  it('falls back from daily to weekly trending when daily returns empty or fails for global scope', async () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(makeJsonResponse({}, false, 503))
@@ -175,12 +177,135 @@ describe('explore-providers.utils', () => {
         })
       );
 
-    const items = await fetchOpenLibraryTrending({ language: 'en', limit: 10 });
+    const items = await fetchOpenLibraryTrending({ language: 'global', limit: 10 });
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     expect(String(fetchSpy.mock.calls[0][0])).toContain('/trending/daily.json');
     expect(String(fetchSpy.mock.calls[1][0])).toContain('/trending/weekly.json');
     expect(items).toHaveLength(1);
     expect(items[0].title).toBe('Weekly Hit');
+  });
+
+  it('uses native localized Trending pipeline (Apple Books + Google Books + Open Library) for es/en and strictly filters languages', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('itunes.apple.com/search')) {
+        return makeJsonResponse({
+          results: [
+            {
+              trackId: 101,
+              trackName: 'La Sombra del Viento',
+              artistName: 'Carlos Ruiz Zafón',
+              releaseDate: '2001-04-01T00:00:00Z',
+              artworkUrl100: 'https://is1-ssl.mzstatic.com/image/thumb/abc/100x100bb.jpg',
+            },
+          ],
+        });
+      }
+      if (url.includes('googleapis.com/books/v1/volumes')) {
+        return makeJsonResponse({
+          items: [
+            {
+              id: 'gb-es-1',
+              volumeInfo: {
+                title: 'El Príncipe de la Niebla',
+                authors: ['Carlos Ruiz Zafón'],
+                language: 'es',
+              },
+            },
+            {
+              id: 'gb-en-leak',
+              volumeInfo: {
+                title: 'English Leak Novel',
+                authors: ['English Author'],
+                language: 'en',
+              },
+            },
+          ],
+        });
+      }
+      return makeJsonResponse({
+        docs: [
+          {
+            key: '/works/OL-ES-1',
+            title: 'Patria',
+            author_name: ['Fernando Aramburu'],
+            language: ['spa'],
+            first_publish_year: 2024,
+          },
+          {
+            key: '/works/OL-FR-1',
+            title: 'French Leak',
+            author_name: ['Auteur'],
+            language: ['fre'],
+          },
+        ],
+      });
+    });
+
+    const items = await fetchOpenLibraryTrending({ language: 'es', limit: 10 });
+    const urls = fetchSpy.mock.calls.map(([input]) => String(input));
+    expect(
+      urls.some((u) => u.includes('itunes.apple.com/search') && u.includes('country=es'))
+    ).toBe(true);
+    expect(urls.some((u) => u.includes('sort=readinglog'))).toBe(true);
+    expect(urls.some((u) => u.includes('langRestrict=es'))).toBe(true);
+    expect(items.map((i) => i.title)).toEqual([
+      'La Sombra del Viento',
+      'El Príncipe de la Niebla',
+      'Patria',
+    ]);
+    expect(items.every((i) => i.language === 'es')).toBe(true);
+    expect(items.map((i) => i.rank)).toEqual([1, 2, 3]);
+  });
+
+  it('strictFilterByLanguage excludes mismatched and untagged books for es/en while allowing all in global', () => {
+    const sample = [
+      {
+        id: '1',
+        title: 'ES',
+        author: 'A',
+        authors: ['A'],
+        language: 'spa',
+        source: 'openlibrary' as const,
+      },
+      {
+        id: '2',
+        title: 'EN',
+        author: 'B',
+        authors: ['B'],
+        language: 'en',
+        source: 'googlebooks' as const,
+      },
+      { id: '3', title: 'None', author: 'C', authors: ['C'], source: 'openlibrary' as const },
+    ];
+    expect(strictFilterByLanguage(sample, 'global')).toHaveLength(3);
+    expect(strictFilterByLanguage(sample, 'es').map((i) => i.id)).toEqual(['1']);
+    expect(strictFilterByLanguage(sample, 'en').map((i) => i.id)).toEqual(['2']);
+  });
+
+  it('maps Apple Books search response into ExploreBookItem with language and high-res cover', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      makeJsonResponse({
+        results: [
+          {
+            trackId: 999,
+            trackName: 'Dune',
+            artistName: 'Frank Herbert',
+            artworkUrl100: 'https://is1-ssl.mzstatic.com/image/thumb/cover/100x100bb.jpg',
+          },
+        ],
+      })
+    );
+    const items = await fetchAppleBooksExploreSearch('bestseller', { language: 'en', limit: 5 });
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      id: 'applebooks:999',
+      title: 'Dune',
+      author: 'Frank Herbert',
+      language: 'en',
+      source: 'applebooks',
+      coverUrl: 'https://is1-ssl.mzstatic.com/image/thumb/cover/600x600bb.jpg',
+    });
   });
 
   it('merges and deduplicates new releases from Google Books and Open Library', async () => {
@@ -269,12 +394,11 @@ describe('explore-providers.utils', () => {
     expect(result.author.sampleCoverUrl).toBe('https://covers.openlibrary.org/b/id/1234-L.jpg');
   });
 
-  it('falls back from Open Library daily and weekly trending to Google Books popular fiction', async () => {
+  it('falls back from Open Library daily and weekly trending to Google Books popular fiction for global scope', async () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(makeJsonResponse({}, false, 503))
       .mockResolvedValueOnce(makeJsonResponse({ works: [] }))
-      .mockResolvedValueOnce(makeJsonResponse({ items: [] }))
       .mockResolvedValueOnce(
         makeJsonResponse({
           items: [
@@ -291,15 +415,14 @@ describe('explore-providers.utils', () => {
         })
       );
 
-    const items = await fetchOpenLibraryTrending({ language: 'es', limit: 10 });
-    expect(fetchSpy).toHaveBeenCalledTimes(4);
+    const items = await fetchOpenLibraryTrending({ language: 'global', limit: 10 });
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
     expect(String(fetchSpy.mock.calls[2][0])).toContain('googleapis.com/books/v1/volumes');
-    expect(String(fetchSpy.mock.calls[3][0])).not.toContain('langRestrict=');
     expect(items).toHaveLength(1);
     expect(items[0].title).toBe('Popular Fallback Novel');
   });
 
-  it('quotes multi-word subjects and maps localized Spanish genres for provider queries', async () => {
+  it('quotes multi-word subjects, maps localized Spanish genres, and strictly drops mismatched languages', async () => {
     expect(formatOpenLibrarySubjectQuery('Ciencia Ficción')).toBe('subject:"science fiction"');
     expect(formatGoogleBooksSubjectQuery('Fantasía')).toBe('subject:fantasy');
 
@@ -310,12 +433,21 @@ describe('explore-providers.utils', () => {
         makeJsonResponse({
           items: [
             {
-              id: 'gb-sf-1',
+              id: 'gb-sf-en',
               volumeInfo: {
                 title: 'Hyperion',
                 authors: ['Dan Simmons'],
                 categories: ['Science Fiction'],
                 language: 'en',
+              },
+            },
+            {
+              id: 'gb-sf-es',
+              volumeInfo: {
+                title: 'Hiperión',
+                authors: ['Dan Simmons'],
+                categories: ['Science Fiction'],
+                language: 'es',
               },
             },
           ],
@@ -334,7 +466,7 @@ describe('explore-providers.utils', () => {
       'subject:"science fiction"'
     );
     expect(items).toHaveLength(1);
-    expect(items[0].title).toBe('Hyperion');
+    expect(items[0].title).toBe('Hiperión');
   });
 
   it('deduplicates bilingual genre pills and localizes display labels', () => {

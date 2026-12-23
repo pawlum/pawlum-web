@@ -25,6 +25,7 @@ import { ExploreDiscoveryService } from '../../explore/services/explore-discover
 import { ExploreSagaService } from '../../explore/services/explore-saga.service';
 import { LocalHeuristicRecommendationsProvider } from '../../explore/services/local-recommendations.provider';
 import { BackupPreferences } from '../models/data-portability.model';
+import { FAMILIAR_POSITION_STORAGE_KEY } from '@shared/components/reading-familiar/reading-familiar-drag.utils';
 
 export interface PreferenceStoreRefs {
   i18n: I18nService;
@@ -57,6 +58,7 @@ export function captureBackupPreferences(refs: PreferenceStoreRefs): BackupPrefe
   return {
     locale: refs.i18n.locale(),
     theme: refs.themeService.themeMode(),
+    themePack: refs.themeService.themePack(),
     accent: refs.themeService.accent(),
     desktopDockPosition: refs.dockPositionService.desktopPosition(),
     mobileDockPosition: refs.dockPositionService.mobilePosition(),
@@ -73,6 +75,7 @@ export function applyBackupPreferences(
 ): void {
   if (preferences.locale) refs.i18n.setLocale(preferences.locale);
   if (preferences.theme) refs.themeService.setTheme(preferences.theme);
+  if (preferences.themePack) refs.themeService.setThemePack(preferences.themePack);
   if (preferences.accent) refs.themeService.setAccent(preferences.accent);
   if (preferences.desktopDockPosition) {
     refs.dockPositionService.setDesktopPosition(preferences.desktopDockPosition);
@@ -130,7 +133,9 @@ export async function executeFactoryReset(refs: FactoryResetRefs): Promise<void>
   await refs.metadataCacheService.clearAll();
   refs.uiStateService.resetSidebarPreference();
   try {
-    refs.document.defaultView?.localStorage?.removeItem('bookstack:reader-tap-hint-seen');
+    const ls = refs.document.defaultView?.localStorage;
+    ls?.removeItem('bookstack:reader-tap-hint-seen');
+    ls?.removeItem(FAMILIAR_POSITION_STORAGE_KEY);
   } catch {
     // Ignore storage access errors in restricted environments
   }

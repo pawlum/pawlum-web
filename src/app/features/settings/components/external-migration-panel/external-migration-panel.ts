@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, output, signal } from '@ang
 import { I18nService } from '@core/i18n/i18n.service';
 import {
   LucideArrowLeftRight,
+  LucideBookOpen,
   LucideDownload,
   LucideDynamicIcon,
   LucideUpload,
@@ -61,10 +62,12 @@ export class ExternalMigrationPanelComponent {
   private readonly dataPortability = inject(DataPortabilityService);
 
   readonly arrowLeftRightIcon = LucideArrowLeftRight;
+  readonly bookOpenIcon = LucideBookOpen;
   readonly downloadIcon = LucideDownload;
   readonly uploadIcon = LucideUpload;
 
   readonly requestCsvImport = output<ExternalCsvPresetId>();
+  readonly requestEreaderImport = output<void>();
   readonly statusChange = output<string>();
   readonly errorChange = output<string>();
   readonly clearFeedback = output<void>();
@@ -74,6 +77,11 @@ export class ExternalMigrationPanelComponent {
   triggerExternalImport(preset: ExternalCsvPresetId): void {
     this.clearFeedback.emit();
     this.requestCsvImport.emit(preset);
+  }
+
+  triggerEreaderImport(): void {
+    this.clearFeedback.emit();
+    this.requestEreaderImport.emit();
   }
 
   exportGoodreadsCsv(): void {

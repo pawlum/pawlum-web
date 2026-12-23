@@ -23,7 +23,8 @@ import { BackupEbookManifestEntry, BackupPreferences } from '../models/data-port
 
 export const BackupPreferencesSchema = z.object({
   locale: z.enum(['es', 'en']).optional(),
-  theme: z.enum(['light', 'dark', 'system']).optional(),
+  theme: z.enum(['light', 'dark', 'amoled', 'system']).optional(),
+  themePack: z.enum(['editorial', 'minimal', 'feline']).optional(),
   accent: z.enum(['blue', 'indigo', 'emerald', 'amber', 'rose']).optional(),
   desktopDockPosition: z.enum(['left', 'right', 'top', 'bottom']).optional(),
   mobileDockPosition: z.enum(['top', 'bottom']).optional(),
@@ -182,7 +183,13 @@ function normalizeStatusValue(value: unknown): BookStatus {
 function cleanOptionalFields(normalized: Record<string, unknown>): void {
   const nullableStringFields = [
     'isbn',
+    'asin',
+    'language',
     'publisher',
+    'literaryCategory',
+    'ownershipStatus',
+    'purchaseCurrency',
+    'purchaseDate',
     'coverUrl',
     'startDate',
     'endDate',
@@ -217,6 +224,18 @@ function cleanOptionalFields(normalized: Record<string, unknown>): void {
   }
   if (normalized['readHistory'] === null) {
     delete normalized['readHistory'];
+  }
+  if (normalized['translators'] === null) {
+    delete normalized['translators'];
+  }
+  if (normalized['purchasePrice'] === null || normalized['purchasePrice'] === '') {
+    delete normalized['purchasePrice'];
+  }
+  if (normalized['totalChapters'] === null || normalized['totalChapters'] === '') {
+    delete normalized['totalChapters'];
+  }
+  if (normalized['currentChapter'] === null || normalized['currentChapter'] === '') {
+    delete normalized['currentChapter'];
   }
 }
 
@@ -303,6 +322,86 @@ export function normalizeImportedBookCandidate(raw: unknown): unknown {
     normalized['rating'] = parsedRating;
   } else if (record['rating'] === null || record['rating'] === '') {
     delete normalized['rating'];
+  }
+
+  const parsedPurchasePrice = parseFiniteNumber(record['purchasePrice']);
+  if (parsedPurchasePrice !== undefined) {
+    normalized['purchasePrice'] = parsedPurchasePrice;
+  } else if (record['purchasePrice'] === null || record['purchasePrice'] === '') {
+    delete normalized['purchasePrice'];
+  }
+
+  const parsedTotalChapters = parseFiniteNumber(record['totalChapters']);
+  if (parsedTotalChapters !== undefined) {
+    normalized['totalChapters'] = parsedTotalChapters;
+  } else if (record['totalChapters'] === null || record['totalChapters'] === '') {
+    delete normalized['totalChapters'];
+  }
+
+  const parsedCurrentChapter = parseFiniteNumber(record['currentChapter']);
+  if (parsedCurrentChapter !== undefined) {
+    normalized['currentChapter'] = parsedCurrentChapter;
+  } else if (record['currentChapter'] === null || record['currentChapter'] === '') {
+    delete normalized['currentChapter'];
+  }
+
+  if (typeof normalized['purchaseCurrency'] === 'string') {
+    const trimmedCurrency = normalized['purchaseCurrency'].trim().toUpperCase();
+    if (trimmedCurrency) {
+      normalized['purchaseCurrency'] = trimmedCurrency;
+    } else {
+      delete normalized['purchaseCurrency'];
+    }
+  }
+
+  if (
+    typeof normalized['purchaseDate'] === 'string' &&
+    normalized['purchaseDate'].trim().length > 0
+  ) {
+    normalized['purchaseDate'] = sanitizeFutureIsoDate(normalized['purchaseDate']);
+  }
+
+  if (typeof normalized['literaryCategory'] === 'string') {
+    const trimmedCategory = normalized['literaryCategory'].trim().toLowerCase();
+    if (trimmedCategory) {
+      normalized['literaryCategory'] = trimmedCategory;
+    } else {
+      delete normalized['literaryCategory'];
+    }
+  }
+
+  if (typeof normalized['ownershipStatus'] === 'string') {
+    const trimmedOwnership = normalized['ownershipStatus'].trim().toLowerCase();
+    if (trimmedOwnership) {
+      normalized['ownershipStatus'] = trimmedOwnership;
+    } else {
+      delete normalized['ownershipStatus'];
+    }
+  }
+
+  const rawTranslators = record['translators'];
+  if (typeof rawTranslators === 'string') {
+    const translators = rawTranslators
+      .split('|')
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
+    if (translators.length > 0) {
+      normalized['translators'] = translators;
+    } else {
+      delete normalized['translators'];
+    }
+  } else if (Array.isArray(rawTranslators)) {
+    const translators = rawTranslators
+      .filter((item): item is string => typeof item === 'string')
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
+    if (translators.length > 0) {
+      normalized['translators'] = translators;
+    } else {
+      delete normalized['translators'];
+    }
+  } else if (rawTranslators === null) {
+    delete normalized['translators'];
   }
 
   const rawGenreSource = record['genre'] ?? record['genres'] ?? record['tags'];

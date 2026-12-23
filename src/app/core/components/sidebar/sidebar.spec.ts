@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { AppPreferencesService } from '../../services/app-preferences.service';
 import { DockPositionService } from '../../services/dock-position.service';
 import { ThemeService } from '../../services/theme.service';
 import { UiStateService } from '../../services/ui-state.service';
@@ -71,9 +72,8 @@ describe('SidebarComponent', () => {
     expect(rightAside?.style.width).toBe('68px');
   });
 
-  it('should match root "/" strictly and trigger create modal & theme toggle', async () => {
+  it('should match root "/" strictly and trigger theme toggle', async () => {
     const router = TestBed.inject(Router);
-    const uiState = TestBed.inject(UiStateService);
     const themeService = TestBed.inject(ThemeService);
 
     const fixture = TestBed.createComponent(SidebarComponent);
@@ -90,12 +90,6 @@ describe('SidebarComponent', () => {
     expect(booksLink?.classList.contains('font-semibold')).toBe(true);
     expect(seriesLink).not.toBeNull();
     expect(exploreLink).not.toBeNull();
-
-    const createBtn = root.querySelector(
-      'button[aria-label="Crear nuevo libro"]'
-    ) as HTMLButtonElement | null;
-    createBtn?.click();
-    expect(uiState.isCreateModalOpen()).toBe(true);
 
     const initialDark = themeService.isDark();
     const themeBtn = root.querySelector(
@@ -233,6 +227,62 @@ describe('SidebarComponent', () => {
       expect(themeBtn).not.toBeNull();
       expect(themeBtn?.classList.contains('h-11')).toBe(true);
       expect(themeBtn?.classList.contains('w-11')).toBe(true);
+
+      const brandLink = aside?.querySelector('a[href="/"]');
+      expect(brandLink?.getAttribute('title')).toBe('Pawlum');
+      expect(aside?.querySelector('button[aria-label="GitHub"]')).toBeNull();
+    }
+  });
+
+  it('uses theme-pack dock shell classes and adapts the Cat-Reading-Book logo across themes', () => {
+    const dockPosition = TestBed.inject(DockPositionService);
+    const themeService = TestBed.inject(ThemeService);
+    const fixture = TestBed.createComponent(SidebarComponent);
+    const root = fixture.nativeElement as HTMLElement;
+
+    themeService.reset();
+    dockPosition.setDesktopPosition('left');
+    fixture.detectChanges();
+
+    const verticalAside = root.querySelector('aside');
+    expect(verticalAside?.classList.contains('dock-shell-vertical')).toBe(true);
+    expect(verticalAside?.classList.contains('bg-surface-dock')).toBe(true);
+    expect(root.querySelector('app-brand-logo svg')?.getAttribute('data-brand-variant')).toBe(
+      'color'
+    );
+
+    themeService.setThemePack('minimal');
+    dockPosition.setDesktopPosition('bottom');
+    fixture.detectChanges();
+
+    const horizontalAside = root.querySelector('aside');
+    expect(horizontalAside?.classList.contains('dock-shell-horizontal')).toBe(true);
+    expect(horizontalAside?.classList.contains('bg-surface-dock')).toBe(true);
+    expect(root.querySelector('app-brand-logo svg')?.getAttribute('data-brand-variant')).toBe(
+      'color'
+    );
+  });
+
+  it('permanently omits + Add Book CTA from desktop dock across all positions, routes, and header settings', async () => {
+    const router = TestBed.inject(Router);
+    const dockPosition = TestBed.inject(DockPositionService);
+    const appPreferences = TestBed.inject(AppPreferencesService);
+
+    const fixture = TestBed.createComponent(SidebarComponent);
+    const root = fixture.nativeElement as HTMLElement;
+    const getAddBtn = () =>
+      root.querySelector('button[aria-label="Crear nuevo libro"]') as HTMLButtonElement | null;
+
+    for (const showTopHeader of [true, false]) {
+      appPreferences.setPreference('showTopHeader', showTopHeader);
+      for (const route of ['/', '/settings', '/about']) {
+        await router.navigateByUrl(route);
+        for (const pos of ['left', 'right', 'top', 'bottom'] as const) {
+          dockPosition.setDesktopPosition(pos);
+          fixture.detectChanges();
+          expect(getAddBtn()).toBeNull();
+        }
+      }
     }
   });
 });

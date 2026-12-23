@@ -53,6 +53,7 @@ export class AppPreferencesService {
   );
   readonly preferences = this._preferences.asReadonly();
 
+  readonly themePack = computed(() => this._preferences().themePack);
   readonly adaptiveCoverTint = computed(() => this._preferences().adaptiveCoverTint);
   readonly keyboardShortcutsEnabled = computed(() => this._preferences().keyboardShortcutsEnabled);
   readonly customKeyboardShortcuts = computed(() => this._preferences().customKeyboardShortcuts);
@@ -63,9 +64,16 @@ export class AppPreferencesService {
   readonly contentWidth = computed(() => this._preferences().contentWidth);
   readonly defaultBookFormat = computed(() => this._preferences().defaultBookFormat);
   readonly defaultBookStatus = computed(() => this._preferences().defaultBookStatus);
+  readonly defaultPurchaseCurrency = computed(() => this._preferences().defaultPurchaseCurrency);
   readonly showCardQuickActions = computed(() => this._preferences().showCardQuickActions);
   readonly showCardProgressBar = computed(() => this._preferences().showCardProgressBar);
   readonly showDashboardQuoteRecall = computed(() => this._preferences().showDashboardQuoteRecall);
+  readonly showDashboardDiscoveryShelf = computed(
+    () => this._preferences().showDashboardDiscoveryShelf
+  );
+  readonly showTopHeader = computed(() => this._preferences().showTopHeader);
+  readonly readingFamiliarMode = computed(() => this._preferences().readingFamiliarMode);
+  readonly readingFamiliarCollapsed = computed(() => this._preferences().readingFamiliarCollapsed);
   readonly trackReadingTime = computed(() => this._preferences().trackReadingTime);
   readonly readingSpeedWpm = computed(() => this._preferences().readingSpeedWpm);
   readonly offlineMode = computed(() => this._preferences().offlineMode);

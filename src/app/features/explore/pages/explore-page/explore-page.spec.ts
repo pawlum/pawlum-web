@@ -590,4 +590,40 @@ describe('ExplorePage', () => {
       'Epic Saga 1'
     );
   });
+
+  it('renders Explore controls bar with symmetrical equal-width scope grid and full-width action pair on mobile', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const controlsBar = el.querySelector('[data-testid="explore-controls-bar"]') as HTMLElement;
+    expect(controlsBar).not.toBeNull();
+    expect(controlsBar.className).toContain('w-full');
+    expect(controlsBar.className).toContain('md:w-auto');
+
+    const scopeGroup = controlsBar.querySelector('[role="group"]') as HTMLElement;
+    expect(scopeGroup.className).toContain('grid');
+    expect(scopeGroup.className).toContain('grid-cols-2');
+    expect(scopeGroup.className).toContain('sm:grid-cols-4');
+    expect(scopeGroup.className).toContain('w-full');
+    expect(scopeGroup.className).toContain('sm:w-auto');
+
+    const scopeButtons = Array.from(scopeGroup.querySelectorAll('button'));
+    expect(scopeButtons.length).toBe(4);
+    for (const btn of scopeButtons) {
+      expect(btn.className).toContain('min-h-11');
+      expect(btn.className).toContain('w-full');
+    }
+
+    const actionsRow = el.querySelector('[data-testid="explore-controls-actions"]') as HTMLElement;
+    expect(actionsRow.className).toContain('flex');
+    expect(actionsRow.className).toContain('w-full');
+    expect(actionsRow.className).toContain('sm:w-auto');
+
+    const refreshBtn = actionsRow.querySelector('button') as HTMLButtonElement;
+    const settingsLink = actionsRow.querySelector('a') as HTMLAnchorElement;
+    expect(refreshBtn.className).toContain('flex-1');
+    expect(refreshBtn.className).toContain('min-h-11');
+    expect(refreshBtn.className).toContain('sm:flex-initial');
+    expect(settingsLink.className).toContain('min-h-11');
+    expect(settingsLink.className).toContain('min-w-11');
+    expect(settingsLink.className).toContain('shrink-0');
+  });
 });

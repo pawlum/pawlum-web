@@ -30,11 +30,39 @@
     [class]="mainOffsetClasses()"
     [style.--sidebar-width]="uiState.isSidebarCollapsed() ? '68px' : '240px'"
   >
+    @if (showTopHeader()) {
+      <app-top-header
+        [currentStreak]="currentStreakInfo().currentStreak"
+        [hasReadToday]="currentStreakInfo().hasReadToday"
+        (openSearch)="keyboardShortcuts.openCommandPalette('search')"
+        (openAddBook)="booksService.openCreateModal()"
+        (openStreakModal)="isStreakModalOpen.set(true)"
+      />
+    }
     <router-outlet (activate)="onRouteActivate()"></router-outlet>
   </main>
 
   @if (!isReaderRoute()) {
     <app-bottom-nav class="md:hidden"></app-bottom-nav>
+  }
+
+  @defer (when showReadingFamiliar()) {
+    @if (showReadingFamiliar()) {
+      <app-reading-familiar
+        [snapshot]="readingFamiliarSnapshot()"
+        [dockPosition]="dockPosition.desktopPosition()"
+        [hasOverlayAbove]="hasFamiliarOverlayAbove()"
+      />
+    }
+  }
+
+  @defer (when isStreakModalOpen()) {
+    @if (isStreakModalOpen()) {
+      <app-reading-streak-modal
+        [streakInfo]="currentStreakInfo()"
+        (closed)="isStreakModalOpen.set(false)"
+      />
+    }
   }
 
   @defer (when booksService.isCreateModalOpen()) {

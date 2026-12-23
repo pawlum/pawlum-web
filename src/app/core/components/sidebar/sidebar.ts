@@ -16,7 +16,6 @@ import {
   LucideChevronLeft,
   LucideCompass,
   LucideDynamicIcon,
-  LucideGitBranch,
   LucideGripVertical,
   LucideHome,
   LucideInfo,
@@ -27,7 +26,6 @@ import {
   LucidePanelLeft,
   LucidePanelRight,
   LucidePanelTop,
-  LucidePlus,
   LucideRedo2,
   LucideSettings,
   LucideSun,
@@ -62,7 +60,6 @@ export class SidebarComponent implements OnDestroy {
   protected readonly undoHistory = inject(UndoHistoryService);
   protected readonly i18n = inject(I18nService);
 
-  protected readonly Plus = LucidePlus;
   protected readonly Undo2 = LucideUndo2;
   protected readonly Redo2 = LucideRedo2;
   protected readonly Sun = LucideSun;
@@ -75,7 +72,6 @@ export class SidebarComponent implements OnDestroy {
   protected readonly Home = LucideHome;
   protected readonly ChevronLeft = LucideChevronLeft;
   protected readonly Info = LucideInfo;
-  protected readonly Github = LucideGitBranch;
   protected readonly Grip = LucideGripVertical;
   protected readonly Move = LucideMove;
   protected readonly PanelLeft = LucidePanelLeft;
@@ -156,11 +152,6 @@ export class SidebarComponent implements OnDestroy {
     this.uiState.toggleSidebar();
   }
 
-  protected openCreate(): void {
-    this.closeDockMenu();
-    this.uiState.openCreateModal();
-  }
-
   protected toggleTheme(): void {
     this.closeDockMenu();
     this.themeService.toggleTheme();
@@ -227,11 +218,6 @@ export class SidebarComponent implements OnDestroy {
     window.addEventListener('pointermove', this.activePointerMove);
     window.addEventListener('pointerup', this.activePointerUp);
     window.addEventListener('pointercancel', this.activePointerUp);
-  }
-
-  protected openGitHub(): void {
-    this.closeDockMenu();
-    window.open('https://github.com/pawlum/pawlum-web', '_blank', 'noopener,noreferrer');
   }
 
   private cleanupDragListeners(): void {

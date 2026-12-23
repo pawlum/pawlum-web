@@ -59,6 +59,12 @@ describe('ExploreSagaService', () => {
     offlineMode.set(false);
     booksSignal.set([]);
     vi.clearAllMocks();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ docs: [], items: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
 
     TestBed.configureTestingModule({
       providers: [
@@ -136,7 +142,10 @@ describe('ExploreSagaService', () => {
           source: 'wikidata',
           title: query,
           authors: ['Author'],
-          volumes: [{ title: `${query} 1`, volumeNumber: 1 }],
+          volumes: [
+            { title: `${query} 1`, volumeNumber: 1 },
+            { title: `${query} 2`, volumeNumber: 2 },
+          ],
           matchScore: 90,
         },
       ],
@@ -147,6 +156,169 @@ describe('ExploreSagaService', () => {
     expect(res.origin).toBe('network');
     expect(res.items.length).toBeGreaterThan(0);
     expect(res.items[0].reason?.kind).toBe('curated');
+    expect(metadataCacheMock.set).toHaveBeenCalledWith(
+      'explore',
+      'sagas:recommended:v2',
+      expect.any(Array),
+      'es',
+      expect.any(Number)
+    );
+  });
+
+  it('never passes raw genre names to searchSagas and combines author sagas with curated genre sagas', async () => {
+    const profile: ReaderTasteProfile = {
+      ...makeColdStartProfile(),
+      isColdStart: false,
+      totalBooks: 10,
+      eligibleBooksCount: 10,
+      topGenres: [
+        { name: 'Misterio', normalizedName: 'misterio', score: 5, bookCount: 5 },
+        { name: 'Thriller', normalizedName: 'thriller', score: 4, bookCount: 4 },
+      ],
+      favoriteAuthors: [
+        {
+          name: 'Agatha Christie',
+          normalizedName: 'agatha christie',
+          bookCount: 4,
+          completedCount: 4,
+          ratedCount: 4,
+          averageRating: 4.5,
+          score: 4,
+          isFavorite: true,
+        },
+      ],
+    };
+
+    const service = TestBed.inject(ExploreSagaService);
+    const searchSagasSpy = vi.spyOn(service, 'searchSagas');
+    const loadAuthorSagasSpy = vi.spyOn(service, 'loadAuthorSagas').mockResolvedValue({
+      items: [
+        {
+          id: 'wd:poirot',
+          title: 'Hércules Poirot',
+          normalizedKey: 'hercules poirot',
+          authors: ['Agatha Christie'],
+          expectedVolumes: 3,
+          genres: [],
+          coverUrls: [],
+          volumes: [
+            {
+              id: 'p1',
+              title: 'El misterioso caso de Styles',
+              author: 'Agatha Christie',
+              volumeNumber: 1,
+            },
+            {
+              id: 'p2',
+              title: 'Asesinato en el Orient Express',
+              author: 'Agatha Christie',
+              volumeNumber: 2,
+            },
+          ],
+          source: 'wikidata',
+          fetchedAt: Date.now(),
+        },
+      ],
+      origin: 'network',
+      fetchedAt: Date.now(),
+    });
+
+    seriesLookupMock.lookupSeries.mockImplementation(
+      async (query: string, authorHint?: string) => ({
+        status: 'success',
+        candidates: [
+          {
+            id: `wikidata:${query}`,
+            source: 'wikidata',
+            title: query,
+            authors: [authorHint ?? 'Author'],
+            expectedVolumes: 3,
+            volumes: [
+              { title: `${query} 1`, volumeNumber: 1 },
+              { title: `${query} 2`, volumeNumber: 2 },
+            ],
+            matchScore: 95,
+          },
+        ],
+      })
+    );
+
+    const res = await service.loadRecommendedSagas(profile, []);
+    expect(searchSagasSpy).not.toHaveBeenCalled();
+    expect(loadAuthorSagasSpy).toHaveBeenCalledWith('Agatha Christie', expect.any(Object));
+    expect(res.items.length).toBeGreaterThanOrEqual(6);
+    expect(
+      res.items.some((i) => i.reason?.kind === 'author' && i.title === 'Hércules Poirot')
+    ).toBe(true);
+    expect(res.items.some((i) => i.reason?.kind === 'genre')).toBe(true);
+    expect(res.items.some((i) => i.title === 'Misterio' || i.title === 'Thriller')).toBe(false);
+    expect(metadataCacheMock.set).toHaveBeenCalledWith(
+      'explore',
+      'sagas:recommended:v2',
+      expect.any(Array),
+      'es',
+      expect.any(Number)
+    );
+  });
+
+  it('excludes completed or dropped sagas and single-volume non-sagas from recommendations', async () => {
+    seriesServiceMock.sagas.set([
+      {
+        id: 's1',
+        name: 'Trilogía del Baztán',
+        normalizedKey: 'trilogia del baztan',
+        statusCategory: 'completed',
+        isDropped: false,
+      },
+      {
+        id: 's2',
+        name: 'Reina Roja',
+        normalizedKey: 'reina roja',
+        statusCategory: 'in-progress',
+        isDropped: true,
+      },
+    ] as never);
+
+    const profile: ReaderTasteProfile = {
+      ...makeColdStartProfile(),
+      isColdStart: false,
+      totalBooks: 6,
+      eligibleBooksCount: 6,
+      topGenres: [
+        { name: 'Misterio', normalizedName: 'misterio', score: 4, bookCount: 4 },
+        { name: 'Thriller', normalizedName: 'thriller', score: 3, bookCount: 3 },
+      ],
+      favoriteAuthors: [],
+    };
+
+    seriesLookupMock.lookupSeries.mockImplementation(async (query: string) => ({
+      status: 'success',
+      candidates: [
+        {
+          id: `wikidata:${query}`,
+          source: 'wikidata',
+          title: query,
+          authors: ['Author'],
+          expectedVolumes: query === 'Millennium' ? 1 : 3,
+          volumes:
+            query === 'Millennium'
+              ? [{ title: 'Only One', volumeNumber: 1 }]
+              : [
+                  { title: `${query} 1`, volumeNumber: 1 },
+                  { title: `${query} 2`, volumeNumber: 2 },
+                ],
+          matchScore: 90,
+        },
+      ],
+    }));
+
+    const service = TestBed.inject(ExploreSagaService);
+    const res = await service.loadRecommendedSagas(profile, []);
+    const keys = res.items.map((i) => i.normalizedKey);
+    expect(keys).not.toContain('trilogia del baztan');
+    expect(keys).not.toContain('reina roja');
+    expect(keys).not.toContain('millennium');
+    expect(res.items.length).toBeGreaterThanOrEqual(4);
   });
 
   it('imports saga atomically: links existing books without altering status and adds missing books as pending', async () => {
@@ -229,5 +401,97 @@ describe('ExploreSagaService', () => {
     expect(added?.currentPage).toBe(0);
     expect(added?.totalPages).toBe(444);
     expect(added?.series).toEqual({ id: 'series-1', name: 'Dune', volumeNumber: 3 });
+  });
+
+  it('backfills empty recommended saga covers from local library without extra network calls', async () => {
+    booksSignal.set([
+      {
+        id: 'local-dune-1',
+        title: 'Dune',
+        author: 'Frank Herbert',
+        coverUrl: 'idb-cover://local-dune-1',
+        totalPages: 600,
+        currentPage: 120,
+        status: 'reading',
+        series: { id: 's-dune', name: 'Dune', volumeNumber: 1 },
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ]);
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ docs: [], items: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+
+    seriesLookupMock.lookupSeries.mockImplementation(async (query: string) => ({
+      status: 'success',
+      candidates: [
+        {
+          id: `wikidata:${query}`,
+          source: 'wikidata',
+          title: query,
+          authors: ['Author'],
+          volumes: [
+            { title: `${query} 1`, volumeNumber: 1 },
+            { title: `${query} 2`, volumeNumber: 2 },
+          ],
+          matchScore: 90,
+        },
+      ],
+    }));
+
+    const profile: ReaderTasteProfile = {
+      ...makeColdStartProfile(),
+      isColdStart: false,
+      totalBooks: 1,
+      eligibleBooksCount: 1,
+      favoriteAuthors: [
+        {
+          name: 'Frank Herbert',
+          normalizedName: 'frank herbert',
+          bookCount: 1,
+          completedCount: 0,
+          ratedCount: 0,
+          averageRating: 0,
+          score: 1,
+          isFavorite: true,
+        },
+      ],
+      topGenres: [],
+    };
+
+    const service = TestBed.inject(ExploreSagaService);
+    vi.spyOn(service, 'loadAuthorSagas').mockResolvedValue({
+      items: [
+        {
+          id: 'wd:dune',
+          title: 'Dune',
+          normalizedKey: 'dune',
+          authors: ['Frank Herbert'],
+          expectedVolumes: 3,
+          genres: [],
+          coverUrls: [],
+          volumes: [
+            { id: 'd1', title: 'Dune', author: 'Frank Herbert', volumeNumber: 1 },
+            { id: 'd2', title: 'Dune Messiah', author: 'Frank Herbert', volumeNumber: 2 },
+          ],
+          source: 'wikidata',
+          fetchedAt: Date.now(),
+        },
+      ],
+      origin: 'network',
+      fetchedAt: Date.now(),
+    });
+
+    const res = await service.loadRecommendedSagas(profile, []);
+    const dune = res.items.find((i) => i.normalizedKey === 'dune');
+    expect(dune?.coverUrls).toEqual(['idb-cover://local-dune-1']);
+    // Remote fallback may run for other curated sagas lacking local matches,
+    // but Dune itself already resolved locally.
+    const duneCalls = fetchSpy.mock.calls.filter(([url]) => String(url).includes('Dune'));
+    expect(duneCalls.length).toBe(0);
   });
 });

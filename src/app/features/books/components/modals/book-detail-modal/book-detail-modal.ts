@@ -14,13 +14,24 @@ import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../../../core/services/confirm-dialog.service';
 import { CoverColorService } from '../../../../../core/services/cover-color.service';
 import { UiStateService } from '../../../../../core/services/ui-state.service';
-import { formatLocalIsoDate, formatLocalizedDate } from '../../../../../core/utils/date-formatter';
+import {
+  formatLocalIsoDate,
+  formatLocalizedCurrency,
+  formatLocalizedDate,
+} from '../../../../../core/utils/date-formatter';
 import { ResolveCoverPipe } from '../../../../../shared/pipes/resolve-cover.pipe';
 import {
   formatRatingBadge,
   getStatusBadgeClass,
 } from '../../../../../shared/utils/book-display.utils';
-import { Book, BookFormat, BookStatus, ReadingLog } from '@domain/books/models/book.model';
+import {
+  Book,
+  BookFormat,
+  BookOwnershipStatus,
+  BookStatus,
+  LiteraryCategory,
+  ReadingLog,
+} from '@domain/books/models/book.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
@@ -547,5 +558,17 @@ export class BookDetailModalComponent implements OnDestroy {
 
   protected formatDate(date?: string): string {
     return formatLocalizedDate(date, true, this.i18n.intlLocale());
+  }
+
+  protected getLiteraryCategoryLabel(category: LiteraryCategory): string {
+    return this.i18n.t().bookDetail.literaryCategories[category];
+  }
+
+  protected getOwnershipStatusLabel(status: BookOwnershipStatus): string {
+    return this.i18n.t().bookDetail.ownershipStatuses[status];
+  }
+
+  protected formatPurchaseAmount(amount: number, currency?: string): string {
+    return formatLocalizedCurrency(amount, currency || 'EUR', this.i18n.intlLocale());
   }
 }

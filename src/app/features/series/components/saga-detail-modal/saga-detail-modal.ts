@@ -45,6 +45,7 @@ import { Book, BookStatus } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { SagaAggregation, SeriesPublicationStatus } from '@domain/series/models/series.model';
 import { SeriesService } from '@domain/series/services/series.service';
+import { normalizeTextForComparison } from '../../../books/utils/metadata-matching.utils';
 import {
   SagaMetadataCandidate,
   SagaMetadataLookupStatus,
@@ -397,6 +398,43 @@ export class SagaDetailModalComponent implements OnDestroy {
 
     if (!this.editPublicationStatus() && candidate.publicationStatus) {
       this.editPublicationStatus.set(candidate.publicationStatus);
+    }
+
+    if (candidate.volumes.length > 0) {
+      const volumeByNormalizedTitle = new Map<string, number>();
+      for (const vol of candidate.volumes) {
+        if (vol.volumeNumber === undefined) continue;
+        const normTitle = normalizeTextForComparison(vol.title);
+        if (normTitle && !volumeByNormalizedTitle.has(normTitle)) {
+          volumeByNormalizedTitle.set(normTitle, vol.volumeNumber);
+        }
+      }
+
+      if (volumeByNormalizedTitle.size > 0) {
+        const currentSaga = this.saga();
+        const now = new Date().toISOString();
+        const booksToUpdate: Book[] = [];
+
+        for (const book of currentSaga.books) {
+          if (book.series?.volumeNumber != null) continue;
+          const matchedVolume = volumeByNormalizedTitle.get(normalizeTextForComparison(book.title));
+          if (matchedVolume === undefined) continue;
+
+          booksToUpdate.push({
+            ...book,
+            series: {
+              id: book.series?.id ?? currentSaga.id,
+              name: book.series?.name ?? currentSaga.name,
+              volumeNumber: matchedVolume,
+            },
+            updatedAt: now,
+          });
+        }
+
+        if (booksToUpdate.length > 0) {
+          void this.booksService.updateMany(booksToUpdate);
+        }
+      }
     }
 
     this.showMetadataEditor.set(true);

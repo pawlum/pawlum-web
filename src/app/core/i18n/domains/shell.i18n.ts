@@ -29,6 +29,20 @@ export interface ShellI18n {
     moveDockTop: string;
     moveDockBottom: string;
   };
+  topHeader: {
+    ariaLabel: string;
+    searchPlaceholder: string;
+    searchAria: string;
+    streakAria: string;
+    streakDays: string;
+    streakStartHint: string;
+    streakStartAria: string;
+    streakModalCloseAria: string;
+    streakViewStats: string;
+    streakReadTag: string;
+    addBook: string;
+    addBookAria: string;
+  };
   status: {
     pending: string;
     reading: string;
@@ -70,6 +84,22 @@ export interface ShellI18n {
     reloadAction: string;
     reloadingAction: string;
     dismissAria: string;
+  };
+  readingFamiliar: {
+    regionAria: string;
+    companionTitle: string;
+    expandAria: string;
+    collapseAria: string;
+    closeAria: string;
+    todaySummary: string;
+    todayMinutesOnly: string;
+    todayPagesOnly: string;
+    continuingBook: string;
+    emptyPrompt: string;
+    celebratingLabel: string;
+    moodSleeping: string;
+    moodReading: string;
+    moodCelebrating: string;
   };
   toast: {
     undoAction: string;
@@ -164,6 +194,20 @@ export const ES_SHELL: ShellI18n = {
     moveDockTop: 'Mover arriba',
     moveDockBottom: 'Mover abajo',
   },
+  topHeader: {
+    ariaLabel: 'Barra superior de acciones rápidas',
+    searchPlaceholder: 'Buscar libros, autores, sagas...',
+    searchAria: 'Abrir búsqueda global',
+    streakAria: 'Racha de lectura: {days} días. Ver detalle de racha',
+    streakDays: '{days} d',
+    streakStartHint: 'Racha',
+    streakStartAria: 'Sin racha activa. Ver detalle de racha',
+    streakModalCloseAria: 'Cerrar modal de racha de lectura',
+    streakViewStats: 'Ver estadísticas',
+    streakReadTag: 'Leído',
+    addBook: 'Añadir libro',
+    addBookAria: 'Crear nuevo libro',
+  },
   status: {
     pending: 'Por leer',
     reading: 'Leyendo',
@@ -206,6 +250,22 @@ export const ES_SHELL: ShellI18n = {
     reloadAction: 'Actualizar ahora',
     reloadingAction: 'Actualizando...',
     dismissAria: 'Descartar aviso de actualización',
+  },
+  readingFamiliar: {
+    regionAria: 'Compañero de lectura',
+    companionTitle: 'Compañero de lectura',
+    expandAria: 'Mostrar compañero de lectura',
+    collapseAria: 'Minimizar compañero de lectura',
+    closeAria: 'Cerrar tarjeta del compañero de lectura',
+    todaySummary: 'Hoy: {minutes} min · {pages} págs.',
+    todayMinutesOnly: 'Hoy: {minutes} min',
+    todayPagesOnly: 'Hoy: {pages} págs.',
+    continuingBook: 'Continuando: {title}',
+    emptyPrompt: '¿Leemos unas páginas hoy?',
+    celebratingLabel: 'Buen ritmo hoy',
+    moodSleeping: 'Descansando',
+    moodReading: 'Leyendo contigo',
+    moodCelebrating: 'Jugando con el ovillo',
   },
   toast: {
     undoAction: 'Deshacer',

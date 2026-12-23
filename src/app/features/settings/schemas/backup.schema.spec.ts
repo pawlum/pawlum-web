@@ -233,4 +233,73 @@ describe('BackupSchema & parseBackupJson', () => {
       }).success
     ).toBe(false);
   });
+
+  it('preserves and normalizes extended ownership, purchase, and publishing fields in JSON backups', () => {
+    const result = parseBackupJson({
+      schemaVersion: 1,
+      app: 'BookStack',
+      exportedAt: '2026-12-23T10:00:00.000Z',
+      books: [
+        {
+          ...validBook,
+          language: ' es ',
+          translators: 'Translator One | Translator Two',
+          asin: ' B08XYZ1234 ',
+          literaryCategory: 'FICTION',
+          ownershipStatus: 'OWNED',
+          purchasePrice: '21.5',
+          purchaseCurrency: 'usd',
+          purchaseDate: '2026-05-10',
+          totalChapters: '30',
+          currentChapter: '5',
+        },
+        {
+          ...validBook,
+          id: 'book-null-fields',
+          language: null,
+          translators: null,
+          asin: '',
+          literaryCategory: null,
+          ownershipStatus: '',
+          purchasePrice: null,
+          purchaseCurrency: null,
+          purchaseDate: '',
+          totalChapters: null,
+          currentChapter: '',
+        },
+      ],
+      readingLogs: [],
+      seriesMetadata: [],
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.invalidBooksCount).toBe(0);
+      expect(result.data.validBooks).toHaveLength(2);
+
+      const first = result.data.validBooks[0];
+      expect(first.language).toBe('es');
+      expect(first.translators).toEqual(['Translator One', 'Translator Two']);
+      expect(first.asin).toBe('B08XYZ1234');
+      expect(first.literaryCategory).toBe('fiction');
+      expect(first.ownershipStatus).toBe('owned');
+      expect(first.purchasePrice).toBe(21.5);
+      expect(first.purchaseCurrency).toBe('USD');
+      expect(first.purchaseDate).toBe('2026-05-10');
+      expect(first.totalChapters).toBe(30);
+      expect(first.currentChapter).toBe(5);
+
+      const second = result.data.validBooks[1];
+      expect(second.language).toBeUndefined();
+      expect(second.translators).toBeUndefined();
+      expect(second.asin).toBeUndefined();
+      expect(second.literaryCategory).toBeUndefined();
+      expect(second.ownershipStatus).toBeUndefined();
+      expect(second.purchasePrice).toBeUndefined();
+      expect(second.purchaseCurrency).toBeUndefined();
+      expect(second.purchaseDate).toBeUndefined();
+      expect(second.totalChapters).toBeUndefined();
+      expect(second.currentChapter).toBeUndefined();
+    }
+  });
 });

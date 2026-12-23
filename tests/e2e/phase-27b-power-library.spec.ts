@@ -100,8 +100,10 @@ test.describe('Phase 27B: Power Library (Rereads, Bulk Edit, Shelves, Lending & 
 
     // Reload and verify readHistory persists in IndexedDB
     await page.reload();
-    await page.getByText('Dune Reread').first().click();
-    await expect(page.getByTestId('detail-read-history-section')).toBeVisible();
+    const rereadCard = page.getByText('Dune Reread').first();
+    await expect(rereadCard).toBeVisible({ timeout: 10000 });
+    await rereadCard.click();
+    await expect(page.getByTestId('detail-read-history-section')).toBeVisible({ timeout: 10000 });
     await expect(page.getByTestId('detail-read-history-count')).toContainText('1');
 
     // Verify /stats reflects historical completed read count
@@ -242,7 +244,7 @@ test.describe('Phase 27B: Power Library (Rereads, Bulk Edit, Shelves, Lending & 
     await expect(page.getByTestId('portability-status-banner')).toBeVisible();
 
     await page.goto('/books');
-    await page.getByText('Portability Saga').first().click();
+    await page.locator('main').getByText('Portability Saga').first().click();
     await expect(page.getByTestId('detail-shelves-list')).toContainText('Favorites');
     await expect(page.getByTestId('detail-loan-banner')).toContainText('Marcos');
     await expect(page.getByTestId('detail-read-history-section')).toBeVisible();

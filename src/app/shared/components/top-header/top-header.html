@@ -1,0 +1,99 @@
+<header
+  data-testid="top-header"
+  [attr.aria-label]="i18n.t().topHeader.ariaLabel"
+  [class]="headerClasses()"
+  class="sticky z-30 mb-2 h-14 w-full border-b border-subtle bg-canvas/90 backdrop-blur-md transition-colors duration-200"
+>
+  <div
+    class="mx-auto flex h-full w-full max-w-[var(--page-max-width,1720px)] flex-nowrap items-center justify-between gap-2 px-3 sm:px-6"
+  >
+    <!-- Left: Brand logo (always on mobile; desktop only when dock is at bottom) -->
+    <div
+      class="flex min-w-0 shrink-0 items-center"
+      [class.md:hidden]="isTopDock() && !showDesktopLogo()"
+    >
+      <a
+        routerLink="/"
+        data-testid="top-header-logo-mobile"
+        [attr.aria-label]="i18n.t().nav.home"
+        class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none md:hidden"
+      >
+        <app-brand-logo [size]="28" [showWordmark]="false" />
+      </a>
+
+      @if (showDesktopLogo()) {
+        <a
+          routerLink="/"
+          data-testid="top-header-logo-desktop"
+          class="hidden shrink-0 items-center rounded-xl px-1.5 py-1 transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none md:inline-flex"
+        >
+          <app-brand-logo [size]="28" [showWordmark]="true" />
+        </a>
+      }
+    </div>
+
+    <!-- Center (Desktop): Interactive search bar trigger -->
+    <button
+      type="button"
+      data-testid="top-header-search-desktop"
+      [attr.aria-label]="i18n.t().topHeader.searchAria"
+      (click)="openSearch.emit()"
+      [class.md:mr-auto]="isTopDock()"
+      class="hidden h-10 max-w-md min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 rounded-xl border border-subtle bg-surface-subtle/80 px-3.5 text-sm text-ink-muted transition-colors hover:border-strong hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none md:inline-flex"
+    >
+      <span class="flex min-w-0 items-center gap-2">
+        <svg
+          [lucideIcon]="SearchIcon"
+          [size]="16"
+          class="shrink-0 text-ink-muted"
+          aria-hidden="true"
+        ></svg>
+        <span class="truncate">{{ i18n.t().topHeader.searchPlaceholder }}</span>
+      </span>
+      <kbd
+        class="hidden shrink-0 rounded-md border border-subtle bg-surface-elevated px-1.5 py-0.5 font-mono text-[0.65rem] font-semibold text-ink-secondary lg:inline-block"
+      >
+        Ctrl K
+      </kbd>
+    </button>
+
+    <!-- Right: Mobile search icon + Streak pill + Primary + Add Book CTA -->
+    <div class="flex shrink-0 flex-nowrap items-center gap-1.5 sm:gap-2">
+      <button
+        type="button"
+        data-testid="top-header-search-mobile"
+        [attr.aria-label]="i18n.t().topHeader.searchAria"
+        (click)="openSearch.emit()"
+        class="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-subtle bg-surface-elevated text-ink-secondary transition-colors hover:border-strong hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none md:hidden"
+      >
+        <svg [lucideIcon]="SearchIcon" [size]="18" aria-hidden="true"></svg>
+      </button>
+
+      <button
+        type="button"
+        data-testid="top-header-streak-pill"
+        [attr.aria-label]="streakAriaLabel()"
+        [attr.data-streak-tier]="streakTier().id"
+        (click)="openStreakModal.emit()"
+        [class]="streakTier().containerClass"
+        class="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap tabular-nums transition-colors hover:border-strong focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:px-3"
+      >
+        <app-streak-flame-icon [tier]="streakTier()" [size]="18" [animated]="true" />
+        <span [class]="normalizedStreak() >= 1 ? 'inline' : 'hidden sm:inline'">
+          {{ streakLabel() }}
+        </span>
+      </button>
+
+      <button
+        type="button"
+        data-testid="top-header-add-book-btn"
+        [attr.aria-label]="i18n.t().topHeader.addBookAria"
+        (click)="openAddBook.emit()"
+        class="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-accent text-xs font-semibold whitespace-nowrap text-white shadow-xs transition-colors hover:bg-accent/90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none md:h-10 md:w-auto md:rounded-xl md:px-3.5"
+      >
+        <svg [lucideIcon]="PlusIcon" [size]="18" stroke-width="2.25" aria-hidden="true"></svg>
+        <span class="hidden md:inline">{{ i18n.t().topHeader.addBook }}</span>
+      </button>
+    </div>
+  </div>
+</header>

@@ -12,14 +12,16 @@ import {
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { LucideDynamicIcon, LucideEye } from '../../../../core/icons/lucide-icons';
 import { UiStateService } from '../../../../core/services/ui-state.service';
+import { ThemeService } from '../../../../core/services/theme.service';
 import { ResolveCoverPipe } from '../../../../shared/pipes/resolve-cover.pipe';
 import { Book, BOOK_STATUS_CONFIG } from '@domain/books/models/book.model';
 import { formatBookFormatsLabel } from '../../../books/utils/book-form.utils';
+import { YarnProgressBarComponent } from './yarn-progress-bar.component';
 
 @Component({
   selector: 'app-currently-reading-hero',
   standalone: true,
-  imports: [LucideDynamicIcon, ResolveCoverPipe],
+  imports: [LucideDynamicIcon, ResolveCoverPipe, YarnProgressBarComponent],
   templateUrl: './currently-reading-hero.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -29,6 +31,10 @@ import { formatBookFormatsLabel } from '../../../books/utils/book-form.utils';
 export class CurrentlyReadingHeroComponent implements OnDestroy {
   protected readonly i18n = inject(I18nService);
   private readonly uiState = inject(UiStateService);
+  private readonly themeService = inject(ThemeService);
+  protected readonly isFelineTheme = computed<boolean>(
+    () => this.themeService.themePack() === 'feline'
+  );
   protected readonly BOOK_STATUS_CONFIG = BOOK_STATUS_CONFIG;
   protected readonly Eye = LucideEye;
 

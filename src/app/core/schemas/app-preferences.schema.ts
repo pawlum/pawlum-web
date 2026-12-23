@@ -38,11 +38,14 @@ const MetadataProviderPreferenceSchema = z.object({
 
 const ReducedMotionPreferenceSchema = z.enum(['system', 'reduce']);
 const ContentWidthPreferenceSchema = z.enum(['standard', 'wide', 'fluid']);
+const ThemePackIdSchema = z.enum(['editorial', 'minimal', 'feline']);
+const FamiliarVisibilityModeSchema = z.enum(['auto', 'always', 'hidden']);
 const MetadataAutoSyncFrequencySchema = z.enum(['off', 'daily', 'weekly', 'monthly']);
 const ExploreRefreshFrequencySchema = z.enum(['daily', 'weekly', 'manual', 'off']);
 const ExploreLanguageScopeSchema = z.enum(['app', 'es', 'en', 'global']);
 const DefaultBookFormatSchema = z.enum(['physical', 'ebook', 'audiobook']);
 const DefaultBookStatusSchema = z.enum(['pending', 'reading']);
+const ISO_CURRENCY_CODE_REGEX = /^[A-Z]{3}$/;
 const EbookMetadataMergePolicySchema = z.enum(['ask', 'fill-empty', 'never']);
 const EbookReaderThemeSchema = z.enum(['auto', 'paper', 'sepia', 'night', 'midnight']);
 const EbookReaderLayoutSchema = z.enum(['paginated', 'scrolled']);
@@ -177,6 +180,7 @@ function parseCustomKeyboardShortcuts(raw: unknown): CustomKeyboardShortcuts {
 }
 
 export const AppPreferencesSchema = z.object({
+  themePack: ThemePackIdSchema.catch(DEFAULT_APP_PREFERENCES.themePack),
   adaptiveCoverTint: z.boolean().catch(DEFAULT_APP_PREFERENCES.adaptiveCoverTint),
   keyboardShortcutsEnabled: z.boolean().catch(DEFAULT_APP_PREFERENCES.keyboardShortcutsEnabled),
   customKeyboardShortcuts: z
@@ -187,9 +191,23 @@ export const AppPreferencesSchema = z.object({
   contentWidth: ContentWidthPreferenceSchema.catch(DEFAULT_APP_PREFERENCES.contentWidth),
   defaultBookFormat: DefaultBookFormatSchema.catch(DEFAULT_APP_PREFERENCES.defaultBookFormat),
   defaultBookStatus: DefaultBookStatusSchema.catch(DEFAULT_APP_PREFERENCES.defaultBookStatus),
+  defaultPurchaseCurrency: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(ISO_CURRENCY_CODE_REGEX)
+    .catch(DEFAULT_APP_PREFERENCES.defaultPurchaseCurrency),
   showCardQuickActions: z.boolean().catch(DEFAULT_APP_PREFERENCES.showCardQuickActions),
   showCardProgressBar: z.boolean().catch(DEFAULT_APP_PREFERENCES.showCardProgressBar),
   showDashboardQuoteRecall: z.boolean().catch(DEFAULT_APP_PREFERENCES.showDashboardQuoteRecall),
+  showDashboardDiscoveryShelf: z
+    .boolean()
+    .catch(DEFAULT_APP_PREFERENCES.showDashboardDiscoveryShelf),
+  showTopHeader: z.boolean().catch(DEFAULT_APP_PREFERENCES.showTopHeader),
+  readingFamiliarMode: FamiliarVisibilityModeSchema.catch(
+    DEFAULT_APP_PREFERENCES.readingFamiliarMode
+  ),
+  readingFamiliarCollapsed: z.boolean().catch(DEFAULT_APP_PREFERENCES.readingFamiliarCollapsed),
   trackReadingTime: z.boolean().catch(DEFAULT_APP_PREFERENCES.trackReadingTime),
   readingSpeedWpm: z
     .unknown()

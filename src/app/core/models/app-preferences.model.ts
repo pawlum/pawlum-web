@@ -1,6 +1,8 @@
 import { EbookMetadataMergePolicy } from './ebook-storage.model';
 import { AnalyticsLayoutPreferences, getAnalyticsLayoutPreset } from './analytics-layout.model';
 import { CustomKeyboardShortcuts } from './keyboard-shortcuts.model';
+import { DEFAULT_THEME_PACK, ThemePackId } from './theme-pack.model';
+import { FamiliarVisibilityMode } from './reading-familiar.model';
 
 export type { EbookMetadataMergePolicy } from './ebook-storage.model';
 
@@ -68,11 +70,14 @@ export type DefaultBookFormat = 'physical' | 'ebook' | 'audiobook';
 
 export type DefaultBookStatus = 'pending' | 'reading';
 
+export const DEFAULT_PURCHASE_CURRENCY = 'EUR';
+
 export const DEFAULT_READING_SPEED_WPM = 250;
 export const MIN_READING_SPEED_WPM = 80;
 export const MAX_READING_SPEED_WPM = 1000;
 
 export interface AppPreferences {
+  themePack: ThemePackId;
   adaptiveCoverTint: boolean;
   keyboardShortcutsEnabled: boolean;
   customKeyboardShortcuts: CustomKeyboardShortcuts;
@@ -80,9 +85,14 @@ export interface AppPreferences {
   contentWidth: ContentWidthPreference;
   defaultBookFormat: DefaultBookFormat;
   defaultBookStatus: DefaultBookStatus;
+  defaultPurchaseCurrency: string;
   showCardQuickActions: boolean;
   showCardProgressBar: boolean;
   showDashboardQuoteRecall: boolean;
+  showDashboardDiscoveryShelf: boolean;
+  showTopHeader: boolean;
+  readingFamiliarMode: FamiliarVisibilityMode;
+  readingFamiliarCollapsed: boolean;
   trackReadingTime: boolean;
   readingSpeedWpm: number;
   offlineMode: boolean;
@@ -110,6 +120,7 @@ export const DEFAULT_METADATA_PROVIDERS: readonly MetadataProviderPreference[] =
   CONFIGURABLE_METADATA_PROVIDERS.map((id) => ({ id, enabled: true }));
 
 export const DEFAULT_APP_PREFERENCES: AppPreferences = {
+  themePack: DEFAULT_THEME_PACK,
   adaptiveCoverTint: true,
   keyboardShortcutsEnabled: true,
   customKeyboardShortcuts: {},
@@ -117,9 +128,14 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   contentWidth: 'standard',
   defaultBookFormat: 'physical',
   defaultBookStatus: 'pending',
+  defaultPurchaseCurrency: DEFAULT_PURCHASE_CURRENCY,
   showCardQuickActions: true,
   showCardProgressBar: true,
   showDashboardQuoteRecall: true,
+  showDashboardDiscoveryShelf: true,
+  showTopHeader: true,
+  readingFamiliarMode: 'auto',
+  readingFamiliarCollapsed: false,
   trackReadingTime: true,
   readingSpeedWpm: DEFAULT_READING_SPEED_WPM,
   offlineMode: false,

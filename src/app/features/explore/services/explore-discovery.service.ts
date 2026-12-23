@@ -103,8 +103,14 @@ export class ExploreDiscoveryService {
       options.scopeOverride ?? this.appPreferences.exploreLanguageScope(),
       this.i18n.locale()
     );
-    const cacheKey = buildExploreCacheKey('trending', options.genre);
-    const sessionKey = buildExploreSessionCacheKey('trending', language, options.genre);
+    const cacheKey = buildExploreCacheKey('trending', options.genre).replace(
+      'trending:',
+      'trending:v2:'
+    );
+    const sessionKey = buildExploreSessionCacheKey('trending', language, options.genre).replace(
+      'trending:',
+      'trending:v2:'
+    );
     const frequency = this.appPreferences.exploreRefreshFrequency();
     const forceRefresh = options.forceRefresh === true;
 

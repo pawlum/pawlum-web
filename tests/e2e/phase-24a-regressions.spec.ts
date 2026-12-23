@@ -76,12 +76,10 @@ test.describe('Phase 24A Regressions', () => {
     for (const vp of viewports) {
       await page.setViewportSize(vp);
       await page.goto('/');
-      await expect(page.locator('aside')).toBeVisible();
+      const sidebar = page.locator('aside.dock-shell-vertical');
+      await expect(sidebar).toBeVisible();
 
-      const themeToggle = page
-        .locator('aside')
-        .getByRole('button', { name: /Cambiar a tema/i })
-        .first();
+      const themeToggle = sidebar.getByRole('button', { name: /Cambiar a tema/i }).first();
       await expect(themeToggle).toBeVisible();
 
       const box = await themeToggle.boundingBox();

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
+import { ThemeService } from '@core/services/theme.service';
 import { Book } from '@domain/books/models/book.model';
 import { CurrentlyReadingHeroComponent } from './currently-reading-hero';
 
@@ -394,5 +395,100 @@ describe('CurrentlyReadingHeroComponent', () => {
     expect(bookSelectedSpy).toHaveBeenCalledWith(parallelBook);
 
     expect(openDetailSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it('should render top-edge ear frame and yarn-ball progress bar only in feline theme', () => {
+    const themeService = TestBed.inject(ThemeService);
+    themeService.setThemePack('editorial');
+
+    fixture.componentRef.setInput('totalBooksCount', 3);
+    fixture.componentRef.setInput('activeBook', sampleBook); // 160 / 320 = 50%
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const progressBar = root.querySelector('[role="progressbar"]') as HTMLElement;
+    expect(progressBar).not.toBeNull();
+    expect(progressBar.getAttribute('aria-valuemin')).toBe('0');
+    expect(progressBar.getAttribute('aria-valuemax')).toBe('100');
+    expect(progressBar.getAttribute('aria-valuenow')).toBe('50');
+
+    expect(root.querySelector('[data-testid="feline-hero-ears"]')).toBeNull();
+    expect(root.querySelector('[data-testid="yarn-ball-indicator"]')).toBeNull();
+    expect(root.querySelector('.feline-yarn-thread')).toBeNull();
+
+    themeService.setThemePack('minimal');
+    fixture.detectChanges();
+    expect(root.querySelector('[data-testid="feline-hero-ears"]')).toBeNull();
+    expect(root.querySelector('[data-testid="yarn-ball-indicator"]')).toBeNull();
+
+    themeService.setThemePack('feline');
+    fixture.detectChanges();
+
+    const ears = root.querySelector('[data-testid="feline-hero-ears"]');
+    const yarnBall = root.querySelector('[data-testid="yarn-ball-indicator"]');
+    expect(ears).not.toBeNull();
+    expect(ears?.getAttribute('aria-hidden')).toBe('true');
+    expect(yarnBall).not.toBeNull();
+    expect(yarnBall?.getAttribute('aria-hidden')).toBe('true');
+    expect(root.querySelector('.feline-yarn-thread')).not.toBeNull();
+
+    // Switching back removes motifs immediately
+    themeService.setThemePack('editorial');
+    fixture.detectChanges();
+    expect(root.querySelector('[data-testid="feline-hero-ears"]')).toBeNull();
+    expect(root.querySelector('[data-testid="yarn-ball-indicator"]')).toBeNull();
+  });
+
+  it('should clamp yarn-ball progress indicator safely at 0% and 100%', () => {
+    const themeService = TestBed.inject(ThemeService);
+    themeService.setThemePack('feline');
+
+    fixture.componentRef.setInput('totalBooksCount', 3);
+    fixture.componentRef.setInput('activeBook', { ...sampleBook, currentPage: 0 });
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const progressBar = root.querySelector('[role="progressbar"]') as HTMLElement;
+    const yarnBall = root.querySelector('[data-testid="yarn-ball-indicator"]') as HTMLElement;
+    expect(progressBar.getAttribute('aria-valuenow')).toBe('0');
+    expect(yarnBall.style.left).toContain('0%');
+    expect(yarnBall.style.left).toContain('clamp(');
+
+    fixture.componentRef.setInput('activeBook', { ...sampleBook, currentPage: 320 });
+    fixture.detectChanges();
+    expect(progressBar.getAttribute('aria-valuenow')).toBe('100');
+    expect(yarnBall.style.left).toContain('100%');
+    expect(yarnBall.style.left).toContain('clamp(');
+
+    themeService.setThemePack('editorial');
+  });
+
+  it('keeps fast page update bar symmetrical on >= 360px with 2-row fallback below 360px', () => {
+    fixture.componentRef.setInput('totalBooksCount', 1);
+    fixture.componentRef.setInput('activeBook', sampleBook);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const bar = root.querySelector('[data-testid="fast-page-update-bar"]') as HTMLElement;
+    expect(bar).not.toBeNull();
+    expect(bar.className).toContain('grid');
+    expect(bar.className).toContain('grid-cols-2');
+    expect(bar.className).toContain(
+      'min-[360px]:grid-cols-[auto_minmax(4.25rem,5.25rem)_minmax(0,1fr)]'
+    );
+
+    const label = bar.querySelector('label') as HTMLLabelElement;
+    expect(label.className).toContain('col-span-2');
+    expect(label.className).toContain('min-[360px]:col-span-1');
+    expect(label.className).toContain('whitespace-nowrap');
+
+    const input = bar.querySelector('input[type="number"]') as HTMLInputElement;
+    expect(input.className).toContain('h-11');
+    expect(input.className).toContain('min-w-0');
+
+    const updateBtn = bar.querySelector('button') as HTMLButtonElement;
+    expect(updateBtn.className).toContain('min-h-11');
+    expect(updateBtn.className).toContain('w-full');
+    expect(updateBtn.className).toContain('whitespace-nowrap');
   });
 });

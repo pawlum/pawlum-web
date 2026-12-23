@@ -56,18 +56,22 @@
       </section>
     </div>
 
-    <!-- Right Sidebar Column (Streaks + Annual Goals + Quick Metrics + Status Distribution) -->
+    <!-- Right Sidebar Column (Annual Goals + Monthly Activity + Quick Metrics + Status Distribution) -->
     <div
       class="grid grid-cols-1 gap-6 @[560px]:grid-cols-2 @[960px]:col-span-4 @[960px]:grid-cols-1 @[960px]:content-start @[1440px]:col-span-5 @[1440px]:grid-cols-2"
     >
-      <!-- Reading Streak Widget -->
-      <app-reading-streak-widget [streakInfo]="stats().streakInfo" />
-
       <!-- Annual Reading Goals Card -->
       <app-annual-goal-card
         [goals]="goals()"
         [annualProgress]="stats().annualProgress"
         (goalsUpdated)="handleGoalsUpdated($event)"
+      />
+
+      <!-- Rolling 30-Day Activity Widget -->
+      <app-monthly-activity-widget
+        [logs]="allLogs()"
+        [books]="allBooks()"
+        (daySelected)="handleActivityDaySelected($event)"
       />
 
       <!-- Quick Metrics Summary Card -->
@@ -151,6 +155,20 @@
     </div>
   </div>
 
+  <!-- Quick Discovery Shelf (Bottom Full-Width Row) -->
+  @if (showDiscoveryShelf()) {
+    @defer (on viewport) {
+      <app-discovery-shelf-widget
+        [books]="allBooks()"
+        (explorePreview)="selectedExploreBook.set($event)"
+        (openBookDetail)="handleSelectBook($event)"
+        (startReading)="handleStartReading($event)"
+      />
+    } @placeholder {
+      <div class="min-h-[1rem]" aria-hidden="true"></div>
+    }
+  }
+
   <!-- Full Log Editor Modal (Opened from Hero) -->
   @defer (when selectedBookForLog()) {
     @if (selectedBookForLog(); as targetBook) {
@@ -198,6 +216,7 @@
         [suspended]="editingSessionLog() !== null"
         (closed)="showSessionsHistory.set(false)"
         (editRequested)="editingSessionLog.set($event)"
+        (bookSelected)="handleSelectBookFromHistory($event)"
       />
     }
   }
@@ -210,6 +229,29 @@
         [existingLog]="editLog"
         (closed)="editingSessionLog.set(null)"
         (saved)="editingSessionLog.set(null)"
+      />
+    }
+  }
+
+  <!-- Explore Book Preview Modal (Opened from Discovery Shelf) -->
+  @defer (when selectedExploreBook()) {
+    @if (selectedExploreBook(); as previewBook) {
+      <app-explore-book-preview-modal
+        [book]="previewBook"
+        (closed)="selectedExploreBook.set(null)"
+      />
+    }
+  }
+
+  <!-- Day Activity Detail Modal (Opened from Monthly Activity Grid) -->
+  @defer (when selectedActivityDate()) {
+    @if (selectedActivityDate(); as dateIso) {
+      <app-day-activity-modal
+        [dateIso]="dateIso"
+        [logs]="allLogs()"
+        [books]="allBooks()"
+        (closed)="handleCloseDayActivity()"
+        (bookSelected)="handleSelectBookFromDayActivity($event)"
       />
     }
   }

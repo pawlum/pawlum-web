@@ -109,9 +109,27 @@
       <div
         class="hidden items-center justify-between border-t border-subtle bg-surface-subtle/60 px-4 py-2 text-[0.6875rem] text-ink-secondary sm:flex"
       >
-        <span>↑↓ {{ i18n.t().commandPalette.navigateHint }}</span>
-        <span>Enter {{ i18n.t().commandPalette.selectHint }}</span>
-        <span>Esc {{ i18n.t().commandPalette.closeHint }}</span>
+        <span class="inline-flex items-center gap-1.5">
+          <kbd
+            class="inline-flex min-w-[1.5rem] items-center justify-center rounded-md border border-subtle bg-surface px-1.5 py-0.5 font-mono text-[0.65rem] font-semibold text-ink shadow-2xs"
+            >↑↓</kbd
+          >
+          <span>{{ i18n.t().commandPalette.navigateHint }}</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <kbd
+            class="inline-flex min-w-[1.5rem] items-center justify-center rounded-md border border-subtle bg-surface px-1.5 py-0.5 font-mono text-[0.65rem] font-semibold text-ink shadow-2xs"
+            >Enter</kbd
+          >
+          <span>{{ i18n.t().commandPalette.selectHint }}</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <kbd
+            class="inline-flex min-w-[1.5rem] items-center justify-center rounded-md border border-subtle bg-surface px-1.5 py-0.5 font-mono text-[0.65rem] font-semibold text-ink shadow-2xs"
+            >Esc</kbd
+          >
+          <span>{{ i18n.t().commandPalette.closeHint }}</span>
+        </span>
       </div>
     } @else {
       <div class="flex items-center justify-between gap-3 border-b border-subtle px-4 py-3">

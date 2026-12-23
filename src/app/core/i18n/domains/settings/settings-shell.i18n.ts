@@ -32,7 +32,29 @@ export interface SettingsShellI18n {
     themeLabel: string;
     themeLight: string;
     themeDark: string;
+    themeAmoled: string;
     themeSystem: string;
+    themePackLabel: string;
+    themePackDescription: string;
+    themePackActiveBadge: string;
+    themePackDefaultAccentHint: string;
+    themePacks: {
+      editorial: {
+        name: string;
+        description: string;
+        fontLabel: string;
+      };
+      minimal: {
+        name: string;
+        description: string;
+        fontLabel: string;
+      };
+      feline: {
+        name: string;
+        description: string;
+        fontLabel: string;
+      };
+    };
     accentLabel: string;
     accents: {
       blue: string;
@@ -47,6 +69,15 @@ export interface SettingsShellI18n {
     adaptiveTintDescription: string;
     dashboardQuoteRecallLabel: string;
     dashboardQuoteRecallDescription: string;
+    dashboardDiscoveryShelfLabel: string;
+    dashboardDiscoveryShelfDescription: string;
+    showTopHeaderLabel: string;
+    showTopHeaderDescription: string;
+    readingFamiliarLabel: string;
+    readingFamiliarDescription: string;
+    readingFamiliarAuto: string;
+    readingFamiliarAlways: string;
+    readingFamiliarHidden: string;
     keyboardShortcutsLabel: string;
     keyboardShortcutsDescription: string;
     reducedMotionLabel: string;
@@ -98,10 +129,33 @@ export const ES_SETTINGS_SHELL: SettingsShellI18n = {
     sectionTitle: 'Preferencias de interfaz',
     sectionDescription:
       'Personaliza el idioma, el tema visual, el color de acento, el movimiento y el dock.',
-    themeLabel: 'Tema visual',
+    themeLabel: 'Modo de color',
     themeLight: 'Claro',
     themeDark: 'Oscuro',
+    themeAmoled: 'AMOLED puro',
     themeSystem: 'Sistema',
+    themePackLabel: 'Estilo visual y tipografía',
+    themePackDescription:
+      'Cada estilo aplica su propia paleta, geometría y tipografía local 100% sin conexión.',
+    themePackActiveBadge: 'Activo',
+    themePackDefaultAccentHint: 'Recomendado',
+    themePacks: {
+      editorial: {
+        name: 'Editorial',
+        description: 'Papel cálido, serif clásico y jerarquía de revista.',
+        fontLabel: 'Newsreader + Plus Jakarta Sans',
+      },
+      minimal: {
+        name: 'Minimal',
+        description: 'Líneas nítidas, radios sobrios y cero sombras.',
+        fontLabel: 'Instrument Sans + IBM Plex Mono',
+      },
+      feline: {
+        name: 'Felino',
+        description: 'Pergamino acogedor, curvas suaves y acentos espresso.',
+        fontLabel: 'Fraunces + Plus Jakarta Sans',
+      },
+    },
     accentLabel: 'Color de acento',
     accents: {
       blue: 'Azul clásico',
@@ -118,6 +172,18 @@ export const ES_SETTINGS_SHELL: SettingsShellI18n = {
     dashboardQuoteRecallLabel: 'Recuerdo de citas y notas en Inicio',
     dashboardQuoteRecallDescription:
       'Muestra una tarjeta aleatoria en el panel principal cuando tienes citas, notas o marcadores guardados.',
+    dashboardDiscoveryShelfLabel: 'Estantería de descubrimientos en Inicio',
+    dashboardDiscoveryShelfDescription:
+      'Muestra una estantería inferior con recomendaciones locales o libros pendientes de tu biblioteca.',
+    showTopHeaderLabel: 'Barra superior de acciones rápidas',
+    showTopHeaderDescription:
+      'Muestra búsqueda rápida, racha actual y el botón de añadir libro en Inicio, Biblioteca, Sagas, Explorar y Stats.',
+    readingFamiliarLabel: 'Mascota compañera de lectura',
+    readingFamiliarDescription:
+      'Muestra un discreto gato naranja en todos los temas con tu resumen diario real. Se oculta siempre dentro del lector.',
+    readingFamiliarAuto: 'Automático (Todos los temas)',
+    readingFamiliarAlways: 'Siempre visible',
+    readingFamiliarHidden: 'Oculto',
     keyboardShortcutsLabel: 'Atajos de teclado y paleta de comandos',
     keyboardShortcutsDescription:
       'Habilita Ctrl/Cmd+K para buscar y atajos rápidos (N, /, ?) fuera de campos de texto.',

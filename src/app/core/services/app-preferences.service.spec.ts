@@ -23,6 +23,8 @@ describe('AppPreferencesService', () => {
     expect(service.preferences()).toEqual(DEFAULT_APP_PREFERENCES);
     expect(service.adaptiveCoverTint()).toBe(true);
     expect(service.reducedMotion()).toBe('system');
+    expect(service.readingFamiliarMode()).toBe('auto');
+    expect(service.readingFamiliarCollapsed()).toBe(false);
     expect(service.enabledMetadataProviders()).toEqual([
       'googlebooks',
       'openlibrary',
@@ -138,7 +140,7 @@ describe('AppPreferencesService', () => {
 
   it('mutates analyticsLayout visibility, ordering, spans, presets, and reset cleanly', () => {
     expect(service.analyticsLayout().preset).toBe('editorial');
-    expect(service.analyticsLayout().widgets).toHaveLength(16);
+    expect(service.analyticsLayout().widgets).toHaveLength(17);
 
     service.setAnalyticsWidgetVisible('genre-distribution', false);
     expect(service.analyticsLayout().preset).toBe('custom');
@@ -161,7 +163,7 @@ describe('AppPreferencesService', () => {
     service.reorderAnalyticsWidgets(['personal-records', 'goal-projection']);
     expect(service.analyticsLayout().widgets[0].id).toBe('personal-records');
     expect(service.analyticsLayout().widgets[1].id).toBe('goal-projection');
-    expect(service.analyticsLayout().widgets).toHaveLength(16);
+    expect(service.analyticsLayout().widgets).toHaveLength(17);
 
     // Fixed-span widgets ignore span toggles, toggleable ones update
     service.setAnalyticsWidgetSpan('kpi-grid', 'compact');
@@ -238,6 +240,17 @@ describe('AppPreferencesService', () => {
     expect(freshService.showDashboardQuoteRecall()).toBe(false);
     expect(
       parseAppPreferences({ showDashboardQuoteRecall: 'invalid' }).showDashboardQuoteRecall
+    ).toBe(true);
+  });
+
+  it('defaults showDashboardDiscoveryShelf to true and persists updates', () => {
+    expect(service.showDashboardDiscoveryShelf()).toBe(true);
+
+    service.updatePreferences({ showDashboardDiscoveryShelf: false });
+    expect(service.showDashboardDiscoveryShelf()).toBe(false);
+
+    expect(
+      parseAppPreferences({ showDashboardDiscoveryShelf: 'invalid' }).showDashboardDiscoveryShelf
     ).toBe(true);
   });
 

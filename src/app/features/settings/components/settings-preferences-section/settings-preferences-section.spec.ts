@@ -3,6 +3,10 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { DockPositionService } from '../../../../core/services/dock-position.service';
 import { ACCENT_PALETTES, ThemeService } from '../../../../core/services/theme.service';
+import {
+  SETTINGS_SEARCH_ENTRIES,
+  filterSettingsSearchEntries,
+} from '../../models/settings-navigation.model';
 import { SettingsPreferencesSectionComponent } from './settings-preferences-section';
 
 describe('SettingsPreferencesSectionComponent', () => {
@@ -140,7 +144,7 @@ describe('SettingsPreferencesSectionComponent', () => {
       '[role="group"][aria-labelledby="settings-theme-label"]'
     ) as HTMLElement;
 
-    for (const control of [languageSelect, themeGroup]) {
+    for (const control of [languageSelect]) {
       expect(control).toBeTruthy();
       expect(
         control.classList.contains('h-11') ||
@@ -149,12 +153,13 @@ describe('SettingsPreferencesSectionComponent', () => {
       ).toBe(true);
     }
 
-    expect(themeGroup.classList.contains('grid-cols-3')).toBe(true);
+    expect(themeGroup.classList.contains('sm:grid-cols-4')).toBe(true);
     const themeButtons = Array.from(themeGroup.querySelectorAll('button'));
-    expect(themeButtons).toHaveLength(3);
+    expect(themeButtons).toHaveLength(4);
     for (const btn of themeButtons) {
       expect(btn.classList.contains('min-w-0')).toBe(true);
       expect(btn.classList.contains('flex-1')).toBe(true);
+      expect(btn.classList.contains('min-h-[44px]')).toBe(true);
     }
 
     const accentGroup = host.querySelector(
@@ -266,5 +271,98 @@ describe('SettingsPreferencesSectionComponent', () => {
     expect(fluidBtn.getAttribute('aria-pressed')).toBe('true');
     expect(document.documentElement.getAttribute('data-content-width')).toBe('fluid');
     expect(document.documentElement.style.getPropertyValue('--page-max-width')).toBe('100%');
+  });
+
+  it('should render all 3 theme pack cards, switch themePack, and select Pure AMOLED mode', () => {
+    const fixture = TestBed.createComponent(SettingsPreferencesSectionComponent);
+    const themeService = TestBed.inject(ThemeService);
+    themeService.reset();
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const radioGroup = host.querySelector(
+      '[role="radiogroup"][aria-labelledby="settings-theme-pack-label"]'
+    ) as HTMLElement;
+    expect(radioGroup).not.toBeNull();
+
+    const editorialBtn = host.querySelector(
+      '[data-testid="theme-pack-editorial-btn"]'
+    ) as HTMLButtonElement;
+    const minimalBtn = host.querySelector(
+      '[data-testid="theme-pack-minimal-btn"]'
+    ) as HTMLButtonElement;
+    const felineBtn = host.querySelector(
+      '[data-testid="theme-pack-feline-btn"]'
+    ) as HTMLButtonElement;
+
+    expect(felineBtn.getAttribute('aria-checked')).toBe('true');
+    expect(editorialBtn.getAttribute('aria-checked')).toBe('false');
+    expect(minimalBtn.getAttribute('aria-checked')).toBe('false');
+    expect(host.querySelector('[data-testid="accent-default-dot-amber"]')).not.toBeNull();
+
+    editorialBtn.click();
+    fixture.detectChanges();
+    expect(themeService.themePack()).toBe('editorial');
+    expect(document.documentElement.getAttribute('data-theme-pack')).toBe('editorial');
+    expect(editorialBtn.getAttribute('aria-checked')).toBe('true');
+    expect(felineBtn.getAttribute('aria-checked')).toBe('false');
+    expect(host.querySelector('[data-testid="accent-default-dot-blue"]')).not.toBeNull();
+
+    minimalBtn.click();
+    fixture.detectChanges();
+    expect(themeService.themePack()).toBe('minimal');
+    expect(document.documentElement.getAttribute('data-theme-pack')).toBe('minimal');
+    expect(minimalBtn.getAttribute('aria-checked')).toBe('true');
+    expect(host.querySelector('[data-testid="accent-default-dot-indigo"]')).not.toBeNull();
+
+    const amoledBtn = host.querySelector('[data-testid="theme-amoled-btn"]') as HTMLButtonElement;
+    expect(amoledBtn).not.toBeNull();
+    amoledBtn.click();
+    fixture.detectChanges();
+    expect(themeService.themeMode()).toBe('amoled');
+    expect(themeService.isAmoled()).toBe(true);
+    expect(document.documentElement.getAttribute('data-color-mode')).toBe('amoled');
+    expect(amoledBtn.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('should match bilingual settings search queries for amoled, felino, minimal, and tema', () => {
+    for (const query of ['amoled', 'felino', 'minimal', 'tema']) {
+      const results = filterSettingsSearchEntries(SETTINGS_SEARCH_ENTRIES, query);
+      expect(results.length).toBeGreaterThan(0);
+    }
+
+    const themePackIds = filterSettingsSearchEntries(SETTINGS_SEARCH_ENTRIES, 'felino').map(
+      (entry) => entry.settingId
+    );
+    expect(themePackIds).toContain('pref-theme-pack');
+
+    const amoledIds = filterSettingsSearchEntries(SETTINGS_SEARCH_ENTRIES, 'amoled').map(
+      (entry) => entry.settingId
+    );
+    expect(amoledIds).toContain('pref-theme');
+
+    const topHeaderIds = filterSettingsSearchEntries(SETTINGS_SEARCH_ENTRIES, 'barra superior').map(
+      (entry) => entry.settingId
+    );
+    expect(topHeaderIds).toContain('pref-top-header');
+  });
+
+  it('should toggle showTopHeader preference via the settings switch', () => {
+    const fixture = TestBed.createComponent(SettingsPreferencesSectionComponent);
+    const appPreferences = TestBed.inject(AppPreferencesService);
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const headerSwitch = host.querySelector(
+      '[data-testid="toggle-top-header"]'
+    ) as HTMLButtonElement;
+    expect(headerSwitch).not.toBeNull();
+    expect(headerSwitch.getAttribute('role')).toBe('switch');
+    expect(headerSwitch.getAttribute('aria-checked')).toBe('true');
+
+    headerSwitch.click();
+    fixture.detectChanges();
+    expect(appPreferences.showTopHeader()).toBe(false);
+    expect(headerSwitch.getAttribute('aria-checked')).toBe('false');
   });
 });

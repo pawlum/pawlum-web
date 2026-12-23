@@ -120,6 +120,7 @@ export const ES_ANALYTICS_SHELL: AnalyticsShellI18n = {
     'publication-eras': 'Décadas de publicación',
     'saga-analytics': 'Progreso en sagas',
     'backlog-publishers': 'Pendientes y editoriales',
+    'ownership-spending': 'Propiedad y gasto',
     'personal-records': 'Récords personales',
     'top-longest-books': 'Libros más largos',
     'top-rated-books': 'Mejor valorados',

@@ -23,6 +23,7 @@ import {
   FormatDistributionItem,
   GenreStatItem,
   LengthAndLongevitySummary,
+  OwnershipSpendingSummary,
   PublicationErasSummary,
   RatingDistributionSummary,
   SagaAnalyticsSummary,
@@ -67,6 +68,7 @@ import {
   getAnalyticsDrilldownBooks,
   getAnalyticsDrilldownItems,
 } from '../utils/analytics-records.utils';
+import { computeOwnershipSpending } from '../utils/analytics-spending.utils';
 
 function isSameTrendMetrics(a: AnalyticsTrendMetric[], b: AnalyticsTrendMetric[]): boolean {
   return a.length === b.length && a.every((item, idx) => item === b[idx]);
@@ -369,6 +371,15 @@ export class AnalyticsService {
       this.kpiSummary().pagesRead,
       this.appPreferences.readingSpeedWpm(),
       this.kpiSummary().averageSpeedPagesPerHour
+    )
+  );
+
+  readonly ownershipSpending = computed<OwnershipSpendingSummary>(() =>
+    computeOwnershipSpending(
+      this.booksService.books(),
+      this.periodWindow(),
+      this.appPreferences.defaultPurchaseCurrency(),
+      this.i18n.intlLocale()
     )
   );
 

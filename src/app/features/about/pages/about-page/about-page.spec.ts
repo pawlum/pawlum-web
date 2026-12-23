@@ -172,4 +172,25 @@ describe('AboutPage', () => {
     fixture.detectChanges();
     expect(disclaimer?.textContent).toContain('Goodreads, The StoryGraph, and Calibre');
   });
+
+  it('should render tech pills in a balanced full-width responsive grid', () => {
+    const fixture = TestBed.createComponent(AboutPage);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const pillsGrid = root.querySelector('[data-testid="about-tech-pills"]') as HTMLElement;
+    expect(pillsGrid).not.toBeNull();
+    expect(pillsGrid.className).toContain('grid');
+    expect(pillsGrid.className).toContain('grid-cols-2');
+    expect(pillsGrid.className).toContain('sm:grid-cols-4');
+    expect(pillsGrid.className).toContain('md:flex');
+
+    const pills = Array.from(pillsGrid.querySelectorAll('span'));
+    expect(pills.length).toBe(4);
+    for (const pill of pills) {
+      expect(pill.className).toContain('justify-center');
+      expect(pill.className).toContain('w-full');
+      expect(pill.className).toContain('md:w-auto');
+    }
+  });
 });

@@ -100,6 +100,7 @@ test.describe('End-to-end Book & Reading Log lifecycle', () => {
     await page.locator('#create-book-total-pages').fill('1000');
 
     // Impossible future year (2925) must be blocked by form validation
+    await page.getByTestId('book-form-tab-publishing').click();
     await page.locator('#create-book-publication-year').fill('2925');
     await expect(page.getByText(/El año no puede superar/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Añadir libro', exact: true })).toBeDisabled();

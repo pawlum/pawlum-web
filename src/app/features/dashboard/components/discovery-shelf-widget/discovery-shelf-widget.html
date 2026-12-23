@@ -1,0 +1,424 @@
+@if (displayMode() !== 'empty') {
+  <section
+    class="relative min-w-0 space-y-4 overflow-hidden rounded-3xl border border-subtle bg-surface p-5 shadow-sm sm:p-6"
+    [attr.aria-label]="i18n.t().dashboard.discoveryShelf.shelfAria"
+    data-testid="discovery-shelf-widget"
+  >
+    <!-- Atmospheric Top-Right Floating Mini Shelf Vignette (feline theme, sm+) -->
+    @if (isFelineTheme()) {
+      <svg
+        class="pointer-events-none absolute top-0 right-0 z-0 hidden h-28 w-44 sm:block"
+        viewBox="0 0 176 112"
+        fill="none"
+        aria-hidden="true"
+        data-testid="feline-floating-vignette"
+      >
+        <!-- Mini floating shelf -->
+        <rect x="64" y="34" width="96" height="6" rx="2" fill="var(--shelf-wood-top, #e3c49b)" />
+        <rect
+          x="64"
+          y="38"
+          width="96"
+          height="3"
+          rx="1"
+          fill="var(--shelf-wood-edge, #9d7349)"
+          opacity="0.7"
+        />
+        <!-- Pastel mini books -->
+        <rect x="74" y="16" width="8" height="18" rx="1.5" fill="#d9a594" opacity="0.55" />
+        <rect x="84" y="12" width="9" height="22" rx="1.5" fill="#8ca898" opacity="0.55" />
+        <rect x="95" y="19" width="7" height="15" rx="1.5" fill="#c9b48a" opacity="0.55" />
+        <!-- Ceramic mug -->
+        <rect x="112" y="21" width="13" height="13" rx="2.5" fill="#e9dfd1" opacity="0.72" />
+        <path
+          d="M125 24c3 0 3.5 7 0 7"
+          stroke="#c8b7a1"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          opacity="0.72"
+        />
+        <!-- Trailing botanical pot + cascading vine -->
+        <path d="M138 24h14l-1.8 10h-10.4L138 24z" fill="#c07348" opacity="0.58" />
+        <path d="M145 24c-2-5-6-7-9-5 1 4 4 6 9 5z" fill="#6b9467" opacity="0.55" />
+        <path
+          d="M148 24c4 7 6 18 5 30-1 10-3 22-1 36"
+          stroke="#5e8a5e"
+          stroke-width="1.4"
+          stroke-linecap="round"
+          opacity="0.4"
+        />
+        <path d="M152 40c5-1 8 1 9 4-4 2-7 0-9-4z" fill="#6e9a6b" opacity="0.42" />
+        <path d="M151 54c-5 0-8 2-9 5 4 2 7 0 9-5z" fill="#5b8458" opacity="0.38" />
+        <path d="M152 68c5-1 7 2 8 5-4 1-7-1-8-5z" fill="#78a472" opacity="0.34" />
+        <path d="M151 82c-4 0-6 2-7 5 3 1 6 0 7-5z" fill="#5e8a5e" opacity="0.28" />
+      </svg>
+    }
+
+    <!-- Header -->
+    <div class="relative z-10 flex flex-wrap items-end justify-between gap-3">
+      <div class="min-w-0">
+        <h2 class="font-editorial text-lg font-bold tracking-tight text-ink">
+          {{
+            displayMode() === 'recommendations'
+              ? i18n.t().dashboard.discoveryShelf.title
+              : i18n.t().dashboard.discoveryShelf.tbrTitle
+          }}
+        </h2>
+        <p class="mt-0.5 text-xs text-ink-secondary">
+          {{
+            displayMode() === 'recommendations'
+              ? i18n.t().dashboard.discoveryShelf.subtitle
+              : i18n.t().dashboard.discoveryShelf.tbrSubtitle
+          }}
+        </p>
+      </div>
+      <a
+        routerLink="/explore"
+        data-testid="discovery-shelf-explore-link"
+        class="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full bg-surface/80 px-2.5 text-xs font-semibold text-accent-soft-text transition-colors hover:bg-accent-soft/60 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        <svg [lucideIcon]="CompassIcon" size="14" stroke-width="2" aria-hidden="true"></svg>
+        <span>{{ i18n.t().dashboard.discoveryShelf.exploreMoreAction }}</span>
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+
+    <!-- Single-Row Book Track + Overflow Cues + Visual Shelf Ledge -->
+    <div class="relative z-10 min-w-0">
+      <!-- Left Edge Fade + Desktop Chevron -->
+      @if (canScrollLeft()) {
+        <div
+          class="shelf-fade-left pointer-events-none absolute inset-y-0 left-0 z-20 w-10"
+          aria-hidden="true"
+          data-testid="discovery-shelf-fade-left"
+        ></div>
+        <button
+          type="button"
+          data-testid="discovery-shelf-scroll-left"
+          class="shelf-chevron-btn absolute top-1/2 left-1 z-30 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-subtle bg-surface-elevated/95 text-ink shadow-md transition-colors hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none md:inline-flex"
+          [attr.aria-label]="i18n.t().dashboard.discoveryShelf.scrollLeftAria"
+          (click)="scrollShelf(-1)"
+        >
+          <svg [lucideIcon]="ChevronLeftIcon" size="18" stroke-width="2.2" aria-hidden="true"></svg>
+        </button>
+      }
+
+      <!-- Right Edge Fade + Desktop Chevron -->
+      @if (canScrollRight()) {
+        <div
+          class="shelf-fade-right pointer-events-none absolute inset-y-0 right-0 z-20 w-10"
+          aria-hidden="true"
+          data-testid="discovery-shelf-fade-right"
+        ></div>
+        <button
+          type="button"
+          data-testid="discovery-shelf-scroll-right"
+          class="shelf-chevron-btn absolute top-1/2 right-1 z-30 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-subtle bg-surface-elevated/95 text-ink shadow-md transition-colors hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none md:inline-flex"
+          [attr.aria-label]="i18n.t().dashboard.discoveryShelf.scrollRightAria"
+          (click)="scrollShelf(1)"
+        >
+          <svg
+            [lucideIcon]="ChevronRightIcon"
+            size="18"
+            stroke-width="2.2"
+            aria-hidden="true"
+          ></svg>
+        </button>
+      }
+
+      <!-- Single-Row Scroll Track (zero wrapping, hidden native scrollbar) -->
+      <div
+        #shelfTrack
+        class="shelf-track no-scrollbar relative z-10 flex min-w-0 snap-x snap-mandatory flex-nowrap gap-3 overflow-x-auto px-1 pt-1.5 pb-0.5 lg:gap-3.5"
+        [class.shelf-track-reduced]="isReducedMotion()"
+        [attr.data-shelf-mode]="displayMode()"
+        data-testid="discovery-shelf-track"
+      >
+        @if (displayMode() === 'recommendations') {
+          @for (item of recommendationItems(); track item.id) {
+            <article
+              class="group flex w-[clamp(200px,62vw,236px)] shrink-0 snap-start items-end gap-2.5 sm:w-[clamp(206px,34vw,236px)] lg:w-[calc((100%-3.5rem)/5)] lg:min-w-[172px] xl:gap-3"
+              data-testid="discovery-shelf-card"
+            >
+              <button
+                type="button"
+                class="book-cover-frame shelf-card-shadow relative block aspect-[2/3] w-[72px] shrink-0 overflow-hidden rounded-lg bg-surface-subtle text-left transition-transform focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-safe:group-hover:-translate-y-0.5 lg:w-[68px] xl:w-[80px]"
+                [attr.aria-label]="
+                  i18n.t().dashboard.discoveryShelf.previewAriaPrefix + ' ' + item.title
+                "
+                (click)="explorePreview.emit(item)"
+              >
+                @if (hasRemoteCover(item)) {
+                  <img
+                    [src]="item.coverUrl"
+                    [alt]="item.title"
+                    loading="lazy"
+                    decoding="async"
+                    class="h-full w-full object-cover"
+                    (error)="markCoverFailed(item.id)"
+                  />
+                } @else {
+                  <div
+                    class="flex h-full w-full flex-col items-center justify-center gap-1 bg-surface-subtle p-2 text-center text-ink-muted"
+                  >
+                    <svg
+                      [lucideIcon]="BookOpenIcon"
+                      size="18"
+                      stroke-width="1.6"
+                      aria-hidden="true"
+                    ></svg>
+                    <span class="line-clamp-3 font-editorial text-[0.65rem] font-semibold text-ink">
+                      {{ item.title }}
+                    </span>
+                  </div>
+                }
+              </button>
+
+              <!-- Compact Metadata Column Seated on Plank -->
+              <div class="flex min-w-0 flex-1 flex-col justify-between gap-1.5 self-stretch pb-0.5">
+                <div class="min-w-0 space-y-0.5">
+                  @if (getRecommendationTag(item); as tag) {
+                    <span
+                      class="inline-block max-w-full truncate rounded-full bg-surface-subtle px-1.5 py-0.5 text-[0.625rem] font-medium text-ink-secondary"
+                    >
+                      {{ tag }}
+                    </span>
+                  }
+                  <button
+                    type="button"
+                    class="line-clamp-2 block w-full text-left text-xs leading-snug font-bold text-ink hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    (click)="explorePreview.emit(item)"
+                  >
+                    {{ item.title }}
+                  </button>
+                  <p class="truncate text-[0.7rem] text-ink-secondary">{{ item.author }}</p>
+                  @if (item.totalPages && item.totalPages > 0) {
+                    <p class="text-[0.65rem] text-ink-muted tabular-nums">
+                      {{ item.totalPages }} {{ i18n.t().dashboard.discoveryShelf.pagesShort }}
+                    </p>
+                  }
+                </div>
+
+                <button
+                  type="button"
+                  data-testid="discovery-shelf-save-btn"
+                  [disabled]="isSaving(item.id) || isSaved(item.id)"
+                  [attr.aria-label]="
+                    i18n.t().dashboard.discoveryShelf.saveAriaPrefix + ' ' + item.title
+                  "
+                  (click)="saveRecommendation(item)"
+                  [class]="
+                    isSaved(item.id)
+                      ? 'border-accent/40 bg-accent-soft text-accent-soft-text'
+                      : 'border-subtle bg-surface-elevated text-ink hover:border-accent hover:text-accent'
+                  "
+                  class="mt-auto inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border px-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-default disabled:opacity-80 sm:min-h-[32px]"
+                >
+                  @if (isSaved(item.id)) {
+                    <svg
+                      [lucideIcon]="CheckIcon"
+                      size="13"
+                      stroke-width="2.5"
+                      aria-hidden="true"
+                    ></svg>
+                    <span>{{ i18n.t().dashboard.discoveryShelf.savedAction }}</span>
+                  } @else {
+                    <svg
+                      [lucideIcon]="PlusIcon"
+                      size="13"
+                      stroke-width="2.5"
+                      aria-hidden="true"
+                    ></svg>
+                    <span>{{ i18n.t().dashboard.discoveryShelf.saveAction }}</span>
+                  }
+                </button>
+              </div>
+            </article>
+          }
+        } @else {
+          @for (book of pendingShelfBooks(); track book.id) {
+            <article
+              class="group flex w-[clamp(200px,62vw,236px)] shrink-0 snap-start items-end gap-2.5 sm:w-[clamp(206px,34vw,236px)] lg:w-[calc((100%-3.5rem)/5)] lg:min-w-[172px] xl:gap-3"
+              data-testid="discovery-shelf-card"
+            >
+              <button
+                type="button"
+                class="book-cover-frame shelf-card-shadow relative block aspect-[2/3] w-[72px] shrink-0 overflow-hidden rounded-lg bg-surface-subtle text-left transition-transform focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-safe:group-hover:-translate-y-0.5 lg:w-[68px] xl:w-[80px]"
+                [attr.aria-label]="
+                  i18n.t().dashboard.discoveryShelf.previewAriaPrefix + ' ' + book.title
+                "
+                (click)="openBookDetail.emit(book)"
+              >
+                @let resolvedCover = book.coverUrl | resolveCover: book.id;
+                @if (resolvedCover && !failedCoverIds().has(book.id)) {
+                  <img
+                    [src]="resolvedCover"
+                    [alt]="book.title"
+                    loading="lazy"
+                    decoding="async"
+                    class="h-full w-full object-cover"
+                    (error)="markCoverFailed(book.id)"
+                  />
+                } @else {
+                  <div
+                    class="flex h-full w-full flex-col items-center justify-center gap-1 bg-surface-subtle p-2 text-center text-ink-muted"
+                  >
+                    <svg
+                      [lucideIcon]="BookOpenIcon"
+                      size="18"
+                      stroke-width="1.6"
+                      aria-hidden="true"
+                    ></svg>
+                    <span class="line-clamp-3 font-editorial text-[0.65rem] font-semibold text-ink">
+                      {{ book.title }}
+                    </span>
+                  </div>
+                }
+              </button>
+
+              <div class="flex min-w-0 flex-1 flex-col justify-between gap-1.5 self-stretch pb-0.5">
+                <div class="min-w-0 space-y-0.5">
+                  @if (book.genre?.length) {
+                    <span
+                      class="inline-block max-w-full truncate rounded-full bg-surface-subtle px-1.5 py-0.5 text-[0.625rem] font-medium text-ink-secondary"
+                    >
+                      {{ book.genre![0] }}
+                    </span>
+                  }
+                  <button
+                    type="button"
+                    class="line-clamp-2 block w-full text-left text-xs leading-snug font-bold text-ink hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    (click)="openBookDetail.emit(book)"
+                  >
+                    {{ book.title }}
+                  </button>
+                  <p class="truncate text-[0.7rem] text-ink-secondary">{{ book.author }}</p>
+                  @if (book.totalPages > 0) {
+                    <p class="text-[0.65rem] text-ink-muted tabular-nums">
+                      {{ book.totalPages }} {{ i18n.t().dashboard.discoveryShelf.pagesShort }}
+                    </p>
+                  }
+                </div>
+
+                <button
+                  type="button"
+                  data-testid="discovery-shelf-start-btn"
+                  [attr.aria-label]="
+                    i18n.t().dashboard.discoveryShelf.startAriaPrefix + ' ' + book.title
+                  "
+                  (click)="startReading.emit(book)"
+                  class="mt-auto inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border border-subtle bg-surface-elevated px-2 text-xs font-semibold text-ink transition-colors hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[32px]"
+                >
+                  <svg
+                    [lucideIcon]="PlayIcon"
+                    size="12"
+                    stroke-width="2.2"
+                    aria-hidden="true"
+                  ></svg>
+                  <span>{{ i18n.t().dashboard.discoveryShelf.startAction }}</span>
+                </button>
+              </div>
+            </article>
+          }
+        }
+      </div>
+
+      <!-- Theme-Aware Visual Shelf Ledge -->
+      @if (isFelineTheme()) {
+        <div
+          class="pointer-events-none relative -mx-3 -mt-2 sm:-mx-4"
+          aria-hidden="true"
+          data-testid="feline-shelf-ledge"
+        >
+          <!-- Subtle Desktop Ledge Props seated on the spacious tabletop wings -->
+          <svg
+            class="absolute bottom-[calc(2rem+0.75rem)] left-3 z-10 hidden h-6 w-11 sm:block"
+            viewBox="0 0 44 24"
+            fill="none"
+            aria-hidden="true"
+          >
+            <!-- Tiny sleeping ginger cat curled on plank edge -->
+            <ellipse cx="22" cy="18" rx="14" ry="5.5" fill="#d9874c" opacity="0.88" />
+            <circle cx="13" cy="14" r="5" fill="#e09257" opacity="0.92" />
+            <path d="M9.5 11.5 10.5 7.5 13 10.5z" fill="#d47f42" />
+            <path d="M13 10.5 15.5 7.5 16.5 11.5z" fill="#d47f42" />
+            <path
+              d="M11 14.5c.8.6 1.8.6 2.5 0"
+              stroke="#4a2e1a"
+              stroke-width="1"
+              stroke-linecap="round"
+            />
+            <path
+              d="M34 18c4-1 6-4 4-6"
+              stroke="#c97438"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              opacity="0.85"
+            />
+          </svg>
+
+          <svg
+            class="absolute right-3 bottom-[calc(2rem+0.75rem)] z-10 hidden h-7 w-12 sm:block"
+            viewBox="0 0 48 28"
+            fill="none"
+            aria-hidden="true"
+          >
+            <!-- Small stacked mini-book + tiny potted plant -->
+            <rect x="4" y="21" width="18" height="4.5" rx="1" fill="#9a6b4c" opacity="0.82" />
+            <rect x="6" y="17" width="14" height="4.5" rx="1" fill="#607b6b" opacity="0.82" />
+            <path d="M29 18h11l-1.5 9h-8L29 18z" fill="#c07348" opacity="0.86" />
+            <path d="M34.5 18c-3-3-5-6-4-10 3 1 4 5 4 10z" fill="#5e8a5e" opacity="0.86" />
+            <path d="M34.5 18c3-3 5-6 4-10-3 1-4 5-4 10z" fill="#4b734c" opacity="0.86" />
+          </svg>
+
+          <!-- Spacious 3D Perspectival Wooden Tabletop Surface (depth + length) -->
+          <div class="feline-wood-tabletop h-6 w-full sm:h-7"></div>
+
+          <!-- Beveled Front Wooden Apron / Lip -->
+          <div class="feline-wood-plank-bevel h-3.5 w-full rounded-b-sm sm:h-4"></div>
+
+          <!-- Recessed Lower-Shelf Cavity with Decorative Spine Silhouettes -->
+          <div
+            class="feline-shelf-cavity mx-1.5 hidden h-8 items-end justify-between rounded-b-xl px-4 pb-0.5 sm:flex"
+          >
+            <svg class="h-6 w-20" viewBox="0 0 80 24" fill="none" aria-hidden="true">
+              <rect x="2" y="4" width="8" height="20" rx="1" fill="var(--shelf-spine-tint-a)" />
+              <rect x="12" y="7" width="7" height="17" rx="1" fill="var(--shelf-spine-tint-b)" />
+              <rect x="21" y="2" width="9" height="22" rx="1" fill="var(--shelf-spine-tint-c)" />
+              <rect
+                x="33"
+                y="8"
+                width="7"
+                height="16"
+                rx="1"
+                fill="var(--shelf-spine-tint-a)"
+                transform="rotate(-8 33 24)"
+              />
+            </svg>
+            <svg class="h-6 w-24" viewBox="0 0 96 24" fill="none" aria-hidden="true">
+              <rect x="46" y="6" width="8" height="18" rx="1" fill="var(--shelf-spine-tint-b)" />
+              <rect x="56" y="3" width="9" height="21" rx="1" fill="var(--shelf-spine-tint-a)" />
+              <rect x="67" y="7" width="7" height="17" rx="1" fill="var(--shelf-spine-tint-c)" />
+              <path d="M84 22c-2-5-1-9 2-12 2 4 2 8-2 12z" fill="#5e8a5e" opacity="0.24" />
+              <path d="M84 22c3-3 6-5 9-4-2 3-5 5-9 4z" fill="#6e9a6b" opacity="0.2" />
+            </svg>
+          </div>
+        </div>
+      } @else if (isEditorialTheme()) {
+        <div
+          class="pointer-events-none -mx-2 mt-1 sm:-mx-3"
+          aria-hidden="true"
+          data-testid="editorial-shelf-ledge"
+        >
+          <div class="editorial-gallery-ledge h-2.5 w-full rounded-sm"></div>
+        </div>
+      } @else {
+        <div
+          class="pointer-events-none -mx-2 mt-1.5 h-px border-b border-subtle sm:-mx-3"
+          aria-hidden="true"
+          data-testid="minimal-shelf-ledge"
+        ></div>
+      }
+    </div>
+  </section>
+}

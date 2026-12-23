@@ -22,16 +22,19 @@
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2">
+    <div
+      data-testid="explore-controls-bar"
+      class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center md:w-auto"
+    >
       <div
-        class="inline-flex flex-wrap gap-1 rounded-2xl border border-subtle bg-surface p-1"
+        class="grid w-full grid-cols-2 gap-1 rounded-2xl border border-subtle bg-surface p-1 sm:w-auto sm:grid-cols-4"
         role="group"
         [attr.aria-label]="i18n.t().explore.languageScope.label"
       >
         @for (scope of languageScopes; track scope) {
           <button
             type="button"
-            class="min-h-11 cursor-pointer rounded-xl px-3 text-xs font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:text-sm"
+            class="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl px-2 text-xs font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-3 sm:text-sm"
             [class]="
               currentScope() === scope
                 ? 'bg-accent text-white shadow-xs'
@@ -45,35 +48,39 @@
         }
       </div>
 
-      <button
-        type="button"
-        class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-subtle bg-surface px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:border-strong hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
-        [disabled]="isOfflineEffective() || isRefreshing()"
-        (click)="onManualRefresh()"
-      >
-        <svg
-          [lucideIcon]="RefreshCw"
-          [size]="16"
-          stroke-width="2"
-          [class]="isRefreshing() ? 'motion-safe:animate-spin' : ''"
-          aria-hidden="true"
-        ></svg>
-        <span>
-          {{
-            isRefreshing() ? i18n.t().explore.actions.refreshing : i18n.t().explore.actions.refresh
-          }}
-        </span>
-      </button>
+      <div data-testid="explore-controls-actions" class="flex w-full items-center gap-2 sm:w-auto">
+        <button
+          type="button"
+          class="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-subtle bg-surface px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:border-strong hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 sm:flex-initial"
+          [disabled]="isOfflineEffective() || isRefreshing()"
+          (click)="onManualRefresh()"
+        >
+          <svg
+            [lucideIcon]="RefreshCw"
+            [size]="16"
+            stroke-width="2"
+            [class]="isRefreshing() ? 'motion-safe:animate-spin' : ''"
+            aria-hidden="true"
+          ></svg>
+          <span>
+            {{
+              isRefreshing()
+                ? i18n.t().explore.actions.refreshing
+                : i18n.t().explore.actions.refresh
+            }}
+          </span>
+        </button>
 
-      <a
-        [routerLink]="['/settings']"
-        [queryParams]="{ tab: 'catalog', section: 'explore' }"
-        class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-subtle bg-surface px-3 text-ink-secondary transition-colors duration-150 hover:border-strong hover:bg-surface-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        [attr.aria-label]="i18n.t().explore.actions.preferences"
-        [title]="i18n.t().explore.actions.preferences"
-      >
-        <svg [lucideIcon]="Settings" [size]="18" stroke-width="2" aria-hidden="true"></svg>
-      </a>
+        <a
+          [routerLink]="['/settings']"
+          [queryParams]="{ tab: 'catalog', section: 'explore' }"
+          class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-subtle bg-surface px-3 text-ink-secondary transition-colors duration-150 hover:border-strong hover:bg-surface-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          [attr.aria-label]="i18n.t().explore.actions.preferences"
+          [title]="i18n.t().explore.actions.preferences"
+        >
+          <svg [lucideIcon]="Settings" [size]="18" stroke-width="2" aria-hidden="true"></svg>
+        </a>
+      </div>
     </div>
   </header>
 
@@ -452,6 +459,108 @@
                   [saga]="saga"
                   [ownedCount]="getSagaOwnedCount(saga)"
                   (selectSaga)="onSelectSaga($event)"
+                />
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    @if (showDiscoverySection()) {
+      <section
+        data-testid="explore-discover-new-section"
+        class="flex min-w-0 flex-col gap-3"
+        aria-labelledby="explore-discover-new-title"
+        [attr.aria-busy]="isLoadingDiscovery()"
+      >
+        <header class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h2
+              id="explore-discover-new-title"
+              class="flex items-center gap-2 font-editorial text-xl font-bold text-ink sm:text-2xl"
+            >
+              <svg
+                [lucideIcon]="Compass"
+                [size]="20"
+                stroke-width="2"
+                class="shrink-0 text-accent-soft-text"
+                aria-hidden="true"
+              ></svg>
+              <span>{{ i18n.t().explore.sections.discoverNew.title }}</span>
+            </h2>
+            <p class="text-sm text-ink-secondary">
+              {{ i18n.t().explore.sections.discoverNew.subtitle }}
+            </p>
+          </div>
+
+          @if (canExpandDiscovery()) {
+            <button
+              type="button"
+              data-testid="explore-discover-new-toggle"
+              class="inline-flex min-h-11 w-fit shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-subtle bg-surface px-4 text-sm font-medium text-ink transition-colors duration-150 hover:border-strong hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              [attr.aria-expanded]="isDiscoveryExpanded()"
+              (click)="onToggleDiscoveryExpanded()"
+            >
+              <span>
+                {{
+                  isDiscoveryExpanded()
+                    ? i18n.t().explore.actions.showLess
+                    : i18n.t().explore.actions.viewAll
+                }}
+              </span>
+              <svg
+                [lucideIcon]="isDiscoveryExpanded() ? ChevronUp : ChevronDown"
+                [size]="16"
+                stroke-width="2"
+                aria-hidden="true"
+              ></svg>
+            </button>
+          }
+        </header>
+
+        @if (isLoadingDiscovery() && discoveryItems().length === 0) {
+          <div
+            class="no-scrollbar flex w-full min-w-0 gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-5 md:overflow-visible md:pb-0 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7"
+            aria-hidden="true"
+          >
+            @for (idx of discoverySkeletonIndices; track idx) {
+              <div class="flex w-40 shrink-0 flex-col gap-2 sm:w-44 md:w-auto md:shrink">
+                <div
+                  class="aspect-[2/3] w-full rounded-xl border border-subtle bg-surface-subtle motion-safe:animate-pulse"
+                ></div>
+                <div
+                  class="h-3.5 w-4/5 rounded-md bg-surface-subtle motion-safe:animate-pulse"
+                ></div>
+                <div class="h-3 w-3/5 rounded-md bg-surface-subtle motion-safe:animate-pulse"></div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div
+            [class]="
+              isDiscoveryExpanded()
+                ? 'grid grid-cols-2 gap-3 @[520px]:grid-cols-3 @[760px]:grid-cols-4 @[1020px]:grid-cols-5 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7'
+                : 'no-scrollbar flex w-full min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-5 md:overflow-visible md:pb-0 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7'
+            "
+          >
+            @for (book of discoveryItems(); track book.id; let idx = $index) {
+              <div
+                [class]="
+                  isDiscoveryExpanded()
+                    ? 'min-w-0'
+                    : 'w-40 shrink-0 snap-start sm:w-44 md:w-auto md:shrink'
+                "
+                [class.md:hidden]="!isDiscoveryExpanded() && idx >= 7"
+                [class.md:@max-[1279px]:hidden]="!isDiscoveryExpanded() && idx === 5"
+                [class.md:@max-[1559px]:hidden]="!isDiscoveryExpanded() && idx === 6"
+              >
+                <app-explore-book-card
+                  [book]="book"
+                  [reason]="book.reason"
+                  [libraryStatus]="getLibraryStatus(book)"
+                  (selectBook)="onSelectBook($event)"
+                  (selectAuthor)="onSelectAuthor($event)"
                 />
               </div>
             }

@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
+import { ThemeService } from '../../../../../core/services/theme.service';
 import {
   formatLocalizedDate,
   getDateTimeFormatter,
@@ -46,11 +47,13 @@ export interface HeatmapMonthLabel {
 export class ActivityHeatmapWidgetComponent {
   readonly i18n = inject(I18nService);
   private readonly analyticsService = inject(AnalyticsService);
+  private readonly themeService = inject(ThemeService);
 
   readonly daySelected = output<AnalyticsHeatmapCell>();
 
   readonly heatmap = this.analyticsService.heatmapData;
   readonly showTimeMetrics = this.analyticsService.showTimeMetrics;
+  protected readonly isFelineTheme = computed(() => this.themeService.themePack() === 'feline');
 
   readonly selectedCell = signal<AnalyticsHeatmapCell | null>(null);
   readonly hoveredCell = signal<AnalyticsHeatmapCell | null>(null);
@@ -129,6 +132,51 @@ export class ActivityHeatmapWidgetComponent {
         return 'color-mix(in srgb, var(--accent-primary) 78%, var(--surface-subtle))';
       case 4:
         return 'var(--accent-primary)';
+      default:
+        return null;
+    }
+  }
+
+  pawOpacity(level: HeatmapIntensityLevel): number {
+    switch (level) {
+      case 1:
+        return 0.38;
+      case 2:
+        return 0.6;
+      case 3:
+        return 0.82;
+      case 4:
+        return 1;
+      default:
+        return 0.22;
+    }
+  }
+
+  pawCellBackground(level: HeatmapIntensityLevel): string | null {
+    switch (level) {
+      case 1:
+        return 'color-mix(in srgb, var(--accent-primary) 10%, var(--surface-subtle))';
+      case 2:
+        return 'color-mix(in srgb, var(--accent-primary) 18%, var(--surface-subtle))';
+      case 3:
+        return 'color-mix(in srgb, var(--accent-primary) 26%, var(--surface-subtle))';
+      case 4:
+        return 'color-mix(in srgb, var(--accent-primary) 34%, var(--surface-subtle))';
+      default:
+        return null;
+    }
+  }
+
+  pawCellBorderColor(level: HeatmapIntensityLevel): string | null {
+    switch (level) {
+      case 1:
+        return 'color-mix(in srgb, var(--accent-primary) 30%, var(--border-subtle))';
+      case 2:
+        return 'color-mix(in srgb, var(--accent-primary) 42%, var(--border-subtle))';
+      case 3:
+        return 'color-mix(in srgb, var(--accent-primary) 55%, var(--border-subtle))';
+      case 4:
+        return 'color-mix(in srgb, var(--accent-primary) 70%, var(--border-subtle))';
       default:
         return null;
     }

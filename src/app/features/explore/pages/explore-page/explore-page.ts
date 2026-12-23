@@ -114,6 +114,7 @@ export class ExplorePage implements OnInit {
   ];
   protected readonly trendingSkeletonIndices: readonly number[] = [0, 1, 2, 3, 4, 5, 6];
   protected readonly newReleasesSkeletonIndices: readonly number[] = [0, 1, 2, 3, 4, 5, 6];
+  protected readonly discoverySkeletonIndices: readonly number[] = [0, 1, 2, 3, 4];
 
   protected readonly searchQuery = signal('');
   protected readonly searchMode = signal<ExploreSearchMode>('all');
@@ -128,6 +129,7 @@ export class ExplorePage implements OnInit {
   protected readonly selectedGenre = signal<string | null>(null);
   protected readonly isForYouExpanded = signal(false);
   protected readonly isSagasExpanded = signal(false);
+  protected readonly isDiscoveryExpanded = signal(false);
   protected readonly isNewReleasesExpanded = signal(false);
   protected readonly isTrendingExpanded = signal(false);
   protected readonly isRefreshing = signal(false);
@@ -143,11 +145,22 @@ export class ExplorePage implements OnInit {
       : this.fallbackRecommendations()
   );
   protected readonly isLoadingRecommendations = signal(false);
+  protected readonly isLoadingDiscovery = signal(false);
   protected readonly selectedBook = signal<ExploreBookItem | null>(null);
+
+  protected readonly discoveryItems = computed<readonly RecommendedExploreBookItem[]>(() => {
+    if (!(this.recommendationsProvider instanceof LocalHeuristicRecommendationsProvider)) {
+      return [];
+    }
+    const forYouIds = new Set(this.recommendations().map((item) => item.id));
+    return this.recommendationsProvider.discoveryItems().filter((item) => !forYouIds.has(item.id));
+  });
 
   private searchAbortController: AbortController | null = null;
   private sagaSearchAbortController: AbortController | null = null;
   private recommendedSagasAbortController: AbortController | null = null;
+  private recommendationsRequestToken = 0;
+  private discoveryRequestToken = 0;
   private photoPrefetchAbortController: AbortController | null = null;
   private photoPrefetchTimerId: ReturnType<typeof setTimeout> | null = null;
   private photoPrefetchIdleId: number | null = null;
@@ -199,6 +212,16 @@ export class ExplorePage implements OnInit {
       this.recommendations().length > 0
   );
 
+  protected readonly canExpandDiscovery = computed(
+    () => this.discoveryItems().length > SECTION_PREVIEW_COUNT
+  );
+
+  protected readonly showDiscoverySection = computed(
+    () =>
+      this.appPreferences.exploreRecommendationsEnabled() &&
+      (this.isLoadingDiscovery() || this.discoveryItems().length > 0)
+  );
+
   protected readonly genrePills = computed<readonly ExploreGenrePill[]>(() => {
     const profileGenres = this.tasteProfile()
       .topGenres.slice(0, 4)
@@ -246,6 +269,7 @@ export class ExplorePage implements OnInit {
       this.exploreDiscovery.trendingItems().length > 0 ||
       this.exploreDiscovery.newReleasesItems().length > 0 ||
       this.recommendations().length > 0 ||
+      this.discoveryItems().length > 0 ||
       this.recommendedSagas().length > 0
   );
 
@@ -314,6 +338,7 @@ export class ExplorePage implements OnInit {
     this.appPreferences.updatePreferences({ exploreLanguageScope: scope });
     this.isForYouExpanded.set(false);
     this.isSagasExpanded.set(false);
+    this.isDiscoveryExpanded.set(false);
     this.isNewReleasesExpanded.set(false);
     this.isTrendingExpanded.set(false);
     void this.loadFeeds(false);
@@ -335,6 +360,10 @@ export class ExplorePage implements OnInit {
 
   protected onToggleSagasExpanded(): void {
     this.isSagasExpanded.update((value) => !value);
+  }
+
+  protected onToggleDiscoveryExpanded(): void {
+    this.isDiscoveryExpanded.update((value) => !value);
   }
 
   protected onSelectSaga(saga: ExploreSagaItem): void {
@@ -600,6 +629,7 @@ export class ExplorePage implements OnInit {
       this.exploreDiscovery.loadTrending({ scopeOverride: scope, genre, forceRefresh }),
       this.exploreDiscovery.loadNewReleases({ scopeOverride: scope, forceRefresh }),
       this.loadRecommendations(scope, forceRefresh),
+      this.loadDiscoveryRecommendations(scope, forceRefresh),
       this.loadRecommendedSagas(forceRefresh),
     ]);
   }
@@ -637,6 +667,7 @@ export class ExplorePage implements OnInit {
     scope: ExploreLanguageScope,
     forceRefresh: boolean
   ): Promise<void> {
+    const token = ++this.recommendationsRequestToken;
     if (!this.appPreferences.exploreRecommendationsEnabled()) {
       if (this.recommendationsProvider instanceof LocalHeuristicRecommendationsProvider) {
         this.recommendationsProvider.clearSessionCache();
@@ -662,14 +693,50 @@ export class ExplorePage implements OnInit {
         await this.recommendationsProvider.loadRecommendations(profile, scope, { forceRefresh });
       } else {
         const items = await this.recommendationsProvider.getRecommendations(profile, scope);
-        this.fallbackRecommendations.set(items);
+        if (token === this.recommendationsRequestToken) {
+          this.fallbackRecommendations.set(items);
+        }
       }
     } catch {
-      if (!(this.recommendationsProvider instanceof LocalHeuristicRecommendationsProvider)) {
+      if (
+        token === this.recommendationsRequestToken &&
+        !(this.recommendationsProvider instanceof LocalHeuristicRecommendationsProvider)
+      ) {
         this.fallbackRecommendations.set([]);
       }
     } finally {
-      this.isLoadingRecommendations.set(false);
+      if (token === this.recommendationsRequestToken) {
+        this.isLoadingRecommendations.set(false);
+      }
+    }
+  }
+
+  private async loadDiscoveryRecommendations(
+    scope: ExploreLanguageScope,
+    forceRefresh: boolean
+  ): Promise<void> {
+    if (!(this.recommendationsProvider instanceof LocalHeuristicRecommendationsProvider)) {
+      return;
+    }
+    const token = ++this.discoveryRequestToken;
+    if (!this.appPreferences.exploreRecommendationsEnabled()) {
+      this.isLoadingDiscovery.set(false);
+      return;
+    }
+
+    if (this.discoveryItems().length === 0) {
+      this.isLoadingDiscovery.set(true);
+    }
+    try {
+      await this.recommendationsProvider.loadDiscoveryRecommendations(this.tasteProfile(), scope, {
+        forceRefresh,
+      });
+    } catch {
+      // Errors are non-fatal; section simply hides when empty.
+    } finally {
+      if (token === this.discoveryRequestToken) {
+        this.isLoadingDiscovery.set(false);
+      }
     }
   }
 }

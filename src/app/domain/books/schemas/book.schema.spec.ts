@@ -199,4 +199,46 @@ describe('book.schema', () => {
       }).success
     ).toBe(false);
   });
+
+  it('validates extended publishing, literary classification, ownership, and purchase fields with backward compatibility', () => {
+    // Legacy book without new fields continues to parse cleanly
+    expect(BookSchema.safeParse(validBook).success).toBe(true);
+
+    // Valid full extended metadata
+    const extended = BookSchema.safeParse({
+      ...validBook,
+      language: 'es',
+      translators: ['Domingo Santos', 'Rafael Marín'],
+      asin: 'B08XYZ1234',
+      literaryCategory: 'fiction',
+      ownershipStatus: 'owned',
+      purchasePrice: 18.95,
+      purchaseCurrency: 'eur',
+      purchaseDate: '2026-03-15',
+    });
+    expect(extended.success).toBe(true);
+    if (extended.success) {
+      expect(extended.data.purchaseCurrency).toBe('EUR');
+    }
+
+    // Invalid bounds
+    expect(BookSchema.safeParse({ ...validBook, language: '' }).success).toBe(false);
+    expect(BookSchema.safeParse({ ...validBook, language: 'a'.repeat(33) }).success).toBe(false);
+    expect(BookSchema.safeParse({ ...validBook, translators: [''] }).success).toBe(false);
+    expect(
+      BookSchema.safeParse({
+        ...validBook,
+        translators: Array.from({ length: 16 }, (_, i) => `Translator ${i}`),
+      }).success
+    ).toBe(false);
+    expect(BookSchema.safeParse({ ...validBook, asin: '' }).success).toBe(false);
+    expect(BookSchema.safeParse({ ...validBook, asin: 'X'.repeat(21) }).success).toBe(false);
+    expect(BookSchema.safeParse({ ...validBook, literaryCategory: 'poetry' }).success).toBe(false);
+    expect(BookSchema.safeParse({ ...validBook, ownershipStatus: 'sold' }).success).toBe(false);
+    expect(BookSchema.safeParse({ ...validBook, purchasePrice: -1 }).success).toBe(false);
+    expect(BookSchema.safeParse({ ...validBook, purchasePrice: 1_000_001 }).success).toBe(false);
+    expect(BookSchema.safeParse({ ...validBook, purchaseCurrency: 'EURO' }).success).toBe(false);
+    expect(BookSchema.safeParse({ ...validBook, purchaseCurrency: '12A' }).success).toBe(false);
+    expect(BookSchema.safeParse({ ...validBook, purchaseDate: '2026/03/15' }).success).toBe(false);
+  });
 });

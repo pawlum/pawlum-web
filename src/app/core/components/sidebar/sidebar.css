@@ -11,6 +11,17 @@
 aside {
   z-index: 40;
   view-transition-name: desktop-dock;
+  background-color: var(--surface-dock);
+  border-color: var(--border-subtle);
+}
+
+.dock-shell-horizontal {
+  border-radius: var(--radius-dock);
+  box-shadow: var(--shadow-dock);
+}
+
+.dock-shell-vertical {
+  box-shadow: none;
 }
 
 svg[lucideIcon='sun'],

@@ -306,7 +306,7 @@ async function installPhase29EMocks(page: Page, options: MockOptions = {}): Prom
       const titleKey = Object.keys(options.trendingTitleByQuery ?? {}).find((k) =>
         q.includes(k.toLowerCase())
       );
-      const docTitle = titleKey ? options.trendingTitleByQuery![titleKey] : 'Libro Descubierto';
+      const docTitle = titleKey ? options.trendingTitleByQuery![titleKey] : 'Tendencia Inicial';
 
       await route.fulfill({
         status: 200,
@@ -367,9 +367,9 @@ test.describe('Phase 29E: Instant Loading UX, Author Language Separation & Explo
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/explore');
 
-    await expect(page.getByText('Tendencia Inicial').first()).toBeVisible();
-
     const trendingSection = page.locator('section[aria-labelledby="explore-trending-title"]');
+    await expect(trendingSection.getByText('Tendencia Inicial').first()).toBeVisible();
+
     const fantasyBtn = trendingSection.getByRole('button', { name: /Fantasía|Fantasy/i });
     const scifiBtn = trendingSection.getByRole('button', {
       name: /Ciencia ficción|Science fiction/i,
@@ -377,12 +377,12 @@ test.describe('Phase 29E: Instant Loading UX, Author Language Separation & Explo
 
     await fantasyBtn.click();
     await expect(page.getByTestId('explore-trending-loading')).toBeVisible();
-    await expect(page.getByText('Tendencia Inicial')).toHaveCount(0);
+    await expect(trendingSection.getByText('Tendencia Inicial')).toHaveCount(0);
 
     await scifiBtn.click();
-    await expect(page.getByText('Resultado Sci-Fi Actual').first()).toBeVisible();
+    await expect(trendingSection.getByText('Resultado Sci-Fi Actual').first()).toBeVisible();
     await page.waitForTimeout(1000);
-    await expect(page.getByText('Resultado Fantasía Obsoleto')).toHaveCount(0);
+    await expect(trendingSection.getByText('Resultado Fantasía Obsoleto')).toHaveCount(0);
   });
 
   test('author modal separates preferred-language editions from original editions and supports toggle', async ({

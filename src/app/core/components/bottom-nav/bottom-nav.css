@@ -6,6 +6,19 @@ nav {
   view-transition-name: mobile-dock;
 }
 
+.dock-shell,
+.dock-flank-btn {
+  background-color: var(--surface-dock);
+  border-color: var(--border-subtle);
+  border-radius: var(--radius-dock);
+  box-shadow: var(--shadow-dock);
+}
+
+.dock-drag-tab {
+  background-color: var(--surface-dock);
+  border-color: var(--border-subtle);
+}
+
 a {
   text-decoration: none;
 }

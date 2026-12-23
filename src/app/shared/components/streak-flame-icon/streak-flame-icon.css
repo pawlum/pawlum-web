@@ -1,0 +1,30 @@
+@keyframes pawlum-flame-flicker {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(-1px) scale(1.05);
+    opacity: 0.94;
+  }
+}
+
+.streak-flame-animated {
+  animation: pawlum-flame-flicker 2.4s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .streak-flame-animated {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+:host-context(html[data-reduced-motion='reduce']) .streak-flame-animated {
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}

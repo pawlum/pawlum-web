@@ -1,4 +1,5 @@
 import type { Book } from '@domain/books/models/book.model';
+import { ROOT_GENRE_DEFINITIONS } from '@domain/books/utils/genre-taxonomy.data';
 import {
   resolveRootGenreId,
   resolveRootGenreLabel,
@@ -283,4 +284,56 @@ export function buildReaderTasteProfile(books: readonly Book[]): ReaderTasteProf
     exclusionSet,
     signature,
   };
+}
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Selects root genres with 0 (or the fewest) books in the user's library,
+ * deterministically rotated by week index so discovery feels fresh without cache thrashing.
+ */
+export function computeUnderrepresentedGenres(
+  profile: ReaderTasteProfile,
+  locale: 'es' | 'en',
+  maxCount = 3,
+  rotationSeed?: number
+): RankedGenreScore[] {
+  const counts = new Map<string, number>();
+  for (const genre of profile.topGenres) {
+    counts.set(genre.normalizedName, genre.bookCount);
+  }
+
+  const weekSeed = rotationSeed ?? Math.floor(Date.now() / WEEK_MS);
+  const candidates = ROOT_GENRE_DEFINITIONS.map((def) => ({
+    id: def.id,
+    name: locale === 'es' ? def.es : def.en,
+    bookCount: counts.get(def.id) ?? 0,
+  }));
+
+  const grouped = new Map<number, typeof candidates>();
+  for (const candidate of candidates) {
+    const bucket = grouped.get(candidate.bookCount);
+    if (bucket) {
+      bucket.push(candidate);
+    } else {
+      grouped.set(candidate.bookCount, [candidate]);
+    }
+  }
+
+  const sortedCounts = Array.from(grouped.keys()).sort((a, b) => a - b);
+  const ordered: typeof candidates = [];
+  for (const count of sortedCounts) {
+    const bucket = grouped.get(count)!;
+    const offset = bucket.length > 0 ? Math.abs(weekSeed) % bucket.length : 0;
+    for (let i = 0; i < bucket.length; i++) {
+      ordered.push(bucket[(i + offset) % bucket.length]);
+    }
+  }
+
+  return ordered.slice(0, Math.max(0, maxCount)).map((item) => ({
+    name: item.name,
+    normalizedName: item.id,
+    score: 0,
+    bookCount: item.bookCount,
+  }));
 }

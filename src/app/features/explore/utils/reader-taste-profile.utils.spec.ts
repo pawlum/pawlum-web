@@ -2,6 +2,7 @@ import type { Book } from '@domain/books/models/book.model';
 import {
   buildReaderTasteProfile,
   buildTitleAuthorKey,
+  computeUnderrepresentedGenres,
   isBookExcluded,
 } from './reader-taste-profile.utils';
 
@@ -205,5 +206,35 @@ describe('reader-taste-profile.utils', () => {
     expect(profileA.signature).toContain('g:fantasy');
     expect(profileA.signature).toContain('a:brandon-sanderson');
     expect(books).toEqual(snapshot);
+  });
+
+  it('computes underrepresented root genres deterministically rotated by week seed', () => {
+    const profile = buildReaderTasteProfile([
+      makeBook({
+        id: '1',
+        title: 'Mistborn',
+        author: 'Brandon Sanderson',
+        status: 'completed',
+        genre: ['Fantasy'],
+      }),
+      makeBook({
+        id: '2',
+        title: 'Dune',
+        author: 'Frank Herbert',
+        status: 'completed',
+        genre: ['Sci-Fi'],
+      }),
+    ]);
+
+    const weekA = computeUnderrepresentedGenres(profile, 'es', 3, 1);
+    const weekARepeat = computeUnderrepresentedGenres(profile, 'es', 3, 1);
+    const weekB = computeUnderrepresentedGenres(profile, 'es', 3, 2);
+
+    expect(weekA).toEqual(weekARepeat);
+    expect(weekA).toHaveLength(3);
+    expect(weekA.every((g) => g.bookCount === 0)).toBe(true);
+    expect(weekA.map((g) => g.normalizedName)).not.toContain('fantasy');
+    expect(weekA.map((g) => g.normalizedName)).not.toContain('science-fiction');
+    expect(weekA.map((g) => g.normalizedName)).not.toEqual(weekB.map((g) => g.normalizedName));
   });
 });

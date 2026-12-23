@@ -49,9 +49,14 @@ test.describe('Dashboard Interactive Hub Flow', () => {
     const recentActivity = page.locator('app-recent-activity-feed');
     await expect(recentActivity.getByText('+45 págs.')).toBeVisible();
 
-    // Verify Reading Streak updated
-    const streakWidget = page.locator('app-reading-streak-widget');
-    await expect(streakWidget.getByText('¡Lectura de hoy completada!')).toBeVisible();
+    // Verify Reading Streak updated via TopHeader flame pill + modal
+    await expect(page.locator('app-reading-streak-widget')).toHaveCount(0);
+    await page.getByTestId('top-header-streak-pill').click();
+    const streakModal = page.getByTestId('reading-streak-modal');
+    await expect(streakModal).toBeVisible();
+    await expect(streakModal.getByText('¡Lectura de hoy completada!')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(streakModal).toBeHidden();
 
     // 6. Annual Goals Modal Edit & Persistence
     const goalsCard = page.locator('app-annual-goal-card');
@@ -79,7 +84,9 @@ test.describe('Dashboard Interactive Hub Flow', () => {
 
     // Now all books are completed => Library is up to date state
     await expect(page.getByText('¡Biblioteca al día!')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Añadir nuevo libro' })).toBeVisible();
+    await expect(
+      page.locator('app-dashboard-page').getByRole('button', { name: 'Añadir nuevo libro' })
+    ).toBeVisible();
   });
 
   test('should display dashboard on mobile with zero horizontal overflow', async ({ page }) => {

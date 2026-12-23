@@ -465,4 +465,51 @@ describe('BookDetailModalComponent', () => {
     expect(mobileTitle?.textContent?.trim()).toBe('Solaris');
     expect(desktopTitle?.textContent?.trim()).toBe('Solaris');
   });
+
+  it('should render extended metadata fields when populated and hide them cleanly when absent', () => {
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[data-testid="detail-asin"]')).toBeNull();
+    expect(root.querySelector('[data-testid="detail-language"]')).toBeNull();
+    expect(root.querySelector('[data-testid="detail-translators"]')).toBeNull();
+    expect(root.querySelector('[data-testid="detail-literary-category"]')).toBeNull();
+    expect(root.querySelector('[data-testid="detail-ownership-status"]')).toBeNull();
+    expect(root.querySelector('[data-testid="detail-purchase-info"]')).toBeNull();
+
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: ReturnType<typeof signal<Book[]>>;
+    };
+    booksService.books.set([
+      {
+        ...sampleBook,
+        asin: 'B00YBA7PGW',
+        language: 'English',
+        translators: ['Ana Pérez', 'Luis Gómez'],
+        literaryCategory: 'fiction',
+        ownershipStatus: 'owned',
+        purchasePrice: 18.5,
+        purchaseCurrency: 'EUR',
+        purchaseDate: '2026-03-10',
+      },
+    ]);
+    fixture.detectChanges();
+
+    expect(root.querySelector('[data-testid="detail-asin"]')?.textContent).toContain('B00YBA7PGW');
+    expect(root.querySelector('[data-testid="detail-language"]')?.textContent).toContain('English');
+    expect(root.querySelector('[data-testid="detail-translators"]')?.textContent).toContain(
+      'Ana Pérez, Luis Gómez'
+    );
+    expect(root.querySelector('[data-testid="detail-literary-category"]')?.textContent).toContain(
+      'Ficción'
+    );
+    expect(root.querySelector('[data-testid="detail-ownership-status"]')?.textContent).toContain(
+      'Propio'
+    );
+    const purchaseInfo = root.querySelector('[data-testid="detail-purchase-info"]')?.textContent;
+    expect(purchaseInfo).toContain('18,50');
+    expect(purchaseInfo).toContain('€');
+  });
 });

@@ -1,0 +1,159 @@
+/* Feline Theme Pack (Pawlum Cozy Feline — Warm Parchment & Espresso) */
+
+html[data-theme-pack='feline'] {
+  --surface-canvas: #faf5eb;
+  --surface-card: #fffdf8;
+  --surface-elevated: #ffffff;
+  --surface-subtle: #f2e8d6;
+  --surface-glass: rgba(255, 253, 248, 0.86);
+  --surface-dock: rgba(255, 252, 245, 0.9);
+
+  --border-subtle: rgba(92, 64, 42, 0.12);
+  --border-strong: rgba(92, 64, 42, 0.22);
+  --border-width-card: 1px;
+
+  --text-primary: #261c15;
+  --text-secondary: #5e4b3c;
+  --text-muted: #826d5b;
+
+  --shadow-card: 0 2px 6px -2px rgba(92, 64, 42, 0.08);
+  --shadow-card-hover:
+    0 10px 24px -8px rgba(92, 64, 42, 0.14), 0 3px 8px -2px rgba(92, 64, 42, 0.06);
+  --shadow-dock: 0 12px 28px -8px rgba(92, 64, 42, 0.18), 0 3px 10px -2px rgba(92, 64, 42, 0.08);
+  --shadow-modal: 0 24px 48px -12px rgba(68, 44, 24, 0.24), 0 6px 16px -4px rgba(68, 44, 24, 0.1);
+
+  --radius-card: 1.25rem;
+  --radius-modal: 1.25rem;
+  --radius-control: 0.875rem;
+  --radius-option: 0.625rem;
+  --radius-dock: 1.5rem;
+
+  --font-sans:
+    'Plus Jakarta Sans Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    sans-serif;
+  --font-editorial:
+    'Fraunces Variable', 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --heading-tracking: -0.015em;
+  --motif-enabled: 1;
+
+  --shelf-wood-top: #e3c49b;
+  --shelf-wood-front: #b58454;
+  --shelf-wood-edge: #9d7349;
+  --shelf-wood-lip: #f3dfc2;
+  --shelf-wood-shadow: rgba(92, 64, 42, 0.24);
+  --shelf-cavity-bg: linear-gradient(
+    180deg,
+    rgba(112, 78, 46, 0.14) 0%,
+    rgba(112, 78, 46, 0.04) 100%
+  );
+  --shelf-spine-tint-a: rgba(154, 107, 76, 0.22);
+  --shelf-spine-tint-b: rgba(96, 123, 107, 0.2);
+  --shelf-spine-tint-c: rgba(184, 132, 76, 0.2);
+}
+
+html.dark[data-theme-pack='feline'] {
+  --surface-canvas: #161210;
+  --surface-card: #211c18;
+  --surface-elevated: #2b241f;
+  --surface-subtle: #302822;
+  --surface-glass: rgba(33, 28, 24, 0.86);
+  --surface-dock: rgba(31, 26, 22, 0.92);
+
+  --border-subtle: rgba(244, 214, 174, 0.11);
+  --border-strong: rgba(244, 214, 174, 0.2);
+
+  --text-primary: #f7efe2;
+  --text-secondary: #c9b7a1;
+  --text-muted: #998670;
+
+  --shadow-card: 0 2px 8px -2px rgba(0, 0, 0, 0.34);
+  --shadow-card-hover: 0 10px 24px -8px rgba(0, 0, 0, 0.5), 0 2px 8px -2px rgba(224, 130, 56, 0.12);
+  --shadow-dock: 0 14px 32px -8px rgba(0, 0, 0, 0.6), 0 2px 10px -2px rgba(224, 130, 56, 0.1);
+  --shadow-modal: 0 26px 52px -12px rgba(0, 0, 0, 0.72), 0 6px 18px -4px rgba(0, 0, 0, 0.44);
+
+  --shelf-wood-top: #553f2d;
+  --shelf-wood-front: #3b2a1e;
+  --shelf-wood-edge: #261b12;
+  --shelf-wood-lip: rgba(244, 214, 174, 0.22);
+  --shelf-wood-shadow: rgba(0, 0, 0, 0.56);
+  --shelf-cavity-bg: linear-gradient(180deg, rgba(0, 0, 0, 0.34) 0%, rgba(0, 0, 0, 0.12) 100%);
+  --shelf-spine-tint-a: rgba(164, 114, 78, 0.18);
+  --shelf-spine-tint-b: rgba(98, 134, 114, 0.16);
+  --shelf-spine-tint-c: rgba(190, 140, 82, 0.16);
+}
+
+html.dark[data-theme-pack='feline'][data-color-mode='amoled'] {
+  --surface-canvas: #000000;
+  --surface-card: #0d0b09;
+  --surface-elevated: #15120f;
+  --surface-subtle: #1a1612;
+  --surface-glass: rgba(13, 11, 9, 0.9);
+  --surface-dock: rgba(12, 10, 8, 0.94);
+
+  --border-subtle: rgba(245, 198, 128, 0.12);
+  --border-strong: rgba(245, 198, 128, 0.22);
+
+  --shadow-card: none;
+  --shadow-card-hover: 0 0 0 1px rgba(245, 198, 128, 0.2);
+  --shadow-dock: 0 0 0 1px rgba(245, 198, 128, 0.14), 0 8px 24px rgba(0, 0, 0, 0.9);
+  --shadow-modal: 0 0 0 1px rgba(245, 198, 128, 0.16), 0 24px 48px rgba(0, 0, 0, 0.95);
+
+  --shelf-wood-top: #261d15;
+  --shelf-wood-front: #17120d;
+  --shelf-wood-edge: #0f0b08;
+  --shelf-wood-lip: rgba(245, 198, 128, 0.16);
+  --shelf-wood-shadow: rgba(0, 0, 0, 0.85);
+  --shelf-cavity-bg: linear-gradient(180deg, rgba(245, 198, 128, 0.05) 0%, rgba(0, 0, 0, 0) 100%);
+  --shelf-spine-tint-a: rgba(245, 198, 128, 0.08);
+  --shelf-spine-tint-b: rgba(140, 170, 152, 0.08);
+  --shelf-spine-tint-c: rgba(220, 170, 110, 0.07);
+}
+
+/* Feline Hero Yarn-Ball & Woven Thread Progress Bar helpers */
+.feline-yarn-thread {
+  background-color: var(--accent-primary);
+  background-image: repeating-linear-gradient(
+    -55deg,
+    transparent,
+    transparent 4px,
+    rgba(255, 255, 255, 0.22) 4px,
+    rgba(255, 255, 255, 0.22) 6px
+  );
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.feline-yarn-ball {
+  transition: left 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.feline-yarn-ball-svg {
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feline-yarn-thread,
+  .feline-yarn-ball,
+  .feline-yarn-ball-svg {
+    transition: none;
+  }
+}
+
+html[data-reduced-motion='reduce'] .feline-yarn-thread,
+html[data-reduced-motion='reduce'] .feline-yarn-ball,
+html[data-reduced-motion='reduce'] .feline-yarn-ball-svg {
+  transition: none;
+}
+
+/* Feline Quick Discovery Shelf warm wooden plank */
+.feline-wood-plank {
+  background: linear-gradient(
+    180deg,
+    var(--shelf-wood-top) 0%,
+    var(--shelf-wood-top) 56%,
+    var(--shelf-wood-edge) 56%,
+    var(--shelf-wood-edge) 100%
+  );
+  box-shadow: 0 8px 18px -6px var(--shelf-wood-shadow);
+}

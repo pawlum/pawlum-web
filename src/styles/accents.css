@@ -1,0 +1,120 @@
+html[data-accent='blue'] {
+  --accent-primary: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.12);
+  --accent-soft-text: #1d4ed8;
+  --accent-border: rgba(37, 99, 235, 0.28);
+  --accent-ring: rgba(37, 99, 235, 0.35);
+  --accent-glow: rgba(37, 99, 235, 0.18);
+}
+
+html.dark[data-accent='blue'] {
+  --accent-primary: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-soft: rgba(59, 130, 246, 0.18);
+  --accent-soft-text: #93c5fd;
+  --accent-border: rgba(59, 130, 246, 0.35);
+  --accent-ring: rgba(96, 165, 250, 0.4);
+  --accent-glow: rgba(59, 130, 246, 0.24);
+}
+
+html[data-accent='indigo'] {
+  --accent-primary: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: rgba(79, 70, 229, 0.12);
+  --accent-soft-text: #4338ca;
+  --accent-border: rgba(79, 70, 229, 0.28);
+  --accent-ring: rgba(79, 70, 229, 0.35);
+  --accent-glow: rgba(79, 70, 229, 0.18);
+}
+
+html.dark[data-accent='indigo'] {
+  --accent-primary: #6366f1;
+  --accent-hover: #818cf8;
+  --accent-soft: rgba(99, 102, 241, 0.18);
+  --accent-soft-text: #a5b4fc;
+  --accent-border: rgba(99, 102, 241, 0.35);
+  --accent-ring: rgba(129, 140, 248, 0.4);
+  --accent-glow: rgba(99, 102, 241, 0.24);
+}
+
+html[data-accent='emerald'] {
+  --accent-primary: #059669;
+  --accent-hover: #047857;
+  --accent-soft: rgba(5, 150, 105, 0.12);
+  --accent-soft-text: #047857;
+  --accent-border: rgba(5, 150, 105, 0.28);
+  --accent-ring: rgba(5, 150, 105, 0.35);
+  --accent-glow: rgba(5, 150, 105, 0.18);
+}
+
+html.dark[data-accent='emerald'] {
+  --accent-primary: #10b981;
+  --accent-hover: #34d399;
+  --accent-soft: rgba(16, 185, 129, 0.18);
+  --accent-soft-text: #6ee7b7;
+  --accent-border: rgba(16, 185, 129, 0.35);
+  --accent-ring: rgba(52, 211, 153, 0.4);
+  --accent-glow: rgba(16, 185, 129, 0.24);
+}
+
+html[data-accent='amber'] {
+  --accent-primary: #b45309;
+  --accent-hover: #92400e;
+  --accent-soft: rgba(180, 83, 9, 0.12);
+  --accent-soft-text: #92400e;
+  --accent-border: rgba(180, 83, 9, 0.28);
+  --accent-ring: rgba(180, 83, 9, 0.35);
+  --accent-glow: rgba(180, 83, 9, 0.18);
+}
+
+html.dark[data-accent='amber'] {
+  --accent-primary: #d97706;
+  --accent-hover: #f59e0b;
+  --accent-soft: rgba(217, 119, 6, 0.18);
+  --accent-soft-text: #fcd34d;
+  --accent-border: rgba(217, 119, 6, 0.35);
+  --accent-ring: rgba(245, 158, 11, 0.4);
+  --accent-glow: rgba(217, 119, 6, 0.24);
+}
+
+html[data-accent='rose'] {
+  --accent-primary: #be123c;
+  --accent-hover: #9f1239;
+  --accent-soft: rgba(190, 18, 60, 0.12);
+  --accent-soft-text: #9f1239;
+  --accent-border: rgba(190, 18, 60, 0.28);
+  --accent-ring: rgba(190, 18, 60, 0.35);
+  --accent-glow: rgba(190, 18, 60, 0.18);
+}
+
+html.dark[data-accent='rose'] {
+  --accent-primary: #e11d48;
+  --accent-hover: #fb7185;
+  --accent-soft: rgba(225, 29, 72, 0.18);
+  --accent-soft-text: #fda4af;
+  --accent-border: rgba(225, 29, 72, 0.35);
+  --accent-ring: rgba(251, 113, 133, 0.4);
+  --accent-glow: rgba(225, 29, 72, 0.24);
+}
+
+/* Warm terracotta harmony when Feline pack uses its default amber accent */
+html[data-theme-pack='feline'][data-accent='amber'] {
+  --accent-primary: #b85d19;
+  --accent-hover: #9a4a12;
+  --accent-soft: rgba(184, 93, 25, 0.14);
+  --accent-soft-text: #8f430f;
+  --accent-border: rgba(184, 93, 25, 0.3);
+  --accent-ring: rgba(184, 93, 25, 0.36);
+  --accent-glow: rgba(184, 93, 25, 0.2);
+}
+
+html.dark[data-theme-pack='feline'][data-accent='amber'] {
+  --accent-primary: #e08238;
+  --accent-hover: #f29b56;
+  --accent-soft: rgba(224, 130, 56, 0.2);
+  --accent-soft-text: #fbd3aa;
+  --accent-border: rgba(224, 130, 56, 0.36);
+  --accent-ring: rgba(242, 155, 86, 0.4);
+  --accent-glow: rgba(224, 130, 56, 0.26);
+}

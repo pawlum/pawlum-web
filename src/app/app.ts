@@ -26,9 +26,18 @@ import { NetworkStatusService } from './core/services/network-status.service';
 import { PwaLifecycleService } from './core/services/pwa-lifecycle.service';
 import { UiStateService } from './core/services/ui-state.service';
 import { getSnapPreviewRect } from './core/utils/dock-snap.utils';
+import { TopHeaderComponent, isPrimaryHeaderRoute } from '@shared/components/top-header/top-header';
+import { ReadingFamiliarComponent } from '@shared/components/reading-familiar/reading-familiar';
+import { ReadingStreakModalComponent } from '@shared/components/reading-streak-modal/reading-streak-modal';
 import { BookCreateModalComponent } from '@features/books/components/modals/book-create-modal/book-create-modal';
 import { AuthorDetailModal } from '@features/explore/components/author-detail-modal/author-detail-modal';
 import { BooksService } from '@domain/books/services/books.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
+import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
+import {
+  ReadingFamiliarSnapshot,
+  isReadingFamiliarVisible,
+} from './core/models/reading-familiar.model';
 
 @Component({
   selector: 'app-root',
@@ -36,6 +45,9 @@ import { BooksService } from '@domain/books/services/books.service';
     RouterOutlet,
     SidebarComponent,
     BottomNavComponent,
+    TopHeaderComponent,
+    ReadingFamiliarComponent,
+    ReadingStreakModalComponent,
     BookCreateModalComponent,
     AuthorDetailModal,
     CommandPaletteComponent,
@@ -53,6 +65,8 @@ export class App {
   private readonly appPreferences = inject(AppPreferencesService);
   private readonly networkStatus = inject(NetworkStatusService);
   protected readonly booksService = inject(BooksService);
+  private readonly readingLogService = inject(ReadingLogService);
+  protected readonly readingStats = inject(ReadingStatsService);
   protected readonly confirmDialog = inject(ConfirmDialogService);
   protected readonly uiState = inject(UiStateService);
   protected readonly dockPosition = inject(DockPositionService);
@@ -63,6 +77,43 @@ export class App {
   protected readonly CloseIcon = LucideX;
   protected readonly isFallbackTransitionActive = signal(false);
   protected readonly isReaderRoute = signal(this.isReaderUrl(this.router.url));
+  protected readonly currentUrl = signal(this.router.url);
+  protected readonly showTopHeader = computed(
+    () => this.appPreferences.showTopHeader() && isPrimaryHeaderRoute(this.currentUrl())
+  );
+  protected readonly isStreakModalOpen = signal(false);
+  protected readonly currentStreakInfo = computed(() => this.readingStats.stats().streakInfo);
+  protected readonly showReadingFamiliar = computed(() =>
+    isReadingFamiliarVisible(
+      this.appPreferences.readingFamiliarMode(),
+      this.appPreferences.themePack(),
+      this.isReaderRoute()
+    )
+  );
+  protected readonly hasFamiliarOverlayAbove = computed(
+    () =>
+      this.pwaLifecycle.isUpdateAvailable() ||
+      Boolean(this.uiState.toastMessage()) ||
+      this.isStreakModalOpen()
+  );
+  protected readonly readingFamiliarSnapshot = computed<ReadingFamiliarSnapshot>(() => {
+    const today = this.formatLocalToday();
+    let todayPages = 0;
+    let todayMinutes = 0;
+    for (const log of this.readingLogService.readingLogs()) {
+      if (log.date.slice(0, 10) === today) {
+        todayPages += Math.max(0, log.pagesRead);
+        todayMinutes += Math.max(0, log.timeSpentMinutes ?? 0);
+      }
+    }
+    const activeBook = this.booksService.books().find((b) => b.status === 'reading') ?? null;
+    return {
+      todayPages,
+      todayMinutes,
+      activeBookTitle: activeBook?.title ?? null,
+      streakDays: this.currentStreakInfo().currentStreak,
+    };
+  });
   private fallbackRafId: number | null = null;
   private autoSyncIdleHandle: number | null = null;
   private autoSyncFallbackTimerId: ReturnType<typeof setTimeout> | null = null;
@@ -87,6 +138,7 @@ export class App {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe((event) => {
+        this.currentUrl.set(event.urlAfterRedirects);
         this.isReaderRoute.set(this.isReaderUrl(event.urlAfterRedirects));
       });
 
@@ -108,6 +160,14 @@ export class App {
 
   private isReaderUrl(url: string): boolean {
     return url === '/reader' || url.startsWith('/reader/');
+  }
+
+  private formatLocalToday(): string {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
   private scheduleMetadataAutoSyncCheck(): void {

@@ -54,6 +54,7 @@ export const EN_ANALYTICS_SHELL: AnalyticsShellI18n = {
     'publication-eras': 'Publication Eras',
     'saga-analytics': 'Saga Progress',
     'backlog-publishers': 'Backlog & Publishers',
+    'ownership-spending': 'Ownership & Spending',
     'personal-records': 'Personal Records',
     'top-longest-books': 'Longest Books',
     'top-rated-books': 'Highest-Rated Books',

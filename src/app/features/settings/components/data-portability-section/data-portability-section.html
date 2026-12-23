@@ -133,11 +133,21 @@
     (cancelImport)="importPanel.cancelImport()"
   />
 
-  <!-- External Platforms & Migration (Goodreads / StoryGraph / Calibre) -->
+  <!-- External Platforms & Migration (Goodreads / StoryGraph / Calibre / KOReader / Kobo) -->
   <app-external-migration-panel
     (requestCsvImport)="importPanel.openFilePicker('.csv,text/csv')"
+    (requestEreaderImport)="openEreaderImport()"
     (statusChange)="onPanelStatus($event)"
     (errorChange)="onPanelError($event)"
     (clearFeedback)="onClearFeedback()"
   />
+
+  @defer (when isEreaderImportOpen()) {
+    @if (isEreaderImportOpen()) {
+      <app-ereader-import-modal
+        (closed)="closeEreaderImport()"
+        (importCompleted)="onEreaderImportCompleted($event)"
+      />
+    }
+  }
 </section>

@@ -1,4 +1,4 @@
-import { Book, BookStatus } from '@domain/books/models/book.model';
+import { Book, BookOwnershipStatus, BookStatus } from '@domain/books/models/book.model';
 
 export type AnalyticsPeriodMode = 'current-year' | 'last-12-months' | 'all-time' | 'specific-year';
 
@@ -272,6 +272,41 @@ export interface PublisherStatItem {
 export interface BacklogAndPublishersSummary {
   backlog: BacklogForecastSummary;
   topPublishers: PublisherStatItem[];
+}
+
+export type OwnershipBreakdownKey = BookOwnershipStatus | 'unspecified';
+
+export interface OwnershipBreakdownItem {
+  key: OwnershipBreakdownKey;
+  count: number;
+  percentage: number;
+}
+
+export interface SpendTimelinePoint {
+  key: string;
+  label: string;
+  amount: number;
+  booksCount: number;
+}
+
+export interface CurrencySpendSummary {
+  currency: string;
+  periodSpend: number;
+  periodBooksCount: number;
+  allTimeSpend: number;
+  allTimeBooksCount: number;
+  averageCostPerBook: number;
+  averageCostPerPage: number | null;
+  estimatedDateCount: number;
+  timeline: SpendTimelinePoint[];
+}
+
+export interface OwnershipSpendingSummary {
+  totalBooks: number;
+  hasOwnershipData: boolean;
+  hasSpendingData: boolean;
+  breakdown: OwnershipBreakdownItem[];
+  currencies: CurrencySpendSummary[];
 }
 
 export interface BookPagesRecord {

@@ -1,0 +1,233 @@
+<section
+  data-testid="ownership-spending-widget"
+  [attr.aria-label]="i18n.t().stats.ownershipSpending.title"
+  class="flex h-full min-w-0 flex-col justify-between rounded-3xl border border-subtle bg-surface p-5 shadow-xs"
+>
+  <div class="min-w-0">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div class="min-w-0">
+        <h2 class="font-editorial text-lg font-bold tracking-tight text-ink">
+          {{ i18n.t().stats.ownershipSpending.title }}
+        </h2>
+        <p class="mt-0.5 text-xs text-ink-secondary">
+          {{ i18n.t().stats.ownershipSpending.subtitle }}
+        </p>
+      </div>
+
+      @if (data().currencies.length > 1) {
+        <div
+          role="group"
+          data-testid="currency-switcher"
+          [attr.aria-label]="i18n.t().stats.ownershipSpending.currencySelectorAria"
+          class="flex flex-wrap gap-1.5"
+        >
+          @for (entry of data().currencies; track entry.currency) {
+            @let isSelected = activeCurrency()?.currency === entry.currency;
+            <button
+              type="button"
+              [attr.data-testid]="'currency-pill-' + entry.currency"
+              [attr.aria-pressed]="isSelected"
+              (click)="selectCurrency(entry.currency)"
+              class="inline-flex min-h-[44px] items-center justify-center rounded-xl border px-3 text-xs font-semibold tracking-wide transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+              [class]="
+                isSelected
+                  ? 'border-accent bg-accent text-white shadow-xs'
+                  : 'border-subtle bg-surface-elevated text-ink hover:border-accent-border hover:bg-accent-soft hover:text-accent-soft-text'
+              "
+            >
+              {{ entry.currency }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    @if (!hasAnyData()) {
+      <div
+        data-testid="ownership-spending-empty"
+        class="mt-4 rounded-2xl border border-dashed border-subtle bg-surface-subtle/60 px-4 py-8 text-center"
+      >
+        <p class="text-sm font-semibold text-ink">
+          {{ i18n.t().stats.ownershipSpending.emptyTitle }}
+        </p>
+        <p class="mx-auto mt-1.5 max-w-md text-xs text-ink-secondary">
+          {{ i18n.t().stats.ownershipSpending.emptyDescription }}
+        </p>
+      </div>
+    } @else {
+      <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <!-- Ownership Breakdown -->
+        <div
+          data-testid="ownership-breakdown-section"
+          class="min-w-0 rounded-2xl border border-subtle bg-surface-subtle/60 p-4"
+          [class]="activeCurrency() ? 'lg:col-span-5' : 'lg:col-span-12'"
+        >
+          <p class="text-xs font-semibold text-ink-secondary">
+            {{ i18n.t().stats.ownershipSpending.ownershipTitle }}
+          </p>
+
+          @if (visibleBreakdown().length > 0) {
+            <div
+              class="mt-3 flex h-3 w-full overflow-hidden rounded-full bg-surface-elevated"
+              aria-hidden="true"
+            >
+              @for (item of visibleBreakdown(); track item.key) {
+                <div
+                  class="h-full transition-[width] duration-300 motion-reduce:transition-none"
+                  [class]="barColorClass(item.key)"
+                  [style.width.%]="item.percentage"
+                ></div>
+              }
+            </div>
+
+            <ul class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
+              @for (item of visibleBreakdown(); track item.key) {
+                <li
+                  [attr.data-testid]="'ownership-row-' + item.key"
+                  class="flex items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2 text-xs"
+                >
+                  <span class="flex min-w-0 items-center gap-2">
+                    <span
+                      class="h-2.5 w-2.5 shrink-0 rounded-full"
+                      [class]="barColorClass(item.key)"
+                      aria-hidden="true"
+                    ></span>
+                    <span class="truncate font-medium text-ink">{{ statusLabel(item.key) }}</span>
+                  </span>
+                  <span class="shrink-0 font-semibold text-ink-secondary tabular-nums">
+                    {{ item.count }} · {{ item.percentage }}%
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        <!-- Spending Summary & Timeline -->
+        <div class="min-w-0 lg:col-span-7">
+          @if (activeCurrency(); as spend) {
+            <div data-testid="spending-kpi-grid" class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div class="min-w-0 rounded-2xl border border-subtle bg-surface-subtle/60 p-3">
+                <p class="truncate text-[11px] font-medium text-ink-secondary">
+                  {{ i18n.t().stats.ownershipSpending.periodSpend }}
+                </p>
+                <p
+                  data-testid="spend-period-value"
+                  class="mt-1 truncate text-base font-bold text-ink tabular-nums sm:text-lg"
+                >
+                  {{ formatMoney(spend.periodSpend, spend.currency) }}
+                </p>
+                <p class="mt-0.5 truncate text-[11px] text-ink-muted tabular-nums">
+                  {{ formatBooksCount(spend.periodBooksCount) }}
+                </p>
+                @if (spend.estimatedDateCount > 0) {
+                  <p
+                    data-testid="spend-estimated-date-hint"
+                    class="mt-0.5 truncate text-[10px] font-medium text-amber-700 dark:text-amber-400"
+                  >
+                    {{ formatEstimatedHint(spend.estimatedDateCount) }}
+                  </p>
+                }
+              </div>
+
+              <div class="min-w-0 rounded-2xl border border-subtle bg-surface-subtle/60 p-3">
+                <p class="truncate text-[11px] font-medium text-ink-secondary">
+                  {{ i18n.t().stats.ownershipSpending.allTimeSpend }}
+                </p>
+                <p
+                  data-testid="spend-alltime-value"
+                  class="mt-1 truncate text-base font-bold text-ink tabular-nums sm:text-lg"
+                >
+                  {{ formatMoney(spend.allTimeSpend, spend.currency) }}
+                </p>
+                <p class="mt-0.5 truncate text-[11px] text-ink-muted tabular-nums">
+                  {{ formatBooksCount(spend.allTimeBooksCount) }}
+                </p>
+              </div>
+
+              <div class="min-w-0 rounded-2xl border border-subtle bg-surface-subtle/60 p-3">
+                <p class="truncate text-[11px] font-medium text-ink-secondary">
+                  {{ i18n.t().stats.ownershipSpending.avgPerBook }}
+                </p>
+                <p
+                  data-testid="spend-avg-book-value"
+                  class="mt-1 truncate text-base font-bold text-ink tabular-nums sm:text-lg"
+                >
+                  {{ formatMoney(spend.averageCostPerBook, spend.currency) }}
+                </p>
+              </div>
+
+              <div class="min-w-0 rounded-2xl border border-subtle bg-surface-subtle/60 p-3">
+                <p class="truncate text-[11px] font-medium text-ink-secondary">
+                  {{ i18n.t().stats.ownershipSpending.avgPerPage }}
+                </p>
+                <p
+                  data-testid="spend-avg-page-value"
+                  class="mt-1 truncate text-base font-bold text-ink tabular-nums sm:text-lg"
+                >
+                  @if (spend.averageCostPerPage !== null) {
+                    {{ formatMoney(spend.averageCostPerPage, spend.currency) }}
+                  } @else {
+                    —
+                  }
+                </p>
+              </div>
+            </div>
+
+            <!-- Spend Timeline Strip -->
+            <div
+              data-testid="spending-timeline"
+              class="mt-3 rounded-2xl border border-subtle bg-surface-subtle/60 p-3.5"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-semibold text-ink-secondary">
+                  {{ i18n.t().stats.ownershipSpending.timelineTitle }}
+                </p>
+                <span class="text-[11px] font-medium text-ink-muted tabular-nums">
+                  {{ spend.currency }}
+                </span>
+              </div>
+
+              @if (hasTimelineActivity()) {
+                <div class="mt-3 flex h-24 items-end gap-1 sm:gap-1.5">
+                  @for (point of spend.timeline; track point.key) {
+                    <div
+                      class="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
+                      [attr.title]="point.label + ': ' + formatMoney(point.amount, spend.currency)"
+                    >
+                      <div class="flex w-full flex-1 items-end justify-center">
+                        <div
+                          class="w-full max-w-6 rounded-t-md transition-[height] duration-300 motion-reduce:transition-none"
+                          [class]="point.amount > 0 ? 'bg-accent' : 'bg-surface-elevated'"
+                          [style.height.%]="
+                            point.amount > 0 ? timelineBarHeightPercent(point.amount) : 4
+                          "
+                        ></div>
+                      </div>
+                      <span
+                        class="w-full truncate text-center text-[9px] font-medium text-ink-muted sm:text-[10px]"
+                      >
+                        {{ point.label }}
+                      </span>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="mt-3 text-center text-xs text-ink-muted">
+                  {{ i18n.t().stats.ownershipSpending.timelineEmpty }}
+                </p>
+              }
+            </div>
+          } @else {
+            <div
+              data-testid="ownership-no-spending-hint"
+              class="rounded-2xl border border-dashed border-subtle bg-surface-subtle/60 px-4 py-5 text-center text-xs text-ink-secondary"
+            >
+              {{ i18n.t().stats.ownershipSpending.noSpendingHint }}
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</section>

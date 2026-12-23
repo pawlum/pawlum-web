@@ -177,7 +177,7 @@ test.describe('Phase 22A eBook Storage, Metadata Extraction & ZIP Portability E2
 
     // 2. Create a book with attached eBook
     await page.goto('/books');
-    await page.getByRole('button', { name: 'Crear nuevo libro' }).click();
+    await page.getByTestId('top-header-add-book-btn').click();
     await page.getByTestId('create-import-ebook-btn').click();
     await attachSampleEpubInModal(page);
     await page
@@ -231,6 +231,7 @@ test.describe('Phase 22A eBook Storage, Metadata Extraction & ZIP Portability E2
       .getByTestId('ebook-attach-confirm')
       .click();
     // Ensure series toggle is enabled and series fields are filled for structured export path check
+    await page.getByTestId('book-form-tab-publishing').click();
     const seriesCheckbox = page.locator('#create-book-series-enabled');
     if (!(await seriesCheckbox.isChecked())) {
       await page.locator('label[for="create-book-series-enabled"]').click();
@@ -334,7 +335,7 @@ test.describe('Phase 22A eBook Storage, Metadata Extraction & ZIP Portability E2
     await page.setViewportSize({ width: 375, height: 812 });
 
     await page.goto('/books');
-    await page.getByRole('button', { name: 'Crear nuevo libro' }).click();
+    await page.getByTestId('top-header-add-book-btn').click();
     await page.getByTestId('create-import-ebook-btn').click();
     await attachSampleEpubInModal(page);
 

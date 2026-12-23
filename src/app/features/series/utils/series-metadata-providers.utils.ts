@@ -20,6 +20,54 @@ export const WIKIDATA_SERIES_TIMEOUT_MS = 4500;
 export const OPEN_LIBRARY_SERIES_TIMEOUT_MS = 3500;
 const MAX_EXPECTED_VOLUMES = 500;
 
+const GENERIC_SERIES_NOISE_TERMS = new Set<string>([
+  'misterio',
+  'mystery',
+  'thriller',
+  'ficcion',
+  'fiction',
+  'novela',
+  'novel',
+  'romance',
+  'fantasia',
+  'fantasy',
+  'ciencia ficcion',
+  'science fiction',
+  'terror',
+  'horror',
+  'historia',
+  'history',
+  'biografia',
+  'biography',
+  'clasicos',
+  'classics',
+  'bestseller',
+  'coleccion',
+  'collection',
+  'pocket',
+  'debolsillo',
+  'bolsillo',
+]);
+
+const SERIES_ORDINAL_REGEX = /(?:^|[\s,(:-])(?:#|book|libro|vol\.?|tomo)\s*(\d{1,3})\b/i;
+
+export function isGenericSeriesNoise(rawName: string): boolean {
+  const normalized = normalizeTextForComparison(rawName);
+  if (!normalized || normalized.length < 2) return true;
+  return GENERIC_SERIES_NOISE_TERMS.has(normalized);
+}
+
+export function extractSeriesOrdinal(raw?: string): number | undefined {
+  if (!raw) return undefined;
+  const match = SERIES_ORDINAL_REGEX.exec(raw);
+  if (!match) return undefined;
+  const parsed = Number.parseInt(match[1], 10);
+  if (!Number.isInteger(parsed) || parsed <= 0 || parsed > MAX_EXPECTED_VOLUMES) {
+    return undefined;
+  }
+  return parsed;
+}
+
 function escapeSparqlLiteral(raw: string): string {
   return raw.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\s+/g, ' ').trim();
 }
@@ -28,16 +76,20 @@ export function buildWikidataSeriesSparqlQuery(
   seriesName: string,
   preferredLang: 'es' | 'en' = 'es'
 ): string {
-  const escaped = escapeSparqlLiteral(seriesName.toLowerCase());
+  const escaped = escapeSparqlLiteral(seriesName);
   const langOrder = preferredLang === 'es' ? 'es,en' : 'en,es';
 
   return `
-SELECT ?series ?seriesLabel ?seriesDescription ?authorLabel ?volumeCount ?startTime ?endTime ?hasPartLabel ?ordinal ?partYear WHERE {
-  VALUES ?seriesType { wd:Q277759 wd:Q1667921 }
-  ?series wdt:P31 ?seriesType ;
-          rdfs:label ?rawLabel .
-  FILTER(LANG(?rawLabel) IN ("es", "en"))
-  FILTER(CONTAINS(LCASE(STR(?rawLabel)), "${escaped}"))
+SELECT DISTINCT ?series ?seriesLabel ?seriesDescription ?authorLabel ?volumeCount ?startTime ?endTime ?hasPartLabel ?ordinal ?partYear WHERE {
+  SERVICE wikibase:mwapi {
+    bd:serviceParam wikibase:api "EntitySearch";
+                    wikibase:endpoint "www.wikidata.org";
+                    mwapi:search "${escaped}";
+                    mwapi:language "${preferredLang}".
+    ?series wikibase:apiOutputItem mwapi:item.
+  }
+  VALUES ?seriesType { wd:Q277759 wd:Q1667921 wd:Q14897293 wd:Q14406742 wd:Q21198342 }
+  ?series wdt:P31 ?seriesType .
   OPTIONAL { ?series wdt:P50 ?author . }
   OPTIONAL { ?series wdt:P2635 ?volumeCount . }
   OPTIONAL { ?series wdt:P571 ?startTime . }
@@ -47,9 +99,19 @@ SELECT ?series ?seriesLabel ?seriesDescription ?authorLabel ?volumeCount ?startT
     { ?series wdt:P576 ?endTime . }
   }
   OPTIONAL {
-    ?series p:P527 ?partStmt .
-    ?partStmt ps:P527 ?hasPart .
-    OPTIONAL { ?partStmt pq:P1545 ?ordinal . }
+    {
+      ?series p:P527 ?partStmt .
+      ?partStmt ps:P527 ?hasPart .
+      OPTIONAL { ?partStmt pq:P1545 ?ordinal . }
+    }
+    UNION
+    {
+      ?hasPart p:P179 ?partStmt .
+      ?partStmt ps:P179 ?series .
+      OPTIONAL { ?partStmt pq:P1545 ?ordinal . }
+    }
+    FILTER NOT EXISTS { ?hasPart wdt:P31 wd:Q11424 }
+    FILTER NOT EXISTS { ?hasPart wdt:P31 wd:Q5398426 }
     OPTIONAL { ?hasPart wdt:P577 ?partYear . }
   }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "${langOrder}". }
@@ -228,17 +290,24 @@ export function mapOpenLibrarySeriesDocs(
   queryTitle: string,
   queryAuthor?: string
 ): SagaMetadataCandidate[] {
-  if (docs.length === 0) return [];
+  if (docs.length === 0 || isGenericSeriesNoise(queryTitle)) return [];
 
   const authors = new Set<string>();
   const volumesByKey = new Map<string, SagaVolumeReference>();
   let firstKey: string | undefined;
 
   for (const doc of docs) {
+    const docAuthors = (doc.author_name ?? []).map((a) => a.trim()).filter(Boolean);
+    if (queryAuthor && docAuthors.length > 0) {
+      const bestAuthorScore = Math.max(
+        ...docAuthors.map((author) => computeAuthorSimilarityScore(queryAuthor, author))
+      );
+      if (bestAuthorScore < 2) continue;
+    }
+
     if (!firstKey && doc.key) firstKey = doc.key;
-    for (const author of doc.author_name ?? []) {
-      const trimmed = author.trim();
-      if (trimmed) authors.add(trimmed);
+    for (const author of docAuthors) {
+      authors.add(author);
     }
 
     const title = doc.title?.trim();
@@ -246,8 +315,10 @@ export function mapOpenLibrarySeriesDocs(
     const key = normalizeTextForComparison(title);
     if (!key || volumesByKey.has(key)) continue;
 
+    const volumeNumber = extractSeriesOrdinal(title);
     volumesByKey.set(key, {
       title,
+      ...(volumeNumber !== undefined ? { volumeNumber } : {}),
       publicationYear: doc.first_publish_year,
     });
   }

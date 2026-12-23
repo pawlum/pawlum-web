@@ -17,13 +17,11 @@ import {
   LucideBook,
   LucideCompass,
   LucideDynamicIcon,
-  LucideGitBranch,
   LucideGripHorizontal,
   LucideHome,
   LucideInfo,
   LucideLayers,
   LucideMoon,
-  LucidePlus,
   LucideRedo2,
   LucideSettings,
   LucideSun,
@@ -32,7 +30,6 @@ import {
 import { I18nService } from '../../i18n/i18n.service';
 import { DockPositionService } from '../../services/dock-position.service';
 import { ThemeService } from '../../services/theme.service';
-import { UiStateService } from '../../services/ui-state.service';
 import { UndoHistoryService } from '../../services/undo-history.service';
 import { detectSnapEdge } from '../../utils/dock-snap.utils';
 import { BrandLogoComponent } from '../brand-logo/brand-logo';
@@ -52,7 +49,6 @@ import { BrandLogoComponent } from '../brand-logo/brand-logo';
 export class BottomNavComponent implements OnDestroy {
   private readonly router = inject(Router);
   protected readonly i18n = inject(I18nService);
-  protected readonly uiState = inject(UiStateService);
   protected readonly themeService = inject(ThemeService);
   protected readonly dockPosition = inject(DockPositionService);
   protected readonly undoHistory = inject(UndoHistoryService);
@@ -64,10 +60,8 @@ export class BottomNavComponent implements OnDestroy {
   protected readonly Settings = LucideSettings;
   protected readonly About = LucideInfo;
   protected readonly Series = LucideLayers;
-  protected readonly Plus = LucidePlus;
   protected readonly Sun = LucideSun;
   protected readonly Moon = LucideMoon;
-  protected readonly Github = LucideGitBranch;
   protected readonly ArrowUp = LucideArrowUp;
   protected readonly ArrowDown = LucideArrowDown;
   protected readonly GripHorizontal = LucideGripHorizontal;
@@ -115,11 +109,6 @@ export class BottomNavComponent implements OnDestroy {
     }
   }
 
-  protected openCreate(): void {
-    this.closeMenu();
-    this.uiState.openCreateModal();
-  }
-
   protected toggleMenu(event: Event): void {
     event.stopPropagation();
     this.isMenuOpen.update((open) => !open);
@@ -136,11 +125,6 @@ export class BottomNavComponent implements OnDestroy {
   protected toggleMobileEdge(): void {
     this.dockPosition.toggleMobilePosition();
     this.isMenuOpen.set(false);
-  }
-
-  protected openGitHub(): void {
-    this.isMenuOpen.set(false);
-    window.open('https://github.com/pawlum/pawlum-web', '_blank', 'noopener,noreferrer');
   }
 
   protected onDocumentClick(event: Event): void {

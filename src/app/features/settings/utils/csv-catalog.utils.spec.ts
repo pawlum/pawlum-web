@@ -92,4 +92,43 @@ describe('csv-catalog.utils multi-format round-trip', () => {
     expect(aliasParsed.validBooks[0].status).toBe('discarded');
     expect(aliasParsed.validBooks[0].discardReason).toBe('Saga no continuada');
   });
+
+  it('round-trips extended publishing, translators, ownership, purchase, and chapter fields with formula sanitization', () => {
+    const extendedBook: Book = {
+      ...baseBook,
+      id: 'b-extended',
+      language: 'es',
+      translators: ['=Evil Translator', 'Second Translator'],
+      asin: 'B08XYZ1234',
+      literaryCategory: 'fiction',
+      ownershipStatus: 'owned',
+      purchasePrice: 19.99,
+      purchaseCurrency: 'USD',
+      purchaseDate: '2026-04-01',
+      totalChapters: 24,
+      currentChapter: 12,
+    };
+
+    const csv = serializeBooksToCsv([extendedBook]);
+    expect(csv).toContain("'=Evil Translator | Second Translator");
+    expect(csv).toContain('B08XYZ1234');
+    expect(csv).toContain('19.99');
+    expect(csv).toContain('USD');
+    expect(csv).toContain('2026-04-01');
+
+    const parsed = parseCsvCatalog(csv);
+    expect(parsed.invalidBooksCount).toBe(0);
+    expect(parsed.validBooks).toHaveLength(1);
+    const imported = parsed.validBooks[0];
+    expect(imported.language).toBe('es');
+    expect(imported.translators).toEqual(['=Evil Translator', 'Second Translator']);
+    expect(imported.asin).toBe('B08XYZ1234');
+    expect(imported.literaryCategory).toBe('fiction');
+    expect(imported.ownershipStatus).toBe('owned');
+    expect(imported.purchasePrice).toBe(19.99);
+    expect(imported.purchaseCurrency).toBe('USD');
+    expect(imported.purchaseDate).toBe('2026-04-01');
+    expect(imported.totalChapters).toBe(24);
+    expect(imported.currentChapter).toBe(12);
+  });
 });

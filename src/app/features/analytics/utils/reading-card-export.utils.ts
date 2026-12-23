@@ -177,7 +177,7 @@ export function buildReadingCardFilename(payload: ReadingCardPayload): string {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '') || 'summary';
   const styleSuffix = payload.styleId ? `-${payload.styleId}` : '';
-  return `bookstack-stats-${slug}${styleSuffix}.png`;
+  return `pawlum-stats-${slug}${styleSuffix}.png`;
 }
 
 /**

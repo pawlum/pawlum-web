@@ -3,7 +3,6 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { DockPositionService } from '../../services/dock-position.service';
 import { ThemeService } from '../../services/theme.service';
-import { UiStateService } from '../../services/ui-state.service';
 import { UndoHistoryService } from '../../services/undo-history.service';
 import { BottomNavComponent } from './bottom-nav';
 
@@ -55,20 +54,15 @@ describe('BottomNavComponent', () => {
     expect(booksLink?.classList.contains('text-accent-soft-text')).toBe(true);
   });
 
-  it('should open directional popover, toggle mobile edge top/bottom, and trigger create modal', async () => {
+  it('should open directional popover, toggle mobile edge top/bottom, and omit add-book CTA from dock', async () => {
     const dockPosition = TestBed.inject(DockPositionService);
-    const uiState = TestBed.inject(UiStateService);
     const themeService = TestBed.inject(ThemeService);
 
     const fixture = TestBed.createComponent(BottomNavComponent);
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
-    const createBtn = root.querySelector(
-      'button[aria-label="Crear nuevo libro"]'
-    ) as HTMLButtonElement;
-    createBtn.click();
-    expect(uiState.isCreateModalOpen()).toBe(true);
+    expect(root.querySelector('button[aria-label="Crear nuevo libro"]')).toBeNull();
 
     const menuTrigger = root.querySelector(
       'button[aria-label="Más opciones de navegación"]'
@@ -89,8 +83,10 @@ describe('BottomNavComponent', () => {
     // Settings is now inside the overflow popover menu (menuItems[2])
     const settingsMenuItem = menuItems[2] as HTMLAnchorElement;
     expect(settingsMenuItem.getAttribute('href')).toBe('/settings');
+    expect(root.querySelector('button[aria-label="GitHub"]')).toBeNull();
+    expect(Array.from(menuItems).some((item) => item.textContent?.includes('GitHub'))).toBe(false);
 
-    const moveBtn = menuItems[5] as HTMLButtonElement;
+    const moveBtn = menuItems[4] as HTMLButtonElement;
     moveBtn.click();
     fixture.detectChanges();
 
@@ -110,7 +106,7 @@ describe('BottomNavComponent', () => {
     expect(root.querySelector('[role="menu"]')).toBeNull();
   });
 
-  it('should render exterior grip tab and symmetric 6-control icon row', () => {
+  it('should render exterior grip tab and symmetric 5-control icon row without add-book CTA', () => {
     const dockPosition = TestBed.inject(DockPositionService);
     const fixture = TestBed.createComponent(BottomNavComponent);
     fixture.detectChanges();
@@ -139,11 +135,11 @@ describe('BottomNavComponent', () => {
     expect(dragHandle.classList.contains('top-full')).toBe(false);
     expect(dragHandle.querySelector('svg')).not.toBeNull();
 
-    // Strictly 6 balanced interactive controls in the icon row
+    // Strictly 5 balanced interactive controls in the icon row (+ Add Book lives exclusively in TopHeader)
     const controls = Array.from(iconRow.children) as HTMLElement[];
-    expect(controls.length).toBe(6);
+    expect(controls.length).toBe(5);
     expect(controls[0].getAttribute('href')).toBe('/');
-    expect(controls[5].getAttribute('aria-label')).toBe('Más opciones de navegación');
+    expect(controls[4].getAttribute('aria-label')).toBe('Más opciones de navegación');
     for (const control of controls) {
       expect(control.classList.contains('min-h-[44px]')).toBe(true);
       expect(control.classList.contains('min-w-[44px]')).toBe(true);
@@ -242,5 +238,29 @@ describe('BottomNavComponent', () => {
     dockPosition.setMobilePosition('top');
     fixture.detectChanges();
     expect(wrapper.getAttribute('data-dock-position')).toBe('top');
+  });
+
+  it('uses theme-pack dock shell classes and adapts the Cat-Reading-Book logo across themes', () => {
+    const themeService = TestBed.inject(ThemeService);
+    const fixture = TestBed.createComponent(BottomNavComponent);
+    const root = fixture.nativeElement as HTMLElement;
+
+    themeService.reset();
+    fixture.detectChanges();
+
+    const shell = root.querySelector('[data-testid="mobile-dock-shell"]');
+    const dragHandle = root.querySelector('[data-testid="dock-drag-handle"]');
+    expect(shell?.classList.contains('dock-shell')).toBe(true);
+    expect(shell?.classList.contains('bg-surface-dock')).toBe(true);
+    expect(dragHandle?.classList.contains('dock-drag-tab')).toBe(true);
+    expect(root.querySelector('app-brand-logo svg')?.getAttribute('data-brand-variant')).toBe(
+      'color'
+    );
+
+    themeService.setThemePack('minimal');
+    fixture.detectChanges();
+    expect(root.querySelector('app-brand-logo svg')?.getAttribute('data-brand-variant')).toBe(
+      'color'
+    );
   });
 });

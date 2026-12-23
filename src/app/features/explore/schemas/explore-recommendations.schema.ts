@@ -7,7 +7,7 @@ export const MAX_RECOMMENDATION_SEED_LENGTH = 200;
 export const MAX_RECOMMENDATION_ITEMS = 30;
 
 export const ExploreRecommendationReasonSchema = z.object({
-  kind: z.enum(['author', 'genre']),
+  kind: z.enum(['author', 'genre', 'discovery']),
   seed: z.string().min(1).max(MAX_RECOMMENDATION_SEED_LENGTH),
 });
 

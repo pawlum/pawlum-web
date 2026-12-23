@@ -125,7 +125,9 @@ describe('DataPortabilityService', () => {
   let themeServiceMock: {
     getTheme: ReturnType<typeof vi.fn>;
     setTheme: ReturnType<typeof vi.fn>;
-    themeMode: ReturnType<typeof signal<'light' | 'dark' | 'system'>>;
+    themeMode: ReturnType<typeof signal<'light' | 'dark' | 'amoled' | 'system'>>;
+    themePack: ReturnType<typeof signal<'editorial' | 'minimal' | 'feline'>>;
+    setThemePack: ReturnType<typeof vi.fn>;
     accent: ReturnType<typeof signal<'blue'>>;
     setAccent: ReturnType<typeof vi.fn>;
     reset: ReturnType<typeof vi.fn>;
@@ -252,7 +254,8 @@ describe('DataPortabilityService', () => {
       }),
     };
 
-    const themeModeSignal = signal<'light' | 'dark' | 'system'>('light');
+    const themeModeSignal = signal<'light' | 'dark' | 'amoled' | 'system'>('light');
+    const themePackSignal = signal<'editorial' | 'minimal' | 'feline'>('editorial');
     themeServiceMock = {
       getTheme: vi.fn(() => currentTheme),
       setTheme: vi.fn((theme: 'light' | 'dark') => {
@@ -260,6 +263,10 @@ describe('DataPortabilityService', () => {
         themeModeSignal.set(theme);
       }),
       themeMode: themeModeSignal,
+      themePack: themePackSignal,
+      setThemePack: vi.fn((pack: 'editorial' | 'minimal' | 'feline') => {
+        themePackSignal.set(pack);
+      }),
       accent: signal<'blue'>('blue'),
       setAccent: vi.fn(),
       reset: vi.fn(),
@@ -562,6 +569,7 @@ describe('DataPortabilityService', () => {
       viewModeSignal.set('compact');
       sortOptionSignal.set('title-asc');
       localStorage.setItem('bookstack:reader-tap-hint-seen', '1');
+      localStorage.setItem('pawlum_familiar_position', JSON.stringify({ x: 120, y: 240 }));
 
       await service.factoryResetAllData();
 
@@ -573,6 +581,7 @@ describe('DataPortabilityService', () => {
       });
       expect(themeServiceMock.reset).toHaveBeenCalledTimes(1);
       expect(localStorage.getItem('bookstack:reader-tap-hint-seen')).toBeNull();
+      expect(localStorage.getItem('pawlum_familiar_position')).toBeNull();
       expect(localeSignal()).toBe('es');
       expect(viewModeSignal()).toBe(DEFAULT_CATALOG_VIEW_MODE);
       expect(sortOptionSignal()).toBe(DEFAULT_CATALOG_SORT);

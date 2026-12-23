@@ -1,0 +1,506 @@
+<!-- Backdrop -->
+<div
+  class="fixed inset-0 bg-black/55 backdrop-blur-xs transition-opacity duration-200 motion-reduce:transition-none"
+  (click)="onBackdropClick()"
+  aria-hidden="true"
+></div>
+
+<!-- Dialog Panel -->
+<section
+  #dialogPanel
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="ereader-import-modal-title"
+  tabindex="-1"
+  data-testid="ereader-import-modal"
+  class="relative z-10 flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-subtle bg-surface shadow-2xl outline-none sm:rounded-2xl"
+>
+  <!-- Header -->
+  <header class="flex items-start justify-between gap-3 border-b border-subtle px-5 py-4">
+    <div class="flex min-w-0 items-start gap-3">
+      <div
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-accent-border bg-accent-soft/70 text-accent-soft-text"
+        aria-hidden="true"
+      >
+        <svg [lucideIcon]="bookOpenIcon" class="h-5 w-5"></svg>
+      </div>
+      <div class="min-w-0">
+        <h2
+          id="ereader-import-modal-title"
+          class="font-editorial text-lg leading-tight font-bold text-ink"
+        >
+          {{ i18n.t().settings.ereaderImport.modalTitle }}
+        </h2>
+        <p class="mt-0.5 text-xs leading-relaxed text-ink-secondary">
+          {{ i18n.t().settings.ereaderImport.modalSubtitle }}
+        </p>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      data-testid="ereader-import-close-btn"
+      (click)="close()"
+      [disabled]="isCommitting()"
+      [attr.aria-label]="i18n.t().common.close"
+      class="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+    >
+      <svg [lucideIcon]="xIcon" class="h-5 w-5" aria-hidden="true"></svg>
+    </button>
+  </header>
+
+  <!-- Body -->
+  <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+    <!-- Error Banner -->
+    @if (errorMessage(); as error) {
+      <div
+        role="alert"
+        data-testid="ereader-import-error-banner"
+        class="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/12 px-4 py-3 text-xs text-rose-900 dark:text-rose-200"
+      >
+        <svg
+          [lucideIcon]="alertCircleIcon"
+          class="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400"
+          aria-hidden="true"
+        ></svg>
+        <p class="min-w-0 leading-relaxed font-medium">{{ error }}</p>
+      </div>
+    }
+
+    @switch (step()) {
+      <!-- STEP 1: UPLOAD -->
+      @case ('upload') {
+        <div class="space-y-4">
+          <!-- Local-First Privacy Notice -->
+          <div
+            data-testid="ereader-privacy-callout"
+            class="flex items-start gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3.5 text-emerald-950 dark:text-emerald-100"
+          >
+            <svg
+              [lucideIcon]="shieldCheckIcon"
+              class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400"
+              aria-hidden="true"
+            ></svg>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold">
+                {{ i18n.t().settings.ereaderImport.privacyTitle }}
+              </p>
+              <p
+                class="mt-0.5 text-xs leading-relaxed text-emerald-900/85 dark:text-emerald-200/90"
+              >
+                {{ i18n.t().settings.ereaderImport.privacyDescription }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Hidden Multi-File Input -->
+          <input
+            #fileInput
+            id="ereader-import-file-input"
+            name="ereaderImportFiles"
+            type="file"
+            accept=".lua,.json,.sqlite,.txt,.md"
+            multiple
+            class="sr-only"
+            data-testid="ereader-import-file-input"
+            (change)="onFilesSelected($event)"
+          />
+
+          <!-- Accessible Dropzone -->
+          <div
+            data-testid="ereader-import-dropzone"
+            (dragover)="onDragOver($event)"
+            (dragleave)="onDragLeave($event)"
+            (drop)="onDrop($event)"
+            [class]="
+              isDragging()
+                ? 'border-accent bg-accent-soft/45'
+                : 'border-subtle bg-surface-subtle/50 hover:border-accent-border hover:bg-surface-subtle/80'
+            "
+            class="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-8 text-center transition-colors duration-150 motion-reduce:transition-none"
+          >
+            @if (isParsing()) {
+              <svg
+                [lucideIcon]="loaderIcon"
+                class="h-8 w-8 animate-spin text-accent motion-reduce:animate-none"
+                aria-hidden="true"
+              ></svg>
+              <p
+                class="mt-3 text-sm font-semibold text-ink"
+                data-testid="ereader-parsing-indicator"
+              >
+                {{ i18n.t().settings.ereaderImport.parsingTitle }}
+              </p>
+              <p class="mt-1 max-w-md text-xs text-ink-secondary">
+                {{
+                  parsingIsSqlite()
+                    ? i18n.t().settings.ereaderImport.parsingSqliteHint
+                    : i18n
+                        .t()
+                        .settings.ereaderImport.parsingDescription.replace(
+                          '{file}',
+                          parsingFileName()
+                        )
+                }}
+              </p>
+            } @else {
+              <div
+                class="flex h-12 w-12 items-center justify-center rounded-2xl border border-subtle bg-surface text-ink-secondary shadow-xs"
+                aria-hidden="true"
+              >
+                <svg [lucideIcon]="uploadIcon" class="h-5 w-5"></svg>
+              </div>
+              <p class="mt-3 text-sm font-semibold text-ink">
+                {{
+                  isDragging()
+                    ? i18n.t().settings.ereaderImport.dropzoneActiveLabel
+                    : i18n.t().settings.ereaderImport.dropzoneLabel
+                }}
+              </p>
+              <p class="mt-1 text-xs text-ink-secondary">
+                {{ i18n.t().settings.ereaderImport.dropzoneHint }}
+              </p>
+
+              <button
+                type="button"
+                data-testid="ereader-select-files-btn"
+                (click)="openFilePicker()"
+                class="mt-4 inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:opacity-95 motion-reduce:transition-none"
+              >
+                <svg [lucideIcon]="uploadIcon" class="h-4 w-4" aria-hidden="true"></svg>
+                <span>{{ i18n.t().settings.ereaderImport.selectFilesAction }}</span>
+              </button>
+            }
+          </div>
+
+          <!-- Supported Format Pills -->
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <span class="text-xs font-medium text-ink-secondary">
+              {{ i18n.t().settings.ereaderImport.supportedFormatsLabel }}:
+            </span>
+            <span
+              class="inline-flex items-center rounded-full border border-subtle bg-surface-subtle px-2.5 py-1 text-xs font-medium text-ink"
+            >
+              KOReader .lua / .json
+            </span>
+            <span
+              class="inline-flex items-center rounded-full border border-subtle bg-surface-subtle px-2.5 py-1 text-xs font-medium text-ink"
+            >
+              KoboReader.sqlite
+            </span>
+            <span
+              class="inline-flex items-center rounded-full border border-subtle bg-surface-subtle px-2.5 py-1 text-xs font-medium text-ink"
+            >
+              Kobo .txt / .md
+            </span>
+          </div>
+        </div>
+      }
+
+      <!-- STEP 2: DRY-RUN PREVIEW -->
+      @case ('preview') {
+        @if (preview(); as current) {
+          <div class="space-y-4" data-testid="ereader-import-preview">
+            <!-- Summary Pills -->
+            <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              <div
+                class="rounded-xl border border-subtle bg-surface-subtle/60 px-3 py-2.5"
+                data-testid="ereader-summary-books"
+              >
+                <p class="text-[11px] font-medium text-ink-secondary">
+                  {{ i18n.t().settings.ereaderImport.summaryDetectedBooks }}
+                </p>
+                <p class="mt-0.5 text-lg font-bold text-ink tabular-nums">
+                  {{ summaryStats().detectedBooks }}
+                </p>
+              </div>
+              <div
+                class="rounded-xl border border-subtle bg-surface-subtle/60 px-3 py-2.5"
+                data-testid="ereader-summary-new-annotations"
+              >
+                <p class="text-[11px] font-medium text-ink-secondary">
+                  {{ i18n.t().settings.ereaderImport.summaryNewAnnotations }}
+                </p>
+                <p class="mt-0.5 text-lg font-bold text-ink tabular-nums">
+                  {{ summaryStats().newAnnotations }}
+                </p>
+              </div>
+              <div
+                class="col-span-2 rounded-xl border border-subtle bg-surface-subtle/60 px-3 py-2.5 sm:col-span-1"
+                data-testid="ereader-summary-duplicates"
+              >
+                <p class="text-[11px] font-medium text-ink-secondary">
+                  {{ i18n.t().settings.ereaderImport.summaryDuplicateAnnotations }}
+                </p>
+                <p class="mt-0.5 text-lg font-bold text-ink tabular-nums">
+                  {{ summaryStats().duplicateAnnotations }}
+                </p>
+              </div>
+            </div>
+
+            <!-- Non-regressive Progress Toggle -->
+            <label
+              for="ereader-non-regressive-toggle"
+              class="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-subtle bg-surface-subtle/40 px-3.5 py-2.5"
+            >
+              <input
+                id="ereader-non-regressive-toggle"
+                name="nonRegressiveProgress"
+                type="checkbox"
+                data-testid="ereader-non-regressive-toggle"
+                [checked]="nonRegressiveProgress()"
+                (change)="toggleNonRegressive($event)"
+                class="mt-0.5 h-4 w-4 shrink-0 rounded border-subtle accent-accent"
+              />
+              <span class="min-w-0">
+                <span class="block text-xs font-semibold text-ink">
+                  {{ i18n.t().settings.ereaderImport.nonRegressiveLabel }}
+                </span>
+                <span class="mt-0.5 block text-xs leading-relaxed text-ink-secondary">
+                  {{ i18n.t().settings.ereaderImport.nonRegressiveDescription }}
+                </span>
+              </span>
+            </label>
+
+            <!-- Preview List -->
+            @if (current.items.length === 0) {
+              <p
+                class="rounded-xl border border-subtle bg-surface-subtle/40 px-4 py-6 text-center text-sm text-ink-secondary"
+              >
+                {{ i18n.t().settings.ereaderImport.noBooksDetected }}
+              </p>
+            } @else {
+              <div class="space-y-2.5" data-testid="ereader-preview-list">
+                @for (item of current.items; track item.id) {
+                  <article
+                    [attr.data-testid]="'ereader-preview-row-' + item.id"
+                    class="rounded-xl border border-subtle bg-surface-elevated p-3.5"
+                  >
+                    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div class="min-w-0 flex-1 space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <h3 class="truncate text-sm font-semibold text-ink">
+                            {{ item.imported.title }}
+                          </h3>
+                          @if (item.match; as match) {
+                            <span
+                              class="inline-flex shrink-0 items-center rounded-full border border-emerald-500/25 bg-emerald-500/12 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:text-emerald-200"
+                            >
+                              {{
+                                match.reason === 'isbn'
+                                  ? i18n.t().settings.ereaderImport.matchBadgeIsbn
+                                  : i18n.t().settings.ereaderImport.matchBadgeTitleAuthor
+                              }}
+                            </span>
+                          } @else {
+                            <span
+                              class="inline-flex shrink-0 items-center rounded-full border border-amber-500/25 bg-amber-500/12 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-200"
+                            >
+                              {{ i18n.t().settings.ereaderImport.unmatchedBadge }}
+                            </span>
+                          }
+                        </div>
+
+                        <p class="truncate text-xs text-ink-secondary">
+                          {{
+                            item.imported.author ||
+                              i18n.t().settings.portability.unknownAuthorFallback
+                          }}
+                        </p>
+
+                        <div
+                          class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs text-ink-secondary tabular-nums"
+                        >
+                          <span
+                            >{{ i18n.t().settings.ereaderImport.colProgress }}:
+                            <strong class="text-ink">{{ formatProgress(item) }}</strong></span
+                          >
+                          <span>
+                            {{
+                              i18n
+                                .t()
+                                .settings.ereaderImport.annotationsNewLabel.replace(
+                                  '{count}',
+                                  '' +
+                                    (getRowSelection(item) === 'create'
+                                      ? item.imported.annotations.length
+                                      : item.newAnnotations.length)
+                                )
+                            }}
+                          </span>
+                          @if (
+                            item.duplicateAnnotationCount > 0 && getRowSelection(item) !== 'create'
+                          ) {
+                            <span class="text-ink-muted">
+                              {{
+                                i18n
+                                  .t()
+                                  .settings.ereaderImport.annotationsDupLabel.replace(
+                                    '{count}',
+                                    '' + item.duplicateAnnotationCount
+                                  )
+                              }}
+                            </span>
+                          }
+                        </div>
+                      </div>
+
+                      <div class="w-full min-w-0 sm:w-56 sm:shrink-0">
+                        <app-ui-select
+                          [id]="'ereader-action-' + item.id"
+                          [name]="'ereaderAction-' + item.id"
+                          [testId]="'ereader-action-select-' + item.id"
+                          [ariaLabel]="
+                            i18n.t().settings.ereaderImport.colAction + ': ' + item.imported.title
+                          "
+                          [options]="getActionOptions(item)"
+                          [value]="getRowSelection(item)"
+                          (valueChange)="setRowSelection(item.id, $event)"
+                          size="sm"
+                          class="w-full"
+                        />
+                      </div>
+                    </div>
+                  </article>
+                }
+              </div>
+            }
+          </div>
+        }
+      }
+
+      <!-- STEP 3: DONE -->
+      @case ('done') {
+        @if (commitResult(); as result) {
+          <div class="space-y-4 py-2 text-center" data-testid="ereader-import-done">
+            <div
+              class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
+              aria-hidden="true"
+            >
+              <svg [lucideIcon]="checkCircleIcon" class="h-6 w-6"></svg>
+            </div>
+            <div>
+              <h3 class="font-editorial text-lg font-bold text-ink">
+                {{ i18n.t().settings.ereaderImport.doneTitle }}
+              </h3>
+              <p class="mt-1 text-xs text-ink-secondary">
+                {{ i18n.t().settings.ereaderImport.doneSubtitle }}
+              </p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 text-left sm:grid-cols-4">
+              <div class="rounded-xl border border-subtle bg-surface-subtle/60 p-3">
+                <p class="text-[11px] font-medium text-ink-secondary">
+                  {{ i18n.t().settings.ereaderImport.doneBooksCreated }}
+                </p>
+                <p
+                  data-testid="ereader-done-created"
+                  class="mt-0.5 text-xl font-bold text-ink tabular-nums"
+                >
+                  {{ result.booksCreated }}
+                </p>
+              </div>
+              <div class="rounded-xl border border-subtle bg-surface-subtle/60 p-3">
+                <p class="text-[11px] font-medium text-ink-secondary">
+                  {{ i18n.t().settings.ereaderImport.doneBooksUpdated }}
+                </p>
+                <p
+                  data-testid="ereader-done-updated"
+                  class="mt-0.5 text-xl font-bold text-ink tabular-nums"
+                >
+                  {{ result.booksUpdated }}
+                </p>
+              </div>
+              <div class="rounded-xl border border-subtle bg-surface-subtle/60 p-3">
+                <p class="text-[11px] font-medium text-ink-secondary">
+                  {{ i18n.t().settings.ereaderImport.doneAnnotationsImported }}
+                </p>
+                <p
+                  data-testid="ereader-done-annotations"
+                  class="mt-0.5 text-xl font-bold text-ink tabular-nums"
+                >
+                  {{ result.annotationsImported }}
+                </p>
+              </div>
+              <div class="rounded-xl border border-subtle bg-surface-subtle/60 p-3">
+                <p class="text-[11px] font-medium text-ink-secondary">
+                  {{ i18n.t().settings.ereaderImport.doneDuplicatesSkipped }}
+                </p>
+                <p
+                  data-testid="ereader-done-duplicates"
+                  class="mt-0.5 text-xl font-bold text-ink tabular-nums"
+                >
+                  {{ result.duplicatesSkipped }}
+                </p>
+              </div>
+            </div>
+          </div>
+        }
+      }
+    }
+  </div>
+
+  <!-- Footer -->
+  <footer
+    class="flex flex-col-reverse gap-2 border-t border-subtle bg-surface-subtle/30 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-end"
+  >
+    @switch (step()) {
+      @case ('upload') {
+        <button
+          type="button"
+          (click)="close()"
+          class="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-xl border border-subtle bg-surface px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle motion-reduce:transition-none sm:w-auto"
+        >
+          {{ i18n.t().settings.ereaderImport.cancelAction }}
+        </button>
+      }
+      @case ('preview') {
+        <button
+          type="button"
+          data-testid="ereader-back-btn"
+          [disabled]="isCommitting()"
+          (click)="backToUpload()"
+          class="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-xl border border-subtle bg-surface px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none sm:w-auto"
+        >
+          {{ i18n.t().settings.ereaderImport.backAction }}
+        </button>
+        <button
+          type="button"
+          data-testid="ereader-commit-btn"
+          [disabled]="!canCommit()"
+          (click)="commit()"
+          class="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2 text-xs font-semibold text-white transition-colors hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none sm:w-auto"
+        >
+          @if (isCommitting()) {
+            <svg
+              [lucideIcon]="loaderIcon"
+              class="h-4 w-4 animate-spin motion-reduce:animate-none"
+              aria-hidden="true"
+            ></svg>
+            <span>{{ i18n.t().settings.ereaderImport.committingAction }}</span>
+          } @else {
+            <span>{{ i18n.t().settings.ereaderImport.commitAction }}</span>
+          }
+        </button>
+      }
+      @case ('done') {
+        <button
+          type="button"
+          data-testid="ereader-import-another-btn"
+          (click)="backToUpload()"
+          class="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-xl border border-subtle bg-surface px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle motion-reduce:transition-none sm:w-auto"
+        >
+          {{ i18n.t().settings.ereaderImport.importAnotherAction }}
+        </button>
+        <button
+          type="button"
+          data-testid="ereader-done-btn"
+          (click)="close()"
+          class="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-xl bg-accent px-5 py-2 text-xs font-semibold text-white transition-colors hover:opacity-95 motion-reduce:transition-none sm:w-auto"
+        >
+          {{ i18n.t().settings.ereaderImport.doneAction }}
+        </button>
+      }
+    }
+  </footer>
+</section>

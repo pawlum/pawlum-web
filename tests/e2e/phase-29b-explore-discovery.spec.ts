@@ -168,6 +168,16 @@ async function installExploreApiMocks(page: Page): Promise<void> {
                 number_of_pages_median: 1408,
                 subject: ['Fantasy'],
               },
+              {
+                key: '/works/OL_REC_1',
+                title: 'Palabras Radiantes',
+                author_name: [authorParam],
+                first_publish_year: 2014,
+                language: ['spa'],
+                isbn: ['9788466657549'],
+                number_of_pages_median: 1248,
+                subject: ['Fantasy'],
+              },
             ],
           }),
         });
@@ -383,7 +393,7 @@ test.describe('Phase 29B: Explore & Discovery Hub', () => {
     const trendingSection = page.locator('section[aria-labelledby="explore-trending-title"]');
     await expect(trendingSection.locator('article')).toHaveCount(10);
     await trendingSection.getByRole('button', { name: /Ver Top 50/i }).click();
-    await expect(trendingSection.locator('article')).toHaveCount(18);
+    await expect(trendingSection.locator('article')).toHaveCount(12);
     await trendingSection.getByRole('button', { name: /Mostrar Top 10/i }).click();
     await expect(trendingSection.locator('article')).toHaveCount(10);
 
@@ -405,7 +415,7 @@ test.describe('Phase 29B: Explore & Discovery Hub', () => {
 
     const previewModal = page.getByRole('dialog');
     await expect(previewModal).toBeVisible();
-    await expect(previewModal).toContainText('El Camino de los Reyes');
+    await expect(previewModal).toContainText('Discovered Release 1');
     await previewModal.getByTestId('explore-quick-add-primary-btn').click();
 
     // Immediately transitions to "Already in your library" state (duplicate prevention)

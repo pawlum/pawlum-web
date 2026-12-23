@@ -314,7 +314,7 @@ export class SettingsAdvancedSectionComponent implements OnInit {
     try {
       const payload = await this.buildDiagnosticReport();
       const dateStamp = payload.exportedAt.slice(0, 10);
-      const filename = `bookstack-diagnostics-${dateStamp}.json`;
+      const filename = `pawlum-diagnostics-${dateStamp}.json`;
       const jsonContent = JSON.stringify(payload, null, 2);
 
       const blob = new Blob([jsonContent], { type: 'application/json' });

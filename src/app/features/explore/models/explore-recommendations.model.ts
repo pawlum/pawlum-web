@@ -2,7 +2,7 @@ import { InjectionToken, inject } from '@angular/core';
 import type { ExploreBookItem, ExploreFeedOrigin, ExploreLanguageScope } from './explore.model';
 import { LocalHeuristicRecommendationsProvider } from '../services/local-recommendations.provider';
 
-export type ExploreRecommendationReasonKind = 'author' | 'genre';
+export type ExploreRecommendationReasonKind = 'author' | 'genre' | 'discovery';
 
 export interface ExploreRecommendationReason {
   readonly kind: ExploreRecommendationReasonKind;

@@ -95,8 +95,8 @@ for (const viewport of [
       await seedBooks(page, '/books', SAMPLE_BOOKS);
 
       // /books: discarded book appears in "All" with count & badge
-      await expect(page.getByText('Libro Activo 28A')).toBeVisible();
-      await expect(page.getByText('Libro Descartado 28A')).toBeVisible();
+      await expect(page.locator('main').getByText('Libro Activo 28A')).toBeVisible();
+      await expect(page.locator('main').getByText('Libro Descartado 28A')).toBeVisible();
       await assertNoHorizontalOverflow(page);
 
       // /stats: discarded book remains excluded

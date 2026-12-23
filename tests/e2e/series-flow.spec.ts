@@ -103,6 +103,7 @@ test.describe('Sagas, Series & Collections (/series)', () => {
     await page.locator('#create-book-title').fill('El imperio final');
     await page.locator('#create-book-author').fill('Brandon Sanderson');
     await page.locator('#create-book-total-pages').fill('600');
+    await page.getByTestId('book-form-tab-publishing').click();
     await page.locator('label[for="create-book-series-enabled"]').click();
     await page.locator('#create-book-series-name').fill('Nacidos de la bruma');
     await page.locator('#create-book-series-volume').fill('1');
@@ -115,6 +116,7 @@ test.describe('Sagas, Series & Collections (/series)', () => {
     await page.locator('#create-book-title').fill('El pozo de la ascensión');
     await page.locator('#create-book-author').fill('Brandon Sanderson');
     await page.locator('#create-book-total-pages').fill('700');
+    await page.getByTestId('book-form-tab-publishing').click();
     await page.locator('label[for="create-book-series-enabled"]').click();
     await page.getByRole('button', { name: /Nacidos de la bruma/ }).click();
     await expect(page.locator('#create-book-series-name')).toHaveValue('Nacidos de la bruma');

@@ -53,7 +53,7 @@ describe('AnalyticsPresetsModalComponent', () => {
     expect(el.querySelector('[data-testid="preset-btn-deep-data"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="preset-active-badge-editorial"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="preset-custom-badge"]')).toBeNull();
-    expect(el.textContent).toContain('16 widgets');
+    expect(el.textContent).toContain('17 widgets');
     expect(el.textContent).toContain('4 widgets');
   });
 

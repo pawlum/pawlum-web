@@ -345,7 +345,10 @@ test.describe('Phase 28C: Calibration, Speed Test, Sharing, Sessions, Cache & Sh
 
     // Verify Saga Share Studio from SagaDetailModal
     await page.goto('/series');
-    await page.getByRole('button', { name: /Dune/i }).first().click();
+    const duneSagaBtn = page.getByRole('button', { name: /Abrir detalles de la saga: Dune/i });
+    await expect(duneSagaBtn).toBeVisible({ timeout: 10000 });
+    await duneSagaBtn.click({ position: { x: 20, y: 20 } });
+    await expect(page.getByTestId('saga-detail-share-btn')).toBeVisible({ timeout: 10000 });
     await page.getByTestId('saga-detail-share-btn').click();
     await expect(shareModal).toBeVisible();
     await page.getByTestId('entity-share-close-btn').click();

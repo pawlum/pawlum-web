@@ -51,6 +51,12 @@ export const EN_EXPLORE: ExploreI18n = {
         reasonGenre: 'Because you like {seed}',
         empty: 'No new recommendations available yet.',
       },
+      discoverNew: {
+        title: 'Discover something new',
+        subtitle: 'Books in your language from genres you have not explored yet.',
+        badge: 'New genre',
+        empty: 'No new discoveries available yet.',
+      },
       newReleases: {
         title: 'New Releases',
         subtitle: 'Recent publications in the selected language.',

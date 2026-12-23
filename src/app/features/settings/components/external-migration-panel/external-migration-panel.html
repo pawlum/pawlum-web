@@ -115,6 +115,51 @@
     </article>
   </div>
 
+  <!-- Local eReader Import Card (KOReader / Kobo) -->
+  <article
+    id="ereader-import"
+    data-setting-id="ereader-import"
+    data-testid="ereader-import-card"
+    class="mt-4 flex flex-col gap-3 rounded-xl border border-accent-border/60 bg-accent-soft/25 p-4 sm:flex-row sm:items-center sm:justify-between"
+  >
+    <div class="flex min-w-0 items-start gap-3">
+      <span
+        class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-accent-border bg-accent-soft/70 text-accent-soft-text"
+        aria-hidden="true"
+      >
+        <svg [lucideIcon]="bookOpenIcon" class="h-4 w-4"></svg>
+      </span>
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <p class="text-text-primary text-sm font-semibold">
+            {{ i18n.t().settings.ereaderImport.cardTitle }}
+          </p>
+          <span
+            class="inline-flex items-center rounded-full border border-emerald-500/25 bg-emerald-500/12 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:text-emerald-200"
+          >
+            {{ i18n.t().settings.ereaderImport.cardBadge }}
+          </span>
+        </div>
+        <p class="text-text-secondary mt-0.5 text-xs leading-relaxed">
+          {{ i18n.t().settings.ereaderImport.cardDescription }}
+        </p>
+      </div>
+    </div>
+    <button
+      type="button"
+      (click)="triggerEreaderImport()"
+      data-testid="import-source-ereader-btn"
+      class="external-action-btn group inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-accent-border bg-accent px-4 py-2.5 text-xs font-semibold whitespace-nowrap text-white hover:-translate-y-0.5 hover:opacity-95 motion-reduce:transform-none sm:w-auto"
+    >
+      <svg
+        [lucideIcon]="uploadIcon"
+        class="external-action-icon h-3.5 w-3.5 shrink-0 group-hover:-translate-y-0.5 motion-reduce:transform-none"
+        aria-hidden="true"
+      ></svg>
+      <span>{{ i18n.t().settings.ereaderImport.cardAction }}</span>
+    </button>
+  </article>
+
   <!-- Universal Goodreads-compatible CSV Export Strip -->
   <div
     class="mt-4 flex flex-col gap-3 rounded-xl border border-subtle bg-surface-subtle/50 p-4 sm:flex-row sm:items-center sm:justify-between"

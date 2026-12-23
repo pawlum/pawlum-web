@@ -196,7 +196,7 @@ test.describe('Navigation and Theme persistence', () => {
       }
 
       const controlsCount = await dockRow.locator('> *').count();
-      expect(controlsCount).toBe(6);
+      expect(controlsCount).toBe(5);
       for (let i = 0; i < controlsCount; i++) {
         const box = await dockRow.locator('> *').nth(i).boundingBox();
         expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);

@@ -257,7 +257,22 @@ async function installMocks(page: Page): Promise<void> {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ docs: releaseDocs }),
+        body: JSON.stringify({
+          docs: [
+            {
+              key: '/works/OL81613W',
+              title: 'It',
+              author_name: ['Stephen King'],
+              first_publish_year: 1986,
+              language: ['spa'],
+              isbn: makeOversizedArray('97800001', 160),
+              number_of_pages_median: 1138,
+              subject: makeOversizedArray('Horror', 120),
+              cover_i: 8231856,
+            },
+            ...releaseDocs,
+          ],
+        }),
       });
       return;
     }
