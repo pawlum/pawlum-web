@@ -111,23 +111,24 @@ describe('analytics-layout.schema', () => {
     });
   });
 
-  it('builds all 3 built-in presets with all 16 widgets registered', () => {
+  it('builds all 3 built-in presets with all 17 widgets registered', () => {
     const editorial = getAnalyticsLayoutPreset('editorial');
     const minimalist = getAnalyticsLayoutPreset('minimalist');
     const deepData = getAnalyticsLayoutPreset('deep-data');
 
-    expect(editorial.widgets).toHaveLength(16);
+    expect(editorial.widgets).toHaveLength(17);
     expect(editorial.widgets.every((w) => w.visible)).toBe(true);
 
-    expect(minimalist.widgets).toHaveLength(16);
+    expect(minimalist.widgets).toHaveLength(17);
     expect(minimalist.widgets.filter((w) => w.visible).map((w) => w.id)).toEqual([
       'kpi-grid',
       'activity-heatmap',
       'reading-velocity',
       'goal-projection',
     ]);
+    expect(minimalist.widgets.find((w) => w.id === 'ownership-spending')?.visible).toBe(false);
 
-    expect(deepData.widgets).toHaveLength(16);
+    expect(deepData.widgets).toHaveLength(17);
     expect(deepData.widgets.every((w) => w.visible)).toBe(true);
     expect(deepData.widgets.slice(0, 5).map((w) => w.id)).toEqual([
       'kpi-grid',
@@ -162,6 +163,11 @@ describe('analytics-layout.schema', () => {
       id: 'top-rated-books',
       visible: true,
       span: 'compact',
+    });
+    expect(migrated.widgets.find((w) => w.id === 'ownership-spending')).toEqual({
+      id: 'ownership-spending',
+      visible: true,
+      span: 'full',
     });
   });
 });

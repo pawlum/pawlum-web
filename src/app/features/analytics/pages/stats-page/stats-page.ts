@@ -22,6 +22,7 @@ import { AnalyticsHeaderComponent } from '../../components/layout/analytics-head
 import { AnalyticsKpiGridComponent } from '../../components/widgets/analytics-kpi-grid/analytics-kpi-grid';
 import { AnalyticsWidgetShellComponent } from '../../components/layout/analytics-widget-shell/analytics-widget-shell';
 import { BacklogPublishersWidgetComponent } from '../../components/widgets/backlog-publishers-widget/backlog-publishers-widget';
+import { OwnershipSpendingWidgetComponent } from '../../components/widgets/ownership-spending-widget/ownership-spending-widget';
 import { GenreDistributionWidgetComponent } from '../../components/widgets/genre-distribution-widget/genre-distribution-widget';
 import { GoalProjectionCardComponent } from '../../components/widgets/goal-projection-card/goal-projection-card';
 import { LengthLongevityWidgetComponent } from '../../components/widgets/length-longevity-widget/length-longevity-widget';
@@ -60,6 +61,7 @@ import type { ReadingCardPayload, ReadingCardStyleId } from '../../utils/reading
     PublicationErasWidgetComponent,
     SagaAnalyticsWidgetComponent,
     BacklogPublishersWidgetComponent,
+    OwnershipSpendingWidgetComponent,
     PersonalRecordsWidgetComponent,
     AnalyticsDrilldownModalComponent,
     AnalyticsPresetsModalComponent,

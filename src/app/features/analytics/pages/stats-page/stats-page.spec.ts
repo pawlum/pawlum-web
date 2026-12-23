@@ -147,6 +147,7 @@ describe('StatsPage Integration', () => {
     expect(el.querySelector('app-publication-eras-widget')).not.toBeNull();
     expect(el.querySelector('app-saga-analytics-widget')).not.toBeNull();
     expect(el.querySelector('app-backlog-publishers-widget')).not.toBeNull();
+    expect(el.querySelector('app-ownership-spending-widget')).not.toBeNull();
 
     // Default is current year: only 1 book completed & 500 hybrid pages
     const completedCard = el.querySelector('[data-testid="kpi-card-completed-books"]');
@@ -281,7 +282,7 @@ describe('StatsPage Integration', () => {
       const editorialIds = Array.from(el.querySelectorAll('app-analytics-widget-shell')).map(
         (node) => node.getAttribute('data-widget-id') ?? ''
       );
-      expect(editorialIds.length).toBe(16);
+      expect(editorialIds.length).toBe(17);
       expect(el.querySelector('[data-testid="hidden-widgets-tray"]')).toBeNull();
     });
   });

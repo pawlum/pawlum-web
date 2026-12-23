@@ -189,6 +189,13 @@
                   <div class="bg-surface-muted/60 h-52 animate-pulse rounded-2xl"></div>
                 }
               }
+              @case ('ownership-spending') {
+                @defer (on viewport) {
+                  <app-ownership-spending-widget />
+                } @placeholder {
+                  <div class="bg-surface-muted/60 h-52 animate-pulse rounded-2xl"></div>
+                }
+              }
               @case ('personal-records') {
                 @defer (on viewport) {
                   <app-personal-records-widget

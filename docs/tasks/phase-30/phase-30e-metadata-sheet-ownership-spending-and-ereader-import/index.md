@@ -81,7 +81,7 @@
   - Surface populated publishing, literary category, and ownership/purchase metadata in `BookDetailModalComponent`.
   - Add `es`/`en` i18n and Vitest unit/component specs.
 
-- [ ] **[Task 30E.3 — Ownership & Book Purchase Spending Analytics Widget (`/stats`)](./task-30e.3-ownership-and-spending-analytics-widget.md)**
+- [x] **[Task 30E.3 — Ownership & Book Purchase Spending Analytics Widget (`/stats`)](./task-30e.3-ownership-and-spending-analytics-widget.md)**
   - Register `'ownership-spending'` in `ANALYTICS_WIDGET_IDS` / `ANALYTICS_WIDGET_REGISTRY` and built-in presets.
   - Implement currency-grouped spending & ownership computation (`analytics-spending.utils.ts`), wire into `AnalyticsService`, and build `@defer (on viewport)` `<app-ownership-spending-widget>` in `StatsPageComponent`.
   - Add `es`/`en` i18n and Vitest unit/component specs.
