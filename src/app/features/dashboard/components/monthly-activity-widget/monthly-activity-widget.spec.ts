@@ -101,9 +101,23 @@ describe('MonthlyActivityWidgetComponent', () => {
       30
     );
 
-    const peakCell = el.querySelector('[data-activity-date="2026-03-15"]');
+    const peakCell = el.querySelector('[data-activity-date="2026-03-15"]') as HTMLElement | null;
     expect(peakCell?.getAttribute('data-activity-level')).toBe('4');
     expect(peakCell?.getAttribute('aria-label')).toContain('80');
+    expect(peakCell?.classList.contains('border')).toBe(true);
+    expect(peakCell?.style.backgroundColor).toBeTruthy();
+    expect(peakCell?.style.borderColor).toBeTruthy();
+
+    const inactiveCell = el.querySelector(
+      '[data-activity-date="2026-03-14"]'
+    ) as HTMLElement | null;
+    expect(inactiveCell?.getAttribute('data-activity-level')).toBe('0');
+    expect(inactiveCell?.classList.contains('border')).toBe(true);
+    expect(inactiveCell?.classList.contains('border-subtle')).toBe(true);
+
+    const outOfWindowCell = el.querySelector('[role="presentation"]') as HTMLElement | null;
+    expect(outOfWindowCell?.classList.contains('border')).toBe(true);
+    expect(outOfWindowCell?.classList.contains('border-subtle')).toBe(true);
   });
 
   it('constrains the calendar grid compactly, emits daySelected for in-window buttons, and keeps out-of-window cells non-interactive', () => {

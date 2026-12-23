@@ -96,10 +96,17 @@
             <button
               type="button"
               role="gridcell"
-              class="mx-auto flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition-shadow hover:ring-1 hover:ring-accent/60 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+              class="mx-auto flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border transition-shadow hover:ring-1 hover:ring-accent/60 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+              [class.border-subtle]="cell.intensity === 0"
               [class.bg-surface-subtle]="cell.intensity === 0"
               [class.ring-1]="cell.isToday"
               [class.ring-accent]="cell.isToday"
+              [style.background-color]="
+                cell.intensity > 0 ? getPawCellBackground(cell.intensity) : null
+              "
+              [style.border-color]="
+                cell.intensity > 0 ? getPawCellBorderColor(cell.intensity) : null
+              "
               [attr.data-activity-level]="cell.intensity"
               [attr.data-activity-date]="cell.dateIso"
               [attr.title]="getCellTitle(cell)"
@@ -142,8 +149,11 @@
             role="presentation"
             aria-hidden="true"
             class="mx-auto h-7 w-7 opacity-20"
-            [class.rounded-[2px]]="isMinimalTheme()"
-            [class.rounded-[4px]]="!isMinimalTheme()"
+            [class.border]="isFelineTheme()"
+            [class.border-subtle]="isFelineTheme()"
+            [class.rounded-md]="isFelineTheme()"
+            [class.rounded-[2px]]="!isFelineTheme() && isMinimalTheme()"
+            [class.rounded-[4px]]="!isFelineTheme() && !isMinimalTheme()"
             [class.bg-surface-subtle]="!isFelineTheme()"
           ></div>
         }
@@ -160,14 +170,22 @@
     <div class="flex items-center gap-1">
       @for (level of legendLevels; track level) {
         @if (isFelineTheme()) {
-          <svg
-            class="h-3 w-3"
-            viewBox="0 0 24 24"
-            [style.color]="level === 0 ? 'var(--text-muted)' : 'var(--accent-primary)'"
-            [style.opacity]="getPawOpacity(level)"
+          <span
+            class="inline-flex h-4 w-4 items-center justify-center rounded-[4px] border"
+            [class.border-subtle]="level === 0"
+            [class.bg-surface-subtle]="level === 0"
+            [style.background-color]="level > 0 ? getPawCellBackground(level) : null"
+            [style.border-color]="level > 0 ? getPawCellBorderColor(level) : null"
           >
-            <use href="#pawlum-paw-cell" fill="currentColor" />
-          </svg>
+            <svg
+              class="h-3 w-3"
+              viewBox="0 0 24 24"
+              [style.color]="level === 0 ? 'var(--text-muted)' : 'var(--accent-primary)'"
+              [style.opacity]="getPawOpacity(level)"
+            >
+              <use href="#pawlum-paw-cell" fill="currentColor" />
+            </svg>
+          </span>
         } @else {
           <span
             class="block h-2.5 w-2.5"

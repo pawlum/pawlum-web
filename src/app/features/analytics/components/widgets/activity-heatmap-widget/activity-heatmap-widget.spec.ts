@@ -188,6 +188,9 @@ describe('ActivityHeatmapWidgetComponent', () => {
       '[data-testid="heatmap-cell-2026-06-10"]'
     ) as HTMLButtonElement | null;
     expect(activeCell?.getAttribute('data-level')).toBe('4');
+    expect(activeCell?.className).toContain('border');
+    expect(activeCell?.style.backgroundColor).toBeTruthy();
+    expect(activeCell?.style.borderColor).toBeTruthy();
     const activeUse = activeCell?.querySelector('use[href="#pawlum-heatmap-paw"]');
     expect(activeUse).not.toBeNull();
 
@@ -199,11 +202,15 @@ describe('ActivityHeatmapWidgetComponent', () => {
       '[data-testid="heatmap-cell-2026-06-05"]'
     ) as HTMLButtonElement | null;
     expect(lowCell?.getAttribute('data-level')).toBe('1');
+    expect(lowCell?.className).toContain('border');
+    expect(lowCell?.style.borderColor).toBeTruthy();
     expect(lowCell?.querySelector('svg')?.style.opacity).toBe('0.38');
 
     const inactiveCell = el.querySelector('[data-testid="heatmap-cell-2026-06-06"]');
     expect(inactiveCell?.tagName).toBe('SPAN');
     expect(inactiveCell?.getAttribute('data-level')).toBe('0');
+    expect(inactiveCell?.className).toContain('border');
+    expect(inactiveCell?.className).toContain('border-subtle');
     expect(inactiveCell?.querySelector('use[href="#pawlum-heatmap-paw"]')).not.toBeNull();
 
     const legend = el.querySelector('[data-testid="heatmap-legend"]');

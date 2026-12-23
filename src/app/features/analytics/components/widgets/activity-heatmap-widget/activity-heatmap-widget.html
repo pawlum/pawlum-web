@@ -102,8 +102,10 @@
                         [attr.data-level]="cell.intensityLevel"
                         [attr.aria-label]="cellAriaLabel(cell)"
                         [attr.aria-pressed]="selectedCell()?.date === cell.date"
-                        class="heatmap-cell-btn flex h-[18px] w-[18px] items-center justify-center rounded-[3px] transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none lg:aspect-square lg:h-auto lg:w-full"
+                        class="heatmap-cell-btn flex h-[18px] w-[18px] items-center justify-center rounded-[3px] border transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none lg:aspect-square lg:h-auto lg:w-full"
                         [class]="selectedCell()?.date === cell.date ? 'ring-2 ring-accent' : ''"
+                        [style.background-color]="pawCellBackground(cell.intensityLevel)"
+                        [style.border-color]="pawCellBorderColor(cell.intensityLevel)"
                         (mouseenter)="onHoverCell(cell)"
                         (mouseleave)="onHoverCell(null)"
                         (focus)="onHoverCell(cell)"
@@ -143,7 +145,12 @@
                         aria-hidden="true"
                         [attr.data-testid]="'heatmap-cell-' + cell.date"
                         [attr.data-level]="0"
-                        class="flex h-[18px] w-[18px] items-center justify-center lg:aspect-square lg:h-auto lg:w-full"
+                        class="flex h-[18px] w-[18px] items-center justify-center rounded-[3px] border lg:aspect-square lg:h-auto lg:w-full"
+                        [class]="
+                          cell.inPeriod
+                            ? 'border-subtle bg-surface-subtle/60'
+                            : 'border-subtle/40 bg-surface-subtle/20'
+                        "
                       >
                         <svg
                           class="h-4 w-4 lg:h-[85%] lg:w-[85%]"
@@ -246,15 +253,22 @@
       <span>{{ i18n.t().stats.heatmap.less }}</span>
       @for (level of legendLevels; track level) {
         @if (isFelineTheme()) {
-          <svg
-            class="h-3.5 w-3.5"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            [style.color]="level === 0 ? 'var(--text-muted)' : 'var(--accent-primary)'"
-            [style.opacity]="pawOpacity(level)"
+          <span
+            class="inline-flex h-4 w-4 items-center justify-center rounded-[3px] border"
+            [class]="level === 0 ? 'border-subtle bg-surface-subtle/60' : ''"
+            [style.background-color]="level > 0 ? pawCellBackground(level) : null"
+            [style.border-color]="level > 0 ? pawCellBorderColor(level) : null"
           >
-            <use href="#pawlum-heatmap-paw" fill="currentColor" />
-          </svg>
+            <svg
+              class="h-3 w-3"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              [style.color]="level === 0 ? 'var(--text-muted)' : 'var(--accent-primary)'"
+              [style.opacity]="pawOpacity(level)"
+            >
+              <use href="#pawlum-heatmap-paw" fill="currentColor" />
+            </svg>
+          </span>
         } @else {
           <span
             class="inline-block h-3.5 w-3.5 rounded-[3px]"

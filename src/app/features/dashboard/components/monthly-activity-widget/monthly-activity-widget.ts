@@ -103,4 +103,34 @@ export class MonthlyActivityWidgetComponent {
         return '1';
     }
   }
+
+  protected getPawCellBackground(level: ActivityIntensityLevel): string | null {
+    switch (level) {
+      case 1:
+        return 'color-mix(in srgb, var(--accent-primary) 10%, var(--surface-subtle))';
+      case 2:
+        return 'color-mix(in srgb, var(--accent-primary) 18%, var(--surface-subtle))';
+      case 3:
+        return 'color-mix(in srgb, var(--accent-primary) 26%, var(--surface-subtle))';
+      case 4:
+        return 'color-mix(in srgb, var(--accent-primary) 34%, var(--surface-subtle))';
+      default:
+        return null;
+    }
+  }
+
+  protected getPawCellBorderColor(level: ActivityIntensityLevel): string | null {
+    switch (level) {
+      case 1:
+        return 'color-mix(in srgb, var(--accent-primary) 30%, var(--border-subtle))';
+      case 2:
+        return 'color-mix(in srgb, var(--accent-primary) 42%, var(--border-subtle))';
+      case 3:
+        return 'color-mix(in srgb, var(--accent-primary) 55%, var(--border-subtle))';
+      case 4:
+        return 'color-mix(in srgb, var(--accent-primary) 70%, var(--border-subtle))';
+      default:
+        return null;
+    }
+  }
 }

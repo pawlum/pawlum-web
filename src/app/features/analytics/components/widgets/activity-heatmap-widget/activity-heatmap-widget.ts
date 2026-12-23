@@ -152,6 +152,36 @@ export class ActivityHeatmapWidgetComponent {
     }
   }
 
+  pawCellBackground(level: HeatmapIntensityLevel): string | null {
+    switch (level) {
+      case 1:
+        return 'color-mix(in srgb, var(--accent-primary) 10%, var(--surface-subtle))';
+      case 2:
+        return 'color-mix(in srgb, var(--accent-primary) 18%, var(--surface-subtle))';
+      case 3:
+        return 'color-mix(in srgb, var(--accent-primary) 26%, var(--surface-subtle))';
+      case 4:
+        return 'color-mix(in srgb, var(--accent-primary) 34%, var(--surface-subtle))';
+      default:
+        return null;
+    }
+  }
+
+  pawCellBorderColor(level: HeatmapIntensityLevel): string | null {
+    switch (level) {
+      case 1:
+        return 'color-mix(in srgb, var(--accent-primary) 30%, var(--border-subtle))';
+      case 2:
+        return 'color-mix(in srgb, var(--accent-primary) 42%, var(--border-subtle))';
+      case 3:
+        return 'color-mix(in srgb, var(--accent-primary) 55%, var(--border-subtle))';
+      case 4:
+        return 'color-mix(in srgb, var(--accent-primary) 70%, var(--border-subtle))';
+      default:
+        return null;
+    }
+  }
+
   cellAriaLabel(cell: AnalyticsHeatmapCell): string {
     const formattedDate = formatLocalizedDate(cell.date, false, this.i18n.intlLocale());
     const t = this.i18n.t().stats.heatmap;
