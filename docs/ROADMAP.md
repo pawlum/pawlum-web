@@ -10,8 +10,7 @@
 
 ```mermaid
 flowchart LR
-  P30C["Phase 30C: Theme Defaults, Streak Modal & Symmetry (v3.5.0)"]
-  P30C --> P30D["Phase 30D: Activity, Familiar, Shelf & Saga Covers (v3.5.0)"]
+  P30D["Phase 30D: Activity, Familiar, Shelf & Saga Covers (v3.5.0)"]
   P30D --> P30E["Phase 30E: 3-Tab Metadata, Spend & eReader Import"]
   P30E --> P31["Phase 31: Local Folder Sync (File System Access)"]
   P31 --> P32["Phase 32: Saga Visual Showcase Overhaul"]
@@ -24,11 +23,6 @@ flowchart LR
 ---
 
 ## 2. Upcoming Major Feature Phases (Phases 30–36)
-
-### [Phase 30C: Theme Defaults, Brand Lock, Shell & Header Streak Modal, and Cross-Page Symmetry](tasks/phase-30/phase-30c-theme-defaults-brand-header-streak-and-symmetry/index.md)
-
-- **Status:** Planned (`v3.5.0` shared release)
-- **Summary:** Makes `feline` the default Theme Pack with universal Reading Familiar visibility and permanent full-color Pawlum emblem, deduplicates desktop dock/header controls, upgrades the TopHeader streak pill into an interactive progressive-flame modal (rebalancing Dashboard Bento), and enforces full-width UI symmetry across `320px–1280px` (including Pixel 10 `412px` and `750px`).
 
 ### [Phase 30D: Compact Interactive Activity, Draggable Familiar, Cozy Discovery Shelf, History Links & Explore Saga Covers](tasks/phase-30/phase-30d-activity-familiar-shelf-history-and-saga-covers/index.md)
 

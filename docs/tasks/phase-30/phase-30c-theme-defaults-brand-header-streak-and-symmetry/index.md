@@ -1,6 +1,6 @@
 # Phase 30C: Theme Defaults, Brand Lock, Shell & Header Streak Modal, and Cross-Page Symmetry
 
-- **Status:** Planned (Next Up — shared `v3.5.0` release across Phase 30A/30B/30C/30D)
+- **Status:** Completed 2026-12 (`v3.5.0` shared release across Phase 30A/30B/30C/30D)
 - **Version Lock:** `3.5.0` (do NOT bump `package.json` / `package-lock.json` beyond `3.5.0`)
 - **Branch:** `feat/phase-30c-defaults-shell-streak-and-symmetry` (from `develop` after Phase 30B is integrated)
 - **Goal:** Establish `feline` as Pawlum's default visual identity with a consistent full-color brand emblem and universal Reading Familiar availability, deduplicate desktop shell controls, upgrade the TopHeader streak pill into a progressive flame modal (freeing Dashboard Bento space), and enforce full-width UI symmetry across `320px`, `375px`, `412px` (Pixel 10), `750px`, and `1280px`.
@@ -83,7 +83,7 @@
   - **`/explore` Controls Bar:** Apply full-width symmetry to the language scope segmented control (`Español`, `Inglés`, `Global`), `Actualizar`, and `Ajustes` buttons across mobile, tablet, and desktop.
   - Add component regression tests verifying layout classes and zero-orphan structure.
 
-- [ ] **[Task 30C.5 — Phase 30C Verification Gate, Multi-Viewport Playwright E2E (`320px`, `375px`, `412px`, `750px`, `1280px`) & Tier-2 Sync (`v3.5.0`)](./task-30c.5-e2e-verification-and-tier2-sync.md)**
+- [x] **[Task 30C.5 — Phase 30C Verification Gate, Multi-Viewport Playwright E2E (`320px`, `375px`, `412px`, `750px`, `1280px`) & Tier-2 Sync (`v3.5.0`)](./task-30c.5-e2e-verification-and-tier2-sync.md)**
   - Create/update Playwright E2E coverage verifying: `feline` default, permanent color logo in `minimal`, universal Familiar, dock `+ Add Book` deduplication + `/settings` visibility, top-dock left-aligned search, `<kbd>` shortcut badges, TopHeader flame + Streak Modal open/close, and bounding-box symmetry/non-collision at `320px`, `375px`, `412px` (Pixel 10), `750px`, and `1280px`.
   - Run `npm run verify:quiet` and `npm run test:e2e`.
   - Confirm `package.json` & `package-lock.json` remain at **`3.5.0`** and complete Tier-2 Doc Sync (`TASKS.md`, `ROADMAP.md`, `DESIGN_SYSTEM.md`, `CONTEXT.md`, `README.md`, `README.es.md`).

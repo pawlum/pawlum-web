@@ -206,7 +206,7 @@ export const ES_SHELL: ShellI18n = {
     streakViewStats: 'Ver estadísticas',
     streakReadTag: 'Leído',
     addBook: 'Añadir libro',
-    addBookAria: 'Añadir nuevo libro',
+    addBookAria: 'Crear nuevo libro',
   },
   status: {
     pending: 'Por leer',

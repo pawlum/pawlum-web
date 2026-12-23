@@ -43,7 +43,7 @@ export const EN_SHELL: ShellI18n = {
     streakViewStats: 'View stats',
     streakReadTag: 'Read',
     addBook: 'Add book',
-    addBookAria: 'Add new book',
+    addBookAria: 'Create new book',
   },
   status: {
     pending: 'Pending',

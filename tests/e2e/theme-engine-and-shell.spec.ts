@@ -15,15 +15,15 @@ test.describe('Phase 30A: 3-Axis Theme Engine, Offline Typography & Contextual T
     await page.goto('/settings');
 
     const html = page.locator('html');
-    await expect(html).toHaveAttribute('data-theme-pack', 'editorial');
+    await expect(html).toHaveAttribute('data-theme-pack', 'feline');
 
     // Switch to Minimal pack
     await page.getByTestId('theme-pack-minimal-btn').click();
     await expect(html).toHaveAttribute('data-theme-pack', 'minimal');
 
-    // Switch to Feline pack + Pure AMOLED mode
-    await page.getByTestId('theme-pack-feline-btn').click();
-    await expect(html).toHaveAttribute('data-theme-pack', 'feline');
+    // Switch to Editorial pack + Pure AMOLED mode
+    await page.getByTestId('theme-pack-editorial-btn').click();
+    await expect(html).toHaveAttribute('data-theme-pack', 'editorial');
 
     await page.getByTestId('theme-amoled-btn').click();
     await expect(html).toHaveAttribute('data-color-mode', 'amoled');
@@ -31,14 +31,14 @@ test.describe('Phase 30A: 3-Axis Theme Engine, Offline Typography & Contextual T
 
     // Reload and verify anti-FOUC persistence
     await page.reload();
-    await expect(html).toHaveAttribute('data-theme-pack', 'feline');
+    await expect(html).toHaveAttribute('data-theme-pack', 'editorial');
     await expect(html).toHaveAttribute('data-color-mode', 'amoled');
     await expect(html).toHaveClass(/dark/);
 
-    // Switch back to Editorial + Light
-    await page.getByTestId('theme-pack-editorial-btn').click();
+    // Switch back to Feline + Light
+    await page.getByTestId('theme-pack-feline-btn').click();
     await page.getByTestId('theme-light-btn').click();
-    await expect(html).toHaveAttribute('data-theme-pack', 'editorial');
+    await expect(html).toHaveAttribute('data-theme-pack', 'feline');
     await expect(html).toHaveAttribute('data-color-mode', 'light');
   });
 
