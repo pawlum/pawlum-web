@@ -60,4 +60,23 @@ describe('app-preferences.schema', () => {
     expect(parseAppPreferences({ contentWidth: 'wide' }).contentWidth).toBe('wide');
     expect(parseAppPreferences({ contentWidth: 'fluid' }).contentWidth).toBe('fluid');
   });
+
+  it('defaults defaultPurchaseCurrency to EUR, uppercases valid ISO-4217 codes, and falls back on invalid values', () => {
+    expect(parseAppPreferences({}).defaultPurchaseCurrency).toBe('EUR');
+    expect(parseAppPreferences({ defaultPurchaseCurrency: 'usd' }).defaultPurchaseCurrency).toBe(
+      'USD'
+    );
+    expect(parseAppPreferences({ defaultPurchaseCurrency: ' gbp ' }).defaultPurchaseCurrency).toBe(
+      'GBP'
+    );
+    expect(parseAppPreferences({ defaultPurchaseCurrency: 'EURO' }).defaultPurchaseCurrency).toBe(
+      'EUR'
+    );
+    expect(parseAppPreferences({ defaultPurchaseCurrency: '12$' }).defaultPurchaseCurrency).toBe(
+      'EUR'
+    );
+    expect(parseAppPreferences({ defaultPurchaseCurrency: 42 }).defaultPurchaseCurrency).toBe(
+      'EUR'
+    );
+  });
 });

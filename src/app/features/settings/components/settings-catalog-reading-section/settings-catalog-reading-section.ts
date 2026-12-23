@@ -42,6 +42,7 @@ import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.s
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import { ExploreDiscoveryService } from '../../../explore/services/explore-discovery.service';
 import { LocalHeuristicRecommendationsProvider } from '../../../explore/services/local-recommendations.provider';
+import { SUPPORTED_PURCHASE_CURRENCIES } from '@domain/books/models/book.model';
 import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
 import {
   isValidBooksGoal,
@@ -98,6 +99,7 @@ export class SettingsCatalogReadingSectionComponent {
     'audiobook',
   ];
   protected readonly statusOptions: readonly DefaultBookStatus[] = ['pending', 'reading'];
+  protected readonly purchaseCurrencies = SUPPORTED_PURCHASE_CURRENCIES;
   protected readonly confirmationKeys = CONFIRM_SUPPRESSION_KEYS;
   protected readonly ebookMergePolicies: readonly EbookMetadataMergePolicy[] = [
     'ask',
@@ -174,6 +176,10 @@ export class SettingsCatalogReadingSectionComponent {
 
   protected readonly statusSelectOptions = computed<readonly UiSelectOption[]>(() =>
     this.statusOptions.map((status) => ({ value: status, label: this.i18n.t().status[status] }))
+  );
+
+  protected readonly purchaseCurrencyOptions = computed<readonly UiSelectOption[]>(() =>
+    this.purchaseCurrencies.map((code) => ({ value: code, label: code }))
   );
 
   protected readonly analyticsPresetOptions = computed<readonly UiSelectOption[]>(() => {
@@ -319,6 +325,13 @@ export class SettingsCatalogReadingSectionComponent {
   protected onDefaultStatusChange(rawValue: string): void {
     const nextStatus: DefaultBookStatus = rawValue === 'reading' ? 'reading' : 'pending';
     this.appPreferences.updatePreferences({ defaultBookStatus: nextStatus });
+  }
+
+  protected onDefaultPurchaseCurrencyChange(rawValue: string): void {
+    const normalized = rawValue.trim().toUpperCase();
+    if (/^[A-Z]{3}$/.test(normalized)) {
+      this.appPreferences.updatePreferences({ defaultPurchaseCurrency: normalized });
+    }
   }
 
   protected toggleTrackReadingTime(): void {

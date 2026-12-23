@@ -46,13 +46,36 @@ export interface BookLoanInfo {
   notes?: string;
 }
 
+export type LiteraryCategory = 'fiction' | 'non-fiction';
+
+export type BookOwnershipStatus = 'owned' | 'borrowed' | 'wishlist' | 'unowned';
+
+export const SUPPORTED_PURCHASE_CURRENCIES = [
+  'EUR',
+  'USD',
+  'GBP',
+  'MXN',
+  'ARS',
+  'COP',
+  'CLP',
+  'CAD',
+  'BRL',
+  'JPY',
+] as const;
+
+export type PurchaseCurrency = (typeof SUPPORTED_PURCHASE_CURRENCIES)[number];
+
 export interface Book {
   id: string;
   isbn?: string;
+  asin?: string;
   title: string;
   author: string;
+  translators?: string[];
+  language?: string;
   publisher?: string;
   publicationYear?: number;
+  literaryCategory?: LiteraryCategory;
 
   totalPages: number;
   currentPage: number;
@@ -64,6 +87,10 @@ export interface Book {
 
   status: BookStatus;
   discardReason?: string;
+  ownershipStatus?: BookOwnershipStatus;
+  purchasePrice?: number;
+  purchaseCurrency?: string;
+  purchaseDate?: string;
   format?: BookFormat | string;
   formats?: (BookFormat | string)[];
   series?: BookSeries;
@@ -89,8 +116,12 @@ export interface BookCreateDto {
   title: string;
   author: string;
   isbn?: string;
+  asin?: string;
+  translators?: string[];
+  language?: string;
   publisher?: string;
   publicationYear?: number;
+  literaryCategory?: LiteraryCategory;
   totalPages: number;
   currentPage: number;
   totalCharacters?: number;
@@ -98,6 +129,10 @@ export interface BookCreateDto {
   currentChapter?: number;
   status: BookStatus;
   discardReason?: string;
+  ownershipStatus?: BookOwnershipStatus;
+  purchasePrice?: number;
+  purchaseCurrency?: string;
+  purchaseDate?: string;
   format?: BookFormat | string;
   formats?: (BookFormat | string)[];
   series?: BookSeries;

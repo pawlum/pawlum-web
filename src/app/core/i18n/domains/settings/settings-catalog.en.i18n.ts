@@ -19,6 +19,9 @@ export const EN_SETTINGS_CATALOG: SettingsCatalogI18n = {
     readingCardDescription: 'Speed up book creation and quick page logging from the dashboard.',
     defaultFormatLabel: 'Default format',
     defaultStatusLabel: 'Default initial status',
+    defaultPurchaseCurrencyLabel: 'Default purchase currency',
+    defaultPurchaseCurrencyDescription:
+      'Default ISO 4217 currency used when recording a book purchase price.',
     trackReadingTimeLabel: 'Track reading time (minutes)',
     trackReadingTimeDescription:
       'Include the minutes duration field when logging sessions (prepares reading pace analytics).',

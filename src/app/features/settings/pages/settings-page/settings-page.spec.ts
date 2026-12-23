@@ -119,6 +119,7 @@ describe('SettingsPage', () => {
             resetAllKeyboardShortcuts: vi.fn(),
             defaultBookFormat: signal<'physical' | 'ebook' | 'audiobook'>('physical').asReadonly(),
             defaultBookStatus: signal<'pending' | 'reading'>('pending').asReadonly(),
+            defaultPurchaseCurrency: signal<string>('EUR').asReadonly(),
             showCardQuickActions: signal<boolean>(true).asReadonly(),
             showCardProgressBar: signal<boolean>(true).asReadonly(),
             showDashboardQuoteRecall: signal<boolean>(true).asReadonly(),

@@ -15,6 +15,8 @@ export interface SettingsCatalogI18n {
     readingCardDescription: string;
     defaultFormatLabel: string;
     defaultStatusLabel: string;
+    defaultPurchaseCurrencyLabel: string;
+    defaultPurchaseCurrencyDescription: string;
     trackReadingTimeLabel: string;
     trackReadingTimeDescription: string;
     readingSpeedLabel: string;
@@ -121,6 +123,9 @@ export const ES_SETTINGS_CATALOG: SettingsCatalogI18n = {
       'Agiliza el alta de libros y el registro rápido de páginas desde el panel principal.',
     defaultFormatLabel: 'Formato por defecto',
     defaultStatusLabel: 'Estado inicial',
+    defaultPurchaseCurrencyLabel: 'Moneda de compra predeterminada',
+    defaultPurchaseCurrencyDescription:
+      'Divisa ISO 4217 usada por defecto al registrar el precio de un libro.',
     trackReadingTimeLabel: 'Registrar tiempo de lectura (minutos)',
     trackReadingTimeDescription:
       'Incluye el campo de duración en minutos al registrar sesiones (prepara analíticas de ritmo lector).',

@@ -71,7 +71,7 @@
 
 ## Atomic Tasks
 
-- [ ] **[Task 30E.1 — Extended Book Domain Model, Zod Schemas, Currency Preference & Full Portability](./task-30e.1-book-domain-model-zod-preferences-and-portability.md)**
+- [x] **[Task 30E.1 — Extended Book Domain Model, Zod Schemas, Currency Preference & Full Portability](./task-30e.1-book-domain-model-zod-preferences-and-portability.md)**
   - Add optional `language`, `translators`, `asin`, `literaryCategory`, `ownershipStatus`, `purchasePrice`, `purchaseCurrency`, and `purchaseDate` to `Book` / `BookCreateDto` and `BookSchema` with strict Zod v4 bounds.
   - Add `defaultPurchaseCurrency` (`'EUR'` default) to `AppPreferencesService`, Zod schema, `/settings?tab=catalog`, `SETTINGS_SEARCH_ENTRIES`, and `es`/`en` i18n.
   - Extend CSV/JSON/`.ZIP` export & import with full round-trip parity and unit tests.

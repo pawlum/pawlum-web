@@ -15,6 +15,12 @@ export const BookStatusSchema = z.enum([
   'discarded',
 ]);
 
+export const LiteraryCategorySchema = z.enum(['fiction', 'non-fiction']);
+
+export const BookOwnershipStatusSchema = z.enum(['owned', 'borrowed', 'wishlist', 'unowned']);
+
+export const PURCHASE_CURRENCY_REGEX = /^[A-Z]{3}$/;
+
 export const BookFormatSchema = z.object({
   id: z.string().min(1).max(64),
   name: z.string().min(1).max(100),
@@ -73,8 +79,11 @@ export const BookSchema = z
   .object({
     id: z.string().min(1).max(128),
     isbn: z.string().max(32).optional(),
+    asin: z.string().trim().min(1).max(20).optional(),
     title: z.string().min(1).max(500),
     author: z.string().min(1).max(500),
+    translators: z.array(z.string().trim().min(1).max(120)).max(15).optional(),
+    language: z.string().trim().min(1).max(32).optional(),
     publisher: z.string().max(300).optional(),
     publicationYear: z
       .number()
@@ -84,6 +93,7 @@ export const BookSchema = z
         message: 'publicationYear cannot exceed currentYear + 1',
       })
       .optional(),
+    literaryCategory: LiteraryCategorySchema.optional(),
     totalPages: z.number().int().min(1, 'totalPages must be at least 1').max(100_000),
     currentPage: z.number().int().min(0).max(100_000),
     totalWords: z.number().min(0).max(100_000_000).optional(),
@@ -93,6 +103,10 @@ export const BookSchema = z
     currentChapter: z.number().min(0).max(50_000).optional(),
     status: BookStatusSchema,
     discardReason: z.string().max(300).optional(),
+    ownershipStatus: BookOwnershipStatusSchema.optional(),
+    purchasePrice: z.number().min(0).max(1_000_000).optional(),
+    purchaseCurrency: z.string().trim().toUpperCase().regex(PURCHASE_CURRENCY_REGEX).optional(),
+    purchaseDate: z.string().min(10).max(64).regex(ISO_DATE_STRING_REGEX).optional(),
     format: z.union([BookFormatSchema, z.string().max(100)]).optional(),
     formats: z
       .array(z.union([BookFormatSchema, z.string().max(100)]))

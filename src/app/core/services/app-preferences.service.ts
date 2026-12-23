@@ -64,6 +64,7 @@ export class AppPreferencesService {
   readonly contentWidth = computed(() => this._preferences().contentWidth);
   readonly defaultBookFormat = computed(() => this._preferences().defaultBookFormat);
   readonly defaultBookStatus = computed(() => this._preferences().defaultBookStatus);
+  readonly defaultPurchaseCurrency = computed(() => this._preferences().defaultPurchaseCurrency);
   readonly showCardQuickActions = computed(() => this._preferences().showCardQuickActions);
   readonly showCardProgressBar = computed(() => this._preferences().showCardProgressBar);
   readonly showDashboardQuoteRecall = computed(() => this._preferences().showDashboardQuoteRecall);

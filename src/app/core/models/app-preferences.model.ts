@@ -70,6 +70,8 @@ export type DefaultBookFormat = 'physical' | 'ebook' | 'audiobook';
 
 export type DefaultBookStatus = 'pending' | 'reading';
 
+export const DEFAULT_PURCHASE_CURRENCY = 'EUR';
+
 export const DEFAULT_READING_SPEED_WPM = 250;
 export const MIN_READING_SPEED_WPM = 80;
 export const MAX_READING_SPEED_WPM = 1000;
@@ -83,6 +85,7 @@ export interface AppPreferences {
   contentWidth: ContentWidthPreference;
   defaultBookFormat: DefaultBookFormat;
   defaultBookStatus: DefaultBookStatus;
+  defaultPurchaseCurrency: string;
   showCardQuickActions: boolean;
   showCardProgressBar: boolean;
   showDashboardQuoteRecall: boolean;
@@ -125,6 +128,7 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   contentWidth: 'standard',
   defaultBookFormat: 'physical',
   defaultBookStatus: 'pending',
+  defaultPurchaseCurrency: DEFAULT_PURCHASE_CURRENCY,
   showCardQuickActions: true,
   showCardProgressBar: true,
   showDashboardQuoteRecall: true,

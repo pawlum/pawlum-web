@@ -198,6 +198,32 @@
       </div>
     </div>
 
+    <!-- Default Purchase Currency -->
+    <div
+      data-setting-id="pref-default-purchase-currency"
+      class="flex flex-col gap-[var(--space-field-gap)] py-[var(--space-row-py)] sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+    >
+      <div class="min-w-0 space-y-0.5">
+        <span id="settings-default-purchase-currency-label" class="field-label mb-0 block truncate">
+          {{ i18n.t().settings.catalogReading.defaultPurchaseCurrencyLabel }}
+        </span>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.catalogReading.defaultPurchaseCurrencyDescription }}
+        </p>
+      </div>
+      <div class="w-full sm:w-72 sm:shrink-0">
+        <app-ui-select
+          id="settings-default-purchase-currency"
+          testId="default-purchase-currency-select"
+          class="block w-full"
+          [ariaLabelledBy]="'settings-default-purchase-currency-label'"
+          [options]="purchaseCurrencyOptions()"
+          [value]="appPreferences.defaultPurchaseCurrency()"
+          (valueChange)="onDefaultPurchaseCurrencyChange($event)"
+        />
+      </div>
+    </div>
+
     <!-- Track Reading Time Toggle -->
     <div
       data-setting-id="pref-track-time"

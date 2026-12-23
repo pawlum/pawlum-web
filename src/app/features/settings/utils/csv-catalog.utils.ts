@@ -47,6 +47,16 @@ export const CSV_COLUMNS = [
   'discardReason',
   'createdAt',
   'updatedAt',
+  'language',
+  'translators',
+  'asin',
+  'literaryCategory',
+  'ownershipStatus',
+  'purchasePrice',
+  'purchaseCurrency',
+  'purchaseDate',
+  'totalChapters',
+  'currentChapter',
 ] as const;
 
 type CsvColumnName = (typeof CSV_COLUMNS)[number];
@@ -120,6 +130,26 @@ function extractCsvField(book: Book, column: CsvColumnName): string {
       return book.createdAt;
     case 'updatedAt':
       return book.updatedAt;
+    case 'language':
+      return book.language ?? '';
+    case 'translators':
+      return book.translators && book.translators.length > 0 ? book.translators.join(' | ') : '';
+    case 'asin':
+      return book.asin ?? '';
+    case 'literaryCategory':
+      return book.literaryCategory ?? '';
+    case 'ownershipStatus':
+      return book.ownershipStatus ?? '';
+    case 'purchasePrice':
+      return book.purchasePrice !== undefined ? String(book.purchasePrice) : '';
+    case 'purchaseCurrency':
+      return book.purchaseCurrency ?? '';
+    case 'purchaseDate':
+      return book.purchaseDate ?? '';
+    case 'totalChapters':
+      return book.totalChapters !== undefined ? String(book.totalChapters) : '';
+    case 'currentChapter':
+      return book.currentChapter !== undefined ? String(book.currentChapter) : '';
   }
 }
 
@@ -177,6 +207,25 @@ function mapCsvRowToBookCandidate(
   const discardReason = getCell('discardReason') || undefined;
   const createdAt = getCell('createdAt') || nowIso;
   const updatedAt = getCell('updatedAt') || nowIso;
+  const language = getCell('language') || undefined;
+  const translatorsRaw = getCell('translators');
+  const translators = translatorsRaw
+    ? translatorsRaw
+        .split('|')
+        .map((t) => t.trim())
+        .filter((t) => t.length > 0)
+    : undefined;
+  const asin = getCell('asin') || undefined;
+  const literaryCategory = getCell('literaryCategory') || undefined;
+  const ownershipStatus = getCell('ownershipStatus') || undefined;
+  const purchasePriceRaw = getCell('purchasePrice');
+  const purchasePrice = purchasePriceRaw ? Number.parseFloat(purchasePriceRaw) : undefined;
+  const purchaseCurrency = getCell('purchaseCurrency') || undefined;
+  const purchaseDate = getCell('purchaseDate') || undefined;
+  const totalChaptersRaw = getCell('totalChapters');
+  const totalChapters = totalChaptersRaw ? Number.parseInt(totalChaptersRaw, 10) : undefined;
+  const currentChapterRaw = getCell('currentChapter');
+  const currentChapter = currentChapterRaw ? Number.parseInt(currentChapterRaw, 10) : undefined;
 
   const candidate: Record<string, unknown> = {
     id,
@@ -213,6 +262,22 @@ function mapCsvRowToBookCandidate(
   if (synopsis) candidate['synopsis'] = synopsis;
   if (notes) candidate['notes'] = notes;
   if (discardReason) candidate['discardReason'] = discardReason;
+  if (language) candidate['language'] = language;
+  if (translators && translators.length > 0) candidate['translators'] = translators;
+  if (asin) candidate['asin'] = asin;
+  if (literaryCategory) candidate['literaryCategory'] = literaryCategory;
+  if (ownershipStatus) candidate['ownershipStatus'] = ownershipStatus;
+  if (purchasePrice !== undefined && Number.isFinite(purchasePrice)) {
+    candidate['purchasePrice'] = purchasePrice;
+  }
+  if (purchaseCurrency) candidate['purchaseCurrency'] = purchaseCurrency;
+  if (purchaseDate) candidate['purchaseDate'] = purchaseDate;
+  if (totalChapters !== undefined && Number.isFinite(totalChapters)) {
+    candidate['totalChapters'] = totalChapters;
+  }
+  if (currentChapter !== undefined && Number.isFinite(currentChapter)) {
+    candidate['currentChapter'] = currentChapter;
+  }
   if (seriesName) {
     candidate['series'] = {
       id: slugifySeries(seriesName) || generateBookUuid(),
