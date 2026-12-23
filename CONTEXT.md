@@ -41,7 +41,7 @@ src/
     │   ├── services/                          # app-preferences, confirm-dialog, cover-blob, cover-color, dock-position, keyboard-shortcuts, metadata-cache, network-status, pwa-install, storage-adapter (+ idb/binary/prefs utils), tab-sync, theme, ui-state, undo-history
     │   └── utils/                             # date-formatter.ts, dock-snap.utils.ts, header-route.utils.ts
     ├── shared/                                # @shared/* — zero feature imports
-    │   ├── components/{annual-goal-editor-modal,entity-share-modal,reading-familiar,reading-sessions-history-modal,reading-speed-test-modal,reading-streak-modal,streak-flame-icon,top-header,ui-select}/
+    │   ├── components/{annual-goal-editor-modal,day-activity-modal,entity-share-modal,reading-familiar,reading-sessions-history-modal,reading-speed-test-modal,reading-streak-modal,streak-flame-icon,top-header,ui-select}/
     │   ├── data/reading-speed-passages.ts     # Curated bilingual es/en passages + 3 MCQs each
     │   ├── pipes/resolve-cover.pipe.ts        # Resolves idb-cover://<bookId> with ref-counting
     │   ├── schemas/entity-share-snapshot.schema.ts  # Zod v4 portable book/saga share snapshots

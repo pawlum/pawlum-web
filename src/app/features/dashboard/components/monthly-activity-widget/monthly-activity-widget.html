@@ -75,8 +75,8 @@
     </div>
   </div>
 
-  <!-- Mon–Sun aligned mini-calendar grid -->
-  <div class="mt-4">
+  <!-- Mon–Sun aligned compact mini-calendar grid -->
+  <div class="mx-auto mt-3 w-full max-w-[252px]">
     <div class="mb-1.5 grid grid-cols-7 gap-1 text-center" aria-hidden="true">
       @for (dayLabel of weekdayHeaders(); track $index) {
         <span class="text-[10px] font-bold text-ink-muted uppercase">
@@ -86,16 +86,17 @@
     </div>
 
     <div
-      class="grid grid-cols-7 gap-1 sm:gap-1.5"
+      class="grid grid-cols-7 gap-1"
       role="grid"
       [attr.aria-label]="i18n.t().dashboard.monthlyActivity.gridAria"
     >
       @for (cell of summary().cells; track cell.dateIso) {
         @if (cell.inWindow) {
           @if (isFelineTheme()) {
-            <div
+            <button
+              type="button"
               role="gridcell"
-              class="flex aspect-square w-full items-center justify-center rounded-md"
+              class="mx-auto flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition-shadow hover:ring-1 hover:ring-accent/60 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
               [class.bg-surface-subtle]="cell.intensity === 0"
               [class.ring-1]="cell.isToday"
               [class.ring-accent]="cell.isToday"
@@ -103,9 +104,10 @@
               [attr.data-activity-date]="cell.dateIso"
               [attr.title]="getCellTitle(cell)"
               [attr.aria-label]="getCellTitle(cell)"
+              (click)="daySelected.emit(cell.dateIso)"
             >
               <svg
-                class="h-4 w-4 sm:h-[18px] sm:w-[18px]"
+                class="h-[18px] w-[18px]"
                 viewBox="0 0 24 24"
                 aria-hidden="true"
                 [style.color]="cell.intensity === 0 ? 'var(--text-muted)' : 'var(--accent-primary)'"
@@ -113,11 +115,12 @@
               >
                 <use href="#pawlum-paw-cell" fill="currentColor" />
               </svg>
-            </div>
+            </button>
           } @else {
-            <div
+            <button
+              type="button"
               role="gridcell"
-              class="aspect-square w-full"
+              class="mx-auto block h-7 w-7 cursor-pointer transition-shadow hover:ring-1 hover:ring-accent/60 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
               [class.rounded-[2px]]="isMinimalTheme()"
               [class.rounded-[4px]]="!isMinimalTheme()"
               [class.bg-surface-subtle]="cell.intensity === 0"
@@ -131,13 +134,14 @@
               [attr.data-activity-date]="cell.dateIso"
               [attr.title]="getCellTitle(cell)"
               [attr.aria-label]="getCellTitle(cell)"
-            ></div>
+              (click)="daySelected.emit(cell.dateIso)"
+            ></button>
           }
         } @else {
           <div
             role="presentation"
             aria-hidden="true"
-            class="aspect-square w-full opacity-20"
+            class="mx-auto h-7 w-7 opacity-20"
             [class.rounded-[2px]]="isMinimalTheme()"
             [class.rounded-[4px]]="!isMinimalTheme()"
             [class.bg-surface-subtle]="!isFelineTheme()"

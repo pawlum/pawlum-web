@@ -97,6 +97,16 @@ export interface DashboardI18n {
       gridAria: string;
       outOfWindowLabel: string;
     };
+    dayActivityModal: {
+      title: string;
+      pagesLabel: string;
+      minutesShort: string;
+      sessionsCountSingular: string;
+      sessionsCountPlural: string;
+      emptyDayMessage: string;
+      openBookAriaPrefix: string;
+      closeAria: string;
+    };
     discoveryShelf: {
       title: string;
       subtitle: string;
@@ -251,6 +261,16 @@ export const ES_DASHBOARD: DashboardI18n = {
       noActivityDay: 'Sin lectura registrada',
       gridAria: 'Calendario de actividad de lectura de los últimos 30 días',
       outOfWindowLabel: 'Fuera del rango de 30 días',
+    },
+    dayActivityModal: {
+      title: 'Actividad del día',
+      pagesLabel: 'págs.',
+      minutesShort: 'min',
+      sessionsCountSingular: 'sesión',
+      sessionsCountPlural: 'sesiones',
+      emptyDayMessage: 'Sin sesiones de lectura registradas en este día.',
+      openBookAriaPrefix: 'Abrir libro:',
+      closeAria: 'Cerrar detalle del día',
     },
     discoveryShelf: {
       title: 'Para tu estantería',

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { describe, expect, it, beforeEach } from 'vitest';
+import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { ThemeService } from '@core/services/theme.service';
 import type { Book, ReadingLog } from '@domain/books/models/book.model';
 import { MonthlyActivityWidgetComponent } from './monthly-activity-widget';
@@ -104,5 +104,29 @@ describe('MonthlyActivityWidgetComponent', () => {
     const peakCell = el.querySelector('[data-activity-date="2026-03-15"]');
     expect(peakCell?.getAttribute('data-activity-level')).toBe('4');
     expect(peakCell?.getAttribute('aria-label')).toContain('80');
+  });
+
+  it('constrains the calendar grid compactly, emits daySelected for in-window buttons, and keeps out-of-window cells non-interactive', () => {
+    const daySelectedSpy = vi.fn();
+    fixture.componentInstance.daySelected.subscribe(daySelectedSpy);
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.max-w-\\[252px\\]')).not.toBeNull();
+
+    const inWindowButtons = el.querySelectorAll('button[role="gridcell"]');
+    expect(inWindowButtons).toHaveLength(30);
+
+    const targetBtn = el.querySelector(
+      'button[data-activity-date="2026-03-15"]'
+    ) as HTMLButtonElement | null;
+    expect(targetBtn).not.toBeNull();
+    targetBtn?.click();
+    expect(daySelectedSpy).toHaveBeenCalledWith('2026-03-15');
+
+    const outOfWindowCells = el.querySelectorAll('[role="presentation"]');
+    expect(outOfWindowCells.length).toBeGreaterThan(0);
+    for (const cell of Array.from(outOfWindowCells)) {
+      expect(cell.tagName).not.toBe('BUTTON');
+    }
   });
 });

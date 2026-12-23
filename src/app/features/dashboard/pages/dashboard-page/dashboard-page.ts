@@ -29,6 +29,7 @@ import { BookDetailModalComponent } from '@features/books/components/modals/book
 import { BookEditModalComponent } from '@features/books/components/modals/book-edit-modal/book-edit-modal';
 import { QuoteCardPreviewModalComponent } from '@features/books/components/modals/quote-card-preview-modal/quote-card-preview-modal';
 import { ReadingSessionsHistoryModalComponent } from '@shared/components/reading-sessions-history-modal/reading-sessions-history-modal';
+import { DayActivityModalComponent } from '@shared/components/day-activity-modal/day-activity-modal';
 
 @Component({
   selector: 'app-dashboard-page',
@@ -47,6 +48,7 @@ import { ReadingSessionsHistoryModalComponent } from '@shared/components/reading
     BookEditModalComponent,
     QuoteCardPreviewModalComponent,
     ReadingSessionsHistoryModalComponent,
+    DayActivityModalComponent,
   ],
   templateUrl: './dashboard-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -84,6 +86,7 @@ export class DashboardPage {
   protected readonly selectedExploreBook = signal<ExploreBookItem | null>(null);
   protected readonly showSessionsHistory = signal(false);
   protected readonly editingSessionLog = signal<ReadingLog | null>(null);
+  protected readonly selectedActivityDate = signal<string | null>(null);
 
   constructor() {
     void this.readingAnnotationsService.ensureInitialized();
@@ -217,5 +220,18 @@ export class DashboardPage {
 
   protected handleGoalsUpdated(newGoals: ReadingGoals): void {
     this.readingStatsService.saveGoals(newGoals);
+  }
+
+  protected handleActivityDaySelected(dateIso: string): void {
+    this.selectedActivityDate.set(dateIso);
+  }
+
+  protected handleCloseDayActivity(): void {
+    this.selectedActivityDate.set(null);
+  }
+
+  protected handleSelectBookFromDayActivity(bookId: string): void {
+    this.selectedActivityDate.set(null);
+    this.selectedBookForDetailId.set(bookId);
   }
 }

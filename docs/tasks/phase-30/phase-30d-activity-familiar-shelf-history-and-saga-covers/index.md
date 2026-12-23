@@ -58,7 +58,7 @@
 
 ## Atomic Tasks
 
-- [ ] **[Task 30D.1 — Compact Dashboard 30-Day Activity Grid, Clickable Day-Detail Modal & Compact Drilldown Modal](./task-30d.1-compact-monthly-activity-and-day-detail-modal.md)**
+- [x] **[Task 30D.1 — Compact Dashboard 30-Day Activity Grid, Clickable Day-Detail Modal & Compact Drilldown Modal](./task-30d.1-compact-monthly-activity-and-day-detail-modal.md)**
   - Shrink `MonthlyActivityWidgetComponent` cells to a crisp compact calendar (`max-w-[264px]`, compact cell size) so days look balanced on all viewports.
   - Convert in-window day cells into accessible `<button type="button">` controls emitting `daySelected(dateIso)` to `DashboardPageComponent`, opening a compact day-detail modal displaying that day's sessions, books, and page totals (plus direct book click).
   - Compact `AnalyticsDrilldownModalComponent` when inspecting a specific day (`filter().kind === 'date'`) to `max-w-md` with tighter header/body padding.

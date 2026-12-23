@@ -10,10 +10,12 @@
 >
   <div
     data-testid="analytics-drilldown-panel"
-    class="modal-panel relative flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl"
+    class="modal-panel relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl"
+    [class]="filter().kind === 'date' ? 'max-w-md' : 'max-w-2xl'"
   >
     <div
-      class="flex items-start justify-between gap-3 border-b border-subtle bg-surface-subtle/60 px-5 py-4 sm:px-6"
+      class="flex items-start justify-between gap-3 border-b border-subtle bg-surface-subtle/60"
+      [class]="filter().kind === 'date' ? 'px-4 py-3' : 'px-5 py-4 sm:px-6'"
     >
       <div class="min-w-0 flex-1">
         <p class="text-[11px] font-semibold text-ink-muted">
@@ -57,7 +59,10 @@
       </button>
     </div>
 
-    <div class="modal-scroll-area no-scrollbar flex-1 space-y-2.5 overflow-y-auto p-5 sm:p-6">
+    <div
+      class="modal-scroll-area no-scrollbar flex-1 space-y-2.5 overflow-y-auto"
+      [class]="filter().kind === 'date' ? 'p-4' : 'p-5 sm:p-6'"
+    >
       @if (dateSummary(); as summary) {
         @if (matchingItems().length > 0 && (summary.totalPages > 0 || summary.totalMinutes > 0)) {
           <div

@@ -125,6 +125,24 @@ describe('AnalyticsDrilldownModalComponent', () => {
       '[data-testid="drilldown-book-estimated-b1"]'
     ) as HTMLElement | null;
     expect(estimatedPill).toBeTruthy();
+
+    const panel = fixture.nativeElement.querySelector(
+      '[data-testid="analytics-drilldown-panel"]'
+    ) as HTMLElement | null;
+    expect(panel?.classList.contains('max-w-md')).toBe(true);
+    expect(panel?.classList.contains('max-w-2xl')).toBe(false);
+  });
+
+  it('preserves max-w-2xl panel width for non-date drilldown categories', () => {
+    const fixture = TestBed.createComponent(AnalyticsDrilldownModalComponent);
+    fixture.componentRef.setInput('filter', { kind: 'genre', genre: 'Sci-Fi' });
+    fixture.detectChanges();
+
+    const panel = fixture.nativeElement.querySelector(
+      '[data-testid="analytics-drilldown-panel"]'
+    ) as HTMLElement | null;
+    expect(panel?.classList.contains('max-w-2xl')).toBe(true);
+    expect(panel?.classList.contains('max-w-md')).toBe(false);
   });
 
   it('emits closed on Escape key press', () => {

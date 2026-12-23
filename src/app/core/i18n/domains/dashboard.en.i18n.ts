@@ -121,6 +121,16 @@ export const EN_DASHBOARD: DashboardI18n = {
       gridAria: 'Reading activity calendar for the last 30 days',
       outOfWindowLabel: 'Outside 30-day window',
     },
+    dayActivityModal: {
+      title: 'Day activity',
+      pagesLabel: 'pages',
+      minutesShort: 'min',
+      sessionsCountSingular: 'session',
+      sessionsCountPlural: 'sessions',
+      emptyDayMessage: 'No reading sessions logged on this day.',
+      openBookAriaPrefix: 'Open book:',
+      closeAria: 'Close day details',
+    },
     discoveryShelf: {
       title: 'For your shelf',
       subtitle: 'Quick discoveries based on your reads',
