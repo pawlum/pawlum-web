@@ -1,6 +1,6 @@
 # Phase 30D: Compact Interactive Activity, Draggable Familiar, Cozy Discovery Shelf, History Links & Explore Saga Covers
 
-- **Status:** Planned (Follows Phase 30C — shared `v3.5.0` release across Phase 30A/30B/30C/30D)
+- **Status:** Completed 2026-12 (Shared `v3.5.0` release across Phase 30A/30B/30C/30D)
 - **Version Lock:** `3.5.0` (do NOT bump `package.json` / `package-lock.json` beyond `3.5.0`)
 - **Branch:** `feat/phase-30d-activity-familiar-shelf-and-sagas` (from `develop` after Phase 30C is integrated)
 - **Goal:** Refine Dashboard and `/stats` activity visuals (compact clickable 30-day grid, smaller day-detail modal, feline paw cells on the 365-day heatmap), make the Reading Familiar freely draggable with legible active-book display, upgrade the Discovery Shelf into a smooth scrollbar-free single-row shelf with warm ambiance, enable direct book navigation from full session history, and add first-book cover fallbacks for `/explore` recommended sagas.
@@ -80,7 +80,7 @@
   - Upgrade the `feline` shelf into a cozy illustrated-style wooden library showcase using pure CSS + lightweight inline SVGs (`~5–8 KB`, zero raster images, full Light/Dark/AMOLED token support): beveled wooden plank with grounded under-book contact shadows, horizontal cover+metadata book cards resting on the ledge, top-right mini floating shelf vignette (mug + pastel books + trailing plant), subtle recessed lower-shelf book-spine & botanical cavity beneath the plank, and 1–2 unobtrusive desktop ledge props (sleeping cat / mini book) kept out of mobile (`320px–412px`) touch zones.
   - Add unit/component tests for overflow detection, single-row layout, theme-pack shelf variants, and `offlineMode` TBR fallback.
 
-- [ ] **[Task 30D.5 — Full Session History Book Links, `/explore` Recommended Saga First-Book Covers & Phase 30D Final `v3.5.0` Release Verification](./task-30d.5-history-book-links-saga-covers-and-v350-release-sync.md)**
+- [x] **[Task 30D.5 — Full Session History Book Links, `/explore` Recommended Saga First-Book Covers & Phase 30D Final `v3.5.0` Release Verification](./task-30d.5-history-book-links-saga-covers-and-v350-release-sync.md)**
   - Make each row's cover + book title in `ReadingSessionsHistoryModalComponent` an accessible clickable button emitting `bookSelected(bookId)`, wired in both Dashboard (`/`) and `/stats` to open the book detail modal (or `/books?bookId=`).
   - Add lightweight, `offlineMode`-gated, concurrency-2 first-book cover fallback resolution in `ExploreSagaService` (checking local library matches first, then Open Library / Google Books first-volume thumbnail with `metadataCache` caching) so recommended/author sagas display Volume 1's cover instead of an empty monogram.
   - Add Vitest unit tests + Playwright E2E regression suite covering all Phase 30D flows across `320px`, `375px`, `412px`, and `1280px`.

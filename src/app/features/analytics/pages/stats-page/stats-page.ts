@@ -170,6 +170,11 @@ export class StatsPage {
     this.openBookDetail(book.id);
   }
 
+  protected handleSelectBookFromHistory(bookId: string): void {
+    this.showSessionsHistory.set(false);
+    this.openBookDetail(bookId);
+  }
+
   protected handleExportReadingCard(): void {
     const t = this.i18n.t();
     const kpis = this.analyticsService.kpiSummary();

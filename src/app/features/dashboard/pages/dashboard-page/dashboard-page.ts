@@ -234,4 +234,9 @@ export class DashboardPage {
     this.selectedActivityDate.set(null);
     this.selectedBookForDetailId.set(bookId);
   }
+
+  protected handleSelectBookFromHistory(bookId: string): void {
+    this.showSessionsHistory.set(false);
+    this.selectedBookForDetailId.set(bookId);
+  }
 }

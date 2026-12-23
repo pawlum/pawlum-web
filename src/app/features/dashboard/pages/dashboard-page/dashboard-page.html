@@ -216,6 +216,7 @@
         [suspended]="editingSessionLog() !== null"
         (closed)="showSessionsHistory.set(false)"
         (editRequested)="editingSessionLog.set($event)"
+        (bookSelected)="handleSelectBookFromHistory($event)"
       />
     }
   }

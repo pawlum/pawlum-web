@@ -9,12 +9,13 @@ import {
 } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
 import { LucideCheck, LucideDynamicIcon, LucideLayers } from '@core/icons/lucide-icons';
+import { ResolveCoverPipe } from '@shared/pipes/resolve-cover.pipe';
 import type { ExploreSagaItem } from '../../models/explore-saga.model';
 
 @Component({
   selector: 'app-explore-saga-card',
   standalone: true,
-  imports: [LucideDynamicIcon],
+  imports: [LucideDynamicIcon, ResolveCoverPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './explore-saga-card.html',
 })
