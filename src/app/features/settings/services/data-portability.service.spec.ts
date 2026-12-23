@@ -569,6 +569,7 @@ describe('DataPortabilityService', () => {
       viewModeSignal.set('compact');
       sortOptionSignal.set('title-asc');
       localStorage.setItem('bookstack:reader-tap-hint-seen', '1');
+      localStorage.setItem('pawlum_familiar_position', JSON.stringify({ x: 120, y: 240 }));
 
       await service.factoryResetAllData();
 
@@ -580,6 +581,7 @@ describe('DataPortabilityService', () => {
       });
       expect(themeServiceMock.reset).toHaveBeenCalledTimes(1);
       expect(localStorage.getItem('bookstack:reader-tap-hint-seen')).toBeNull();
+      expect(localStorage.getItem('pawlum_familiar_position')).toBeNull();
       expect(localeSignal()).toBe('es');
       expect(viewModeSignal()).toBe(DEFAULT_CATALOG_VIEW_MODE);
       expect(sortOptionSignal()).toBe(DEFAULT_CATALOG_SORT);

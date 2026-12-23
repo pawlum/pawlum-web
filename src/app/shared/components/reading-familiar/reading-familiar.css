@@ -78,18 +78,26 @@
   }
 }
 
+.familiar-drag-surface {
+  touch-action: none;
+}
+
+:host-context(html[data-reduced-motion='reduce']) .familiar-desktop-host,
 :host-context(html[data-reduced-motion='reduce']) .familiar-body,
 :host-context(html[data-reduced-motion='reduce']) .familiar-ear-right,
 :host-context(html[data-reduced-motion='reduce']) .familiar-yarn,
 :host-context(html[data-reduced-motion='reduce']) .familiar-sleep-z {
   animation: none;
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .familiar-desktop-host,
   .familiar-body,
   .familiar-ear-right,
   .familiar-yarn,
   .familiar-sleep-z {
     animation: none;
+    transition: none;
   }
 }

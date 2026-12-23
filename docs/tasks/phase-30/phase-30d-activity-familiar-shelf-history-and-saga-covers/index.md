@@ -69,7 +69,7 @@
   - Ensure all 5 intensity levels (`0..4`), `data-level`, keyboard focus rings, hover/click day selection, and `reducedMotion` remain 100% functional.
   - Add Vitest component tests covering `feline` paw rendering vs. `editorial`/`minimal` square rendering.
 
-- [ ] **[Task 30D.3 — Draggable Viewport-Clamped Reading Familiar & Legible Active Book Display](./task-30d.3-draggable-familiar-and-readable-active-book.md)**
+- [x] **[Task 30D.3 — Draggable Viewport-Clamped Reading Familiar & Legible Active Book Display](./task-30d.3-draggable-familiar-and-readable-active-book.md)**
   - Implement smooth Pointer Events dragging on `<app-reading-familiar>` with `>= 6px` drag threshold (preserving click-to-act and collapse/expand), strict viewport margin clamping on move and window resize, and persistence in `localStorage` (cleared on `factoryResetAllData()`).
   - Widen the expanded desktop card (`max-w-[300px]` / `sm:max-w-[320px]`) and switch the active book title / status text from single-line `truncate` to clean wrapping (`line-clamp-2` with dedicated book title emphasis) so titles are clearly readable without harsh ellipsis cutoff.
   - Add unit tests for clamping math, drag-vs-click separation, persistence, and readable book title rendering.
