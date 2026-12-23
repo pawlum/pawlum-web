@@ -22,16 +22,19 @@
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2">
+    <div
+      data-testid="explore-controls-bar"
+      class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center md:w-auto"
+    >
       <div
-        class="inline-flex flex-wrap gap-1 rounded-2xl border border-subtle bg-surface p-1"
+        class="grid w-full grid-cols-2 gap-1 rounded-2xl border border-subtle bg-surface p-1 sm:w-auto sm:grid-cols-4"
         role="group"
         [attr.aria-label]="i18n.t().explore.languageScope.label"
       >
         @for (scope of languageScopes; track scope) {
           <button
             type="button"
-            class="min-h-11 cursor-pointer rounded-xl px-3 text-xs font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:text-sm"
+            class="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl px-2 text-xs font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-3 sm:text-sm"
             [class]="
               currentScope() === scope
                 ? 'bg-accent text-white shadow-xs'
@@ -45,35 +48,39 @@
         }
       </div>
 
-      <button
-        type="button"
-        class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-subtle bg-surface px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:border-strong hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
-        [disabled]="isOfflineEffective() || isRefreshing()"
-        (click)="onManualRefresh()"
-      >
-        <svg
-          [lucideIcon]="RefreshCw"
-          [size]="16"
-          stroke-width="2"
-          [class]="isRefreshing() ? 'motion-safe:animate-spin' : ''"
-          aria-hidden="true"
-        ></svg>
-        <span>
-          {{
-            isRefreshing() ? i18n.t().explore.actions.refreshing : i18n.t().explore.actions.refresh
-          }}
-        </span>
-      </button>
+      <div data-testid="explore-controls-actions" class="flex w-full items-center gap-2 sm:w-auto">
+        <button
+          type="button"
+          class="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-subtle bg-surface px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:border-strong hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 sm:flex-initial"
+          [disabled]="isOfflineEffective() || isRefreshing()"
+          (click)="onManualRefresh()"
+        >
+          <svg
+            [lucideIcon]="RefreshCw"
+            [size]="16"
+            stroke-width="2"
+            [class]="isRefreshing() ? 'motion-safe:animate-spin' : ''"
+            aria-hidden="true"
+          ></svg>
+          <span>
+            {{
+              isRefreshing()
+                ? i18n.t().explore.actions.refreshing
+                : i18n.t().explore.actions.refresh
+            }}
+          </span>
+        </button>
 
-      <a
-        [routerLink]="['/settings']"
-        [queryParams]="{ tab: 'catalog', section: 'explore' }"
-        class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-subtle bg-surface px-3 text-ink-secondary transition-colors duration-150 hover:border-strong hover:bg-surface-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        [attr.aria-label]="i18n.t().explore.actions.preferences"
-        [title]="i18n.t().explore.actions.preferences"
-      >
-        <svg [lucideIcon]="Settings" [size]="18" stroke-width="2" aria-hidden="true"></svg>
-      </a>
+        <a
+          [routerLink]="['/settings']"
+          [queryParams]="{ tab: 'catalog', section: 'explore' }"
+          class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-subtle bg-surface px-3 text-ink-secondary transition-colors duration-150 hover:border-strong hover:bg-surface-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          [attr.aria-label]="i18n.t().explore.actions.preferences"
+          [title]="i18n.t().explore.actions.preferences"
+        >
+          <svg [lucideIcon]="Settings" [size]="18" stroke-width="2" aria-hidden="true"></svg>
+        </a>
+      </div>
     </div>
   </header>
 

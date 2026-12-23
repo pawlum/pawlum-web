@@ -462,4 +462,33 @@ describe('CurrentlyReadingHeroComponent', () => {
 
     themeService.setThemePack('editorial');
   });
+
+  it('keeps fast page update bar symmetrical on >= 360px with 2-row fallback below 360px', () => {
+    fixture.componentRef.setInput('totalBooksCount', 1);
+    fixture.componentRef.setInput('activeBook', sampleBook);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const bar = root.querySelector('[data-testid="fast-page-update-bar"]') as HTMLElement;
+    expect(bar).not.toBeNull();
+    expect(bar.className).toContain('grid');
+    expect(bar.className).toContain('grid-cols-2');
+    expect(bar.className).toContain(
+      'min-[360px]:grid-cols-[auto_minmax(4.25rem,5.25rem)_minmax(0,1fr)]'
+    );
+
+    const label = bar.querySelector('label') as HTMLLabelElement;
+    expect(label.className).toContain('col-span-2');
+    expect(label.className).toContain('min-[360px]:col-span-1');
+    expect(label.className).toContain('whitespace-nowrap');
+
+    const input = bar.querySelector('input[type="number"]') as HTMLInputElement;
+    expect(input.className).toContain('h-11');
+    expect(input.className).toContain('min-w-0');
+
+    const updateBtn = bar.querySelector('button') as HTMLButtonElement;
+    expect(updateBtn.className).toContain('min-h-11');
+    expect(updateBtn.className).toContain('w-full');
+    expect(updateBtn.className).toContain('whitespace-nowrap');
+  });
 });

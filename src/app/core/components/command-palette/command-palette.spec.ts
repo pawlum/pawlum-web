@@ -172,4 +172,19 @@ describe('CommandPaletteComponent', () => {
       fixture.debugElement.query(By.css('[data-testid="command-palette-input"]'))
     ).toBeTruthy();
   });
+
+  it('renders 3 distinct <kbd> keycaps separated from footer action labels', () => {
+    const kbdEls = (fixture.nativeElement as HTMLElement).querySelectorAll('kbd');
+    expect(kbdEls.length).toBe(3);
+
+    const texts = Array.from(kbdEls).map((el) => el.textContent?.trim());
+    expect(texts).toEqual(['↑↓', 'Enter', 'Esc']);
+
+    const labels = Array.from(kbdEls).map((el) => el.nextElementSibling?.textContent?.trim());
+    expect(labels).toEqual([
+      ES_TRANSLATIONS.commandPalette.navigateHint,
+      ES_TRANSLATIONS.commandPalette.selectHint,
+      ES_TRANSLATIONS.commandPalette.closeHint,
+    ]);
+  });
 });

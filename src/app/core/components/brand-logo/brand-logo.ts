@@ -1,6 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { APP_BRAND_NAME } from '../../config/brand.config';
-import { ThemeService } from '../../services/theme.service';
 
 export type BrandLogoVariant = 'auto' | 'color' | 'mono';
 
@@ -210,8 +209,6 @@ export type BrandLogoVariant = 'auto' | 'color' | 'mono';
   `,
 })
 export class BrandLogoComponent {
-  private readonly themeService = inject(ThemeService);
-
   readonly brandName = APP_BRAND_NAME;
   readonly size = input<number>(32);
   readonly showWordmark = input<boolean>(false);
@@ -222,6 +219,6 @@ export class BrandLogoComponent {
     if (requested !== 'auto') {
       return requested;
     }
-    return this.themeService.themePack() === 'minimal' ? 'mono' : 'color';
+    return 'color';
   });
 }

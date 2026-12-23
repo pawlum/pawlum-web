@@ -1,6 +1,6 @@
 # Phase 30C: Theme Defaults, Brand Lock, Shell & Header Streak Modal, and Cross-Page Symmetry
 
-- **Status:** Planned (Next Up — shared `v3.5.0` release across Phase 30A/30B/30C/30D)
+- **Status:** Completed 2026-12 (`v3.5.0` shared release across Phase 30A/30B/30C/30D)
 - **Version Lock:** `3.5.0` (do NOT bump `package.json` / `package-lock.json` beyond `3.5.0`)
 - **Branch:** `feat/phase-30c-defaults-shell-streak-and-symmetry` (from `develop` after Phase 30B is integrated)
 - **Goal:** Establish `feline` as Pawlum's default visual identity with a consistent full-color brand emblem and universal Reading Familiar availability, deduplicate desktop shell controls, upgrade the TopHeader streak pill into a progressive flame modal (freeing Dashboard Bento space), and enforce full-width UI symmetry across `320px`, `375px`, `412px` (Pixel 10), `750px`, and `1280px`.
@@ -56,26 +56,26 @@
 
 ## Atomic Tasks
 
-- [ ] **Task 30C.1 — `feline` Default Theme Pack, Universal Familiar Visibility & Permanent Color Brand Logo**
+- [x] **Task 30C.1 — `feline` Default Theme Pack, Universal Familiar Visibility & Permanent Color Brand Logo**
   - Switch `DEFAULT_THEME_PACK` to `'feline'` in `theme-pack.model.ts`, `public/theme-init.js`, `AppPreferencesService` / Zod schema defaults, and `ThemeService.reset()`.
   - Update `isReadingFamiliarVisible()` in `reading-familiar.model.ts` so `'auto'` renders the Reading Familiar across all theme packs (`feline`, `editorial`, `minimal`) while respecting `'hidden'` and `/reader/:id` auto-hide; update `/settings` bilingual copy (`es`/`en`) to match.
   - Update `BrandLogoComponent` so `variant: 'auto'` always renders the full-color Pawlum Cat-Reading-Book SVG regardless of active theme pack.
   - Update and expand Vitest unit specs (`theme.service.spec.ts`, `brand-logo.spec.ts`, `reading-familiar.model.spec.ts`).
 
-- [ ] **Task 30C.2 — Desktop Dock `+ Add Book` Deduplication, Top-Dock Search Alignment & Command Palette `<kbd>` Keycap Polish**
+- [x] **[Task 30C.2 — Desktop Dock `+ Add Book` Deduplication, Top-Dock Search Alignment & Command Palette `<kbd>` Keycap Polish](./task-30c.2-dock-deduplication-top-search-and-kbd-polish.md)**
   - Conditionally hide the desktop `SidebarComponent` `+ Add Book` button (both vertical and horizontal modes) whenever `<app-top-header>` is visible on the current route (`appPreferences.showTopHeader()` && `isPrimaryHeaderRoute(currentUrl)`), while keeping it visible on non-header routes (`/settings`, `/about`), when `showTopHeader` is disabled, and in mobile `BottomNavComponent`.
   - In `TopHeaderComponent`, when `dockPosition.desktopPosition() === 'top'`, align the desktop search trigger flush left next to the left margin (removing empty left spacer centering).
   - In `CommandPaletteComponent`, style footer shortcut hints with distinct `<kbd>` keycap chips (`border`, `bg-surface`, `font-mono`, subtle shadow) clearly separated from their action labels (`↑↓`, `Enter`, `Esc`).
   - Add unit tests for `SidebarComponent`, `TopHeaderComponent`, and `CommandPaletteComponent`.
 
-- [ ] **Task 30C.3 — Header Progressive Streak Flame, `@defer` Reading Streak Modal & Dashboard Space Rebalance**
+- [x] **[Task 30C.3 — Header Progressive Streak Flame, `@defer` Reading Streak Modal & Dashboard Space Rebalance](./task-30c.3-header-streak-flame-modal-and-dashboard-rebalance.md)**
   - Move `streak-tier.utils.ts` into `@shared/utils/` (keeping backward-compatible re-export if needed) and create `<app-streak-flame-icon>` in `@shared/components/` rendering all 8 progressive flame SVG tiers (`ember` -> `eternal`) with `reducedMotion` compliance.
   - Upgrade `<app-top-header>` streak pill to a `<button type="button">` rendering `<app-streak-flame-icon>` + streak day count and emitting `openStreakModal`.
   - Create `@defer` `<app-reading-streak-modal>` in `@shared/components/reading-streak-modal/` preserving the full visual design, tier badge, longest streak, motivational copy, keep-alive nudge, and Mon–Sun weekly activity pills, wired in `App` with full modal a11y (Escape, backdrop click guard, `acquireScrollLock()`/`releaseScrollLock()`, programmatic focus).
   - Remove `<app-reading-streak-widget>` from `DashboardPageComponent` and rebalance the right-column Bento grid (`AnnualGoalCard`, `MonthlyActivityWidget`, Quick Metrics, Status Distribution) cleanly across all container widths.
   - Add unit/component tests for `<app-streak-flame-icon>`, `<app-reading-streak-modal>`, `<app-top-header>`, and `DashboardPageComponent`.
 
-- [ ] **Task 30C.4 — Pixel 10 (`412px`) & Cross-Page UI Symmetry Polish (Dashboard, `/stats`, `/about`, `/explore`)**
+- [x] **[Task 30C.4 — Pixel 10 (`412px`) & Cross-Page UI Symmetry Polish (Dashboard, `/stats`, `/about`, `/explore`)](./task-30c.4-pixel10-and-cross-page-ui-symmetry.md)**
   - **Currently Reading Hero:** Keep `Página actual` label, numeric input, and `Actualizar` button on a single clean row across `>= 360px` (including Pixel 10 `412px`), with a symmetrical 2-row fallback only on ultra-narrow `< 360px` (`320px`).
   - **Quote Recall Widget:** Convert the footer action button bar (`Abrir libro`, optional `Leer en lector`, `Compartir tarjeta`) to a symmetric equal-width responsive row/grid so `Compartir tarjeta` never wraps as an orphan onto a second line on Pixel 10 (`412px`) or `375px`.
   - **`/stats` Header:** Raise the horizontal layout breakpoint of `AnalyticsHeaderComponent` from `sm:` (`640px`) to `min-[780px]:` (or `@[750px]:`) so the 3 action buttons stack cleanly before colliding with the subtitle around `750px`.
@@ -83,7 +83,7 @@
   - **`/explore` Controls Bar:** Apply full-width symmetry to the language scope segmented control (`Español`, `Inglés`, `Global`), `Actualizar`, and `Ajustes` buttons across mobile, tablet, and desktop.
   - Add component regression tests verifying layout classes and zero-orphan structure.
 
-- [ ] **Task 30C.5 — Phase 30C Verification Gate, Multi-Viewport Playwright E2E (`320px`, `375px`, `412px`, `750px`, `1280px`) & Tier-2 Sync (`v3.5.0`)**
+- [x] **[Task 30C.5 — Phase 30C Verification Gate, Multi-Viewport Playwright E2E (`320px`, `375px`, `412px`, `750px`, `1280px`) & Tier-2 Sync (`v3.5.0`)](./task-30c.5-e2e-verification-and-tier2-sync.md)**
   - Create/update Playwright E2E coverage verifying: `feline` default, permanent color logo in `minimal`, universal Familiar, dock `+ Add Book` deduplication + `/settings` visibility, top-dock left-aligned search, `<kbd>` shortcut badges, TopHeader flame + Streak Modal open/close, and bounding-box symmetry/non-collision at `320px`, `375px`, `412px` (Pixel 10), `750px`, and `1280px`.
   - Run `npm run verify:quiet` and `npm run test:e2e`.
   - Confirm `package.json` & `package-lock.json` remain at **`3.5.0`** and complete Tier-2 Doc Sync (`TASKS.md`, `ROADMAP.md`, `DESIGN_SYSTEM.md`, `CONTEXT.md`, `README.md`, `README.es.md`).

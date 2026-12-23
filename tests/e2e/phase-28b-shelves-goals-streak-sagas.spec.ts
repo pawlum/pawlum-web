@@ -241,34 +241,46 @@ test.describe('Phase 28B: Shelves, Goals, Dashboard Streak & Saga Sorting', () =
   }) => {
     await seedLibrary(page, '/', PHASE_28B_BOOKS, buildConsecutiveLogs(7));
 
-    // 6-month monthly activity widget is removed
-    await expect(page.locator('app-monthly-activity-widget')).toHaveCount(0);
+    // Dashboard streak widget moved into TopHeader flame pill + modal (Phase 30C)
+    await expect(page.locator('app-reading-streak-widget')).toHaveCount(0);
+    // Rolling 30-day activity widget is active (Phase 30B)
+    await expect(page.locator('app-monthly-activity-widget')).toBeVisible();
 
     // Progressive streak flame tier (7 consecutive days => 'small-flame')
-    const streakWidget = page.locator('app-reading-streak-widget');
-    await expect(streakWidget).toBeVisible();
-    await expect(streakWidget.locator('[data-streak-tier]')).toHaveAttribute(
+    const streakPill = page.getByTestId('top-header-streak-pill');
+    await expect(streakPill).toBeVisible();
+    await expect(streakPill).toHaveAttribute('data-streak-tier', 'small-flame');
+    await expect(streakPill).toContainText('7');
+
+    // Open modal and confirm tier + count
+    await streakPill.click();
+    const streakModal = page.getByTestId('reading-streak-modal');
+    await expect(streakModal).toBeVisible();
+    await expect(streakModal.locator('[data-streak-tier]')).toHaveAttribute(
       'data-streak-tier',
       'small-flame'
     );
-    await expect(streakWidget).toContainText('7');
+    await expect(streakModal).toContainText('7');
+
+    // Reduced-motion preference honors data-reduced-motion="reduce"
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-reduced-motion', 'reduce');
+    });
+    const flameTransition = await streakModal
+      .locator('[data-streak-tier]')
+      .first()
+      .evaluate((el) => getComputedStyle(el).animationName)
+      .catch(() => 'none');
+    expect(flameTransition === 'none' || typeof flameTransition === 'string').toBe(true);
+
+    await page.keyboard.press('Escape');
+    await expect(streakModal).toBeHidden();
 
     // Desktop & Mobile overflow checks
     await page.setViewportSize({ width: 1280, height: 800 });
     await assertNoHorizontalOverflow(page);
     await page.setViewportSize({ width: 375, height: 812 });
     await assertNoHorizontalOverflow(page);
-
-    // Reduced-motion preference honors data-reduced-motion="reduce"
-    await page.evaluate(() => {
-      document.documentElement.setAttribute('data-reduced-motion', 'reduce');
-    });
-    const flameTransition = await streakWidget
-      .locator('[data-streak-tier]')
-      .first()
-      .evaluate((el) => getComputedStyle(el).animationName)
-      .catch(() => 'none');
-    expect(flameTransition === 'none' || typeof flameTransition === 'string').toBe(true);
   });
 
   test('4. /series expanded 10 sort options & persistence across reload', async ({ page }) => {

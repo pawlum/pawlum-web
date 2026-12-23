@@ -39,14 +39,8 @@ export function resolveFamiliarMood(snapshot: ReadingFamiliarSnapshot): Familiar
 
 export function isReadingFamiliarVisible(
   mode: FamiliarVisibilityMode,
-  themePack: ThemePackId,
+  _themePack: ThemePackId,
   isReaderRoute: boolean
 ): boolean {
-  if (isReaderRoute || mode === 'hidden') {
-    return false;
-  }
-  if (mode === 'always') {
-    return true;
-  }
-  return themePack === 'feline';
+  return !isReaderRoute && mode !== 'hidden';
 }

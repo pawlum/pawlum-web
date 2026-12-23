@@ -2,20 +2,16 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { RouterLink } from '@angular/router';
 import { BrandLogoComponent } from '@core/components/brand-logo/brand-logo';
 import { I18nService } from '@core/i18n/i18n.service';
-import { LucideDynamicIcon, LucideFlame, LucidePlus, LucideSearch } from '@core/icons/lucide-icons';
+import { LucideDynamicIcon, LucidePlus, LucideSearch } from '@core/icons/lucide-icons';
 import { DockPositionService } from '@core/services/dock-position.service';
-
-const PRIMARY_HEADER_ROUTES = new Set(['/', '/books', '/series', '/explore', '/stats']);
-
-export function isPrimaryHeaderRoute(url: string): boolean {
-  const cleanPath = (url.split(/[?#]/, 1)[0] || '/').replace(/\/+$/, '') || '/';
-  return PRIMARY_HEADER_ROUTES.has(cleanPath);
-}
+import { StreakFlameIconComponent } from '@shared/components/streak-flame-icon/streak-flame-icon';
+import { resolveStreakTier } from '@shared/utils/streak-tier.utils';
+export { isPrimaryHeaderRoute } from '@core/utils/header-route.utils';
 
 @Component({
   selector: 'app-top-header',
   standalone: true,
-  imports: [RouterLink, BrandLogoComponent, LucideDynamicIcon],
+  imports: [RouterLink, BrandLogoComponent, LucideDynamicIcon, StreakFlameIconComponent],
   templateUrl: './top-header.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -31,18 +27,22 @@ export class TopHeaderComponent {
 
   readonly openSearch = output<void>();
   readonly openAddBook = output<void>();
+  readonly openStreakModal = output<void>();
 
   protected readonly SearchIcon = LucideSearch;
-  protected readonly FlameIcon = LucideFlame;
   protected readonly PlusIcon = LucidePlus;
 
   protected readonly normalizedStreak = computed(() =>
     Number.isFinite(this.currentStreak()) ? Math.max(0, Math.floor(this.currentStreak())) : 0
   );
 
+  protected readonly streakTier = computed(() => resolveStreakTier(this.normalizedStreak()));
+
   protected readonly showDesktopLogo = computed(
     () => this.dockPosition.desktopPosition() === 'bottom'
   );
+
+  protected readonly isTopDock = computed(() => this.dockPosition.desktopPosition() === 'top');
 
   protected readonly streakAriaLabel = computed(() => {
     const days = this.normalizedStreak();

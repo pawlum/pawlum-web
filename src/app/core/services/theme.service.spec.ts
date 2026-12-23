@@ -32,13 +32,15 @@ describe('ThemeService', () => {
     vi.restoreAllMocks();
   });
 
-  it('should default to system mode (resolving light) and blue accent when unset', () => {
+  it('should default to system mode (resolving light), feline theme pack, and blue accent when unset', () => {
     const service = TestBed.inject(ThemeService);
     expect(service.themeMode()).toBe('system');
+    expect(service.themePack()).toBe('feline');
     expect(service.getTheme()).toBe('light');
     expect(service.isDark()).toBe(false);
     expect(service.accent()).toBe('blue');
     expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(document.documentElement.getAttribute('data-theme-pack')).toBe('feline');
     expect(document.documentElement.getAttribute('data-accent')).toBe('blue');
   });
 
@@ -227,11 +229,11 @@ describe('ThemeService', () => {
     TestBed.flushEffects();
 
     expect(service.themeMode()).toBe('system');
-    expect(service.themePack()).toBe('editorial');
-    expect(prefs.themePack()).toBe('editorial');
+    expect(service.themePack()).toBe('feline');
+    expect(prefs.themePack()).toBe('feline');
     expect(service.accent()).toBe('blue');
     expect(service.isAmoled()).toBe(false);
-    expect(document.documentElement.getAttribute('data-theme-pack')).toBe('editorial');
+    expect(document.documentElement.getAttribute('data-theme-pack')).toBe('feline');
     expect(document.documentElement.getAttribute('data-accent')).toBe('blue');
   });
 

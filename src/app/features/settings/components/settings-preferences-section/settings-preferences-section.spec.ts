@@ -295,18 +295,18 @@ describe('SettingsPreferencesSectionComponent', () => {
       '[data-testid="theme-pack-feline-btn"]'
     ) as HTMLButtonElement;
 
-    expect(editorialBtn.getAttribute('aria-checked')).toBe('true');
-    expect(minimalBtn.getAttribute('aria-checked')).toBe('false');
-    expect(felineBtn.getAttribute('aria-checked')).toBe('false');
-    expect(host.querySelector('[data-testid="accent-default-dot-blue"]')).not.toBeNull();
-
-    felineBtn.click();
-    fixture.detectChanges();
-    expect(themeService.themePack()).toBe('feline');
-    expect(document.documentElement.getAttribute('data-theme-pack')).toBe('feline');
     expect(felineBtn.getAttribute('aria-checked')).toBe('true');
     expect(editorialBtn.getAttribute('aria-checked')).toBe('false');
+    expect(minimalBtn.getAttribute('aria-checked')).toBe('false');
     expect(host.querySelector('[data-testid="accent-default-dot-amber"]')).not.toBeNull();
+
+    editorialBtn.click();
+    fixture.detectChanges();
+    expect(themeService.themePack()).toBe('editorial');
+    expect(document.documentElement.getAttribute('data-theme-pack')).toBe('editorial');
+    expect(editorialBtn.getAttribute('aria-checked')).toBe('true');
+    expect(felineBtn.getAttribute('aria-checked')).toBe('false');
+    expect(host.querySelector('[data-testid="accent-default-dot-blue"]')).not.toBeNull();
 
     minimalBtn.click();
     fixture.detectChanges();

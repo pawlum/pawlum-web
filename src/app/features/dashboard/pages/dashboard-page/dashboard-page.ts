@@ -18,7 +18,6 @@ import {
   QuoteRecallWidgetComponent,
   RecallEntry,
 } from '../../components/quote-recall-widget/quote-recall-widget';
-import { ReadingStreakWidgetComponent } from '../../components/reading-streak-widget/reading-streak-widget';
 import { AnnualGoalCardComponent } from '../../components/annual-goal-card/annual-goal-card';
 import { MonthlyActivityWidgetComponent } from '../../components/monthly-activity-widget/monthly-activity-widget';
 import { DiscoveryShelfWidgetComponent } from '../../components/discovery-shelf-widget/discovery-shelf-widget';
@@ -38,7 +37,6 @@ import { ReadingSessionsHistoryModalComponent } from '@shared/components/reading
     RouterLink,
     CurrentlyReadingHeroComponent,
     QuoteRecallWidgetComponent,
-    ReadingStreakWidgetComponent,
     AnnualGoalCardComponent,
     MonthlyActivityWidgetComponent,
     DiscoveryShelfWidgetComponent,

@@ -266,7 +266,7 @@ describe('BottomNavComponent', () => {
     themeService.setThemePack('minimal');
     fixture.detectChanges();
     expect(root.querySelector('app-brand-logo svg')?.getAttribute('data-brand-variant')).toBe(
-      'mono'
+      'color'
     );
   });
 });

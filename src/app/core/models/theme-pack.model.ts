@@ -14,7 +14,7 @@ export const ACCENT_PALETTES: readonly AccentPalette[] = [
 
 export const THEME_PACK_IDS: readonly ThemePackId[] = ['editorial', 'minimal', 'feline'] as const;
 
-export const DEFAULT_THEME_PACK: ThemePackId = 'editorial';
+export const DEFAULT_THEME_PACK: ThemePackId = 'feline';
 
 export interface ThemePackPreviewSwatches {
   readonly light: string;

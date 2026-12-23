@@ -170,7 +170,7 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
     await page.goto('/books');
     await expect(page.locator('html')).toHaveClass(/dark/);
     await expect(page.locator('app-book-compact-row')).toHaveCount(1);
-    await expect(page.getByText('Elantris')).toBeVisible();
+    await expect(page.locator('app-book-compact-row').getByText('Elantris')).toBeVisible();
   });
 
   test('displays non-zero storage quota breakdown for seeded books, Base64 cover, and logs', async ({

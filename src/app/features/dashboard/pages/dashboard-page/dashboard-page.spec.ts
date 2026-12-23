@@ -148,13 +148,16 @@ describe('DashboardPage', () => {
     expect(root.textContent).toContain('Author A');
   });
 
-  it('should render reading streak, annual goals, and recent activity feed components', () => {
+  it('should omit reading streak widget while keeping the 4 balanced right-column Bento cards and activity feed', () => {
     const fixture = TestBed.createComponent(DashboardPage);
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.querySelector('app-reading-streak-widget')).not.toBeNull();
+    expect(root.querySelector('app-reading-streak-widget')).toBeNull();
     expect(root.querySelector('app-annual-goal-card')).not.toBeNull();
+    const monthlyWidget = root.querySelector('app-monthly-activity-widget');
+    expect(monthlyWidget).not.toBeNull();
+    expect(monthlyWidget?.className).not.toContain('col-span-2');
     expect(root.querySelector('app-recent-activity-feed')).not.toBeNull();
   });
 

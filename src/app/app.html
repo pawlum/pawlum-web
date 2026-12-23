@@ -36,6 +36,7 @@
         [hasReadToday]="currentStreakInfo().hasReadToday"
         (openSearch)="keyboardShortcuts.openCommandPalette('search')"
         (openAddBook)="booksService.openCreateModal()"
+        (openStreakModal)="isStreakModalOpen.set(true)"
       />
     }
     <router-outlet (activate)="onRouteActivate()"></router-outlet>
@@ -51,6 +52,15 @@
         [snapshot]="readingFamiliarSnapshot()"
         [dockPosition]="dockPosition.desktopPosition()"
         [hasOverlayAbove]="hasFamiliarOverlayAbove()"
+      />
+    }
+  }
+
+  @defer (when isStreakModalOpen()) {
+    @if (isStreakModalOpen()) {
+      <app-reading-streak-modal
+        [streakInfo]="currentStreakInfo()"
+        (closed)="isStreakModalOpen.set(false)"
       />
     }
   }

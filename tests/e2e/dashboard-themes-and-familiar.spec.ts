@@ -49,10 +49,11 @@ test.describe('Phase 30B: Dashboard Motifs, Discovery Shelf & Reading Familiar v
     const activityCard = page.locator('app-monthly-activity-widget article');
     await expect(activityCard).toBeVisible();
 
-    // Editorial (default): square cells, no feline hero ears, no yarn ball
-    await expect(activityCard).toHaveAttribute('data-cell-style', 'square');
-    await expect(page.getByTestId('feline-hero-ears')).toHaveCount(0);
-    await expect(page.getByTestId('yarn-ball-indicator')).toHaveCount(0);
+    // Feline (default): cat-paw SVG cells, subtle hero ears, yarn-ball progress indicator
+    await expect(activityCard).toHaveAttribute('data-cell-style', 'paw');
+    await expect(activityCard.locator('use[href="#pawlum-paw-cell"]').first()).toBeAttached();
+    await expect(page.getByTestId('feline-hero-ears')).toBeVisible();
+    await expect(page.getByTestId('yarn-ball-indicator')).toBeVisible();
 
     // Log reading progress and verify rolling 30-day total updates
     const pageInput = page.getByLabel('Número de página actual');
@@ -60,20 +61,19 @@ test.describe('Phase 30B: Dashboard Motifs, Discovery Shelf & Reading Familiar v
     await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
     await expect(page.getByTestId('monthly-pages-total')).toHaveText('60');
 
+    // Editorial: square cells, no feline hero ears, no yarn ball
+    await setThemePack(page, 'editorial');
+    await page.goto('/');
+    await expect(activityCard).toHaveAttribute('data-cell-style', 'square');
+    await expect(page.getByTestId('feline-hero-ears')).toHaveCount(0);
+    await expect(page.getByTestId('yarn-ball-indicator')).toHaveCount(0);
+
     // Minimal: square cells, no feline hero ears, no yarn ball
     await setThemePack(page, 'minimal');
     await page.goto('/');
     await expect(activityCard).toHaveAttribute('data-cell-style', 'square');
     await expect(page.getByTestId('feline-hero-ears')).toHaveCount(0);
     await expect(page.getByTestId('yarn-ball-indicator')).toHaveCount(0);
-
-    // Feline: cat-paw SVG cells, subtle hero ears, yarn-ball progress indicator
-    await setThemePack(page, 'feline');
-    await page.goto('/');
-    await expect(activityCard).toHaveAttribute('data-cell-style', 'paw');
-    await expect(activityCard.locator('use[href="#pawlum-paw-cell"]').first()).toBeAttached();
-    await expect(page.getByTestId('feline-hero-ears')).toBeVisible();
-    await expect(page.getByTestId('yarn-ball-indicator')).toBeVisible();
   });
 
   test('should render offline TBR fallback in Quick Discovery Shelf with zero external requests and respect settings toggle', async ({
@@ -110,18 +110,19 @@ test.describe('Phase 30B: Dashboard Motifs, Discovery Shelf & Reading Familiar v
     const shelf = page.getByTestId('discovery-shelf-widget');
     await expect(shelf).toBeVisible();
     await expect(shelf.locator('[data-shelf-mode="tbr"]')).toBeVisible();
-    await expect(page.getByTestId('minimal-shelf-ledge')).toBeVisible();
-    await expect(page.getByTestId('feline-shelf-ledge')).toHaveCount(0);
+    // Feline is default theme: warm wood shelf ledge
+    await expect(page.getByTestId('feline-shelf-ledge')).toBeVisible();
+    await expect(page.getByTestId('minimal-shelf-ledge')).toHaveCount(0);
     await expect(shelf.getByRole('button', { name: 'Neuromancer', exact: true })).toBeVisible();
     expect(externalRequests).toEqual([]);
 
-    // Switch to feline theme and verify warm wood shelf ledge
-    await setThemePack(page, 'feline');
+    // Switch to editorial theme and verify minimal shelf ledge
+    await setThemePack(page, 'editorial');
     await page.goto('/');
     await expect(page.locator('app-monthly-activity-widget')).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await expect(page.getByTestId('feline-shelf-ledge')).toBeVisible();
-    await expect(page.getByTestId('minimal-shelf-ledge')).toHaveCount(0);
+    await expect(page.getByTestId('minimal-shelf-ledge')).toBeVisible();
+    await expect(page.getByTestId('feline-shelf-ledge')).toHaveCount(0);
 
     // Toggle Discovery Shelf off in Settings and verify it hides
     await page.goto('/settings');
@@ -140,15 +141,22 @@ test.describe('Phase 30B: Dashboard Motifs, Discovery Shelf & Reading Familiar v
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
 
-    // Auto mode: hidden on editorial
-    await expect(page.getByTestId('reading-familiar-desktop')).toHaveCount(0);
-
-    // Auto mode: visible on feline
-    await setThemePack(page, 'feline');
-    await page.goto('/');
+    // Auto mode: visible across feline (default), editorial, and minimal
     const familiarDesktop = page.getByTestId('reading-familiar-desktop');
     await expect(familiarDesktop).toBeVisible();
     await expect(page.getByTestId('reading-familiar-card')).toBeVisible();
+
+    await setThemePack(page, 'editorial');
+    await page.goto('/');
+    await expect(familiarDesktop).toBeVisible();
+
+    await setThemePack(page, 'minimal');
+    await page.goto('/');
+    await expect(familiarDesktop).toBeVisible();
+
+    await setThemePack(page, 'feline');
+    await page.goto('/');
+    await expect(familiarDesktop).toBeVisible();
 
     // Collapse and verify persistence across reload
     await page.getByTestId('reading-familiar-collapse-btn').click();

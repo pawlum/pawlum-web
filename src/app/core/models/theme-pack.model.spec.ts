@@ -38,9 +38,10 @@ describe('theme-pack.model', () => {
   });
 
   it('defaults and falls back themePack cleanly in AppPreferences Zod schema', () => {
-    expect(parseAppPreferences({}).themePack).toBe(DEFAULT_THEME_PACK);
+    expect(DEFAULT_THEME_PACK).toBe('feline');
+    expect(parseAppPreferences({}).themePack).toBe('feline');
     expect(parseAppPreferences({ themePack: 'minimal' }).themePack).toBe('minimal');
-    expect(parseAppPreferences({ themePack: 'feline' }).themePack).toBe('feline');
-    expect(parseAppPreferences({ themePack: 'invalid-pack' }).themePack).toBe(DEFAULT_THEME_PACK);
+    expect(parseAppPreferences({ themePack: 'editorial' }).themePack).toBe('editorial');
+    expect(parseAppPreferences({ themePack: 'invalid-pack' }).themePack).toBe('feline');
   });
 });

@@ -143,4 +143,31 @@ describe('QuoteRecallWidgetComponent', () => {
     fixture.detectChanges();
     expect(article.getAttribute('data-book-tint-active')).toBeNull();
   });
+
+  it('uses symmetrical grid action layout with full-width primary CTA when 3 buttons are shown', () => {
+    const fixture = TestBed.createComponent(QuoteRecallWidgetComponent);
+    fixture.componentRef.setInput('candidates', [quoteAnnotation]);
+    fixture.componentRef.setInput('books', [sampleBook]);
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const actions = host.querySelector('[data-testid="quote-recall-actions"]') as HTMLElement;
+    expect(actions).not.toBeNull();
+    expect(actions.className).toContain('grid');
+    expect(actions.className).toContain('grid-cols-2');
+    expect(actions.className).toContain('sm:flex');
+
+    const exportBtn = host.querySelector('[data-testid="quote-recall-export-btn"]') as HTMLElement;
+    expect(exportBtn.classList.contains('col-span-2')).toBe(true);
+    expect(exportBtn.className).toContain('min-h-11');
+
+    // With 2 buttons (no cfi/ebook), primary CTA stays half-width in the 2-column grid
+    fixture.componentRef.setInput('candidates', [noteAnnotation]);
+    fixture.detectChanges();
+    const updatedExportBtn = host.querySelector(
+      '[data-testid="quote-recall-export-btn"]'
+    ) as HTMLElement;
+    expect(updatedExportBtn.classList.contains('col-span-2')).toBe(false);
+    expect(host.querySelector('[data-testid="quote-recall-open-reader-btn"]')).toBeNull();
+  });
 });
