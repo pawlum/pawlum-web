@@ -233,6 +233,10 @@ describe('SidebarComponent', () => {
       expect(themeBtn).not.toBeNull();
       expect(themeBtn?.classList.contains('h-11')).toBe(true);
       expect(themeBtn?.classList.contains('w-11')).toBe(true);
+
+      const brandLink = aside?.querySelector('a[href="/"]');
+      expect(brandLink?.getAttribute('title')).toBe('Pawlum');
+      expect(aside?.querySelector('button[aria-label="GitHub"]')).toBeNull();
     }
   });
 });

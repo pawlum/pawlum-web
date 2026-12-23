@@ -5,16 +5,40 @@ import {
 } from '../schemas/series-metadata-lookup.schema';
 import {
   buildWikidataSeriesSparqlQuery,
+  extractSeriesOrdinal,
+  isGenericSeriesNoise,
   mapOpenLibrarySeriesDocs,
   mapWikidataSeriesBindings,
 } from './series-metadata-providers.utils';
 
 describe('series-metadata-providers.utils', () => {
-  it('builds a safe Wikidata SPARQL query with escaped series name and language preference', () => {
+  it('builds a fast Wikidata EntitySearch SPARQL query with bidirectional volumes and media exclusions', () => {
     const query = buildWikidataSeriesSparqlQuery('Nacidos de la "bruma"', 'es');
-    expect(query).toContain('wd:Q277759 wd:Q1667921');
-    expect(query).toContain('nacidos de la \\"bruma\\"');
+    expect(query).toContain('SERVICE wikibase:mwapi');
+    expect(query).toContain('bd:serviceParam wikibase:api "EntitySearch"');
+    expect(query).toContain('mwapi:search "Nacidos de la \\"bruma\\""');
+    expect(query).toContain('mwapi:language "es"');
+    expect(query).toContain('wd:Q277759 wd:Q1667921 wd:Q14897293 wd:Q14406742 wd:Q21198342');
+    expect(query).toContain('?series p:P527 ?partStmt');
+    expect(query).toContain('?hasPart p:P179 ?partStmt');
+    expect(query).toContain('FILTER NOT EXISTS { ?hasPart wdt:P31 wd:Q11424 }');
+    expect(query).toContain('FILTER NOT EXISTS { ?hasPart wdt:P31 wd:Q5398426 }');
     expect(query).toContain('bd:serviceParam wikibase:language "es,en"');
+  });
+
+  it('flags generic genre/editorial labels as series noise and parses ordinals', () => {
+    expect(isGenericSeriesNoise('Misterio')).toBe(true);
+    expect(isGenericSeriesNoise('Thriller')).toBe(true);
+    expect(isGenericSeriesNoise('Fantasy')).toBe(true);
+    expect(isGenericSeriesNoise('Ficción')).toBe(true);
+    expect(isGenericSeriesNoise('Debolsillo')).toBe(true);
+    expect(isGenericSeriesNoise('Los juegos del hambre')).toBe(false);
+
+    expect(extractSeriesOrdinal('Los juegos del hambre #1')).toBe(1);
+    expect(extractSeriesOrdinal('Dune, Book 2')).toBe(2);
+    expect(extractSeriesOrdinal('Mistborn - Libro 3')).toBe(3);
+    expect(extractSeriesOrdinal('Akira Vol. 4')).toBe(4);
+    expect(extractSeriesOrdinal('El imperio final')).toBeUndefined();
   });
 
   it('parses Wikidata SPARQL bindings, sorts volumes by ordinal, and detects completed status', () => {
@@ -111,5 +135,31 @@ describe('series-metadata-providers.utils', () => {
     expect(candidates[0].expectedVolumes).toBe(2);
     expect(candidates[0].volumes).toHaveLength(2);
     expect(candidates[0].authors).toEqual(['Brandon Sanderson']);
+  });
+
+  it('returns empty array for generic noise queries in Open Library and drops conflicting authors', () => {
+    const docs = [
+      {
+        key: '/works/OL1W',
+        title: 'Murder on the Orient Express',
+        author_name: ['Agatha Christie'],
+      },
+      { key: '/works/OL2W', title: 'Some Unrelated Book', author_name: ['Completely Different'] },
+    ];
+    expect(mapOpenLibrarySeriesDocs(docs, 'Misterio')).toEqual([]);
+    expect(mapOpenLibrarySeriesDocs(docs, 'Thriller')).toEqual([]);
+    expect(mapOpenLibrarySeriesDocs(docs, 'Fantasy')).toEqual([]);
+
+    const filtered = mapOpenLibrarySeriesDocs(
+      [
+        { key: '/works/OL1W', title: 'The Hunger Games #1', author_name: ['Suzanne Collins'] },
+        { key: '/works/OL2W', title: 'Unrelated Book', author_name: ['John Doe'] },
+      ],
+      'The Hunger Games',
+      'Suzanne Collins'
+    );
+    expect(filtered).toHaveLength(1);
+    expect(filtered[0].volumes).toHaveLength(1);
+    expect(filtered[0].volumes[0].volumeNumber).toBe(1);
   });
 });

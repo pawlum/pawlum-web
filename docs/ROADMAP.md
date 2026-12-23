@@ -27,7 +27,7 @@ flowchart LR
 
 ### [Phase 29A: Local eBook Manager Fix, Mobile Dock Flanking Undo/Redo, MIME-Aware Sharing & Share Modal Symmetry](tasks/phase-29/phase-29a-ui-fixes-dock-undo-and-share-polish/index.md)
 
-- **Status:** Planned (Next Up — Zero-Ambiguity Specs Ready)
+- **Status:** Planned (Zero-Ambiguity Specs Ready)
 - **Summary:** Fix `/settings` Local eBook Files Manager row readability with direct `/books?bookId=` links, relocate mobile Undo/Redo to symmetrical left/right dock flanks (`>= 360px` + `320px` fallback), resolve Web Share API MIME allowlist errors for `.json` snapshots & local eBooks (with Copy JSON & Download promotion), and unify full-width symmetric button bars across all 3 share modals.
 
 ### [Phase 30: UI Evolution, 3-Tab Metadata Sheet, Ownership Spending & Local eReader Import](tasks/phase-30-ui-evolution-metadata-sheet-ereader-import/index.md)

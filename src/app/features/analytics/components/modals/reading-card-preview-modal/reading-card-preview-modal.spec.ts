@@ -112,7 +112,7 @@ describe('ReadingCardPreviewModalComponent', () => {
     await fixture.whenStable();
 
     expect(clickSpy).toHaveBeenCalledTimes(1);
-    expect(createdAnchors.at(-1)?.download).toBe('bookstack-stats-2026-warm-parchment.png');
+    expect(createdAnchors.at(-1)?.download).toBe('pawlum-stats-2026-warm-parchment.png');
   });
 
   it('emits closed when close button is clicked', () => {

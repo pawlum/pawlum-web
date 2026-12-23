@@ -448,7 +448,7 @@ export function renderQuoteCardToCanvas(
     );
   }
 
-  // Optional BookStack watermark
+  // Optional Pawlum watermark
   if (payload.showWatermark) {
     ctx.fillStyle = palette.mutedColor;
     ctx.font = '700 20px system-ui, -apple-system, sans-serif';
@@ -474,7 +474,7 @@ export function buildQuoteCardFilename(
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '') || 'card';
   const ratioSlug = aspectRatio.replace(':', 'x');
-  return `bookstack-quote-${slug}-${styleId}-${ratioSlug}.png`;
+  return `pawlum-quote-${slug}-${styleId}-${ratioSlug}.png`;
 }
 
 export async function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {

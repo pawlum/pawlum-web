@@ -4,6 +4,7 @@ import type { ExploreSagaItem } from '../models/explore-saga.model';
 import { isValidExploreSagaItemArray } from '../schemas/explore-saga.schema';
 import {
   buildWikidataAuthorSagasSparqlQuery,
+  fetchOpenLibraryAuthorSagas,
   hydrateExploreSagaVolumes,
   mapSagaCandidateToExploreSagaItem,
   matchSagaVolumesWithLibrary,
@@ -53,10 +54,45 @@ describe('explore-saga-providers.utils', () => {
     expect(query).toContain('wikibase:language "es,en"');
   });
 
-  it('builds Wikidata author sagas SPARQL using normalized label fallback without QID', () => {
+  it('builds Wikidata author sagas SPARQL using EntitySearch fallback without QID', () => {
     const query = buildWikidataAuthorSagasSparqlQuery('Brandon Sanderson', undefined, 'en');
-    expect(query).toContain('LCASE(STR(?authorRawLabel)) = "brandon sanderson"');
+    expect(query).toContain('SERVICE wikibase:mwapi');
+    expect(query).toContain('bd:serviceParam wikibase:api "EntitySearch"');
+    expect(query).toContain('mwapi:search "Brandon Sanderson"');
+    expect(query).toContain('mwapi:language "en"');
+    expect(query).toContain('wd:Q277759 wd:Q1667921 wd:Q14897293 wd:Q14406742 wd:Q21198342');
+    expect(query).toContain('?hasPart p:P179 ?partStmt');
+    expect(query).toContain('FILTER NOT EXISTS { ?hasPart wdt:P31 wd:Q11424 }');
     expect(query).toContain('wikibase:language "en,es"');
+  });
+
+  it('skips generic noise series labels and extracts volume ordinals from Open Library author sagas', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          docs: [
+            {
+              key: '/works/OL1W',
+              title: 'El imperio final',
+              author_name: ['Brandon Sanderson'],
+              series: ['Fantasía', 'Mistborn #1'],
+            },
+            {
+              key: '/works/OL2W',
+              title: 'El pozo de la ascensión',
+              author_name: ['Brandon Sanderson'],
+              series: ['Fantasía', 'Mistborn #2'],
+            },
+          ],
+        }),
+        { status: 200 }
+      )
+    );
+
+    const sagas = await fetchOpenLibraryAuthorSagas('Brandon Sanderson');
+    expect(sagas).toHaveLength(1);
+    expect(sagas[0].title).toBe('Mistborn');
+    expect(sagas[0].volumes.map((v) => v.volumeNumber)).toEqual([1, 2]);
   });
 
   it('merges duplicate sagas by normalizedKey into hybrid source with richest metadata', () => {
@@ -162,5 +198,53 @@ describe('explore-saga-providers.utils', () => {
     expect(hydrated.volumes[0].coverUrl).toContain('999');
     expect(hydrated.volumes[0].totalPages).toBe(336);
     expect(hydrated.coverUrls).toHaveLength(1);
+  });
+
+  it('prefers candidates matching preferredLang during volume hydration', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('googleapis.com')) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: 'en-1',
+                volumeInfo: {
+                  title: 'Dune Messiah',
+                  authors: ['Frank Herbert'],
+                  language: 'en',
+                  pageCount: 300,
+                  description: 'English synopsis',
+                  industryIdentifiers: [{ type: 'ISBN_13', identifier: '9780441172696' }],
+                  imageLinks: { thumbnail: 'https://example.com/en.jpg' },
+                },
+              },
+              {
+                id: 'es-1',
+                volumeInfo: {
+                  title: 'Dune Messiah',
+                  authors: ['Frank Herbert'],
+                  language: 'es',
+                  pageCount: 320,
+                  description: 'Sinopsis en español',
+                  industryIdentifiers: [{ type: 'ISBN_13', identifier: '9788497596824' }],
+                  imageLinks: { thumbnail: 'https://example.com/es.jpg' },
+                },
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({ docs: [] }), { status: 200 });
+    });
+
+    const saga = makeSaga({
+      volumes: [{ id: 'v2', title: 'Dune Messiah', author: 'Frank Herbert', volumeNumber: 2 }],
+    });
+    const hydrated = await hydrateExploreSagaVolumes(saga, { preferredLang: 'es' });
+    expect(hydrated.volumes[0].language).toBe('es');
+    expect(hydrated.volumes[0].isbn).toBe('9788497596824');
+    expect(hydrated.volumes[0].totalPages).toBe(320);
   });
 });

@@ -60,6 +60,9 @@ export class ExploreBookCard {
     if (r.kind === 'author') {
       return this.i18n.t().explore.sections.forYou.reasonAuthor;
     }
+    if (r.kind === 'discovery') {
+      return this.i18n.t().explore.sections.discoverNew.badge;
+    }
     return this.i18n.t().explore.sections.forYou.reasonGenre.replace('{seed}', r.seed);
   });
 
@@ -68,6 +71,9 @@ export class ExploreBookCard {
     if (!r) return null;
     if (r.kind === 'author') {
       return `${this.i18n.t().explore.sections.forYou.reasonAuthor} · ${r.seed}`;
+    }
+    if (r.kind === 'discovery') {
+      return `${this.i18n.t().explore.sections.discoverNew.badge} · ${r.seed}`;
     }
     return this.i18n.t().explore.sections.forYou.reasonGenre.replace('{seed}', r.seed);
   });

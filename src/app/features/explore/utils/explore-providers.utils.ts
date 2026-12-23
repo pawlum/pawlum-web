@@ -1,4 +1,5 @@
 import { normalizeSearchText } from '@domain/books/utils/text-normalization.utils';
+import { parseAppleBooksSearchResponse } from '../../books/schemas/metadata/apple-books.schema';
 import {
   PRIMARY_METADATA_TIMEOUT_MS,
   SECONDARY_METADATA_TIMEOUT_MS,
@@ -47,6 +48,16 @@ export function resolveExploreLanguage(
   return scope;
 }
 
+export function strictFilterByLanguage(
+  items: readonly ExploreBookItem[],
+  language: ExploreResolvedLanguage
+): ExploreBookItem[] {
+  if (language === 'global') {
+    return [...items];
+  }
+  return items.filter((item) => normalizeBookLanguageCode(item.language) === language);
+}
+
 function filterByLanguagePreference(
   items: readonly ExploreBookItem[],
   language: ExploreResolvedLanguage
@@ -63,7 +74,7 @@ function filterByLanguagePreference(
       rest.push(item);
     }
   }
-  // Prefer matching language first without leaving trending sparse if Open Library omits tags.
+  // Prefer matching language first without leaving author bibliographies sparse if tags are omitted.
   return [...matching, ...rest];
 }
 
@@ -71,6 +82,43 @@ function toOpenLibraryLangCode(language: ExploreResolvedLanguage): string | unde
   if (language === 'es') return 'spa';
   if (language === 'en') return 'eng';
   return undefined;
+}
+
+export async function fetchAppleBooksExploreSearch(
+  query: string,
+  options: ExploreFetchOptions = {}
+): Promise<ExploreBookItem[]> {
+  const cleanedQuery = query.trim();
+  if (!cleanedQuery) {
+    return [];
+  }
+  const language = options.language ?? 'global';
+  const effectiveLang: 'es' | 'en' = language === 'en' ? 'en' : 'es';
+  const country = effectiveLang === 'es' ? 'es' : 'us';
+  const limit = Math.min(Math.max(1, options.limit ?? 25), MAX_EXPLORE_FEED_ITEMS);
+  const url =
+    `https://itunes.apple.com/search?term=${encodeURIComponent(cleanedQuery)}` +
+    `&country=${country}&media=ebook&entity=ebook&limit=${limit}`;
+  const payload = await fetchJsonWithTimeout(url, SECONDARY_METADATA_TIMEOUT_MS, options.signal);
+  const candidates = parseAppleBooksSearchResponse(payload, effectiveLang);
+  return candidates.slice(0, limit).map((candidate) => {
+    const authors = candidate.author ? [candidate.author] : [];
+    return {
+      id: candidate.id,
+      title: candidate.title,
+      author: candidate.author,
+      authors,
+      ...(candidate.isbn ? { isbn: candidate.isbn } : {}),
+      ...(candidate.publisher ? { publisher: candidate.publisher } : {}),
+      ...(candidate.publicationYear ? { publicationYear: candidate.publicationYear } : {}),
+      ...(candidate.totalPages ? { totalPages: candidate.totalPages } : {}),
+      ...(candidate.coverUrl ? { coverUrl: candidate.coverUrl } : {}),
+      ...(candidate.synopsis ? { synopsis: candidate.synopsis } : {}),
+      ...(candidate.genre && candidate.genre.length > 0 ? { genres: candidate.genre } : {}),
+      language: candidate.language ?? effectiveLang,
+      source: 'applebooks' as const,
+    };
+  });
 }
 
 async function fetchGoogleBooksPopularFallback(
@@ -86,19 +134,49 @@ async function fetchGoogleBooksPopularFallback(
     `&orderBy=relevance&printType=books&maxResults=${gbMax}${gbLangParam}`;
   const payload = await fetchJsonWithTimeout(url, SECONDARY_METADATA_TIMEOUT_MS, signal);
   const items = parseGoogleBooksExploreResponse(payload, gbMax);
-  if (items.length > 0 || language === 'global') {
-    return items;
+  if (language !== 'global') {
+    return strictFilterByLanguage(items, language);
+  }
+  return items;
+}
+
+async function fetchLocalizedTrending(
+  language: 'es' | 'en',
+  limit: number,
+  signal?: AbortSignal
+): Promise<ExploreBookItem[]> {
+  const olLang = toOpenLibraryLangCode(language) ?? 'spa';
+  const currentYear = new Date().getUTCFullYear();
+  const startYear = currentYear - 4;
+  const olQuery = `language:${olLang} first_publish_year:[${startYear} TO ${currentYear}]`;
+  const olUrl =
+    `https://openlibrary.org/search.json?q=${encodeURIComponent(olQuery)}` +
+    `&sort=readinglog&limit=${limit}&fields=${OPEN_LIBRARY_SEARCH_FIELDS}`;
+  const appleQuery = language === 'es' ? 'novela' : 'bestseller';
+
+  const [olResult, gbResult, appleResult] = await Promise.allSettled([
+    fetchJsonWithTimeout(olUrl, PRIMARY_METADATA_TIMEOUT_MS, signal).then((payload) =>
+      parseOpenLibraryExploreSearchResponse(payload, limit)
+    ),
+    fetchGoogleBooksPopularFallback(language, limit, signal),
+    fetchAppleBooksExploreSearch(appleQuery, { language, limit: Math.min(30, limit), signal }),
+  ]);
+
+  const combined = [
+    ...(appleResult.status === 'fulfilled' ? appleResult.value : []),
+    ...(gbResult.status === 'fulfilled' ? gbResult.value : []),
+    ...(olResult.status === 'fulfilled' ? olResult.value : []),
+  ];
+
+  const strictFiltered = strictFilterByLanguage(combined, language);
+  if (strictFiltered.length > 0) {
+    return deduplicateExploreBooks(strictFiltered, limit, language).map((item, index) => ({
+      ...item,
+      rank: index + 1,
+    }));
   }
 
-  const unrestrictedUrl =
-    `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent('bestseller fiction')}` +
-    `&orderBy=relevance&printType=books&maxResults=${gbMax}`;
-  const fallbackPayload = await fetchJsonWithTimeout(
-    unrestrictedUrl,
-    SECONDARY_METADATA_TIMEOUT_MS,
-    signal
-  );
-  return parseGoogleBooksExploreResponse(fallbackPayload, gbMax);
+  return [];
 }
 
 export async function fetchOpenLibraryTrending(
@@ -135,24 +213,21 @@ export async function fetchOpenLibraryTrending(
       ),
     ]);
 
-    let combined = [
-      ...(olResult.status === 'fulfilled' ? olResult.value : []),
+    const combined = [
       ...(gbResult.status === 'fulfilled' ? gbResult.value : []),
+      ...(olResult.status === 'fulfilled' ? olResult.value : []),
     ];
 
-    if (combined.length === 0 && language !== 'global') {
-      const unrestrictedOlUrl =
-        `https://openlibrary.org/search.json?q=${encodeURIComponent(olSubject)}` +
-        `&sort=editions&limit=${limit}&fields=${OPEN_LIBRARY_SEARCH_FIELDS}`;
-      const unrestrictedPayload = await fetchJsonWithTimeout(
-        unrestrictedOlUrl,
-        SECONDARY_METADATA_TIMEOUT_MS,
-        options.signal
-      );
-      combined = parseOpenLibraryExploreSearchResponse(unrestrictedPayload, limit);
-    }
+    return deduplicateExploreBooks(strictFilterByLanguage(combined, language), limit, language).map(
+      (item, index) => ({ ...item, rank: index + 1 })
+    );
+  }
 
-    return deduplicateExploreBooks(filterByLanguagePreference(combined, language), limit, language);
+  if (language === 'es' || language === 'en') {
+    const localized = await fetchLocalizedTrending(language, limit, options.signal);
+    if (localized.length > 0) {
+      return localized;
+    }
   }
 
   let items: ExploreBookItem[] = [];
@@ -192,7 +267,7 @@ export async function fetchOpenLibraryTrending(
     items = await fetchGoogleBooksPopularFallback(language, limit, options.signal);
   }
 
-  return deduplicateExploreBooks(filterByLanguagePreference(items, language), limit, language).map(
+  return deduplicateExploreBooks(strictFilterByLanguage(items, language), limit, language).map(
     (item, index) => ({ ...item, rank: index + 1 })
   );
 }
@@ -243,7 +318,11 @@ export async function fetchNewReleases(
     ...(olResult.status === 'fulfilled' ? olResult.value : []),
   ];
 
-  const deduped = deduplicateExploreBooks(combined, limit, language);
+  const deduped = deduplicateExploreBooks(
+    strictFilterByLanguage(combined, language),
+    limit,
+    language
+  );
   return deduped
     .sort((a, b) => (b.publicationYear ?? 0) - (a.publicationYear ?? 0))
     .map((item, index) => ({ ...item, rank: index + 1 }));

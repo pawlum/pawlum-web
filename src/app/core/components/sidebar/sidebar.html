@@ -100,7 +100,7 @@
       }
     </nav>
 
-    <!-- Bottom cluster: Dock controls, Settings, About, GitHub, Theme -->
+    <!-- Bottom cluster: Dock controls, Settings, About, Theme -->
     <div class="border-border-subtle relative flex-shrink-0 space-y-1 border-t px-3 py-3.5">
       @for (item of secondaryNavItems(); track item.path) {
         <a
@@ -265,31 +265,6 @@
 
       <button
         type="button"
-        (click)="openGitHub()"
-        class="group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-sm text-ink-secondary transition-colors duration-200 hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
-        [class.justify-center]="uiState.isSidebarCollapsed()"
-        [class.justify-start]="!uiState.isSidebarCollapsed()"
-        [attr.aria-label]="i18n.t().nav.github"
-        [title]="i18n.t().nav.github"
-      >
-        <span class="flex h-7 w-7 items-center justify-center rounded-lg">
-          <svg
-            [lucideIcon]="Github"
-            size="18"
-            stroke-width="2"
-            class="shrink-0 transition-transform duration-200 group-hover:scale-105"
-          ></svg>
-        </span>
-
-        @if (!uiState.isSidebarCollapsed()) {
-          <span class="truncate">{{ i18n.t().nav.github }}</span>
-        } @else {
-          <span class="sr-only">{{ i18n.t().nav.github }}</span>
-        }
-      </button>
-
-      <button
-        type="button"
         data-testid="sidebar-theme-toggle"
         (click)="toggleTheme()"
         class="group flex min-h-[44px] w-full items-center gap-3 rounded-xl px-2.5 py-2 text-sm text-ink-secondary transition-colors duration-200 hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
@@ -331,7 +306,7 @@
     <a
       routerLink="/"
       class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
-      title="BookStack"
+      title="Pawlum"
     >
       <app-brand-logo [size]="28" />
     </a>
@@ -390,7 +365,7 @@
 
     <div class="bg-border-subtle mx-0.5 h-6 w-px shrink-0"></div>
 
-    <!-- Utility cluster: Undo/Redo, Drag, Quick-Dock, GitHub, Theme -->
+    <!-- Utility cluster: Undo/Redo, Drag, Quick-Dock, Theme -->
     <div data-dock-menu-root class="relative flex shrink-0 items-center gap-1">
       <button
         type="button"
@@ -488,16 +463,6 @@
           </div>
         </div>
       }
-
-      <button
-        type="button"
-        (click)="openGitHub()"
-        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
-        [attr.aria-label]="i18n.t().nav.github"
-        [title]="i18n.t().nav.github"
-      >
-        <svg [lucideIcon]="Github" size="17" stroke-width="2"></svg>
-      </button>
 
       <button
         type="button"

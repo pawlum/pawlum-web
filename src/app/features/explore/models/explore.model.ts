@@ -4,7 +4,7 @@ export type ExploreResolvedLanguage = 'es' | 'en' | 'global';
 
 export type ExploreSectionKey = 'trending' | 'new-releases' | 'for-you';
 
-export type ExploreProviderSource = 'openlibrary' | 'googlebooks';
+export type ExploreProviderSource = 'openlibrary' | 'googlebooks' | 'applebooks';
 
 export type ExploreFeedOrigin = 'network' | 'cache' | 'empty';
 

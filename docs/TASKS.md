@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_No active phase — Phase 29E (`v3.4.3`) is complete. Next up: Phase 29A._
+_No active phase — Phase 29F (`v3.4.4`) is complete. Next up: Phase 29A._
 
 ---
 
@@ -16,9 +16,9 @@ _No active phase — Phase 29E (`v3.4.3`) is complete. Next up: Phase 29A._
 
 > Full architectural and product specifications for upcoming phases live in [`docs/ROADMAP.md`](ROADMAP.md).
 
-_See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.4.3` phases._
+_See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.4.4` phases._
 
-- [ ] **[Phase 29A: Local eBook Manager Fix, Mobile Dock Flanking Undo/Redo, MIME-Aware Sharing & Share Modal Symmetry](tasks/phase-29/phase-29a-ui-fixes-dock-undo-and-share-polish/index.md)** — _Planned (Next Up — Specs Ready)_ (Readable `/settings` local eBook rows with `/books?bookId=` link; symmetrical mobile Undo/Redo flanking the floating dock at `>= 360px` with `320px` fallback; MIME-aware Web Share fix for `.json` snapshots & local eBooks + Copy JSON; and full-width symmetric button bars across all 3 share modals).
+- [ ] **[Phase 29A: Local eBook Manager Fix, Mobile Dock Flanking Undo/Redo, MIME-Aware Sharing & Share Modal Symmetry](tasks/phase-29/phase-29a-ui-fixes-dock-undo-and-share-polish/index.md)** — _Planned (Specs Ready)_ (Readable `/settings` local eBook rows with `/books?bookId=` link; symmetrical mobile Undo/Redo flanking the floating dock at `>= 360px` with `320px` fallback; MIME-aware Web Share fix for `.json` snapshots & local eBooks + Copy JSON; and full-width symmetric button bars across all 3 share modals).
 - [ ] **[Phase 30: UI Evolution, 3-Tab Metadata Sheet, Ownership Spending & Local eReader Import](tasks/phase-30-ui-evolution-metadata-sheet-ereader-import/index.md)** — _Future Roadmap Concept_ (Refined minimalist Light/Dark/AMOLED identity, 3-tab metadata sheet [_About / Publishing / Advanced_], ownership & book spending analytics, and local KOReader/Kobo highlights & progress import).
 - [ ] **[Phase 31: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-31-local-folder-sync/index.md)** — _Future Roadmap Concept_ (Zero-cloud 1-click or periodic `.ZIP` backup synchronization directly into a user-selected local folder via `showDirectoryPicker()`, with graceful fallback on unsupported browsers).
 - [ ] **[Phase 32: Saga Visual Showcase & Detail Modal Overhaul](tasks/phase-32-saga-visual-showcase-overhaul/index.md)** — _Future Roadmap Concept (Deferred)_ (Visual redesign of `/series` gallery and `SagaDetailModal` elevating cover storytelling, volume progression, and spatial ergonomics).
@@ -30,6 +30,8 @@ _See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.4.3` phases._
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 29F: Saga Metadata Engine v2, Localized Explore Feeds, Discovery Section, Export Rebrand & Shell Cleanup](tasks/phase-29/phase-29f-saga-engine-localized-explore-and-polish/index.md)** — _Completed 2026-12 (`v3.4.4`)_ (Upgraded Saga Metadata Engine v2 with Wikidata `EntitySearch` + bidirectional `P527`/`^P179` & `pq:P1545` ordinals, anti-noise Open Library filtering, language-aware volume hydration, and missing `volumeNumber` sync on apply; overhauled `/explore` Recommended Sagas with author sagas + bilingual `curated-sagas-by-genre.data.ts` covering all 19 `RootGenreId`s; enforced strict language filtering on non-global feeds, added native localized Trending [Apple Books + Open Library `readinglog` + Google Books], expanded **"For You"** to 3 favorite authors + 2 top genres interleaved round-robin, and added the dedicated **"Descubre algo nuevo"** / **"Discover something new"** unread-genre section; rebranded all 8 export prefixes + diagnostics + PNG exports from `bookstack-*` → `pawlum-*` preserving legacy import compatibility; removed redundant GitHub buttons from desktop `Sidebar` / dock and mobile `BottomNav` overflow menu keeping `/about` as canonical hub; bumped version to `3.4.4`; verified `es`/`en` i18n parity, `verify:quiet`, and Playwright E2E `phase-29f-saga-engine-localized-explore-and-polish.spec.ts`).
 
 - [x] **[Phase 29E: Explore Sagas Discovery & Bulk Import, Language-Prioritized Author Editions & Instant Loading UX](tasks/phase-29/phase-29e-explore-sagas-author-editions-and-loading-ux/index.md)** — _Completed 2026-12 (`v3.4.3`)_ (Added instant stale-card clearing, per-feed `AbortController` + monotonic tokens, and reduced-motion-safe editorial spinner + skeleton grids on `/explore` Trending/New Releases switches; language-prioritized `AuthorDetailModal` bibliographies (`author-bibliography.utils.ts`, language-keyed cache, `showLanguageBadge`, delimited collapsible `author-original-editions` bottom section); full Sagas Discovery & 1-Click Atomic Bulk Import (`BooksService.addMany()`, `explore-saga.{model,schema,service}`, `explore-saga-providers.utils.ts`, `'sagas'` search mode, Recommended Sagas section, Author Sagas section, and `@defer` `<app-explore-saga-preview-modal>` with local deduplication, `pending`/`completed` toggle, and Undo toast linking to `/series`); fixed `ExploreSearchBar` `untracked()` debounce race condition on immediate `Enter`; bumped version to `3.4.3`; verified 100% `es`/`en` i18n parity, `verify:quiet`, and multi-viewport Playwright E2E `phase-29e-explore-sagas-and-polish.spec.ts`).
 

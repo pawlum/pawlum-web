@@ -522,7 +522,7 @@ test.describe('Advanced Analytics (/stats) Flow', () => {
       page.waitForEvent('download'),
       page.getByTestId('reading-card-download-btn').click(),
     ]);
-    expect(download.suggestedFilename()).toMatch(/^bookstack-stats-.*\.png$/);
+    expect(download.suggestedFilename()).toMatch(/^pawlum-stats-.*\.png$/);
     await page.getByTestId('reading-card-close').click();
     await expect(page.getByTestId('reading-card-preview-modal')).toHaveCount(0);
   });

@@ -4,6 +4,11 @@ import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { MetadataCacheService } from '@core/services/metadata-cache.service';
 import type { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
+import {
+  resolveRootGenreId,
+  resolveRootGenreLabel,
+  type RootGenreId,
+} from '@domain/books/utils/genre-taxonomy.utils';
 import { normalizeSearchText } from '@domain/books/utils/text-normalization.utils';
 import { SeriesService } from '@domain/series/services/series.service';
 import { normalizeSeriesKey } from '@domain/series/utils/series.utils';
@@ -19,8 +24,10 @@ import type {
 import { isValidExploreSagaItemArray } from '../schemas/explore-saga.schema';
 import { getExploreTtlMs } from './explore-discovery.service';
 import {
-  CURATED_RECOMMENDED_SAGAS_EN,
-  CURATED_RECOMMENDED_SAGAS_ES,
+  selectCuratedSagasForGenres,
+  type CuratedSagaSeed,
+} from '../utils/curated-sagas-by-genre.data';
+import {
   fetchOpenLibraryAuthorSagas,
   fetchWikidataAuthorSagas,
   hydrateExploreSagaVolumes,
@@ -31,8 +38,15 @@ import {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SAGA_CACHE_TTL_MS = 14 * DAY_MS;
-const RECOMMENDED_SAGAS_CACHE_KEY = 'sagas:recommended';
-const MAX_RECOMMENDATION_SEEDS = 4;
+const RECOMMENDED_SAGAS_CACHE_KEY = 'sagas:recommended:v2';
+const MAX_AUTHOR_SEEDS = 2;
+const MAX_CURATED_GENRE_SEEDS = 6;
+const MIN_PERSONALIZED_SAGAS = 4;
+const TARGET_FALLBACK_SAGAS = 8;
+
+function isMultiVolumeSaga(item: ExploreSagaItem): boolean {
+  return item.volumes.length >= 2 || (item.expectedVolumes ?? 0) >= 2;
+}
 
 export interface ExploreSagaQueryOptions {
   readonly authorHint?: string;
@@ -261,37 +275,19 @@ export class ExploreSagaService {
     const now = Date.now();
 
     if (!tasteProfile.isColdStart) {
-      const seeds: Array<{
-        query: string;
-        author?: string;
-        reason: ExploreSagaRecommendationReason;
-      }> = [];
-      for (const author of tasteProfile.favoriteAuthors.slice(0, 2)) {
-        seeds.push({
-          query: author.name,
-          author: author.name,
-          reason: { kind: 'author', seed: author.name },
-        });
-      }
-      for (const genre of tasteProfile.topGenres.slice(0, 2)) {
-        seeds.push({
-          query: genre.name,
-          reason: { kind: 'genre', seed: genre.name },
-        });
-      }
-
-      const limitedSeeds = seeds.slice(0, MAX_RECOMMENDATION_SEEDS);
-      const results = await Promise.allSettled(
-        limitedSeeds.map((seed) =>
-          seed.reason.kind === 'author'
-            ? this.loadAuthorSagas(seed.query, { signal: options.signal })
-            : this.searchSagas(seed.query, { signal: options.signal })
+      const favoriteAuthors = tasteProfile.favoriteAuthors.slice(0, MAX_AUTHOR_SEEDS);
+      const authorResults = await Promise.allSettled(
+        favoriteAuthors.map((author) =>
+          this.loadAuthorSagas(author.name, { signal: options.signal })
         )
       );
 
-      for (let i = 0; i < results.length; i++) {
-        const res = results[i];
-        const reason = limitedSeeds[i].reason;
+      for (let i = 0; i < authorResults.length; i++) {
+        const res = authorResults[i];
+        const reason: ExploreSagaRecommendationReason = {
+          kind: 'author',
+          seed: favoriteAuthors[i].name,
+        };
         if (res.status === 'fulfilled') {
           for (const item of res.value.items) {
             if (!excludedKeys.has(item.normalizedKey)) {
@@ -300,31 +296,60 @@ export class ExploreSagaService {
           }
         }
       }
-    }
 
-    if (collected.length === 0 && !options.signal?.aborted) {
-      const curated = lang === 'en' ? CURATED_RECOMMENDED_SAGAS_EN : CURATED_RECOMMENDED_SAGAS_ES;
-      const curatedResults = await Promise.allSettled(
-        curated.map((seed) =>
-          this.seriesLookup.lookupSeries(seed.query, seed.authorHint, options.signal)
-        )
-      );
-      for (let i = 0; i < curatedResults.length; i++) {
-        const res = curatedResults[i];
-        if (res.status === 'fulfilled' && res.value.candidates.length > 0) {
-          const item = mapSagaCandidateToExploreSagaItem(
-            res.value.candidates[0],
-            { kind: 'curated', seed: curated[i].query },
-            now
-          );
-          if (!excludedKeys.has(item.normalizedKey)) {
-            collected.push(item);
-          }
+      const rootGenreIds: RootGenreId[] = [];
+      const genreLabelByRoot = new Map<RootGenreId, string>();
+      for (const genre of tasteProfile.topGenres) {
+        const rootId = resolveRootGenreId(genre.name);
+        if (!rootId) continue;
+        if (!genreLabelByRoot.has(rootId)) {
+          rootGenreIds.push(rootId);
+          genreLabelByRoot.set(rootId, genre.name);
         }
+      }
+
+      const curatedSeeds = selectCuratedSagasForGenres(
+        rootGenreIds,
+        lang,
+        MAX_CURATED_GENRE_SEEDS,
+        excludedKeys
+      );
+      if (curatedSeeds.length > 0 && !options.signal?.aborted) {
+        const resolved = await this.resolveCuratedSeeds(
+          curatedSeeds,
+          (seed) => ({
+            kind: 'genre',
+            seed:
+              genreLabelByRoot.get(seed.rootGenreId) ??
+              resolveRootGenreLabel(seed.rootGenreId, lang),
+          }),
+          excludedKeys,
+          now,
+          options.signal
+        );
+        collected.push(...resolved);
       }
     }
 
-    const merged = mergeExploreSagaItems(collected);
+    const preliminaryMerged = mergeExploreSagaItems(collected).filter(isMultiVolumeSaga);
+    if (preliminaryMerged.length < MIN_PERSONALIZED_SAGAS && !options.signal?.aborted) {
+      const fallbackExcluded = new Set<string>(excludedKeys);
+      for (const item of preliminaryMerged) {
+        fallbackExcluded.add(item.normalizedKey);
+      }
+      const needed = Math.max(0, TARGET_FALLBACK_SAGAS - preliminaryMerged.length);
+      const fallbackSeeds = selectCuratedSagasForGenres([], lang, needed, fallbackExcluded);
+      const resolvedFallback = await this.resolveCuratedSeeds(
+        fallbackSeeds,
+        (seed) => ({ kind: 'curated', seed: seed.query }),
+        fallbackExcluded,
+        now,
+        options.signal
+      );
+      collected.push(...resolvedFallback);
+    }
+
+    const merged = mergeExploreSagaItems(collected).filter(isMultiVolumeSaga);
     if (merged.length === 0) {
       return { items: [], origin: 'empty', fetchedAt: now };
     }
@@ -334,6 +359,32 @@ export class ExploreSagaService {
     return { items: merged, origin: 'network', fetchedAt: now };
   }
 
+  private async resolveCuratedSeeds(
+    seeds: readonly CuratedSagaSeed[],
+    buildReason: (seed: CuratedSagaSeed) => ExploreSagaRecommendationReason,
+    excludedKeys: ReadonlySet<string>,
+    fetchedAt: number,
+    signal?: AbortSignal
+  ): Promise<ExploreSagaItem[]> {
+    const settled = await Promise.allSettled(
+      seeds.map((seed) => this.seriesLookup.lookupSeries(seed.query, seed.authorHint, signal))
+    );
+    const items: ExploreSagaItem[] = [];
+    for (let i = 0; i < settled.length; i++) {
+      const res = settled[i];
+      if (res.status !== 'fulfilled' || res.value.candidates.length === 0) continue;
+      const item = mapSagaCandidateToExploreSagaItem(
+        res.value.candidates[0],
+        buildReason(seeds[i]),
+        fetchedAt
+      );
+      if (!excludedKeys.has(item.normalizedKey)) {
+        items.push(item);
+      }
+    }
+    return items;
+  }
+
   async hydrateSagaVolumes(
     saga: ExploreSagaItem,
     options: { signal?: AbortSignal } = {}
@@ -341,7 +392,10 @@ export class ExploreSagaService {
     if (this.appPreferences.offlineMode() || options.signal?.aborted) {
       return saga;
     }
-    return hydrateExploreSagaVolumes(saga, options);
+    return hydrateExploreSagaVolumes(saga, {
+      ...options,
+      preferredLang: this.preferredLang(),
+    });
   }
 
   async importSagaToLibrary(

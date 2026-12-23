@@ -143,7 +143,7 @@ describe('reading-card-export.utils', () => {
       const exported = await exportReadingCardPng(samplePayload, docMock);
 
       expect(exported).toBe(true);
-      expect(anchorMock.download).toBe('bookstack-stats-2026.png');
+      expect(anchorMock.download).toBe('pawlum-stats-2026.png');
       expect(clickMock).toHaveBeenCalledTimes(1);
       expect(revokeObjectUrlSpy).not.toHaveBeenCalled();
 
@@ -231,7 +231,7 @@ describe('reading-card-export.utils', () => {
     expect(scaleSpy).toHaveBeenCalledWith(READING_CARD_EXPORT_SCALE, READING_CARD_EXPORT_SCALE);
 
     expect(buildReadingCardFilename({ ...samplePayload, styleId: 'editorial-dark' })).toBe(
-      'bookstack-stats-2026-editorial-dark.png'
+      'pawlum-stats-2026-editorial-dark.png'
     );
 
     const summary = buildReadingCardShareText(samplePayload);

@@ -460,6 +460,108 @@
       </section>
     }
 
+    @if (showDiscoverySection()) {
+      <section
+        data-testid="explore-discover-new-section"
+        class="flex min-w-0 flex-col gap-3"
+        aria-labelledby="explore-discover-new-title"
+        [attr.aria-busy]="isLoadingDiscovery()"
+      >
+        <header class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h2
+              id="explore-discover-new-title"
+              class="flex items-center gap-2 font-editorial text-xl font-bold text-ink sm:text-2xl"
+            >
+              <svg
+                [lucideIcon]="Compass"
+                [size]="20"
+                stroke-width="2"
+                class="shrink-0 text-accent-soft-text"
+                aria-hidden="true"
+              ></svg>
+              <span>{{ i18n.t().explore.sections.discoverNew.title }}</span>
+            </h2>
+            <p class="text-sm text-ink-secondary">
+              {{ i18n.t().explore.sections.discoverNew.subtitle }}
+            </p>
+          </div>
+
+          @if (canExpandDiscovery()) {
+            <button
+              type="button"
+              data-testid="explore-discover-new-toggle"
+              class="inline-flex min-h-11 w-fit shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-subtle bg-surface px-4 text-sm font-medium text-ink transition-colors duration-150 hover:border-strong hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              [attr.aria-expanded]="isDiscoveryExpanded()"
+              (click)="onToggleDiscoveryExpanded()"
+            >
+              <span>
+                {{
+                  isDiscoveryExpanded()
+                    ? i18n.t().explore.actions.showLess
+                    : i18n.t().explore.actions.viewAll
+                }}
+              </span>
+              <svg
+                [lucideIcon]="isDiscoveryExpanded() ? ChevronUp : ChevronDown"
+                [size]="16"
+                stroke-width="2"
+                aria-hidden="true"
+              ></svg>
+            </button>
+          }
+        </header>
+
+        @if (isLoadingDiscovery() && discoveryItems().length === 0) {
+          <div
+            class="no-scrollbar flex w-full min-w-0 gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-5 md:overflow-visible md:pb-0 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7"
+            aria-hidden="true"
+          >
+            @for (idx of discoverySkeletonIndices; track idx) {
+              <div class="flex w-40 shrink-0 flex-col gap-2 sm:w-44 md:w-auto md:shrink">
+                <div
+                  class="aspect-[2/3] w-full rounded-xl border border-subtle bg-surface-subtle motion-safe:animate-pulse"
+                ></div>
+                <div
+                  class="h-3.5 w-4/5 rounded-md bg-surface-subtle motion-safe:animate-pulse"
+                ></div>
+                <div class="h-3 w-3/5 rounded-md bg-surface-subtle motion-safe:animate-pulse"></div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div
+            [class]="
+              isDiscoveryExpanded()
+                ? 'grid grid-cols-2 gap-3 @[520px]:grid-cols-3 @[760px]:grid-cols-4 @[1020px]:grid-cols-5 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7'
+                : 'no-scrollbar flex w-full min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-5 md:overflow-visible md:pb-0 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7'
+            "
+          >
+            @for (book of discoveryItems(); track book.id; let idx = $index) {
+              <div
+                [class]="
+                  isDiscoveryExpanded()
+                    ? 'min-w-0'
+                    : 'w-40 shrink-0 snap-start sm:w-44 md:w-auto md:shrink'
+                "
+                [class.md:hidden]="!isDiscoveryExpanded() && idx >= 7"
+                [class.md:@max-[1279px]:hidden]="!isDiscoveryExpanded() && idx === 5"
+                [class.md:@max-[1559px]:hidden]="!isDiscoveryExpanded() && idx === 6"
+              >
+                <app-explore-book-card
+                  [book]="book"
+                  [reason]="book.reason"
+                  [libraryStatus]="getLibraryStatus(book)"
+                  (selectBook)="onSelectBook($event)"
+                  (selectAuthor)="onSelectAuthor($event)"
+                />
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+
     <section
       class="flex min-w-0 flex-col gap-3"
       aria-labelledby="explore-new-releases-title"

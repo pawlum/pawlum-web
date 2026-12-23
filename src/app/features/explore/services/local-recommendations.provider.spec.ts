@@ -201,6 +201,7 @@ describe('LocalHeuristicRecommendationsProvider', () => {
             title: 'Warm Rec',
             author_name: ['Auth X'],
             isbn: ['9780000000090'],
+            language: ['spa'],
           },
         ],
       })
@@ -219,5 +220,161 @@ describe('LocalHeuristicRecommendationsProvider', () => {
 
     provider.clearSessionCache();
     expect(provider.recommendations()).toEqual([]);
+  });
+
+  it('interleaves up to 3 favorite authors and 2 top genres round-robin and drops mismatched languages', async () => {
+    const profile = buildReaderTasteProfile([
+      makeBook({
+        id: 'a1',
+        title: 'A1 Book 1',
+        author: 'Author One',
+        rating: 5,
+        genre: ['Fantasy'],
+      }),
+      makeBook({
+        id: 'a2',
+        title: 'A2 Book 1',
+        author: 'Author Two',
+        rating: 4.5,
+        genre: ['Fantasy'],
+      }),
+      makeBook({
+        id: 'a3',
+        title: 'A3 Book 1',
+        author: 'Author Three',
+        rating: 4,
+        genre: ['Sci-Fi'],
+      }),
+    ]);
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = decodeURIComponent(String(input));
+      if (url.includes('Author One')) {
+        return makeJsonResponse({
+          docs: [
+            {
+              key: '/works/A1-1',
+              title: 'A1 ES 1',
+              author_name: ['Author One'],
+              language: ['spa'],
+            },
+            {
+              key: '/works/A1-EN',
+              title: 'A1 EN Leak',
+              author_name: ['Author One'],
+              language: ['eng'],
+            },
+            {
+              key: '/works/A1-2',
+              title: 'A1 ES 2',
+              author_name: ['Author One'],
+              language: ['spa'],
+            },
+          ],
+        });
+      }
+      if (url.includes('Author Two')) {
+        return makeJsonResponse({
+          docs: [
+            {
+              key: '/works/A2-1',
+              title: 'A2 ES 1',
+              author_name: ['Author Two'],
+              language: ['spa'],
+            },
+          ],
+        });
+      }
+      if (url.includes('Author Three')) {
+        return makeJsonResponse({
+          docs: [
+            {
+              key: '/works/A3-1',
+              title: 'A3 ES 1',
+              author_name: ['Author Three'],
+              language: ['spa'],
+            },
+          ],
+        });
+      }
+      if (url.includes('fantasy')) {
+        return makeJsonResponse({
+          docs: [
+            {
+              key: '/works/G1-1',
+              title: 'Genre Fantasy 1',
+              author_name: ['New F'],
+              language: ['spa'],
+            },
+          ],
+        });
+      }
+      if (url.includes('science fiction')) {
+        return makeJsonResponse({
+          docs: [
+            {
+              key: '/works/G2-1',
+              title: 'Genre SciFi 1',
+              author_name: ['New S'],
+              language: ['spa'],
+            },
+          ],
+        });
+      }
+      return makeJsonResponse({ items: [] });
+    });
+
+    const result = await provider.loadRecommendations(profile, 'es');
+    const titles = result.items.map((item) => item.title);
+    expect(titles).not.toContain('A1 EN Leak');
+    // Round-robin interleaves Author 1, Genre 1, Author 2, Genre 2, Author 3 before Author 1's second book.
+    expect(titles[0]).toBe('A1 ES 1');
+    expect(titles[1]).toBe('Genre Fantasy 1');
+    expect(titles[2]).toBe('A2 ES 1');
+    expect(titles[3]).toBe('Genre SciFi 1');
+    expect(titles[4]).toBe('A3 ES 1');
+    expect(titles[5]).toBe('A1 ES 2');
+  });
+
+  it('loads discovery recommendations from underrepresented genres excluding known authors and language leaks', async () => {
+    const profile = buildReaderTasteProfile([
+      makeBook({ id: '1', title: 'Mistborn', author: 'Brandon Sanderson', genre: ['Fantasy'] }),
+      makeBook({ id: '2', title: 'Elantris', author: 'Brandon Sanderson', genre: ['Fantasy'] }),
+    ]);
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('googleapis.com')) {
+        return makeJsonResponse({ items: [] });
+      }
+      return makeJsonResponse({
+        docs: [
+          {
+            key: '/works/DISC-OWNED-AUTH',
+            title: 'Other Sanderson Book',
+            author_name: ['Brandon Sanderson'],
+            language: ['spa'],
+          },
+          {
+            key: '/works/DISC-EN',
+            title: 'English Discovery',
+            author_name: ['Unknown Author EN'],
+            language: ['eng'],
+          },
+          {
+            key: '/works/DISC-ES',
+            title: 'Hallazgo Nuevo',
+            author_name: ['Autor Nuevo'],
+            language: ['spa'],
+          },
+        ],
+      });
+    });
+
+    const result = await provider.loadDiscoveryRecommendations(profile, 'es');
+    expect(result.origin).toBe('network');
+    expect(result.items.map((i) => i.title)).toEqual(['Hallazgo Nuevo']);
+    expect(result.items[0].reason.kind).toBe('discovery');
+    expect(provider.discoveryItems().map((i) => i.title)).toEqual(['Hallazgo Nuevo']);
   });
 });

@@ -17,7 +17,6 @@ import {
   LucideBook,
   LucideCompass,
   LucideDynamicIcon,
-  LucideGitBranch,
   LucideGripHorizontal,
   LucideHome,
   LucideInfo,
@@ -67,7 +66,6 @@ export class BottomNavComponent implements OnDestroy {
   protected readonly Plus = LucidePlus;
   protected readonly Sun = LucideSun;
   protected readonly Moon = LucideMoon;
-  protected readonly Github = LucideGitBranch;
   protected readonly ArrowUp = LucideArrowUp;
   protected readonly ArrowDown = LucideArrowDown;
   protected readonly GripHorizontal = LucideGripHorizontal;
@@ -136,11 +134,6 @@ export class BottomNavComponent implements OnDestroy {
   protected toggleMobileEdge(): void {
     this.dockPosition.toggleMobilePosition();
     this.isMenuOpen.set(false);
-  }
-
-  protected openGitHub(): void {
-    this.isMenuOpen.set(false);
-    window.open('https://github.com/pawlum/pawlum-web', '_blank', 'noopener,noreferrer');
   }
 
   protected onDocumentClick(event: Event): void {

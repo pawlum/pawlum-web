@@ -89,8 +89,10 @@ describe('BottomNavComponent', () => {
     // Settings is now inside the overflow popover menu (menuItems[2])
     const settingsMenuItem = menuItems[2] as HTMLAnchorElement;
     expect(settingsMenuItem.getAttribute('href')).toBe('/settings');
+    expect(root.querySelector('button[aria-label="GitHub"]')).toBeNull();
+    expect(Array.from(menuItems).some((item) => item.textContent?.includes('GitHub'))).toBe(false);
 
-    const moveBtn = menuItems[5] as HTMLButtonElement;
+    const moveBtn = menuItems[4] as HTMLButtonElement;
     moveBtn.click();
     fixture.detectChanges();
 

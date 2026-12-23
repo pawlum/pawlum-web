@@ -49,6 +49,12 @@ export interface ExploreI18n {
         reasonGenre: string;
         empty: string;
       };
+      discoverNew: {
+        title: string;
+        subtitle: string;
+        badge: string;
+        empty: string;
+      };
       newReleases: {
         title: string;
         subtitle: string;
@@ -229,6 +235,12 @@ export const ES_EXPLORE: ExploreI18n = {
         reasonAuthor: 'Por leer',
         reasonGenre: 'Porque te gusta {seed}',
         empty: 'No hay recomendaciones nuevas disponibles todavía.',
+      },
+      discoverNew: {
+        title: 'Descubre algo nuevo',
+        subtitle: 'Libros en tu idioma de géneros que aún no has explorado.',
+        badge: 'Nuevo género',
+        empty: 'No hay descubrimientos nuevos disponibles todavía.',
       },
       newReleases: {
         title: 'Novedades',

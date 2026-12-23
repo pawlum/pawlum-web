@@ -116,7 +116,7 @@ export class DataPortabilityService {
   async downloadJsonBackup(): Promise<void> {
     this.download(
       await this.exportJsonBackup({ includeCovers: true }),
-      'bookstack-backup-full',
+      'pawlum-backup-full',
       'json',
       JSON_MIME
     );
@@ -125,7 +125,7 @@ export class DataPortabilityService {
   async downloadLightweightJsonBackup(): Promise<void> {
     this.download(
       await this.exportJsonBackup({ includeCovers: false }),
-      'bookstack-backup-light',
+      'pawlum-backup-light',
       'json',
       JSON_MIME
     );
@@ -145,7 +145,7 @@ export class DataPortabilityService {
   }
 
   async downloadZipBundle(options: ExportZipOptions = {}): Promise<void> {
-    this.download(await this.exportZipBundle(options), 'bookstack-bundle', 'zip', ZIP_MIME);
+    this.download(await this.exportZipBundle(options), 'pawlum-bundle', 'zip', ZIP_MIME);
   }
 
   async exportStructuredEbooksZip(): Promise<Uint8Array> {
@@ -163,7 +163,7 @@ export class DataPortabilityService {
   async downloadStructuredEbooksZip(): Promise<void> {
     this.download(
       await this.exportStructuredEbooksZip(),
-      'bookstack-ebooks-library',
+      'pawlum-ebooks-library',
       'zip',
       ZIP_MIME,
       false
@@ -184,7 +184,7 @@ export class DataPortabilityService {
   ): Promise<void> {
     this.download(
       await this.exportEncryptedJsonBackup(password, options),
-      'bookstack-backup-encrypted',
+      'pawlum-backup-encrypted',
       'enc.json',
       JSON_MIME
     );
@@ -204,7 +204,7 @@ export class DataPortabilityService {
   ): Promise<void> {
     this.download(
       await this.exportEncryptedZipBackup(password, options),
-      'bookstack-bundle-encrypted',
+      'pawlum-bundle-encrypted',
       'enc.json',
       JSON_MIME
     );
@@ -215,7 +215,7 @@ export class DataPortabilityService {
   }
 
   downloadCsvCatalog(): void {
-    this.download(this.exportCsvCatalog(), 'bookstack-catalog', 'csv', CSV_MIME);
+    this.download(this.exportCsvCatalog(), 'pawlum-catalog', 'csv', CSV_MIME);
   }
 
   exportGoodreadsCsvCatalog(): string {
@@ -223,7 +223,7 @@ export class DataPortabilityService {
   }
 
   downloadGoodreadsCsvCatalog(): void {
-    this.download(this.exportGoodreadsCsvCatalog(), 'bookstack-goodreads-export', 'csv', CSV_MIME);
+    this.download(this.exportGoodreadsCsvCatalog(), 'pawlum-goodreads-export', 'csv', CSV_MIME);
   }
 
   parseCsvCatalog(rawCsv: string): {

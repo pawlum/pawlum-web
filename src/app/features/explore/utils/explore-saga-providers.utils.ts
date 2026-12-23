@@ -2,7 +2,10 @@ import * as z from 'zod';
 import type { Book } from '@domain/books/models/book.model';
 import { normalizeSeriesKey } from '@domain/series/utils/series.utils';
 import { sanitizeSynopsisText } from '../../books/schemas/metadata/metadata-common.schema';
-import { normalizeTextForComparison } from '../../books/utils/metadata-matching.utils';
+import {
+  normalizeTextForComparison,
+  scoreCandidateRelevance,
+} from '../../books/utils/metadata-matching.utils';
 import {
   fetchGoogleBooksSearchCandidates,
   fetchJsonWithTimeout,
@@ -11,6 +14,8 @@ import {
 import type { SagaMetadataCandidate } from '../../series/models/series-metadata-lookup.model';
 import { WikidataSeriesSparqlResponseSchema } from '../../series/schemas/series-metadata-lookup.schema';
 import {
+  extractSeriesOrdinal,
+  isGenericSeriesNoise,
   mapWikidataSeriesBindings,
   OPEN_LIBRARY_SEARCH_ENDPOINT,
   OPEN_LIBRARY_SERIES_TIMEOUT_MS,
@@ -31,29 +36,6 @@ const MAX_COVER_URLS = 4;
 const MAX_VOLUMES_PER_SAGA = 100;
 const VOLUME_HYDRATION_TIMEOUT_MS = 3500;
 const VOLUME_HYDRATION_CONCURRENCY = 3;
-
-export interface CuratedSagaSeed {
-  readonly query: string;
-  readonly authorHint: string;
-}
-
-export const CURATED_RECOMMENDED_SAGAS_ES: readonly CuratedSagaSeed[] = [
-  { query: 'El Archivo de las Tormentas', authorHint: 'Brandon Sanderson' },
-  { query: 'Dune', authorHint: 'Frank Herbert' },
-  { query: 'Fundación', authorHint: 'Isaac Asimov' },
-  { query: 'El Señor de los Anillos', authorHint: 'J. R. R. Tolkien' },
-  { query: 'Nacidos de la Bruma', authorHint: 'Brandon Sanderson' },
-  { query: 'Harry Potter', authorHint: 'J. K. Rowling' },
-];
-
-export const CURATED_RECOMMENDED_SAGAS_EN: readonly CuratedSagaSeed[] = [
-  { query: 'The Stormlight Archive', authorHint: 'Brandon Sanderson' },
-  { query: 'Dune', authorHint: 'Frank Herbert' },
-  { query: 'Foundation', authorHint: 'Isaac Asimov' },
-  { query: 'The Lord of the Rings', authorHint: 'J. R. R. Tolkien' },
-  { query: 'Mistborn', authorHint: 'Brandon Sanderson' },
-  { query: 'Harry Potter', authorHint: 'J. K. Rowling' },
-];
 
 function escapeSparqlLiteral(raw: string): string {
   return raw.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\s+/g, ' ').trim();
@@ -77,13 +59,13 @@ export function buildWikidataAuthorSagasSparqlQuery(
 
   const authorClause = cleanQid
     ? `?series wdt:P50 wd:${cleanQid} .`
-    : `?series wdt:P50 ?author .\n  ?author rdfs:label ?authorRawLabel .\n  FILTER(LANG(?authorRawLabel) IN ("es", "en"))\n  FILTER(LCASE(STR(?authorRawLabel)) = "${escapeSparqlLiteral(authorName.toLowerCase())}")`;
+    : `SERVICE wikibase:mwapi {\n    bd:serviceParam wikibase:api "EntitySearch";\n                    wikibase:endpoint "www.wikidata.org";\n                    mwapi:search "${escapeSparqlLiteral(authorName)}";\n                    mwapi:language "${preferredLang}".\n    ?author wikibase:apiOutputItem mwapi:item.\n  }\n  ?series wdt:P50 ?author .`;
 
   return `
-SELECT ?series ?seriesLabel ?seriesDescription ?authorLabel ?volumeCount ?startTime ?endTime ?hasPartLabel ?ordinal ?partYear WHERE {
-  VALUES ?seriesType { wd:Q277759 wd:Q1667921 }
-  ?series wdt:P31 ?seriesType .
+SELECT DISTINCT ?series ?seriesLabel ?seriesDescription ?authorLabel ?volumeCount ?startTime ?endTime ?hasPartLabel ?ordinal ?partYear WHERE {
   ${authorClause}
+  VALUES ?seriesType { wd:Q277759 wd:Q1667921 wd:Q14897293 wd:Q14406742 wd:Q21198342 }
+  ?series wdt:P31 ?seriesType .
   OPTIONAL { ?series wdt:P2635 ?volumeCount . }
   OPTIONAL { ?series wdt:P571 ?startTime . }
   OPTIONAL {
@@ -92,9 +74,19 @@ SELECT ?series ?seriesLabel ?seriesDescription ?authorLabel ?volumeCount ?startT
     { ?series wdt:P576 ?endTime . }
   }
   OPTIONAL {
-    ?series p:P527 ?partStmt .
-    ?partStmt ps:P527 ?hasPart .
-    OPTIONAL { ?partStmt pq:P1545 ?ordinal . }
+    {
+      ?series p:P527 ?partStmt .
+      ?partStmt ps:P527 ?hasPart .
+      OPTIONAL { ?partStmt pq:P1545 ?ordinal . }
+    }
+    UNION
+    {
+      ?hasPart p:P179 ?partStmt .
+      ?partStmt ps:P179 ?series .
+      OPTIONAL { ?partStmt pq:P1545 ?ordinal . }
+    }
+    FILTER NOT EXISTS { ?hasPart wdt:P31 wd:Q11424 }
+    FILTER NOT EXISTS { ?hasPart wdt:P31 wd:Q5398426 }
     OPTIONAL { ?hasPart wdt:P577 ?partYear . }
   }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "${langOrder}". }
@@ -173,7 +165,9 @@ export async function fetchOpenLibraryAuthorSagas(
     if (seriesNames.length === 0 || !rawDoc.title) continue;
 
     for (const rawSeries of seriesNames) {
+      const volumeNumber = extractSeriesOrdinal(rawSeries) ?? extractSeriesOrdinal(rawDoc.title);
       const cleaned = rawSeries.replace(/\s*#?\d+.*$/, '').trim();
+      if (isGenericSeriesNoise(cleaned)) continue;
       const normalizedKey = normalizeSeriesKey(cleaned);
       if (!normalizedKey || cleaned.length < 2) continue;
 
@@ -206,6 +200,7 @@ export async function fetchOpenLibraryAuthorSagas(
         id: `${normalizedKey}:${volKey}`,
         title: rawDoc.title.trim(),
         author: rawDoc.author_name?.[0]?.trim() || trimmedAuthor,
+        ...(volumeNumber !== undefined ? { volumeNumber } : {}),
         publicationYear: rawDoc.first_publish_year,
         isbn: rawDoc.isbn?.[0],
         coverUrl,
@@ -405,7 +400,7 @@ export function matchSagaVolumesWithLibrary(
 async function hydrateSingleVolume(
   volume: ExploreSagaVolume,
   fallbackAuthor: string,
-  signal?: AbortSignal
+  options: { signal?: AbortSignal; preferredLang?: 'es' | 'en' } = {}
 ): Promise<ExploreSagaVolume> {
   if (volume.coverUrl && volume.isbn && volume.totalPages && volume.totalPages > 0) {
     return volume;
@@ -417,7 +412,7 @@ async function hydrateSingleVolume(
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), VOLUME_HYDRATION_TIMEOUT_MS);
   const onAbort = (): void => controller.abort();
-  signal?.addEventListener('abort', onAbort, { once: true });
+  options.signal?.addEventListener('abort', onAbort, { once: true });
 
   try {
     const hint = {
@@ -435,7 +430,22 @@ async function hydrateSingleVolume(
     ];
     if (candidates.length === 0) return volume;
 
-    const best = candidates[0];
+    const context = {
+      query,
+      title: volume.title,
+      author: volume.author || fallbackAuthor || undefined,
+      preferredLanguage: options.preferredLang,
+    };
+    let best = candidates[0];
+    let bestScore = scoreCandidateRelevance(best, context);
+    for (let i = 1; i < candidates.length; i++) {
+      const score = scoreCandidateRelevance(candidates[i], context);
+      if (score > bestScore) {
+        best = candidates[i];
+        bestScore = score;
+      }
+    }
+
     return {
       ...volume,
       author: volume.author || best.author || fallbackAuthor,
@@ -452,13 +462,13 @@ async function hydrateSingleVolume(
     return volume;
   } finally {
     clearTimeout(timeoutId);
-    signal?.removeEventListener('abort', onAbort);
+    options.signal?.removeEventListener('abort', onAbort);
   }
 }
 
 export async function hydrateExploreSagaVolumes(
   saga: ExploreSagaItem,
-  options: { signal?: AbortSignal } = {}
+  options: { signal?: AbortSignal; preferredLang?: 'es' | 'en' } = {}
 ): Promise<ExploreSagaItem> {
   const volumes = saga.volumes;
   if (volumes.length === 0 || options.signal?.aborted) return saga;
@@ -471,7 +481,7 @@ export async function hydrateExploreSagaVolumes(
     while (cursor < volumes.length) {
       if (options.signal?.aborted) break;
       const idx = cursor++;
-      hydrated[idx] = await hydrateSingleVolume(volumes[idx], fallbackAuthor, options.signal);
+      hydrated[idx] = await hydrateSingleVolume(volumes[idx], fallbackAuthor, options);
     }
   };
 

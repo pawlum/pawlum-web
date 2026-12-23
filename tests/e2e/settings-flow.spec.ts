@@ -1251,7 +1251,7 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
     const diagDownloadPromise = page.waitForEvent('download');
     await page.getByTestId('export-diagnostics-btn').click();
     const diagDownload = await diagDownloadPromise;
-    expect(diagDownload.suggestedFilename()).toMatch(/^bookstack-diagnostics-.*\.json$/i);
+    expect(diagDownload.suggestedFilename()).toMatch(/^pawlum-diagnostics-.*\.json$/i);
 
     await page.goto('/books');
     await expect(page.getByText('Nacidos de la Bruma')).toBeVisible();

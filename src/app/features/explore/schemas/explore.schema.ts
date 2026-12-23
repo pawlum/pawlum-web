@@ -30,7 +30,7 @@ export const MAX_EXPLORE_ID_LENGTH = 200;
 
 export const ExploreSectionKeySchema = z.enum(['trending', 'new-releases', 'for-you']);
 export const ExploreResolvedLanguageSchema = z.enum(['es', 'en', 'global']);
-export const ExploreProviderSourceSchema = z.enum(['openlibrary', 'googlebooks']);
+export const ExploreProviderSourceSchema = z.enum(['openlibrary', 'googlebooks', 'applebooks']);
 export const ExploreFeedOriginSchema = z.enum(['network', 'cache', 'empty']);
 
 export const ExploreBookItemSchema = z.object({

@@ -561,4 +561,63 @@ describe('SagaDetailModalComponent', () => {
     expect(restoredBooks[0].discardReason).toBeUndefined();
     expect(mockUiState.showToast).toHaveBeenCalledTimes(1);
   });
+
+  it('fills missing volumeNumbers on matching linked books without overwriting existing ones', async () => {
+    const bookWithVol = makeBook({
+      id: 'b-keep',
+      title: 'El imperio final',
+      series: { id: 's1', name: 'Nacidos de la bruma', volumeNumber: 9 },
+    });
+    const bookWithoutVol = makeBook({
+      id: 'b-fill',
+      title: 'El pozo de la ascensión',
+      series: { id: 's1', name: 'Nacidos de la bruma' },
+    });
+
+    mockSeriesLookupService.lookupSeries.mockResolvedValueOnce({
+      status: 'success',
+      candidates: [
+        {
+          id: 'wikidata:Q1',
+          source: 'wikidata',
+          title: 'Nacidos de la bruma',
+          authors: ['Brandon Sanderson'],
+          expectedVolumes: 3,
+          volumes: [
+            { title: 'El imperio final', volumeNumber: 1 },
+            { title: 'El pozo de la ascensión', volumeNumber: 2 },
+          ],
+          matchScore: 140,
+        },
+      ],
+    });
+
+    fixture.componentRef.setInput(
+      'saga',
+      makeSaga({
+        books: [bookWithVol, bookWithoutVol],
+        ownedCount: 2,
+      })
+    );
+    fixture.detectChanges();
+
+    const lookupBtn = fixture.nativeElement.querySelector(
+      '[data-testid="saga-lookup-btn"]'
+    ) as HTMLButtonElement;
+    lookupBtn.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const applyBtn = fixture.nativeElement.querySelector(
+      '[data-testid="saga-lookup-apply-btn"]'
+    ) as HTMLButtonElement;
+    applyBtn.click();
+    await fixture.whenStable();
+
+    expect(mockBooksService.updateMany).toHaveBeenCalledTimes(1);
+    const updatedBooks = mockBooksService.updateMany.mock.calls[0][0] as Book[];
+    expect(updatedBooks).toHaveLength(1);
+    expect(updatedBooks[0].id).toBe('b-fill');
+    expect(updatedBooks[0].series?.volumeNumber).toBe(2);
+  });
 });
