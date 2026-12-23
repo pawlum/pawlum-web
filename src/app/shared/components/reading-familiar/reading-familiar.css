@@ -82,7 +82,24 @@
   touch-action: none;
 }
 
+.familiar-card-enter {
+  animation: familiar-expand-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes familiar-expand-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 :host-context(html[data-reduced-motion='reduce']) .familiar-desktop-host,
+:host-context(html[data-reduced-motion='reduce']) .familiar-card-enter,
+:host-context(html[data-reduced-motion='reduce']) .familiar-avatar-btn,
 :host-context(html[data-reduced-motion='reduce']) .familiar-body,
 :host-context(html[data-reduced-motion='reduce']) .familiar-ear-right,
 :host-context(html[data-reduced-motion='reduce']) .familiar-yarn,
@@ -93,6 +110,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .familiar-desktop-host,
+  .familiar-card-enter,
+  .familiar-avatar-btn,
   .familiar-body,
   .familiar-ear-right,
   .familiar-yarn,

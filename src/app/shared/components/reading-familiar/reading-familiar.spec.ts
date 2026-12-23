@@ -8,7 +8,10 @@ import {
   FAMILIAR_POSITION_STORAGE_KEY,
   clampFamiliarPosition,
   clearFamiliarPosition,
+  computeToggledFamiliarPosition,
   readFamiliarPosition,
+  resolveFamiliarHorizontalSide,
+  resolveFamiliarVerticalSide,
   writeFamiliarPosition,
 } from './reading-familiar-drag.utils';
 
@@ -379,5 +382,171 @@ describe('ReadingFamiliarComponent', () => {
     expect(bookEl).not.toBeNull();
     expect(bookEl.className).toContain('line-clamp-2');
     expect(bookEl.textContent).toContain('El archivo de las tormentas: El camino de los reyes');
+  });
+
+  it('resolves closest horizontal and vertical viewport margins with bottom-right tie-breakers', () => {
+    const vp = { width: 1280, height: 720 };
+    const card = { width: 320, height: 72 };
+
+    expect(resolveFamiliarHorizontalSide({ x: 20, y: 20 }, card, vp)).toBe('left');
+    expect(resolveFamiliarVerticalSide({ x: 20, y: 20 }, card, vp)).toBe('top');
+
+    expect(resolveFamiliarHorizontalSide({ x: 940, y: 620 }, card, vp)).toBe('right');
+    expect(resolveFamiliarVerticalSide({ x: 940, y: 620 }, card, vp)).toBe('bottom');
+
+    // Exact center defaults to bottom-right
+    expect(resolveFamiliarHorizontalSide({ x: 480, y: 324 }, card, vp)).toBe('right');
+    expect(resolveFamiliarVerticalSide({ x: 480, y: 324 }, card, vp)).toBe('bottom');
+  });
+
+  it('keeps the margin-side corner anchored when collapsing and expanding in any quadrant', () => {
+    const vp = { width: 1280, height: 720 };
+    const expanded = { width: 320, height: 72 };
+    const collapsed = { width: 44, height: 44 };
+
+    // Bottom-right: right & bottom edges remain pinned
+    const collapsedBR = computeToggledFamiliarPosition(
+      { x: 940, y: 620 },
+      expanded,
+      collapsed,
+      vp,
+      'right',
+      'bottom'
+    );
+    expect(collapsedBR).toEqual({ x: 1216, y: 648 });
+    expect(
+      computeToggledFamiliarPosition(collapsedBR, collapsed, expanded, vp, 'right', 'bottom')
+    ).toEqual({ x: 940, y: 620 });
+
+    // Top-left: left & top edges remain pinned
+    const collapsedTL = computeToggledFamiliarPosition(
+      { x: 24, y: 24 },
+      expanded,
+      collapsed,
+      vp,
+      'left',
+      'top'
+    );
+    expect(collapsedTL).toEqual({ x: 24, y: 24 });
+    expect(
+      computeToggledFamiliarPosition(collapsedTL, collapsed, expanded, vp, 'left', 'top')
+    ).toEqual({ x: 24, y: 24 });
+
+    // Clamps cleanly when expanding inward near edge
+    expect(
+      computeToggledFamiliarPosition({ x: 12, y: 12 }, collapsed, expanded, vp, 'right', 'bottom')
+    ).toEqual({ x: 12, y: 12 });
+  });
+
+  it('flips card orientation and anchors expand/collapse inward based on nearest edge', () => {
+    const originalWidth = window.innerWidth;
+    const originalHeight = window.innerHeight;
+    Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true });
+    Object.defineProperty(window, 'innerHeight', { value: 720, configurable: true });
+
+    try {
+      // Right-bottom (default / custom right position)
+      localStorage.setItem(FAMILIAR_POSITION_STORAGE_KEY, JSON.stringify({ x: 940, y: 620 }));
+      const rightFixture = TestBed.createComponent(ReadingFamiliarComponent);
+      rightFixture.detectChanges();
+
+      const rightRoot = rightFixture.nativeElement as HTMLElement;
+      const rightDesktop = rightRoot.querySelector(
+        '[data-testid="reading-familiar-desktop"]'
+      ) as HTMLElement;
+      const rightCard = rightRoot.querySelector(
+        '[data-testid="reading-familiar-card"]'
+      ) as HTMLElement;
+
+      expect(rightDesktop.getAttribute('data-anchor-x')).toBe('right');
+      expect(rightDesktop.getAttribute('data-anchor-y')).toBe('bottom');
+      expect(rightCard.className).toContain('flex-row-reverse');
+      expect(rightCard.style.transformOrigin).toBe('right bottom');
+
+      vi.spyOn(rightDesktop, 'getBoundingClientRect').mockReturnValue({
+        left: 940,
+        top: 620,
+        width: 320,
+        height: 72,
+        right: 1260,
+        bottom: 692,
+        x: 940,
+        y: 620,
+        toJSON: () => ({}),
+      });
+
+      (
+        rightRoot.querySelector(
+          '[data-testid="reading-familiar-collapse-btn"]'
+        ) as HTMLButtonElement
+      ).click();
+      rightFixture.detectChanges();
+
+      expect(rightDesktop.style.left).toBe('1216px');
+      expect(rightDesktop.style.top).toBe('648px');
+      expect(readFamiliarPosition()).toEqual({ x: 1216, y: 648 });
+
+      vi.spyOn(rightDesktop, 'getBoundingClientRect').mockReturnValue({
+        left: 1216,
+        top: 648,
+        width: 44,
+        height: 44,
+        right: 1260,
+        bottom: 692,
+        x: 1216,
+        y: 648,
+        toJSON: () => ({}),
+      });
+
+      (
+        rightRoot.querySelector('[data-testid="reading-familiar-expand-btn"]') as HTMLButtonElement
+      ).click();
+      rightFixture.detectChanges();
+
+      expect(rightDesktop.style.left).toBe('940px');
+      expect(rightDesktop.style.top).toBe('620px');
+
+      // Left-top position
+      appPreferences.updatePreferences({ readingFamiliarCollapsed: false });
+      localStorage.setItem(FAMILIAR_POSITION_STORAGE_KEY, JSON.stringify({ x: 24, y: 24 }));
+      const leftFixture = TestBed.createComponent(ReadingFamiliarComponent);
+      leftFixture.detectChanges();
+
+      const leftRoot = leftFixture.nativeElement as HTMLElement;
+      const leftDesktop = leftRoot.querySelector(
+        '[data-testid="reading-familiar-desktop"]'
+      ) as HTMLElement;
+      const leftCard = leftRoot.querySelector(
+        '[data-testid="reading-familiar-card"]'
+      ) as HTMLElement;
+
+      expect(leftDesktop.getAttribute('data-anchor-x')).toBe('left');
+      expect(leftDesktop.getAttribute('data-anchor-y')).toBe('top');
+      expect(leftCard.className).not.toContain('flex-row-reverse');
+      expect(leftCard.style.transformOrigin).toBe('left top');
+
+      vi.spyOn(leftDesktop, 'getBoundingClientRect').mockReturnValue({
+        left: 24,
+        top: 24,
+        width: 320,
+        height: 72,
+        right: 344,
+        bottom: 96,
+        x: 24,
+        y: 24,
+        toJSON: () => ({}),
+      });
+
+      (
+        leftRoot.querySelector('[data-testid="reading-familiar-collapse-btn"]') as HTMLButtonElement
+      ).click();
+      leftFixture.detectChanges();
+
+      expect(leftDesktop.style.left).toBe('24px');
+      expect(leftDesktop.style.top).toBe('24px');
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { value: originalWidth, configurable: true });
+      Object.defineProperty(window, 'innerHeight', { value: originalHeight, configurable: true });
+    }
   });
 });

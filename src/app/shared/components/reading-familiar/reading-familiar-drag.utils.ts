@@ -11,9 +11,65 @@ export const familiarPositionSchema = z.object({
 
 export type FamiliarPosition = z.infer<typeof familiarPositionSchema>;
 
+export type FamiliarHorizontalSide = 'left' | 'right';
+export type FamiliarVerticalSide = 'top' | 'bottom';
+
 export interface FamiliarSize {
   width: number;
   height: number;
+}
+
+/**
+ * Determines which horizontal viewport margin is closest to the familiar's center.
+ * Defaults to 'right' on an exact tie to match the app's default bottom-right anchor.
+ */
+export function resolveFamiliarHorizontalSide(
+  pos: FamiliarPosition,
+  elementSize: FamiliarSize,
+  viewportSize: FamiliarSize
+): FamiliarHorizontalSide {
+  const centerX = pos.x + elementSize.width / 2;
+  const distLeft = Math.max(0, centerX);
+  const distRight = Math.max(0, viewportSize.width - centerX);
+  return distLeft < distRight ? 'left' : 'right';
+}
+
+/**
+ * Determines which vertical viewport margin is closest to the familiar's center.
+ * Defaults to 'bottom' on an exact tie to match the app's default bottom-right anchor.
+ */
+export function resolveFamiliarVerticalSide(
+  pos: FamiliarPosition,
+  elementSize: FamiliarSize,
+  viewportSize: FamiliarSize
+): FamiliarVerticalSide {
+  const centerY = pos.y + elementSize.height / 2;
+  const distTop = Math.max(0, centerY);
+  const distBottom = Math.max(0, viewportSize.height - centerY);
+  return distTop < distBottom ? 'top' : 'bottom';
+}
+
+/**
+ * Computes the new top-left position when collapsing or expanding the familiar so the
+ * corner nearest to the closest viewport margins stays anchored while the panel opens
+ * or closes inward toward the available screen space.
+ */
+export function computeToggledFamiliarPosition(
+  currentPos: FamiliarPosition,
+  currentSize: FamiliarSize,
+  targetSize: FamiliarSize,
+  viewportSize: FamiliarSize,
+  horizontalSide: FamiliarHorizontalSide,
+  verticalSide: FamiliarVerticalSide,
+  margin: number = FAMILIAR_VIEWPORT_MARGIN_PX
+): FamiliarPosition {
+  const nextX =
+    horizontalSide === 'right' ? currentPos.x + currentSize.width - targetSize.width : currentPos.x;
+  const nextY =
+    verticalSide === 'bottom'
+      ? currentPos.y + currentSize.height - targetSize.height
+      : currentPos.y;
+  return clampFamiliarPosition({ x: nextX, y: nextY }, targetSize, viewportSize, margin);
 }
 
 /**

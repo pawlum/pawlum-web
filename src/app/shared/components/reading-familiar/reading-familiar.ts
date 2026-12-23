@@ -24,12 +24,21 @@ import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { DockPosition } from '@core/utils/dock-snap.utils';
 import {
   FAMILIAR_DRAG_THRESHOLD_PX,
+  FamiliarHorizontalSide,
   FamiliarPosition,
+  FamiliarSize,
+  FamiliarVerticalSide,
   clampFamiliarPosition,
   clearFamiliarPosition,
+  computeToggledFamiliarPosition,
   readFamiliarPosition,
+  resolveFamiliarHorizontalSide,
+  resolveFamiliarVerticalSide,
   writeFamiliarPosition,
 } from './reading-familiar-drag.utils';
+
+const COLLAPSED_FAMILIAR_SIZE: FamiliarSize = { width: 44, height: 44 };
+const DEFAULT_EXPANDED_HEIGHT_PX = 72;
 
 @Component({
   selector: 'app-reading-familiar',
@@ -76,6 +85,8 @@ export class ReadingFamiliarComponent {
   private dragMovedBeyondThreshold = false;
   private suppressNextClick = false;
   private dragListenersBound = false;
+  private lastExpandedSize: FamiliarSize | null = null;
+  private readonly viewportSize = signal<FamiliarSize>(this.getViewportSize());
 
   private readonly onWindowPointerMove = (event: PointerEvent): void => {
     this.handlePointerMove(event);
@@ -147,6 +158,34 @@ export class ReadingFamiliarComponent {
     return copy.emptyPrompt;
   });
 
+  protected readonly horizontalSide = computed<FamiliarHorizontalSide>(() => {
+    const pos = this.customPosition();
+    if (!pos) {
+      return 'right';
+    }
+    const vp = this.viewportSize();
+    if (vp.width <= 0) {
+      return 'right';
+    }
+    return resolveFamiliarHorizontalSide(pos, this.estimatedElementSize(), vp);
+  });
+
+  protected readonly verticalSide = computed<FamiliarVerticalSide>(() => {
+    const pos = this.customPosition();
+    if (!pos) {
+      return 'bottom';
+    }
+    const vp = this.viewportSize();
+    if (vp.height <= 0) {
+      return 'bottom';
+    }
+    return resolveFamiliarVerticalSide(pos, this.estimatedElementSize(), vp);
+  });
+
+  protected readonly expandOrigin = computed<string>(
+    () => `${this.horizontalSide()} ${this.verticalSide()}`
+  );
+
   protected readonly desktopAnchorClass = computed<string>(() => {
     if (this.customPosition() !== null) {
       return '';
@@ -176,6 +215,25 @@ export class ReadingFamiliarComponent {
   });
 
   protected collapseDesktop(): void {
+    const currentPos = this.customPosition();
+    if (currentPos) {
+      const currentSize = this.measureElementSize();
+      this.lastExpandedSize = currentSize;
+      const vp = this.getViewportSize();
+      this.viewportSize.set(vp);
+      const hSide = resolveFamiliarHorizontalSide(currentPos, currentSize, vp);
+      const vSide = resolveFamiliarVerticalSide(currentPos, currentSize, vp);
+      const nextPos = computeToggledFamiliarPosition(
+        currentPos,
+        currentSize,
+        COLLAPSED_FAMILIAR_SIZE,
+        vp,
+        hSide,
+        vSide
+      );
+      this.customPosition.set(nextPos);
+      writeFamiliarPosition(nextPos, this.getLocalStorage());
+    }
     this.appPreferences.updatePreferences({ readingFamiliarCollapsed: true });
   }
 
@@ -183,6 +241,30 @@ export class ReadingFamiliarComponent {
     if (this.consumeSuppressedClick()) {
       event?.preventDefault();
       event?.stopPropagation();
+      return;
+    }
+    const currentPos = this.customPosition();
+    if (currentPos) {
+      const currentSize = this.measureElementSize();
+      const vp = this.getViewportSize();
+      this.viewportSize.set(vp);
+      const targetSize = this.estimatedExpandedSize(vp);
+      const hSide = resolveFamiliarHorizontalSide(currentPos, currentSize, vp);
+      const vSide = resolveFamiliarVerticalSide(currentPos, currentSize, vp);
+      const anchorRight = currentPos.x + currentSize.width;
+      const anchorBottom = currentPos.y + currentSize.height;
+      const nextPos = computeToggledFamiliarPosition(
+        currentPos,
+        currentSize,
+        targetSize,
+        vp,
+        hSide,
+        vSide
+      );
+      this.customPosition.set(nextPos);
+      writeFamiliarPosition(nextPos, this.getLocalStorage());
+      this.appPreferences.updatePreferences({ readingFamiliarCollapsed: false });
+      this.realignAfterExpand(hSide, vSide, currentPos.x, anchorRight, currentPos.y, anchorBottom);
       return;
     }
     this.appPreferences.updatePreferences({ readingFamiliarCollapsed: false });
@@ -313,20 +395,75 @@ export class ReadingFamiliarComponent {
   }
 
   private reclampCustomPosition(): void {
+    const vp = this.getViewportSize();
+    this.viewportSize.set(vp);
     const current = this.customPosition();
     if (!current) {
       return;
     }
-    const hostEl = this.desktopContainer()?.nativeElement;
-    const rect = hostEl?.getBoundingClientRect();
-    const elementSize = {
-      width: rect && rect.width > 0 ? rect.width : this.isDesktopCollapsed() ? 44 : 300,
-      height: rect && rect.height > 0 ? rect.height : 44,
-    };
-    const clamped = clampFamiliarPosition(current, elementSize, this.getViewportSize());
+    const elementSize = this.measureElementSize();
+    const clamped = clampFamiliarPosition(current, elementSize, vp);
     if (clamped.x !== current.x || clamped.y !== current.y) {
       this.customPosition.set(clamped);
     }
+  }
+
+  private measureElementSize(): FamiliarSize {
+    const hostEl = this.desktopContainer()?.nativeElement;
+    const rect = hostEl?.getBoundingClientRect();
+    if (rect && rect.width > 0 && rect.height > 0) {
+      return { width: rect.width, height: rect.height };
+    }
+    return this.estimatedElementSize();
+  }
+
+  private estimatedElementSize(): FamiliarSize {
+    return this.isDesktopCollapsed()
+      ? COLLAPSED_FAMILIAR_SIZE
+      : this.estimatedExpandedSize(this.viewportSize());
+  }
+
+  private estimatedExpandedSize(vp: FamiliarSize): FamiliarSize {
+    if (this.lastExpandedSize) {
+      return this.lastExpandedSize;
+    }
+    const baseWidth = vp.width > 0 && vp.width < 640 ? 300 : 320;
+    const width = vp.width > 0 ? Math.min(baseWidth, Math.max(200, vp.width - 32)) : baseWidth;
+    return { width, height: DEFAULT_EXPANDED_HEIGHT_PX };
+  }
+
+  private realignAfterExpand(
+    hSide: FamiliarHorizontalSide,
+    vSide: FamiliarVerticalSide,
+    anchorLeft: number,
+    anchorRight: number,
+    anchorTop: number,
+    anchorBottom: number
+  ): void {
+    queueMicrotask(() => {
+      if (this.isDesktopCollapsed()) {
+        return;
+      }
+      const pos = this.customPosition();
+      const hostEl = this.desktopContainer()?.nativeElement;
+      const rect = hostEl?.getBoundingClientRect();
+      if (!pos || !rect || rect.width <= 0 || rect.height <= 0) {
+        return;
+      }
+      this.lastExpandedSize = { width: rect.width, height: rect.height };
+      const vp = this.getViewportSize();
+      const targetX = hSide === 'right' ? anchorRight - rect.width : anchorLeft;
+      const targetY = vSide === 'bottom' ? anchorBottom - rect.height : anchorTop;
+      const aligned = clampFamiliarPosition(
+        { x: targetX, y: targetY },
+        { width: rect.width, height: rect.height },
+        vp
+      );
+      if (aligned.x !== pos.x || aligned.y !== pos.y) {
+        this.customPosition.set(aligned);
+        writeFamiliarPosition(aligned, this.getLocalStorage());
+      }
+    });
   }
 
   private loadInitialPosition(): FamiliarPosition | null {
