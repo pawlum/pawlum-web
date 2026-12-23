@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { App } from './app';
+import { AppPreferencesService } from './core/services/app-preferences.service';
 import { ConfirmDialogService } from './core/services/confirm-dialog.service';
 import { DockPositionService } from './core/services/dock-position.service';
 import { BooksService } from '@domain/books/services/books.service';
@@ -14,7 +15,15 @@ describe('App', () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([{ path: 'reader/:id', component: DummyReaderRouteComponent }])],
+      providers: [
+        provideRouter([
+          { path: '', component: DummyReaderRouteComponent },
+          { path: 'books', component: DummyReaderRouteComponent },
+          { path: 'settings', component: DummyReaderRouteComponent },
+          { path: 'about', component: DummyReaderRouteComponent },
+          { path: 'reader/:id', component: DummyReaderRouteComponent },
+        ]),
+      ],
       deferBlockBehavior: DeferBlockBehavior.Playthrough,
     }).compileComponents();
   });
@@ -37,9 +46,45 @@ describe('App', () => {
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('app-sidebar')).not.toBeNull();
     expect(root.querySelector('app-header')).toBeNull();
+    expect(root.querySelector('app-top-header')).not.toBeNull();
     expect(root.querySelector('main router-outlet')).not.toBeNull();
     expect(root.querySelector('app-bottom-nav')).not.toBeNull();
     expect(root.querySelectorAll('app-book-create-modal').length).toBe(0);
+  });
+
+  it('should show top header only on primary routes and suppress it when showTopHeader is false', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    const appPreferences = TestBed.inject(AppPreferencesService);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('app-top-header')).not.toBeNull();
+
+    await router.navigateByUrl('/books');
+    fixture.detectChanges();
+    expect(root.querySelector('app-top-header')).not.toBeNull();
+
+    await router.navigateByUrl('/settings');
+    fixture.detectChanges();
+    expect(root.querySelector('app-top-header')).toBeNull();
+
+    await router.navigateByUrl('/about');
+    fixture.detectChanges();
+    expect(root.querySelector('app-top-header')).toBeNull();
+
+    await router.navigateByUrl('/reader/demo-id');
+    fixture.detectChanges();
+    expect(root.querySelector('app-top-header')).toBeNull();
+
+    await router.navigateByUrl('/');
+    fixture.detectChanges();
+    expect(root.querySelector('app-top-header')).not.toBeNull();
+
+    appPreferences.updatePreferences({ showTopHeader: false });
+    fixture.detectChanges();
+    expect(root.querySelector('app-top-header')).toBeNull();
   });
 
   it('should update main offsets and snap preview overlay based on DockPositionService', async () => {

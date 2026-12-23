@@ -1,4 +1,4 @@
-# Pawlum Product & Architecture Roadmap (Phases 29–36)
+# Pawlum Product & Architecture Roadmap (Phases 30–36)
 
 > **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming Open-Source Local-First web phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases are pruned from this roadmap upon completion and archived in [`docs/TASKS.md`](TASKS.md).
 >
@@ -10,30 +10,29 @@
 
 ```mermaid
 flowchart LR
-  P29A["Phase 29A: UI Fixes, Dock Undo & Share Polish"]
-  P30["Phase 30: UI Evolution, 3-Tab Metadata & eReader Import"]
-  P29A --> P30
-  P30 --> P31["Phase 31: Local Folder Sync (File System Access)"]
+  P30B["Phase 30B: Dashboard Motifs & Familiar v1"]
+  P30B --> P30C["Phase 30C: 3-Tab Metadata, Spend & eReader Import"]
+  P30C --> P31["Phase 31: Local Folder Sync (File System Access)"]
   P31 --> P32["Phase 32: Saga Visual Showcase Overhaul"]
   P32 --> P33["Phase 33: Audiobook Engine & Background Player"]
   P33 --> P34["Phase 34: Extended eBook Formats & Local Converter"]
   P34 --> P35["Phase 35: Reading Companion (Local Entity Graph)"]
-  P35 --> P36["Phase 36: Reading Gamification (Opt-in Local XP)"]
+  P35 --> P36["Phase 36: Reading Gamification & Feline Evolution"]
 ```
 
 ---
 
-## 2. Upcoming Major Feature Phases (Phases 29–36)
+## 2. Upcoming Major Feature Phases (Phases 30–36)
 
-### [Phase 29A: Local eBook Manager Fix, Mobile Dock Flanking Undo/Redo, MIME-Aware Sharing & Share Modal Symmetry](tasks/phase-29/phase-29a-ui-fixes-dock-undo-and-share-polish/index.md)
+### [Phase 30B: Dashboard Visual Evolution, Theme-Aware Motifs & Discreet Orange Cat Familiar v1](tasks/phase-30/phase-30b-dashboard-evolution-motifs-and-familiar-v1/index.md)
 
-- **Status:** Planned (Zero-Ambiguity Specs Ready)
-- **Summary:** Fix `/settings` Local eBook Files Manager row readability with direct `/books?bookId=` links, relocate mobile Undo/Redo to symmetrical left/right dock flanks (`>= 360px` + `320px` fallback), resolve Web Share API MIME allowlist errors for `.json` snapshots & local eBooks (with Copy JSON & Download promotion), and unify full-width symmetric button bars across all 3 share modals.
+- **Status:** Planned (Ready for Implementation)
+- **Summary:** Same structure across all themes with serious, consistent copy (`es`/`en`), enhanced by a compact **Last 30 Days Activity** Dashboard widget (cat-paw cells under `feline`), **Currently Reading** subtle top-edge ear border & yarn-ball progress bar under `feline`, bottom **Quick Discovery Shelf** (architectural vs. warm wood shelf + offline TBR fallback), and v1 of the single discreet, collapsible **Orange Cat Reading Familiar** reporting real daily reading stats (`auto` in `feline`, hidden in `/reader/:id`, full `/settings` & `reducedMotion` governance).
 
-### [Phase 30: UI Evolution, 3-Tab Metadata Sheet, Ownership Spending & Local eReader Import](tasks/phase-30-ui-evolution-metadata-sheet-ereader-import/index.md)
+### [Phase 30C: 3-Tab Book Metadata Sheet, Ownership Spending Analytics & Local eReader Import](tasks/phase-30/phase-30c-metadata-sheet-ownership-spending-and-ereader-import/index.md)
 
-- **Status:** Future Roadmap Concept
-- **Summary:** Refined modern minimalist Light/Dark/AMOLED identity, structured 3-tab book metadata sheet (_About / Publishing / Advanced_), book ownership & spending analytics, and 100% local KOReader/Kobo progress & highlights import.
+- **Status:** Future Roadmap Concept (Pending `/grill-me` after Phase 30B)
+- **Summary:** Structured 3-tab book metadata sheet (_About / Publishing / Advanced_), book ownership & annual/all-time purchase spending analytics in `/stats`, and 100% client-side KOReader/Kobo progress & highlights import.
 
 ### [Phase 31: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-31-local-folder-sync/index.md)
 
@@ -58,16 +57,17 @@ flowchart LR
 ### [Phase 35: Reading Companion — Character, Place & Entity Relationship Graph](tasks/phase-35-reading-companion-entity-graph/index.md)
 
 - **Status:** Future Roadmap Concept
-- **Summary:** Interactive Local-First **"Reading Companion"** mapping relationships between characters, places, and key proper nouns per book/saga with spoiler-safe progress filtering and `.ZIP` portability.
+- **Summary:** Interactive Local-First **"Reading Companion"** mapping relationships between characters, places, and key proper nouns per book/saga with spoiler-safe progress filtering, `.ZIP` portability, and unified presentation via the user's active **Reading Familiar** (default: orange cat from Phase 30B, with a neutral icon fallback when the Familiar is disabled).
 
-### [Phase 36: Reading Gamification — XP, Levels, Literary Ranks & Milestones](tasks/phase-36-reading-gamification-xp-and-levels/index.md)
+### [Phase 36: Reading Gamification — XP, Levels, Literary Ranks, Feline Evolution & Companions](tasks/phase-36-reading-gamification-xp-and-levels/index.md)
 
 - **Status:** Future Roadmap Concept (Deferred)
-- **Summary:** Opt-in, data-derived reading progression system (XP, levels, literary ranks, and milestones) rewarding real reading habits without punitive mechanics, governed via `/settings` and `reducedMotion`.
+- **Summary:** Opt-in, data-derived reading progression system (XP, levels, literary ranks, evolutionary feline streak/goal progression from newborn kitten to feline sage, and unlockable Reading Companions such as a Dog or cat variants) rewarding real reading habits without punitive mechanics, governed via `/settings` and `reducedMotion`.
 
 ---
 
 ## 3. Future Cross-Cutting Enhancements (To Be Specified Later)
 
+- **Extensible Theme Pack & Collectible Familiar Ecosystem (Future Free + Subscription Tiers):** Builds directly on Phase 30A's `THEME_PACK_REGISTRY` (`tier: 'free' | 'pro'`) and Phase 30B's `FamiliarSpeciesId` contract to support lazy-loaded premium atmosphere themes and collectible companions without altering component DOM structure.
 - **In-Progress Operation Notifications:** Non-blocking status/progress notifications for long-running operations (such as bulk imports, `.ZIP` backups/restores, or format conversions). Detailed behavior, UX, and architecture will be documented in a later phase.
 - **Opt-In Cloud / AI Recommendations (Future Subscription Tier):** Extends the Phase 29B `ExploreRecommendationsProvider` contract with optional semantic/AI recommendations and server-curated country bestseller lists while keeping Pawlum Core 100% Local-First and private.

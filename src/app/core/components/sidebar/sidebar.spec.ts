@@ -239,4 +239,33 @@ describe('SidebarComponent', () => {
       expect(aside?.querySelector('button[aria-label="GitHub"]')).toBeNull();
     }
   });
+
+  it('uses theme-pack dock shell classes and adapts the Cat-Reading-Book logo across themes', () => {
+    const dockPosition = TestBed.inject(DockPositionService);
+    const themeService = TestBed.inject(ThemeService);
+    const fixture = TestBed.createComponent(SidebarComponent);
+    const root = fixture.nativeElement as HTMLElement;
+
+    themeService.reset();
+    dockPosition.setDesktopPosition('left');
+    fixture.detectChanges();
+
+    const verticalAside = root.querySelector('aside');
+    expect(verticalAside?.classList.contains('dock-shell-vertical')).toBe(true);
+    expect(verticalAside?.classList.contains('bg-surface-dock')).toBe(true);
+    expect(root.querySelector('app-brand-logo svg')?.getAttribute('data-brand-variant')).toBe(
+      'color'
+    );
+
+    themeService.setThemePack('minimal');
+    dockPosition.setDesktopPosition('bottom');
+    fixture.detectChanges();
+
+    const horizontalAside = root.querySelector('aside');
+    expect(horizontalAside?.classList.contains('dock-shell-horizontal')).toBe(true);
+    expect(horizontalAside?.classList.contains('bg-surface-dock')).toBe(true);
+    expect(root.querySelector('app-brand-logo svg')?.getAttribute('data-brand-variant')).toBe(
+      'mono'
+    );
+  });
 });

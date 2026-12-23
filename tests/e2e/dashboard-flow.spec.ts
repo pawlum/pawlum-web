@@ -79,7 +79,9 @@ test.describe('Dashboard Interactive Hub Flow', () => {
 
     // Now all books are completed => Library is up to date state
     await expect(page.getByText('¡Biblioteca al día!')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Añadir nuevo libro' })).toBeVisible();
+    await expect(
+      page.locator('app-dashboard-page').getByRole('button', { name: 'Añadir nuevo libro' })
+    ).toBeVisible();
   });
 
   test('should display dashboard on mobile with zero horizontal overflow', async ({ page }) => {

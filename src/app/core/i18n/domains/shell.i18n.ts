@@ -29,6 +29,17 @@ export interface ShellI18n {
     moveDockTop: string;
     moveDockBottom: string;
   };
+  topHeader: {
+    ariaLabel: string;
+    searchPlaceholder: string;
+    searchAria: string;
+    streakAria: string;
+    streakDays: string;
+    streakStartHint: string;
+    streakStartAria: string;
+    addBook: string;
+    addBookAria: string;
+  };
   status: {
     pending: string;
     reading: string;
@@ -163,6 +174,17 @@ export const ES_SHELL: ShellI18n = {
     moreMenuAria: 'Más opciones de navegación',
     moveDockTop: 'Mover arriba',
     moveDockBottom: 'Mover abajo',
+  },
+  topHeader: {
+    ariaLabel: 'Barra superior de acciones rápidas',
+    searchPlaceholder: 'Buscar libros, autores, sagas...',
+    searchAria: 'Abrir búsqueda global',
+    streakAria: 'Racha de lectura: {days} días. Ver estadísticas',
+    streakDays: '{days} d',
+    streakStartHint: 'Racha',
+    streakStartAria: 'Sin racha activa. Ver estadísticas',
+    addBook: 'Añadir libro',
+    addBookAria: 'Añadir nuevo libro',
   },
   status: {
     pending: 'Por leer',

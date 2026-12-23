@@ -57,6 +57,7 @@ export function captureBackupPreferences(refs: PreferenceStoreRefs): BackupPrefe
   return {
     locale: refs.i18n.locale(),
     theme: refs.themeService.themeMode(),
+    themePack: refs.themeService.themePack(),
     accent: refs.themeService.accent(),
     desktopDockPosition: refs.dockPositionService.desktopPosition(),
     mobileDockPosition: refs.dockPositionService.mobilePosition(),
@@ -73,6 +74,7 @@ export function applyBackupPreferences(
 ): void {
   if (preferences.locale) refs.i18n.setLocale(preferences.locale);
   if (preferences.theme) refs.themeService.setTheme(preferences.theme);
+  if (preferences.themePack) refs.themeService.setThemePack(preferences.themePack);
   if (preferences.accent) refs.themeService.setAccent(preferences.accent);
   if (preferences.desktopDockPosition) {
     refs.dockPositionService.setDesktopPosition(preferences.desktopDockPosition);

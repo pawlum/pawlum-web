@@ -1,6 +1,7 @@
 import { EbookMetadataMergePolicy } from './ebook-storage.model';
 import { AnalyticsLayoutPreferences, getAnalyticsLayoutPreset } from './analytics-layout.model';
 import { CustomKeyboardShortcuts } from './keyboard-shortcuts.model';
+import { DEFAULT_THEME_PACK, ThemePackId } from './theme-pack.model';
 
 export type { EbookMetadataMergePolicy } from './ebook-storage.model';
 
@@ -73,6 +74,7 @@ export const MIN_READING_SPEED_WPM = 80;
 export const MAX_READING_SPEED_WPM = 1000;
 
 export interface AppPreferences {
+  themePack: ThemePackId;
   adaptiveCoverTint: boolean;
   keyboardShortcutsEnabled: boolean;
   customKeyboardShortcuts: CustomKeyboardShortcuts;
@@ -83,6 +85,7 @@ export interface AppPreferences {
   showCardQuickActions: boolean;
   showCardProgressBar: boolean;
   showDashboardQuoteRecall: boolean;
+  showTopHeader: boolean;
   trackReadingTime: boolean;
   readingSpeedWpm: number;
   offlineMode: boolean;
@@ -110,6 +113,7 @@ export const DEFAULT_METADATA_PROVIDERS: readonly MetadataProviderPreference[] =
   CONFIGURABLE_METADATA_PROVIDERS.map((id) => ({ id, enabled: true }));
 
 export const DEFAULT_APP_PREFERENCES: AppPreferences = {
+  themePack: DEFAULT_THEME_PACK,
   adaptiveCoverTint: true,
   keyboardShortcutsEnabled: true,
   customKeyboardShortcuts: {},
@@ -120,6 +124,7 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   showCardQuickActions: true,
   showCardProgressBar: true,
   showDashboardQuoteRecall: true,
+  showTopHeader: true,
   trackReadingTime: true,
   readingSpeedWpm: DEFAULT_READING_SPEED_WPM,
   offlineMode: false,

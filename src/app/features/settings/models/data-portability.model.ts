@@ -1,7 +1,7 @@
 import { SupportedLocale } from '../../../core/i18n/i18n.types';
 import { AppPreferences } from '../../../core/models/app-preferences.model';
 import { ConfirmSuppressionKey } from '../../../core/models/confirm-dialog.model';
-import { AccentPalette, ThemeMode } from '../../../core/services/theme.service';
+import { AccentPalette, ThemeMode, ThemePackId } from '../../../core/services/theme.service';
 import { DockPosition, MobileDockPosition } from '../../../core/utils/dock-snap.utils';
 import { Book, ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
@@ -35,6 +35,7 @@ export interface IndexedDbDiagnosticsInfo {
 export interface BackupPreferences {
   locale?: SupportedLocale;
   theme?: ThemeMode;
+  themePack?: ThemePackId;
   accent?: AccentPalette;
   desktopDockPosition?: DockPosition;
   mobileDockPosition?: MobileDockPosition;

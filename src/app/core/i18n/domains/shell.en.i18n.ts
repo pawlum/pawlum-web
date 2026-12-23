@@ -31,6 +31,17 @@ export const EN_SHELL: ShellI18n = {
     moveDockTop: 'Move to top',
     moveDockBottom: 'Move to bottom',
   },
+  topHeader: {
+    ariaLabel: 'Quick actions top bar',
+    searchPlaceholder: 'Search books, authors, series...',
+    searchAria: 'Open global search',
+    streakAria: 'Reading streak: {days} days. View stats',
+    streakDays: '{days} d',
+    streakStartHint: 'Streak',
+    streakStartAria: 'No active streak. View stats',
+    addBook: 'Add book',
+    addBookAria: 'Add new book',
+  },
   status: {
     pending: 'Pending',
     reading: 'Reading',

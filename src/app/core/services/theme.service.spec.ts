@@ -5,6 +5,7 @@ import { AppPreferencesService } from './app-preferences.service';
 
 const THEME_STORAGE_KEY = 'bookstack_theme_v1';
 const ACCENT_STORAGE_KEY = 'bookstack_accent_v1';
+const THEME_PACK_STORAGE_KEY = 'bookstack_theme_pack_v1';
 
 describe('ThemeService', () => {
   const originalMatchMedia = window.matchMedia;
@@ -13,6 +14,8 @@ describe('ThemeService', () => {
     localStorage.clear();
     document.documentElement.classList.remove('dark');
     document.documentElement.removeAttribute('data-accent');
+    document.documentElement.removeAttribute('data-color-mode');
+    document.documentElement.removeAttribute('data-theme-pack');
   });
 
   afterEach(() => {
@@ -23,6 +26,8 @@ describe('ThemeService', () => {
     });
     document.documentElement.classList.remove('dark');
     document.documentElement.removeAttribute('data-accent');
+    document.documentElement.removeAttribute('data-color-mode');
+    document.documentElement.removeAttribute('data-theme-pack');
     localStorage.clear();
     vi.restoreAllMocks();
   });
@@ -176,5 +181,70 @@ describe('ThemeService', () => {
     prefs.setPreference('reducedMotion', 'system');
     TestBed.flushEffects();
     expect(document.documentElement.getAttribute('data-reduced-motion')).toBeNull();
+  });
+
+  it('should support amoled mode keeping .dark active and setting data-color-mode="amoled"', () => {
+    const service = TestBed.inject(ThemeService);
+
+    service.setTheme('amoled');
+    TestBed.flushEffects();
+
+    expect(service.themeMode()).toBe('amoled');
+    expect(service.isDark()).toBe(true);
+    expect(service.isAmoled()).toBe(true);
+    expect(service.resolvedColorMode()).toBe('amoled');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(document.documentElement.getAttribute('data-color-mode')).toBe('amoled');
+    expect(document.documentElement.style.colorScheme).toBe('dark');
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('amoled');
+  });
+
+  it('should switch theme packs, optionally apply recommended accent, persist, and reset', () => {
+    const service = TestBed.inject(ThemeService);
+    const prefs = TestBed.inject(AppPreferencesService);
+
+    service.setThemePack('feline', true);
+    TestBed.flushEffects();
+
+    expect(service.themePack()).toBe('feline');
+    expect(prefs.themePack()).toBe('feline');
+    expect(service.accent()).toBe('amber');
+    expect(document.documentElement.getAttribute('data-theme-pack')).toBe('feline');
+    expect(document.documentElement.getAttribute('data-accent')).toBe('amber');
+    expect(localStorage.getItem(THEME_PACK_STORAGE_KEY)).toBe('feline');
+
+    service.setThemePack('minimal');
+    TestBed.flushEffects();
+
+    expect(service.themePack()).toBe('minimal');
+    expect(service.accent()).toBe('amber');
+    expect(document.documentElement.getAttribute('data-theme-pack')).toBe('minimal');
+
+    service.setTheme('amoled');
+    TestBed.flushEffects();
+
+    service.reset();
+    TestBed.flushEffects();
+
+    expect(service.themeMode()).toBe('system');
+    expect(service.themePack()).toBe('editorial');
+    expect(prefs.themePack()).toBe('editorial');
+    expect(service.accent()).toBe('blue');
+    expect(service.isAmoled()).toBe(false);
+    expect(document.documentElement.getAttribute('data-theme-pack')).toBe('editorial');
+    expect(document.documentElement.getAttribute('data-accent')).toBe('blue');
+  });
+
+  it('should restore persisted amoled and themePack from localStorage', () => {
+    localStorage.setItem(THEME_STORAGE_KEY, 'amoled');
+    localStorage.setItem(THEME_PACK_STORAGE_KEY, 'minimal');
+
+    const service = TestBed.inject(ThemeService);
+    expect(service.themeMode()).toBe('amoled');
+    expect(service.isAmoled()).toBe(true);
+    expect(service.themePack()).toBe('minimal');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(document.documentElement.getAttribute('data-color-mode')).toBe('amoled');
+    expect(document.documentElement.getAttribute('data-theme-pack')).toBe('minimal');
   });
 });

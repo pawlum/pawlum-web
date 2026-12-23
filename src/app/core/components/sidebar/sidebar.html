@@ -1,6 +1,6 @@
 @if (isVertical()) {
   <aside
-    class="border-border-subtle fixed top-0 z-30 flex h-[100dvh] flex-col bg-surface-glass backdrop-blur-md transition-[width] duration-200"
+    class="dock-shell-vertical border-border-subtle fixed top-0 z-30 flex h-[100dvh] flex-col bg-surface-dock backdrop-blur-md transition-[width] duration-200"
     [class.left-0]="position() === 'left'"
     [class.border-r]="position() === 'left'"
     [class.right-0]="position() === 'right'"
@@ -74,7 +74,7 @@
       @for (item of navItems(); track item.path) {
         <a
           [routerLink]="item.path"
-          [routerLinkActive]="'bg-accent-soft text-accent-soft-text font-semibold shadow-xs'"
+          [routerLinkActive]="'bg-accent-soft text-accent-soft-text font-semibold ring-1 ring-accent-border/40'"
           [routerLinkActiveOptions]="item.path === '/' ? { exact: true } : { exact: false }"
           class="group flex items-center gap-3 rounded-xl px-2.5 py-2.5 text-sm text-ink-secondary transition-colors duration-200 hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
           [class.justify-center]="uiState.isSidebarCollapsed()"
@@ -105,7 +105,7 @@
       @for (item of secondaryNavItems(); track item.path) {
         <a
           [routerLink]="item.path"
-          [routerLinkActive]="'bg-accent-soft text-accent-soft-text font-semibold shadow-xs'"
+          [routerLinkActive]="'bg-accent-soft text-accent-soft-text font-semibold ring-1 ring-accent-border/40'"
           class="group flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm text-ink-secondary transition-colors duration-200 hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
           [class.justify-center]="uiState.isSidebarCollapsed()"
           [class.justify-start]="!uiState.isSidebarCollapsed()"
@@ -299,7 +299,7 @@
 } @else {
   <!-- Horizontal Floating Dock (top / bottom) -->
   <aside
-    class="border-border-subtle fixed left-1/2 z-30 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-1 rounded-2xl border bg-surface-glass px-2 py-1.5 shadow-lg backdrop-blur-md xl:gap-1.5 xl:px-2.5"
+    class="dock-shell-horizontal border-border-subtle fixed left-1/2 z-30 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-1 border bg-surface-dock px-2.5 py-1.5 backdrop-blur-md xl:gap-1.5 xl:px-3"
     [class.top-3]="position() === 'top'"
     [class.bottom-3]="position() === 'bottom'"
   >
@@ -328,7 +328,7 @@
       @for (item of navItems(); track item.path) {
         <a
           [routerLink]="item.path"
-          [routerLinkActive]="'bg-accent-soft text-accent-soft-text font-semibold shadow-xs'"
+          [routerLinkActive]="'bg-accent-soft text-accent-soft-text font-semibold ring-1 ring-accent-border/40'"
           [routerLinkActiveOptions]="item.path === '/' ? { exact: true } : { exact: false }"
           class="group flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
           [attr.aria-label]="item.label"
@@ -347,7 +347,7 @@
       @for (item of secondaryNavItems(); track item.path) {
         <a
           [routerLink]="item.path"
-          [routerLinkActive]="'bg-accent-soft text-accent-soft-text font-semibold shadow-xs'"
+          [routerLinkActive]="'bg-accent-soft text-accent-soft-text font-semibold ring-1 ring-accent-border/40'"
           class="group flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
           [attr.aria-label]="item.label"
           [title]="item.label"

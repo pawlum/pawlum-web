@@ -53,6 +53,7 @@ export class AppPreferencesService {
   );
   readonly preferences = this._preferences.asReadonly();
 
+  readonly themePack = computed(() => this._preferences().themePack);
   readonly adaptiveCoverTint = computed(() => this._preferences().adaptiveCoverTint);
   readonly keyboardShortcutsEnabled = computed(() => this._preferences().keyboardShortcutsEnabled);
   readonly customKeyboardShortcuts = computed(() => this._preferences().customKeyboardShortcuts);
@@ -66,6 +67,7 @@ export class AppPreferencesService {
   readonly showCardQuickActions = computed(() => this._preferences().showCardQuickActions);
   readonly showCardProgressBar = computed(() => this._preferences().showCardProgressBar);
   readonly showDashboardQuoteRecall = computed(() => this._preferences().showDashboardQuoteRecall);
+  readonly showTopHeader = computed(() => this._preferences().showTopHeader);
   readonly trackReadingTime = computed(() => this._preferences().trackReadingTime);
   readonly readingSpeedWpm = computed(() => this._preferences().readingSpeedWpm);
   readonly offlineMode = computed(() => this._preferences().offlineMode);

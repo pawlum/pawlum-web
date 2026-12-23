@@ -107,6 +107,7 @@ describe('SettingsPage', () => {
           provide: AppPreferencesService,
           useValue: {
             isBackupOverdue: isBackupOverdueSignal.asReadonly(),
+            themePack: signal<'editorial' | 'minimal' | 'feline'>('editorial').asReadonly(),
             reducedMotion: signal<'system' | 'reduce'>('system').asReadonly(),
             contentWidth: signal<'standard' | 'wide' | 'fluid'>('standard').asReadonly(),
             adaptiveCoverTint: signal<boolean>(true).asReadonly(),
@@ -121,6 +122,7 @@ describe('SettingsPage', () => {
             showCardQuickActions: signal<boolean>(true).asReadonly(),
             showCardProgressBar: signal<boolean>(true).asReadonly(),
             showDashboardQuoteRecall: signal<boolean>(true).asReadonly(),
+            showTopHeader: signal<boolean>(true).asReadonly(),
             trackReadingTime: signal<boolean>(true).asReadonly(),
             readingSpeedWpm: signal<number>(250).asReadonly(),
             setReadingSpeedWpm: vi.fn(),

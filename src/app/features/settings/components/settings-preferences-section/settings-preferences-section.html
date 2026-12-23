@@ -33,7 +33,101 @@
       </div>
     </div>
 
-    <!-- Row 2: Visual Theme (Light / Dark / System) -->
+    <!-- Row 1b: Visual Theme Pack Selector (Editorial / Minimal / Feline) -->
+    <div data-setting-id="pref-theme-pack" class="space-y-3 py-4" data-testid="pref-row-theme-pack">
+      <div class="min-w-0 space-y-0.5">
+        <span
+          id="settings-theme-pack-label"
+          class="block text-[0.7rem] font-bold tracking-[0.12em] text-ink-secondary uppercase"
+        >
+          {{ i18n.t().settings.preferences.themePackLabel }}
+        </span>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.preferences.themePackDescription }}
+        </p>
+      </div>
+      <div
+        role="radiogroup"
+        aria-labelledby="settings-theme-pack-label"
+        class="grid grid-cols-1 gap-3 sm:grid-cols-3"
+      >
+        @for (pack of themePacks; track pack.id) {
+          @let copy = getThemePackCopy(pack.id);
+          @let isActive = themeService.themePack() === pack.id;
+          <button
+            type="button"
+            role="radio"
+            [attr.data-testid]="'theme-pack-' + pack.id + '-btn'"
+            [attr.aria-checked]="isActive"
+            (click)="setThemePack(pack.id)"
+            [class]="
+              isActive
+                ? 'border-accent bg-accent-soft/45 ring-2 ring-accent-ring'
+                : 'border-subtle bg-surface-elevated hover:border-strong'
+            "
+            class="flex min-h-[132px] w-full min-w-0 flex-col justify-between gap-2.5 rounded-2xl border p-3 text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          >
+            <!-- Mini palette & typography swatch strip -->
+            <div
+              class="flex h-12 w-full items-center justify-between gap-2 overflow-hidden rounded-xl border border-black/10 px-3"
+              [style.background-color]="
+                themeService.isDark() ? pack.previewSwatches.dark : pack.previewSwatches.light
+              "
+              aria-hidden="true"
+            >
+              <span
+                class="text-lg font-bold tracking-tight"
+                [style.font-family]="pack.fontPairing.editorial"
+                [style.color]="themeService.isDark() ? '#f5f2ed' : '#1c1917'"
+              >
+                Aa
+              </span>
+              <div class="flex items-center gap-1.5">
+                <span
+                  class="h-4 w-4 rounded-full ring-1 ring-black/15"
+                  [style.background-color]="pack.previewSwatches.cardLight"
+                ></span>
+                <span
+                  class="h-4 w-4 rounded-full ring-1 ring-white/20"
+                  [style.background-color]="pack.previewSwatches.amoled"
+                ></span>
+                <span
+                  class="h-4 w-4 rounded-full ring-1 ring-black/15"
+                  [style.background-color]="pack.previewSwatches.accent"
+                ></span>
+              </div>
+            </div>
+
+            <div class="min-w-0 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span
+                  class="truncate text-sm font-bold text-ink"
+                  [style.font-family]="pack.fontPairing.editorial"
+                >
+                  {{ copy.name }}
+                </span>
+                @if (isActive) {
+                  <span
+                    class="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[0.65rem] font-bold text-white"
+                  >
+                    <svg [lucideIcon]="Check" size="11" stroke-width="2.5" aria-hidden="true"></svg>
+                    {{ i18n.t().settings.preferences.themePackActiveBadge }}
+                  </span>
+                }
+              </div>
+              <p class="line-clamp-2 text-xs leading-snug text-ink-secondary">
+                {{ copy.description }}
+              </p>
+              <p class="truncate font-mono text-[0.65rem] text-ink-muted">
+                {{ copy.fontLabel }}
+              </p>
+            </div>
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Row 2: Visual Color Mode (Light / Dark / Pure AMOLED / System) -->
     <div
       data-setting-id="pref-theme"
       class="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
@@ -45,13 +139,13 @@
       <div
         role="group"
         aria-labelledby="settings-theme-label"
-        class="grid h-11 w-full grid-cols-3 gap-1 rounded-[0.875rem] border border-subtle bg-surface-subtle p-1 sm:w-64 sm:shrink-0 lg:w-80"
+        class="grid w-full grid-cols-2 gap-1 rounded-[0.875rem] border border-subtle bg-surface-subtle p-1 sm:w-auto sm:min-w-[26rem] sm:shrink-0 sm:grid-cols-4"
       >
         @for (opt of themeOptions; track opt.mode) {
           <button
             type="button"
             [attr.data-testid]="opt.testId"
-            class="inline-flex h-full min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[0.625rem] px-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:text-sm"
+            class="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[0.625rem] px-2.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:text-xs"
             [class]="
               themeService.themeMode() === opt.mode
                 ? 'bg-surface-elevated text-ink shadow-sm'
@@ -145,6 +239,17 @@
               aria-hidden="true"
             ></span>
             <span class="truncate">{{ getAccentLabel(swatch.id) }}</span>
+            @if (activePackDefaultAccent() === swatch.id) {
+              <span
+                [attr.data-testid]="'accent-default-dot-' + swatch.id"
+                [title]="i18n.t().settings.preferences.themePackDefaultAccentHint"
+                class="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-65"
+                aria-hidden="true"
+              ></span>
+              <span class="sr-only">
+                {{ i18n.t().settings.preferences.themePackDefaultAccentHint }}
+              </span>
+            }
             @if (themeService.accent() === swatch.id) {
               <svg
                 [lucideIcon]="Check"
@@ -281,6 +386,44 @@
             appPreferences.showDashboardQuoteRecall()
               ? 'translate-x-5 bg-white'
               : 'translate-x-0 bg-ink-muted'
+          "
+          class="pointer-events-none inline-block h-5 w-5 rounded-full shadow-xs transition-transform"
+        ></span>
+      </button>
+    </div>
+
+    <!-- Row 5c: Contextual Top Header Bar -->
+    <div
+      data-setting-id="pref-top-header"
+      data-testid="pref-row-top-header"
+      class="flex items-center justify-between gap-4 py-4"
+    >
+      <div class="min-w-0 space-y-0.5">
+        <span id="settings-top-header-label" class="block text-sm font-semibold text-ink">
+          {{ i18n.t().settings.preferences.showTopHeaderLabel }}
+        </span>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.preferences.showTopHeaderDescription }}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        data-testid="toggle-top-header"
+        [attr.aria-checked]="appPreferences.showTopHeader()"
+        aria-labelledby="settings-top-header-label"
+        (click)="toggleShowTopHeader()"
+        [class]="
+          appPreferences.showTopHeader()
+            ? 'border-accent bg-accent'
+            : 'border-subtle bg-surface-subtle'
+        "
+        class="relative inline-flex h-7 w-12 min-w-[48px] shrink-0 cursor-pointer items-center rounded-full border p-0.5 transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      >
+        <span class="sr-only">{{ i18n.t().settings.preferences.showTopHeaderLabel }}</span>
+        <span
+          [class]="
+            appPreferences.showTopHeader() ? 'translate-x-5 bg-white' : 'translate-x-0 bg-ink-muted'
           "
           class="pointer-events-none inline-block h-5 w-5 rounded-full shadow-xs transition-transform"
         ></span>

@@ -9,7 +9,7 @@
 ## 2. Architecture Decisions (ADR Summary)
 
 1. **Angular 22+ Signal-First:** Standalone `OnPush`, native `@if`/`@for`/`@defer`, lazy routes, Signals only (no `BehaviorSubject` in production).
-2. **Dockable Editorial Shell (Tailwind v4 `@theme`):** Desktop `SidebarComponent` (4-edge magnetic drag-and-snap, `dock-snap.utils.ts`); mobile floating `BottomNavComponent` (`bottom`/`top`, safe-area aware). Unified `--page-max-width` workspace width (`contentWidth`: `standard` `1720px` / `wide` `2048px` / `fluid` `100%`, anti-FOUC via `theme-init.js`). 5 WCAG AA `[data-accent]` palettes, `light`/`dark`/`system` (`ThemeService`), `CoverColorService` `--book-tint` ambient wash (neutral fallback when `adaptiveCoverTint` is off), `withViewTransitions`, ultrawide `@container` grids, and strict `reduced-motion` guards.
+2. **3-Axis Theme Engine & Dockable Shell (Tailwind v4 `@theme`):** Orthogonal `html[data-theme-pack]` (`editorial` default, `minimal`, `feline` via `THEME_PACK_REGISTRY` in `theme-pack.model.ts`) × `html[data-color-mode]` (`light`/`dark`/`amoled`/`system` — Pure AMOLED keeps `.dark`) × 5 WCAG AA `[data-accent]` palettes, modular `src/styles/{fonts,tokens.base,accents}.css` + `src/styles/themes/*.theme.css`, 5 vendored offline Latin `.woff2` fonts in `public/fonts/` (`font-src 'self'`), anti-FOUC `public/theme-init.js`, and permanent Cat-Reading-Book `<app-brand-logo>` (`variant: 'auto' | 'color' | 'mono'`). Desktop `SidebarComponent` (4-edge magnetic drag-and-snap, `dock-snap.utils.ts`), mobile floating `BottomNavComponent` (`bottom`/`top`, safe-area aware), and boundary-safe `<app-top-header>` (`@shared`, opt-out via `showTopHeader`, hidden on secondary/reader routes). Unified `--page-max-width` workspace width (`contentWidth`: `standard` `1720px` / `wide` `2048px` / `fluid` `100%`), `CoverColorService` `--book-tint` ambient wash (neutral fallback when `adaptiveCoverTint` is off), `withViewTransitions`, ultrawide `@container` grids, and strict `reduced-motion` guards.
 3. **Bundle & Runtime Efficiency:** Pure SVG `<svg [lucideIcon]>` registry (`core/icons/`), Zod `jitless: true` tree-shaking (`zod-config.ts`), lazy `en.ts` locale (`I18nService`), `@defer` modals/widgets, `content-visibility: auto`, progressive `IntersectionObserver` windowing, `120ms` debounced search, `transition-all` banned.
 4. **Media & Sync:** `ImageOptimizerService` compresses covers (`<= 400px`, `0.75` WebP/JPEG). `ReadingLog` mutations bidirectionally sync `Book.currentPage` and status. Modals use `host` Escape, `viewChild()` focus, and ref-counted `UiStateService` scroll locks.
 5. **IndexedDB v8, Crypto v2 & Workers:** Stores: `books` (`by_status`), `readingLogs` (`by_bookId`, `by_date`), `seriesMetadata`, `ebookFiles`, `ebookMetadata`, `bookCovers` (Blob), `readingAnnotations` (`by_bookId`, `by_type`), `metadataCache` (`by_expiresAt`, `by_lastAccessedAt`, 150-entry LRU, 7d book / 14d saga TTL, excluded from backups). Ref-counted `250`-entry LRU `CoverBlobService` + `ResolveCoverPipe`. `TabSyncService` (`BroadcastChannel('bookstack-sync')`). `foliate-sanitizer.utils.ts` + `<meta CSP script-src 'none'>`. `backup-crypto.utils.ts` v2 (`600_000` PBKDF2-SHA256 + AES-GCM AAD, v1 decrypt preserved). `zip-archive.utils.ts` bounds + SHA-256 `integrity.json`. Heavy `.ZIP`/crypto runs in `portability.worker.ts` with fallback.
@@ -24,23 +24,24 @@ src/
 ├── index.html                                 # Root HTML, strict CSP, theme-init.js, PWA icons
 ├── main.ts                                    # Entry (zod-config.ts FIRST, then bootstrapApplication)
 ├── test-setup.ts                              # Vitest setup (zod-config.ts, fake-indexeddb, matchMedia)
-├── styles.css                                 # Tailwind v4 @theme tokens, dark variant, reduced-motion, shared UI
+├── styles.css                                 # Tailwind v4 @theme entry importing modular styles/
+├── styles/                                    # fonts.css, tokens.base.css, accents.css, themes/{editorial,minimal,feline}.theme.css
 └── app/
     ├── app.config.ts / app.routes.ts          # Root config & lazy routes (/, /books, /series, /explore, /stats, /settings, /about, /reader/:id)
-    ├── app.ts / app.html                      # Shell (<app-sidebar>, <main>, <app-bottom-nav>, @defer modals)
+    ├── app.ts / app.html                      # Shell (<app-sidebar>, <app-top-header>, <main>, <app-bottom-nav>, @defer modals)
     ├── core/                                  # @core/* — zero domain/feature imports
     │   ├── zod-config.ts                      # Global Zod jitless: true config
     │   ├── components/{sidebar,bottom-nav,brand-logo,confirm-dialog,command-palette,pwa-update-banner}/
     │   ├── errors/global-error-handler.ts     # Filters benign ResizeObserver loop ErrorEvents
     │   ├── i18n/                              # i18n.{types,service}.ts, es.ts, en.ts (lazy), domains/
     │   ├── icons/                             # lucide-icons.ts, lucide-icon.ts
-    │   ├── models/                            # analytics-layout, app-preferences, catalog-preferences, series-preferences, command-palette, confirm-dialog, keyboard-shortcuts (+ lazy capture utils), metadata-cache
+    │   ├── models/                            # analytics-layout, app-preferences, catalog-preferences, series-preferences, command-palette, confirm-dialog, keyboard-shortcuts (+ lazy capture utils), metadata-cache, theme-pack
     │   ├── routing/bookstack-title.strategy.ts
     │   ├── schemas/app-preferences.schema.ts
     │   ├── services/                          # app-preferences, confirm-dialog, cover-blob, cover-color, dock-position, keyboard-shortcuts, metadata-cache, network-status, pwa-install, storage-adapter (+ idb/binary/prefs utils), tab-sync, theme, ui-state, undo-history
     │   └── utils/                             # date-formatter.ts, dock-snap.utils.ts
     ├── shared/                                # @shared/* — zero feature imports
-    │   ├── components/{annual-goal-editor-modal,entity-share-modal,reading-sessions-history-modal,reading-speed-test-modal,ui-select}/
+    │   ├── components/{annual-goal-editor-modal,entity-share-modal,reading-sessions-history-modal,reading-speed-test-modal,top-header,ui-select}/
     │   ├── data/reading-speed-passages.ts     # Curated bilingual es/en passages + 3 MCQs each
     │   ├── pipes/resolve-cover.pipe.ts        # Resolves idb-cover://<bookId> with ref-counting
     │   ├── schemas/entity-share-snapshot.schema.ts  # Zod v4 portable book/saga share snapshots
@@ -65,7 +66,8 @@ src/
         ├── about/pages/about-page/            # (/about)
         └── reader/                            # (/reader/:id) models/reader.model.ts, services/{reader-calibration-sync,reader-loader,reader-persistence,reader-session-tracker,reader-ui,reader-undo-coordinator}.service.ts, utils/{foliate-mount,foliate-sanitizer,foliate-view-helpers,reader-bookmarks,reader-browser,reader-calibration,reader-iframe-gestures,reader-keyboard,reader-progress,reader-stylesheet,reader-tap-zone}.utils.ts, components/{viewport,hud,toc-drawer,search-drawer,bookmarks-drawer,appearance-panel,selection-popover}, pages/reader-page/
 
-tests/e2e/                                     # 33 Playwright specs (+ fixtures/sample-book.epub)
+tests/e2e/                                     # 34 Playwright specs (+ fixtures/sample-book.epub)
+public/fonts/                                  # 5 vendored offline Latin .woff2 fonts (~166 KB, CSP font-src 'self')
 public/theme-init.js                           # Synchronous pre-paint theme/accent/reduced-motion/content-width IIFE
 scripts/verify-quiet.mjs                       # Quiet cached verification gate
 scripts/capture-readme-screenshots.mjs         # Opt-in README screenshot generator

@@ -245,4 +245,28 @@ describe('BottomNavComponent', () => {
     fixture.detectChanges();
     expect(wrapper.getAttribute('data-dock-position')).toBe('top');
   });
+
+  it('uses theme-pack dock shell classes and adapts the Cat-Reading-Book logo across themes', () => {
+    const themeService = TestBed.inject(ThemeService);
+    const fixture = TestBed.createComponent(BottomNavComponent);
+    const root = fixture.nativeElement as HTMLElement;
+
+    themeService.reset();
+    fixture.detectChanges();
+
+    const shell = root.querySelector('[data-testid="mobile-dock-shell"]');
+    const dragHandle = root.querySelector('[data-testid="dock-drag-handle"]');
+    expect(shell?.classList.contains('dock-shell')).toBe(true);
+    expect(shell?.classList.contains('bg-surface-dock')).toBe(true);
+    expect(dragHandle?.classList.contains('dock-drag-tab')).toBe(true);
+    expect(root.querySelector('app-brand-logo svg')?.getAttribute('data-brand-variant')).toBe(
+      'color'
+    );
+
+    themeService.setThemePack('minimal');
+    fixture.detectChanges();
+    expect(root.querySelector('app-brand-logo svg')?.getAttribute('data-brand-variant')).toBe(
+      'mono'
+    );
+  });
 });

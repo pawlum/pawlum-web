@@ -38,6 +38,7 @@ const MetadataProviderPreferenceSchema = z.object({
 
 const ReducedMotionPreferenceSchema = z.enum(['system', 'reduce']);
 const ContentWidthPreferenceSchema = z.enum(['standard', 'wide', 'fluid']);
+const ThemePackIdSchema = z.enum(['editorial', 'minimal', 'feline']);
 const MetadataAutoSyncFrequencySchema = z.enum(['off', 'daily', 'weekly', 'monthly']);
 const ExploreRefreshFrequencySchema = z.enum(['daily', 'weekly', 'manual', 'off']);
 const ExploreLanguageScopeSchema = z.enum(['app', 'es', 'en', 'global']);
@@ -177,6 +178,7 @@ function parseCustomKeyboardShortcuts(raw: unknown): CustomKeyboardShortcuts {
 }
 
 export const AppPreferencesSchema = z.object({
+  themePack: ThemePackIdSchema.catch(DEFAULT_APP_PREFERENCES.themePack),
   adaptiveCoverTint: z.boolean().catch(DEFAULT_APP_PREFERENCES.adaptiveCoverTint),
   keyboardShortcutsEnabled: z.boolean().catch(DEFAULT_APP_PREFERENCES.keyboardShortcutsEnabled),
   customKeyboardShortcuts: z
@@ -190,6 +192,7 @@ export const AppPreferencesSchema = z.object({
   showCardQuickActions: z.boolean().catch(DEFAULT_APP_PREFERENCES.showCardQuickActions),
   showCardProgressBar: z.boolean().catch(DEFAULT_APP_PREFERENCES.showCardProgressBar),
   showDashboardQuoteRecall: z.boolean().catch(DEFAULT_APP_PREFERENCES.showDashboardQuoteRecall),
+  showTopHeader: z.boolean().catch(DEFAULT_APP_PREFERENCES.showTopHeader),
   trackReadingTime: z.boolean().catch(DEFAULT_APP_PREFERENCES.trackReadingTime),
   readingSpeedWpm: z
     .unknown()

@@ -30,6 +30,14 @@
     [class]="mainOffsetClasses()"
     [style.--sidebar-width]="uiState.isSidebarCollapsed() ? '68px' : '240px'"
   >
+    @if (showTopHeader()) {
+      <app-top-header
+        [currentStreak]="currentStreakInfo().currentStreak"
+        [hasReadToday]="currentStreakInfo().hasReadToday"
+        (openSearch)="keyboardShortcuts.openCommandPalette('search')"
+        (openAddBook)="booksService.openCreateModal()"
+      />
+    }
     <router-outlet (activate)="onRouteActivate()"></router-outlet>
   </main>
 

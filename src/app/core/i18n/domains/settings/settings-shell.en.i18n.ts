@@ -34,10 +34,33 @@ export const EN_SETTINGS_SHELL: SettingsShellI18n = {
     sectionTitle: 'Interface preferences',
     sectionDescription:
       'Customize language, visual theme, accent color, motion, and dock position.',
-    themeLabel: 'Visual theme',
+    themeLabel: 'Color mode',
     themeLight: 'Light',
     themeDark: 'Dark',
+    themeAmoled: 'Pure AMOLED',
     themeSystem: 'System',
+    themePackLabel: 'Visual style & typography',
+    themePackDescription:
+      'Each style applies its own surface palette, geometry, and 100% offline local font pairing.',
+    themePackActiveBadge: 'Active',
+    themePackDefaultAccentHint: 'Recommended',
+    themePacks: {
+      editorial: {
+        name: 'Editorial',
+        description: 'Warm paper surfaces, classic serif headings, and magazine balance.',
+        fontLabel: 'Newsreader + Plus Jakarta Sans',
+      },
+      minimal: {
+        name: 'Minimal',
+        description: 'Crisp hairlines, tighter radii, and zero resting shadows.',
+        fontLabel: 'Instrument Sans + IBM Plex Mono',
+      },
+      feline: {
+        name: 'Feline',
+        description: 'Cozy parchment warmth, soft curves, and espresso dark accents.',
+        fontLabel: 'Fraunces + Plus Jakarta Sans',
+      },
+    },
     accentLabel: 'Accent color',
     accents: {
       blue: 'Classic Blue',
@@ -54,6 +77,9 @@ export const EN_SETTINGS_SHELL: SettingsShellI18n = {
     dashboardQuoteRecallLabel: 'Quote & note recall on Home',
     dashboardQuoteRecallDescription:
       'Show a random recall card on the dashboard when you have saved quotes, notes, or bookmarks.',
+    showTopHeaderLabel: 'Show top quick-action bar',
+    showTopHeaderDescription:
+      'Show quick search, active streak, and the add-book button on Home, Library, Series, Explore, and Stats.',
     keyboardShortcutsLabel: 'Keyboard shortcuts & command palette',
     keyboardShortcutsDescription:
       'Enable Ctrl/Cmd+K quick search and single-key shortcuts (N, /, ?) outside text inputs.',
