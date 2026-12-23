@@ -4,6 +4,7 @@ import { Book, ReadingLog } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
+import { ThemeService } from '../../../../../core/services/theme.service';
 import { AnalyticsService } from '../../../services/analytics.service';
 import { ActivityHeatmapWidgetComponent } from './activity-heatmap-widget';
 
@@ -11,6 +12,7 @@ describe('ActivityHeatmapWidgetComponent', () => {
   let fixture: ComponentFixture<ActivityHeatmapWidgetComponent>;
   let analyticsService: AnalyticsService;
   let appPreferences: AppPreferencesService;
+  let themeService: ThemeService;
   let booksSignal: ReturnType<typeof signal<Book[]>>;
   let logsSignal: ReturnType<typeof signal<ReadingLog[]>>;
 
@@ -42,6 +44,7 @@ describe('ActivityHeatmapWidgetComponent', () => {
 
     analyticsService = TestBed.inject(AnalyticsService);
     appPreferences = TestBed.inject(AppPreferencesService);
+    themeService = TestBed.inject(ThemeService);
     analyticsService.setReferenceDate(new Date('2026-06-15T12:00:00'));
 
     fixture = TestBed.createComponent(ActivityHeatmapWidgetComponent);
@@ -166,5 +169,88 @@ describe('ActivityHeatmapWidgetComponent', () => {
       expect(color).not.toMatch(/var\(--accent\)/);
     }
     expect(comp.intensityColor(0)).toBeNull();
+  });
+
+  it('renders feline paw symbol cells and legend in feline theme while preserving interactivity', () => {
+    themeService.setThemePack('feline');
+    logsSignal.set([
+      createLog({ id: 'l1', date: '2026-06-05', pagesRead: 10 }),
+      createLog({ id: 'l2', date: '2026-06-10', pagesRead: 80 }),
+    ]);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const section = el.querySelector('[data-testid="activity-heatmap-widget"]');
+    expect(section?.getAttribute('data-cell-style')).toBe('paw');
+    expect(el.querySelector('symbol#pawlum-heatmap-paw')).not.toBeNull();
+
+    const activeCell = el.querySelector(
+      '[data-testid="heatmap-cell-2026-06-10"]'
+    ) as HTMLButtonElement | null;
+    expect(activeCell?.getAttribute('data-level')).toBe('4');
+    const activeUse = activeCell?.querySelector('use[href="#pawlum-heatmap-paw"]');
+    expect(activeUse).not.toBeNull();
+
+    const activeSvg = activeCell?.querySelector('svg');
+    expect(activeSvg?.getAttribute('style')).toContain('var(--accent-primary)');
+    expect(activeSvg?.style.opacity).toBe('1');
+
+    const lowCell = el.querySelector(
+      '[data-testid="heatmap-cell-2026-06-05"]'
+    ) as HTMLButtonElement | null;
+    expect(lowCell?.getAttribute('data-level')).toBe('1');
+    expect(lowCell?.querySelector('svg')?.style.opacity).toBe('0.38');
+
+    const inactiveCell = el.querySelector('[data-testid="heatmap-cell-2026-06-06"]');
+    expect(inactiveCell?.tagName).toBe('SPAN');
+    expect(inactiveCell?.getAttribute('data-level')).toBe('0');
+    expect(inactiveCell?.querySelector('use[href="#pawlum-heatmap-paw"]')).not.toBeNull();
+
+    const legend = el.querySelector('[data-testid="heatmap-legend"]');
+    expect(legend?.querySelectorAll('use[href="#pawlum-heatmap-paw"]').length).toBe(5);
+
+    let emittedDate: string | null = null;
+    const sub = fixture.componentInstance.daySelected.subscribe((cell) => {
+      emittedDate = cell.date;
+    });
+    activeCell?.click();
+    fixture.detectChanges();
+    expect(emittedDate).toBe('2026-06-10');
+    expect(activeCell?.className).toContain('ring-2');
+    expect(activeCell?.className).toContain('ring-accent');
+    sub.unsubscribe();
+  });
+
+  it('renders square cells without paw symbols in editorial and minimal themes', () => {
+    logsSignal.set([createLog({ id: 'l1', date: '2026-06-10', pagesRead: 40 })]);
+
+    for (const pack of ['editorial', 'minimal'] as const) {
+      themeService.setThemePack(pack);
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      const section = el.querySelector('[data-testid="activity-heatmap-widget"]');
+      expect(section?.getAttribute('data-cell-style')).toBe('square');
+      expect(el.querySelector('symbol#pawlum-heatmap-paw')).toBeNull();
+      expect(el.querySelectorAll('use[href="#pawlum-heatmap-paw"]').length).toBe(0);
+
+      const activeCell = el.querySelector(
+        '[data-testid="heatmap-cell-2026-06-10"]'
+      ) as HTMLButtonElement | null;
+      expect(activeCell?.getAttribute('data-level')).toBe('4');
+      expect(activeCell?.style.backgroundColor).toBeTruthy();
+      expect(
+        el.querySelector('[data-testid="heatmap-legend"]')?.querySelectorAll('span').length
+      ).toBe(7);
+    }
+  });
+
+  it('returns stepped paw opacities for all 5 intensity levels', () => {
+    const comp = fixture.componentInstance;
+    expect(comp.pawOpacity(0)).toBe(0.22);
+    expect(comp.pawOpacity(1)).toBe(0.38);
+    expect(comp.pawOpacity(2)).toBe(0.6);
+    expect(comp.pawOpacity(3)).toBe(0.82);
+    expect(comp.pawOpacity(4)).toBe(1);
   });
 });

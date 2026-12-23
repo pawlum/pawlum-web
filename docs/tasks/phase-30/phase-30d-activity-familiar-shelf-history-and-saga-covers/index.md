@@ -64,7 +64,7 @@
   - Compact `AnalyticsDrilldownModalComponent` when inspecting a specific day (`filter().kind === 'date'`) to `max-w-md` with tighter header/body padding.
   - Add Vitest unit/component specs for clickable day cells, empty-day vs. active-day modal display, and compact drilldown layout.
 
-- [ ] **[Task 30D.2 — Feline Paw Cells in `/stats` 365-Day Activity Heatmap](./task-30d.2-stats-heatmap-feline-paw-cells.md)**
+- [x] **[Task 30D.2 — Feline Paw Cells in `/stats` 365-Day Activity Heatmap](./task-30d.2-stats-heatmap-feline-paw-cells.md)**
   - Inject `ThemeService` into `ActivityHeatmapWidgetComponent` and render lightweight `<symbol>` cat-paw SVG cells (and paw legend items) when `themePack() === 'feline'`, falling back to crisp squares in `editorial`/`minimal`.
   - Ensure all 5 intensity levels (`0..4`), `data-level`, keyboard focus rings, hover/click day selection, and `reducedMotion` remain 100% functional.
   - Add Vitest component tests covering `feline` paw rendering vs. `editorial`/`minimal` square rendering.
