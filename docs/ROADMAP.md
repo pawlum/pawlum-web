@@ -10,9 +10,10 @@
 
 ```mermaid
 flowchart LR
-  P30B["Phase 30B: Dashboard Motifs & Familiar v1"]
-  P30B --> P30C["Phase 30C: 3-Tab Metadata, Spend & eReader Import"]
-  P30C --> P31["Phase 31: Local Folder Sync (File System Access)"]
+  P30C["Phase 30C: Theme Defaults, Streak Modal & Symmetry (v3.5.0)"]
+  P30C --> P30D["Phase 30D: Activity, Familiar, Shelf & Saga Covers (v3.5.0)"]
+  P30D --> P30E["Phase 30E: 3-Tab Metadata, Spend & eReader Import"]
+  P30E --> P31["Phase 31: Local Folder Sync (File System Access)"]
   P31 --> P32["Phase 32: Saga Visual Showcase Overhaul"]
   P32 --> P33["Phase 33: Audiobook Engine & Background Player"]
   P33 --> P34["Phase 34: Extended eBook Formats & Local Converter"]
@@ -24,14 +25,19 @@ flowchart LR
 
 ## 2. Upcoming Major Feature Phases (Phases 30–36)
 
-### [Phase 30B: Dashboard Visual Evolution, Theme-Aware Motifs & Discreet Orange Cat Familiar v1](tasks/phase-30/phase-30b-dashboard-evolution-motifs-and-familiar-v1/index.md)
+### [Phase 30C: Theme Defaults, Brand Lock, Shell & Header Streak Modal, and Cross-Page Symmetry](tasks/phase-30/phase-30c-theme-defaults-brand-header-streak-and-symmetry/index.md)
 
-- **Status:** Planned (Ready for Implementation)
-- **Summary:** Same structure across all themes with serious, consistent copy (`es`/`en`), enhanced by a compact **Last 30 Days Activity** Dashboard widget (cat-paw cells under `feline`), **Currently Reading** subtle top-edge ear border & yarn-ball progress bar under `feline`, bottom **Quick Discovery Shelf** (architectural vs. warm wood shelf + offline TBR fallback), and v1 of the single discreet, collapsible **Orange Cat Reading Familiar** reporting real daily reading stats (`auto` in `feline`, hidden in `/reader/:id`, full `/settings` & `reducedMotion` governance).
+- **Status:** Planned (`v3.5.0` shared release)
+- **Summary:** Makes `feline` the default Theme Pack with universal Reading Familiar visibility and permanent full-color Pawlum emblem, deduplicates desktop dock/header controls, upgrades the TopHeader streak pill into an interactive progressive-flame modal (rebalancing Dashboard Bento), and enforces full-width UI symmetry across `320px–1280px` (including Pixel 10 `412px` and `750px`).
 
-### [Phase 30C: 3-Tab Book Metadata Sheet, Ownership Spending Analytics & Local eReader Import](tasks/phase-30/phase-30c-metadata-sheet-ownership-spending-and-ereader-import/index.md)
+### [Phase 30D: Compact Interactive Activity, Draggable Familiar, Cozy Discovery Shelf, History Links & Explore Saga Covers](tasks/phase-30/phase-30d-activity-familiar-shelf-history-and-saga-covers/index.md)
 
-- **Status:** Future Roadmap Concept (Pending `/grill-me` after Phase 30B)
+- **Status:** Planned (`v3.5.0` shared release)
+- **Summary:** Shrinks and makes the Dashboard 30-day grid clickable with a compact day-detail modal, brings feline paw cells to the `/stats` 365-day heatmap, makes the Reading Familiar freely draggable with legible active-book display, upgrades the Discovery Shelf to a single-row scrollbar-free strip with cozy ambiance, adds clickable book links to full session history, and resolves Volume 1 cover fallbacks for `/explore` recommended sagas.
+
+### [Phase 30E: 3-Tab Book Metadata Sheet, Ownership Spending Analytics & Local eReader Import](tasks/phase-30/phase-30e-metadata-sheet-ownership-spending-and-ereader-import/index.md)
+
+- **Status:** Future Roadmap Concept (Pending `/grill-me` after Phase 30D)
 - **Summary:** Structured 3-tab book metadata sheet (_About / Publishing / Advanced_), book ownership & annual/all-time purchase spending analytics in `/stats`, and 100% client-side KOReader/Kobo progress & highlights import.
 
 ### [Phase 31: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-31-local-folder-sync/index.md)

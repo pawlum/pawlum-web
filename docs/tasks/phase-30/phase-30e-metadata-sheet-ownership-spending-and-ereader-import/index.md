@@ -1,6 +1,6 @@
-# Phase 30C: 3-Tab Book Metadata Sheet, Ownership Spending Analytics & Local eReader Import
+# Phase 30E: 3-Tab Book Metadata Sheet, Ownership Spending Analytics & Local eReader Import
 
-- **Status:** Future Roadmap Concept (Pending `/grill-me` after Phase 30B)
+- **Status:** Future Roadmap Concept (Pending `/grill-me` after Phase 30D)
 - **Target Scope:** 100% Open-Source Local-First Web (`AGPL-3.0`)
 - **Goal:** Reorganize book creation/editing into a clean 3-tab metadata sheet, add personal book ownership & purchase spending insights inside `/stats`, and introduce 100% client-side reading progress & highlights import from local KOReader and Kobo files.
 
