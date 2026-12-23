@@ -90,7 +90,7 @@
   - Implement CSP-safe KOReader Lua/JSON parser, Kobo exported highlights parser, lazy `sql.js` Web Worker parser for `KoboReader.sqlite` (with offline PWA caching), and fuzzy book-matching + annotation deduplication utils.
   - Add thorough Vitest unit tests with realistic KOReader/Kobo fixtures.
 
-- [ ] **[Task 30E.5 — Local eReader Import Modal (`@defer`) & `/settings?tab=data` Integration](./task-30e.5-ereader-import-ui-modal-and-settings-integration.md)**
+- [x] **[Task 30E.5 — Local eReader Import Modal (`@defer`) & `/settings?tab=data` Integration](./task-30e.5-ereader-import-ui-modal-and-settings-integration.md)**
   - Build `@defer`-loaded `<app-ereader-import-modal>` with file auto-detection, dry-run matching preview, non-regressive progress toggle, duplicate annotation summary, and batched ACID commit into `BooksService` + `ReadingAnnotationsService`.
   - Wire trigger into `/settings?tab=data` (`ExternalMigrationPanelComponent`) and `SETTINGS_SEARCH_ENTRIES`, with `es`/`en` i18n and component specs.
 

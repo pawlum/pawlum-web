@@ -2,6 +2,10 @@ import { ES_SETTINGS_SHELL, SettingsShellI18n } from './settings/settings-shell.
 import { ES_SETTINGS_CATALOG, SettingsCatalogI18n } from './settings/settings-catalog.i18n';
 import { ES_SETTINGS_STORAGE, SettingsStorageI18n } from './settings/settings-storage.i18n';
 import {
+  ES_SETTINGS_EREADER_IMPORT,
+  SettingsEreaderImportI18n,
+} from './settings/settings-ereader-import.i18n';
+import {
   ES_SETTINGS_PORTABILITY,
   SettingsPortabilityI18n,
 } from './settings/settings-portability.i18n';
@@ -16,6 +20,7 @@ export interface SettingsI18n {
     SettingsCatalogI18n &
     SettingsStorageI18n &
     SettingsPortabilityI18n &
+    SettingsEreaderImportI18n &
     SettingsMaintenanceI18n &
     SettingsSystemI18n;
 }
@@ -26,6 +31,7 @@ export const ES_SETTINGS: SettingsI18n = {
     ...ES_SETTINGS_CATALOG,
     ...ES_SETTINGS_STORAGE,
     ...ES_SETTINGS_PORTABILITY,
+    ...ES_SETTINGS_EREADER_IMPORT,
     ...ES_SETTINGS_MAINTENANCE,
     ...ES_SETTINGS_SYSTEM,
   },

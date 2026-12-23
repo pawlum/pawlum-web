@@ -140,6 +140,32 @@ export const SETTINGS_SEARCH_ENTRIES_DATA: readonly SettingsSearchEntry[] = [
     ],
   },
   {
+    id: 'ereader-import',
+    tab: 'data',
+    settingId: 'ereader-import',
+    titleEs: 'Importar desde eReader local (KOReader / Kobo)',
+    titleEn: 'Local eReader import (KOReader / Kobo)',
+    descriptionEs:
+      'Importa progreso, subrayados y notas desde archivos .lua, .json, KoboReader.sqlite o .txt / .md en local.',
+    descriptionEn:
+      'Import progress, highlights, and notes from local .lua, .json, KoboReader.sqlite, or .txt / .md files.',
+    keywords: [
+      'koreader',
+      'kobo',
+      'ereader',
+      'e-reader',
+      'subrayados',
+      'highlights',
+      'KoboReader.sqlite',
+      'sqlite',
+      'lua',
+      'anotaciones',
+      'annotations',
+      'progreso',
+      'progress',
+    ],
+  },
+  {
     id: 'metadata-providers',
     tab: 'privacy',
     settingId: 'pref-metadata-providers',

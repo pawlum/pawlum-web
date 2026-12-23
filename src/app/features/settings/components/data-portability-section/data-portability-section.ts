@@ -10,8 +10,10 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { getDateTimeFormatter } from '@core/utils/date-formatter';
 import { ImportExecutionResult } from '../../models/data-portability.model';
+import { EreaderImportCommitResult } from '../../services/ereader-import.service';
 import { BackupExportPanelComponent } from '../backup-export-panel/backup-export-panel';
 import { BackupImportPanelComponent } from '../backup-import-panel/backup-import-panel';
+import { EreaderImportModalComponent } from '../ereader-import-modal/ereader-import-modal';
 import { ExternalMigrationPanelComponent } from '../external-migration-panel/external-migration-panel';
 import { ImportWorkspaceComponent } from '../import-workspace/import-workspace';
 
@@ -21,6 +23,7 @@ import { ImportWorkspaceComponent } from '../import-workspace/import-workspace';
   imports: [
     BackupExportPanelComponent,
     BackupImportPanelComponent,
+    EreaderImportModalComponent,
     ExternalMigrationPanelComponent,
     ImportWorkspaceComponent,
   ],
@@ -40,6 +43,7 @@ export class DataPortabilitySectionComponent {
   readonly statusMessage = signal<string | null>(null);
   readonly errorMessage = signal<string | null>(null);
   readonly lastImportResult = signal<ImportExecutionResult | null>(null);
+  readonly isEreaderImportOpen = signal(false);
 
   readonly formattedLastBackupDate = computed(() => {
     const raw = this.appPreferences.lastBackupExportedAt();
@@ -87,5 +91,27 @@ export class DataPortabilitySectionComponent {
 
   dismissError(): void {
     this.errorMessage.set(null);
+  }
+
+  openEreaderImport(): void {
+    this.onClearFeedback();
+    this.isEreaderImportOpen.set(true);
+  }
+
+  closeEreaderImport(): void {
+    this.isEreaderImportOpen.set(false);
+  }
+
+  onEreaderImportCompleted(result: EreaderImportCommitResult): void {
+    const message = this.i18n
+      .t()
+      .settings.ereaderImport.importCompletedBanner.replace(
+        '{created}',
+        String(result.booksCreated)
+      )
+      .replace('{updated}', String(result.booksUpdated))
+      .replace('{annotations}', String(result.annotationsImported));
+    this.statusMessage.set(message);
+    this.dataChanged.emit();
   }
 }

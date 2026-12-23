@@ -50,6 +50,12 @@ describe('ExternalMigrationPanelComponent', () => {
                   exportSuccessGoodreadsCsv: 'Goodreads-compatible CSV exported successfully.',
                   exportErrorGeneric: 'Export failed.',
                 },
+                ereaderImport: {
+                  cardTitle: 'Local eReader (KOReader / Kobo)',
+                  cardDescription: 'Import progress and highlights locally.',
+                  cardAction: 'Import from eReader',
+                  cardBadge: '100% local',
+                },
               },
             }),
           },
@@ -62,12 +68,26 @@ describe('ExternalMigrationPanelComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should render all three external import buttons and the Goodreads CSV export button', () => {
+  it('should render all three external import buttons, the eReader import button, and the Goodreads CSV export button', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('[data-testid="import-source-goodreads-btn"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="import-source-storygraph-btn"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="import-source-calibre-btn"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="import-source-ereader-btn"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="export-goodreads-csv-btn"]')).toBeTruthy();
+  });
+
+  it('should emit requestEreaderImport and clearFeedback when clicking the eReader button', () => {
+    const ereaderSpy = vi.fn();
+    const clearSpy = vi.fn();
+    component.requestEreaderImport.subscribe(ereaderSpy);
+    component.clearFeedback.subscribe(clearSpy);
+
+    const el: HTMLElement = fixture.nativeElement;
+    (el.querySelector('[data-testid="import-source-ereader-btn"]') as HTMLButtonElement).click();
+
+    expect(clearSpy).toHaveBeenCalledTimes(1);
+    expect(ereaderSpy).toHaveBeenCalledTimes(1);
   });
 
   it('should emit requestCsvImport with the selected source preset', () => {
