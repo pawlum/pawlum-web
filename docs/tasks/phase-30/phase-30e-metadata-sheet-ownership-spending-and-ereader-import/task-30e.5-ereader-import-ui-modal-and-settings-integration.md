@@ -21,7 +21,7 @@ Create the `@defer`-loaded `<app-ereader-import-modal>` workflow and integrate i
 
 1. **3-Step Local Import UX (`EreaderImportModalComponent`):**
    - **Step 1 — File Selection:**
-     - Explicit Local-First privacy callout (*"100% local in your browser — your files never leave your device"*, works in `offlineMode`).
+     - Explicit Local-First privacy callout (_"100% local in your browser — your files never leave your device"_, works in `offlineMode`).
      - Accessible drag-and-drop zone + multi-file `<input type="file" id="ereader-import-file-input" name="ereaderImportFiles" accept=".lua,.json,.sqlite,.txt,.md" multiple>` with clear supported format pills (`KOReader .lua / .json`, `KoboReader.sqlite`, `Kobo .txt / .md`).
      - Non-blocking parsing state indicator while `KoboReader.sqlite` runs in the Web Worker.
    - **Step 2 — Dry-Run Preview & Book Matching:**
