@@ -18,9 +18,13 @@
 4. **Draggable Reading Familiar + Readable Active Book Title:**
    - Support smooth Pointer Events dragging on `<app-reading-familiar>` with `>= 6px` drag-vs-click threshold, clamped strictly inside viewport margins (accounting for safe-area insets and window resizes), persisted in `localStorage` / `AppPreferencesService` (reset on `factoryResetAllData()` + optional double-click/reset-position affordance).
    - Expand the Familiar card width (`max-w-[300px]` / `sm:max-w-[320px]`) and use `line-clamp-2` (or dedicated book title line) instead of harsh single-line `truncate` so the active book title reads cleanly without awkward `...` cutoff.
-5. **Discovery Shelf — Single-Row Scaling, Scrollbar-Free Cues & Cozy Ambiance:**
+5. **Discovery Shelf — Single-Row Scaling, Scrollbar-Free Cues & Cozy Library Ambiance (Confirmed via Reference Visual):**
    - Keep all **5 books on a single horizontal row** across every viewport width (never wrapping to a second row): scale card widths smoothly via responsive `clamp()` / container widths, hide the native scrollbar (`.no-scrollbar`), and signal horizontal overflow via subtle edge fade gradients + unobtrusive desktop scroll chevron buttons (preserving smooth touch swipe on mobile).
-   - **Cozy Library Ambiance Evaluation (Pending User Reference Image):** A realistic 3D/photo-textured bookshelf adds heavy raster weight and dark/AMOLED contrast issues, whereas a layered pure-CSS + lightweight inline-SVG warm wooden shelf niche (depth shadow, wood grain plank, subtle under-book contact shadows, warm ambient top-light gradient under `feline`) delivers ~85% of the cozy atmosphere at `< 2 KB` and 60fps across light/dark/AMOLED. _Note: Confirm or refine visual details once the user shares their reference image._
+   - **Cozy Library Ambiance (`feline` theme, pure CSS + lightweight inline SVGs ~5–8 KB, zero raster assets, 100% offline & CSP-safe):**
+     - **Beveled wooden shelf plank:** Thick wooden shelf with sunlit top edge, warm grain front face, recessed under-shelf shadow, and grounded contact shadows beneath every book cover; driven by CSS custom properties so it adapts cleanly across Light (honey oak), Dark (warm walnut), and AMOLED (subtle dark walnut hairline).
+     - **Horizontal cover + compact metadata slot:** Each book sits directly on the wood plank with cover on the left and category/reason pill, title, author, page count, and `+ Guardar` CTA aligned to the base of the shelf.
+     - **Atmospheric SVG vignettes (`aria-hidden="true"`, `pointer-events-none`, desktop/tablet `sm:`+):** Top-right mini floating shelf holding a ceramic mug, pastel mini-books, and a trailing vine cascading along the right edge; subtle recessed lower shelf shadow cavity with soft book-spine silhouettes and corner botanicals beneath the main plank; plus 1–2 unobtrusive cozy ledge props (e.g., tiny sleeping ginger cat / small stacked book) on the plank without crowding mobile touch targets (`320px–412px`).
+     - **Theme-pack parity:** `editorial` renders a refined architectural gallery ledge and `minimal` renders a crisp hairline ledge; all decorative motion honors `reducedMotion`.
 6. **Direct Book Navigation from Full Session History:**
    - Clicking a session row's cover/title in `ReadingSessionsHistoryModalComponent` navigates/opens that book's detail modal (matching Dashboard `RecentActivityFeedComponent`), wired cleanly in both Dashboard (`/`) and `/stats`.
 7. **`/explore` Recommended Saga First-Book Cover Fallback:**
@@ -70,11 +74,11 @@
   - Widen the expanded desktop card (`max-w-[300px]` / `sm:max-w-[320px]`) and switch the active book title / status text from single-line `truncate` to clean wrapping (`line-clamp-2` with dedicated book title emphasis) so titles are clearly readable without harsh ellipsis cutoff.
   - Add unit tests for clamping math, drag-vs-click separation, persistence, and readable book title rendering.
 
-- [ ] **Task 30D.4 — Discovery Shelf Single-Row Scaling, Scrollbar-Free Visual Cues & Cozy Shelf Ambiance**
+- [ ] **Task 30D.4 — Discovery Shelf Single-Row Scaling, Scrollbar-Free Visual Cues & Cozy Wooden Bookshelf Ambiance**
   - Refactor `DiscoveryShelfWidgetComponent` from a wrapping `md:grid-cols-4 lg:grid-cols-5` into a single-row flex track that smoothly scales card widths while keeping all 5 books on 1 horizontal line at every viewport width (zero second-line wrapping).
   - Apply `.no-scrollbar` to hide the native scrollbar and add reactive edge-fade gradients + subtle left/right chevron buttons on desktop/tablet when horizontal overflow exists (keeping native mobile swipe untouched and honoring `reducedMotion`).
-  - Upgrade the `feline` shelf visual with richer warm wooden library ambiance (layered wood plank depth, subtle under-book contact shadows, warm shelf niche backdrop) — ready to refine if the user supplies their reference image.
-  - Add unit/component tests for overflow detection, single-row layout, and `offlineMode` TBR fallback.
+  - Upgrade the `feline` shelf into a cozy illustrated-style wooden library showcase using pure CSS + lightweight inline SVGs (`~5–8 KB`, zero raster images, full Light/Dark/AMOLED token support): beveled wooden plank with grounded under-book contact shadows, horizontal cover+metadata book cards resting on the ledge, top-right mini floating shelf vignette (mug + pastel books + trailing plant), subtle recessed lower-shelf book-spine & botanical cavity beneath the plank, and 1–2 unobtrusive desktop ledge props (sleeping cat / mini book) kept out of mobile (`320px–412px`) touch zones.
+  - Add unit/component tests for overflow detection, single-row layout, theme-pack shelf variants, and `offlineMode` TBR fallback.
 
 - [ ] **Task 30D.5 — Full Session History Book Links, `/explore` Recommended Saga First-Book Covers & Phase 30D Final `v3.5.0` Release Verification**
   - Make each row's cover + book title in `ReadingSessionsHistoryModalComponent` an accessible clickable button emitting `bookSelected(bookId)`, wired in both Dashboard (`/`) and `/stats` to open the book detail modal (or `/books?bookId=`).
