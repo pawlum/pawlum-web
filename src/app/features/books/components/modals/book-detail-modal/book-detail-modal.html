@@ -566,6 +566,20 @@
                 </div>
               }
 
+              @if (currentBook.asin) {
+                <div
+                  data-testid="detail-asin"
+                  class="rounded-xl border border-subtle bg-surface-subtle/50 p-3"
+                >
+                  <p class="text-[10px] font-bold tracking-[0.16em] text-ink-muted uppercase">
+                    {{ i18n.t().bookDetail.asin }}
+                  </p>
+                  <p class="mt-1 text-sm font-semibold text-ink tabular-nums">
+                    {{ currentBook.asin }}
+                  </p>
+                </div>
+              }
+
               @if (currentBook.publisher) {
                 <div class="rounded-xl border border-subtle bg-surface-subtle/50 p-3">
                   <p class="text-[10px] font-bold tracking-[0.16em] text-ink-muted uppercase">
@@ -584,6 +598,92 @@
                   </p>
                   <p class="mt-1 text-sm font-semibold text-ink tabular-nums">
                     {{ currentBook.publicationYear }}
+                  </p>
+                </div>
+              }
+
+              @if (currentBook.language) {
+                <div
+                  data-testid="detail-language"
+                  class="rounded-xl border border-subtle bg-surface-subtle/50 p-3"
+                >
+                  <p class="text-[10px] font-bold tracking-[0.16em] text-ink-muted uppercase">
+                    {{ i18n.t().bookDetail.language }}
+                  </p>
+                  <p class="mt-1 text-sm font-semibold text-ink">
+                    {{ currentBook.language }}
+                  </p>
+                </div>
+              }
+
+              @if (currentBook.translators?.length) {
+                <div
+                  data-testid="detail-translators"
+                  class="rounded-xl border border-subtle bg-surface-subtle/50 p-3"
+                >
+                  <p class="text-[10px] font-bold tracking-[0.16em] text-ink-muted uppercase">
+                    {{ i18n.t().bookDetail.translators }}
+                  </p>
+                  <p class="mt-1 text-sm font-semibold text-ink">
+                    {{ currentBook.translators!.join(', ') }}
+                  </p>
+                </div>
+              }
+
+              @if (currentBook.literaryCategory) {
+                <div
+                  data-testid="detail-literary-category"
+                  class="rounded-xl border border-subtle bg-surface-subtle/50 p-3"
+                >
+                  <p class="text-[10px] font-bold tracking-[0.16em] text-ink-muted uppercase">
+                    {{ i18n.t().bookDetail.literaryCategory }}
+                  </p>
+                  <p class="mt-1 text-sm font-semibold text-ink">
+                    {{ getLiteraryCategoryLabel(currentBook.literaryCategory) }}
+                  </p>
+                </div>
+              }
+
+              @if (currentBook.ownershipStatus) {
+                <div
+                  data-testid="detail-ownership-status"
+                  class="rounded-xl border border-subtle bg-surface-subtle/50 p-3"
+                >
+                  <p class="text-[10px] font-bold tracking-[0.16em] text-ink-muted uppercase">
+                    {{ i18n.t().bookDetail.ownershipStatus }}
+                  </p>
+                  <p class="mt-1 text-sm font-semibold text-ink">
+                    {{ getOwnershipStatusLabel(currentBook.ownershipStatus) }}
+                  </p>
+                </div>
+              }
+
+              @if (currentBook.purchasePrice !== undefined || currentBook.purchaseDate) {
+                <div
+                  data-testid="detail-purchase-info"
+                  class="rounded-xl border border-subtle bg-surface-subtle/50 p-3"
+                >
+                  <p class="text-[10px] font-bold tracking-[0.16em] text-ink-muted uppercase">
+                    {{ i18n.t().bookDetail.purchase }}
+                  </p>
+                  <p class="mt-1 text-sm font-semibold text-ink tabular-nums">
+                    @if (currentBook.purchasePrice !== undefined) {
+                      <span>{{
+                        formatPurchaseAmount(
+                          currentBook.purchasePrice,
+                          currentBook.purchaseCurrency
+                        )
+                      }}</span>
+                    }
+                    @if (currentBook.purchasePrice !== undefined && currentBook.purchaseDate) {
+                      <span class="mx-1.5 text-ink-muted">·</span>
+                    }
+                    @if (currentBook.purchaseDate) {
+                      <span class="text-xs font-medium text-ink-secondary">
+                        {{ i18n.t().bookDetail.purchaseDatePrefix }}
+                        {{ formatDate(currentBook.purchaseDate) }}
+                      </span>
+                    }
                   </p>
                 </div>
               }

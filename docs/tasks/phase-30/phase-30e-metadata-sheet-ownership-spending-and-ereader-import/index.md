@@ -76,7 +76,7 @@
   - Add `defaultPurchaseCurrency` (`'EUR'` default) to `AppPreferencesService`, Zod schema, `/settings?tab=catalog`, `SETTINGS_SEARCH_ENTRIES`, and `es`/`en` i18n.
   - Extend CSV/JSON/`.ZIP` export & import with full round-trip parity and unit tests.
 
-- [ ] **[Task 30E.2 — 3-Tab Book Metadata Sheet (`About / Publishing / Advanced`) & BookDetailModal Display](./task-30e.2-three-tab-book-metadata-sheet-and-detail-display.md)**
+- [x] **[Task 30E.2 — 3-Tab Book Metadata Sheet (`About / Publishing / Advanced`) & BookDetailModal Display](./task-30e.2-three-tab-book-metadata-sheet-and-detail-display.md)**
   - Restructure `BookFormFieldsComponent` and `book-form.utils.ts` into a clean, accessible 3-tab metadata sheet shared by `BookCreateModal` and `BookEditModal`, with per-tab validation error badges and `320px–412px` mobile symmetry.
   - Surface populated publishing, literary category, and ownership/purchase metadata in `BookDetailModalComponent`.
   - Add `es`/`en` i18n and Vitest unit/component specs.

@@ -91,6 +91,39 @@ export function formatLocalizedNumber(
 }
 
 /**
+ * Formats a monetary amount and ISO 4217 currency code using a cached `Intl.NumberFormat` instance.
+ */
+export function formatLocalizedCurrency(
+  amount: number,
+  currency: string,
+  locale = 'es-ES'
+): string {
+  if (!Number.isFinite(amount)) {
+    return '';
+  }
+
+  const normalizedCurrency = currency.trim().toUpperCase();
+  if (/^[A-Z]{3}$/.test(normalizedCurrency)) {
+    try {
+      return getNumberFormatter(locale, {
+        style: 'currency',
+        currency: normalizedCurrency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(amount);
+    } catch {
+      // Fallback below if the runtime Intl implementation rejects the code.
+    }
+  }
+
+  const formattedNumber = getNumberFormatter(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+  return normalizedCurrency ? `${formattedNumber} ${normalizedCurrency}` : formattedNumber;
+}
+
+/**
  * Formats a `Date` or `'YYYY-MM'` month key into a capitalized short month name in UTC.
  */
 export function formatShortMonth(input: Date | string, locale = 'es-ES'): string {

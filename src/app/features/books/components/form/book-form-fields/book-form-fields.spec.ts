@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,6 +16,7 @@ import { BookFormFieldsComponent } from './book-form-fields';
       [mode]="mode()"
       [idPrefix]="idPrefix()"
       [(selectedGenres)]="genres"
+      [(selectedTranslators)]="translators"
       (scanRequested)="onScan()"
     >
       <div bookFormBeforeNotes data-testid="projected-before-notes">Projected Slot</div>
@@ -28,7 +29,9 @@ class TestHostComponent {
   readonly mode = signal<'create' | 'edit'>('create');
   readonly idPrefix = signal<'create' | 'edit'>('create');
   readonly genres = signal<string[]>([]);
+  readonly translators = signal<string[]>([]);
   readonly onScan = vi.fn();
+  readonly fields = viewChild.required(BookFormFieldsComponent);
 }
 
 describe('BookFormFieldsComponent', () => {
@@ -105,10 +108,13 @@ describe('BookFormFieldsComponent', () => {
   });
 
   it('should populate seriesName and nextVolumeNumber when clicking a quick-pick series chip', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('[data-testid="book-form-tab-publishing"]')!.click();
+    fixture.detectChanges();
+
     host.form.patchValue({ seriesEnabled: true });
     fixture.detectChanges();
 
-    const el = fixture.nativeElement as HTMLElement;
     const chip = Array.from(el.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Cosmere')
     );
@@ -120,16 +126,77 @@ describe('BookFormFieldsComponent', () => {
     expect(host.form.controls.seriesVolumeNumber.value).toBe(3);
   });
 
-  it('should render balanced 2-column desktop bands for identity, organization, and editorial text', () => {
+  it('should render symmetric 3-tab navigation and switch between About, Publishing, and Advanced panels', () => {
     const el = fixture.nativeElement as HTMLElement;
-    const identityBand = el.querySelector('[data-testid="form-identity-band"]');
-    const organizationBand = el.querySelector('[data-testid="form-organization-band"]');
-    const editorialBand = el.querySelector('[data-testid="form-editorial-band"]');
+    const tablist = el.querySelector('[data-testid="book-form-tablist"]');
+    expect(tablist?.className).toContain('grid-cols-3');
 
-    expect(identityBand?.className).toContain('lg:grid-cols-[240px_minmax(0,1fr)]');
-    expect(organizationBand?.className).toContain('lg:grid-cols-2');
-    expect(editorialBand?.className).toContain('lg:grid-cols-2');
-    expect(identityBand?.querySelector('app-cover-picker')).not.toBeNull();
-    expect(identityBand?.querySelector('#create-book-title')).not.toBeNull();
+    const aboutPanel = el.querySelector<HTMLElement>('[data-testid="book-form-panel-about"]')!;
+    const publishingPanel = el.querySelector<HTMLElement>(
+      '[data-testid="book-form-panel-publishing"]'
+    )!;
+    const advancedPanel = el.querySelector<HTMLElement>(
+      '[data-testid="book-form-panel-advanced"]'
+    )!;
+
+    expect(aboutPanel.hidden).toBe(false);
+    expect(publishingPanel.hidden).toBe(true);
+    expect(advancedPanel.hidden).toBe(true);
+
+    el.querySelector<HTMLButtonElement>('[data-testid="book-form-tab-publishing"]')!.click();
+    fixture.detectChanges();
+    expect(aboutPanel.hidden).toBe(true);
+    expect(publishingPanel.hidden).toBe(false);
+    expect(advancedPanel.hidden).toBe(true);
+
+    el.querySelector<HTMLButtonElement>('[data-testid="book-form-tab-advanced"]')!.click();
+    fixture.detectChanges();
+    expect(aboutPanel.hidden).toBe(true);
+    expect(publishingPanel.hidden).toBe(true);
+    expect(advancedPanel.hidden).toBe(false);
+  });
+
+  it('should show error dots on hidden invalid tabs and focusFirstInvalidTab()', () => {
+    host.form.patchValue({
+      title: 'Dune',
+      author: 'Frank Herbert',
+      totalPages: 412,
+      purchasePrice: -10,
+    });
+    host.form.controls.purchasePrice.markAsTouched();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="book-form-tab-error-advanced"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="book-form-tab-error-about"]')).toBeNull();
+
+    const jumpedTab = host.fields().focusFirstInvalidTab();
+    fixture.detectChanges();
+
+    expect(jumpedTab).toBe('advanced');
+    expect(el.querySelector<HTMLElement>('[data-testid="book-form-panel-advanced"]')!.hidden).toBe(
+      false
+    );
+  });
+
+  it('should support translator chips and literary category selection', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('[data-testid="book-form-tab-publishing"]')!.click();
+    fixture.detectChanges();
+
+    const translatorInput = el.querySelector<HTMLInputElement>('#create-book-translators')!;
+    translatorInput.value = 'Ana Pérez';
+    translatorInput.dispatchEvent(new Event('input'));
+    translatorInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+
+    expect(host.translators()).toEqual(['Ana Pérez']);
+
+    el.querySelector<HTMLButtonElement>('[data-testid="book-form-tab-advanced"]')!.click();
+    fixture.detectChanges();
+
+    el.querySelector<HTMLButtonElement>('[data-testid="literary-category-fiction"]')!.click();
+    fixture.detectChanges();
+    expect(host.form.controls.literaryCategory.value).toBe('fiction');
   });
 });

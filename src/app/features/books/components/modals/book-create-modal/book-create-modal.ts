@@ -27,13 +27,11 @@ import { EbookStorageService } from '@domain/books/services/ebook-storage.servic
 import {
   applyMetadataCandidateToForm,
   applyStatusAutofillToForm,
-  buildBookLoanFromForm,
-  buildBookSeriesPayload,
+  buildBookPayloadFromForm,
   checkAntiqueYearForForm,
   createBookFormGroup,
   extractFormFormats,
   mapDefaultBookFormat,
-  normalizeBookRating,
 } from '../../../utils/book-form.utils';
 import { deduplicateBookFormats } from '@domain/books/utils/book-format.utils';
 import {
@@ -41,10 +39,7 @@ import {
   buildEbookAttachment,
   formatEbookFileSize,
 } from '../../../utils/ebook-metadata-merge.utils';
-import {
-  normalizeGenreList,
-  normalizeShelfList,
-} from '@domain/books/utils/tag-normalization.utils';
+import { normalizeGenreList } from '@domain/books/utils/tag-normalization.utils';
 import { formatLocalIsoDate } from '@core/utils/date-formatter';
 import { getMaxAllowedIsoDate, getMaxAllowedYear } from '../../../utils/temporal-bounds.utils';
 import { BookFormFieldsComponent } from '../../form/book-form-fields/book-form-fields';
@@ -105,10 +100,12 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
   } | null>(null);
   protected readonly selectedGenres = signal<string[]>([]);
   protected readonly selectedShelves = signal<string[]>([]);
+  protected readonly selectedTranslators = signal<string[]>([]);
 
   protected readonly createForm = createBookFormGroup(this.fb, {
     defaultFormat: mapDefaultBookFormat(this.appPreferences.defaultBookFormat()),
     defaultStatus: this.appPreferences.defaultBookStatus() as BookStatus,
+    defaultPurchaseCurrency: this.appPreferences.defaultPurchaseCurrency(),
     initialTotalPages: null,
     maxAllowedYear: this.maxAllowedYear,
   });
@@ -326,7 +323,11 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
   }
 
   protected async save(): Promise<void> {
-    if (this.createForm.invalid || this.isSaving()) return;
+    if (this.isSaving()) return;
+    if (this.createForm.invalid) {
+      this.formFields()?.focusFirstInvalidTab();
+      return;
+    }
 
     const status = this.createForm.get('status')?.value as BookStatus | null;
     applyStatusAutofillToForm(this.createForm, status);
@@ -363,54 +364,23 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
           .find((opt) => opt.normalizedKey === normalizedSeriesKey)
       : undefined;
 
-    const series = buildBookSeriesPayload({
-      enabled: val.seriesEnabled,
-      name: val.seriesName,
-      volumeNumber: val.seriesVolumeNumber,
-      existingSeriesId: matchedSeries?.id,
-    });
-    const normalizedRating = normalizeBookRating(val.rating);
-    const normalizedGenres = normalizeGenreList(this.selectedGenres());
-    const normalizedShelves = normalizeShelfList(this.selectedShelves());
-    const loan = buildBookLoanFromForm(this.createForm, formatLocalIsoDate());
     const bookId = crypto.randomUUID();
     const staged = this.stagedEbook();
     const ebookAttachment = staged
       ? buildEbookAttachment(bookId, staged.file, staged.extracted, now)
       : null;
 
-    const { format: primaryFormat, formats: normalizedFormats } = extractFormFormats(
-      val.formats,
-      val.format
-    );
+    const payload = buildBookPayloadFromForm(this.createForm, {
+      genres: this.selectedGenres(),
+      shelves: this.selectedShelves(),
+      translators: this.selectedTranslators(),
+      fallbackLentDate: formatLocalIsoDate(),
+      existingSeriesId: matchedSeries?.id,
+    });
 
     const newBook: Book = {
       id: bookId,
-      title: val.title!.trim(),
-      author: val.author!.trim(),
-      isbn: val.isbn?.trim() || undefined,
-      publisher: val.publisher?.trim() || undefined,
-      publicationYear: val.publicationYear ? Number(val.publicationYear) : undefined,
-      totalPages: Number(val.totalPages) || 0,
-      currentPage: Number(val.currentPage) || 0,
-      totalCharacters: val.totalCharacters ? Number(val.totalCharacters) : undefined,
-      totalChapters: val.totalChapters ? Number(val.totalChapters) : undefined,
-      currentChapter: val.currentChapter ? Number(val.currentChapter) : undefined,
-      status: val.status as BookStatus,
-      discardReason:
-        val.status === 'discarded' ? val.discardReason?.trim() || undefined : undefined,
-      format: primaryFormat,
-      formats: normalizedFormats,
-      series,
-      genre: normalizedGenres.length > 0 ? normalizedGenres : undefined,
-      shelves: normalizedShelves.length > 0 ? normalizedShelves : undefined,
-      loan,
-      coverUrl: val.coverUrl?.trim() || undefined,
-      rating: normalizedRating,
-      startDate: val.startDate || undefined,
-      endDate: val.endDate || undefined,
-      synopsis: val.synopsis?.trim() || undefined,
-      notes: val.notes?.trim() || undefined,
+      ...payload,
       ...(ebookAttachment ? { ebook: ebookAttachment.summary } : {}),
       createdAt: now,
       updatedAt: now,

@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
+import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../../../core/services/confirm-dialog.service';
 import { UiStateService } from '../../../../../core/services/ui-state.service';
 import { SeriesService } from '@domain/series/services/series.service';
@@ -25,15 +26,14 @@ import { EbookStorageService } from '@domain/books/services/ebook-storage.servic
 import {
   applyMetadataCandidateToForm,
   applyStatusAutofillToForm,
-  buildBookLoanFromForm,
-  buildBookSeriesPayload,
+  buildBookPayloadFromForm,
   checkAntiqueYearForForm,
   createBookFormGroup,
-  extractFormFormats,
   getCompletedAutofillValues,
-  normalizeBookRating,
+  normalizeTranslatorList,
+  patchBookToForm,
 } from '../../../utils/book-form.utils';
-import { getBookFormats, withAddedBookFormat } from '@domain/books/utils/book-format.utils';
+import { withAddedBookFormat } from '@domain/books/utils/book-format.utils';
 import {
   applyEbookMetadataMergePlan,
   buildEbookAttachment,
@@ -72,6 +72,7 @@ import { IsbnScannerComponent } from '../../form/isbn-scanner/isbn-scanner';
 export class BookEditModalComponent implements AfterViewInit, OnDestroy {
   private readonly uiState = inject(UiStateService);
   protected readonly i18n = inject(I18nService);
+  private readonly appPreferences = inject(AppPreferencesService);
   private readonly booksService = inject(BooksService);
   private readonly ebookStorage = inject(EbookStorageService);
   private readonly seriesService = inject(SeriesService);
@@ -98,12 +99,14 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
   protected readonly isEbookBusy = signal<boolean>(false);
   protected readonly selectedGenres = signal<string[]>([]);
   protected readonly selectedShelves = signal<string[]>([]);
+  protected readonly selectedTranslators = signal<string[]>([]);
 
   protected readonly book = computed<Book | undefined>(() => {
     return this.booksService.books().find((b) => b.id === this.bookId());
   });
 
   protected readonly editForm = createBookFormGroup(this.fb, {
+    defaultPurchaseCurrency: this.appPreferences.defaultPurchaseCurrency(),
     initialTotalPages: 0,
     requireCurrentPage: true,
     maxAllowedYear: this.maxAllowedYear,
@@ -131,39 +134,15 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
           endDate: currentBook.endDate || '',
         });
 
-        const hasSeries = Boolean(currentBook.series);
-
-        this.editForm.patchValue({
-          title: currentBook.title,
-          author: currentBook.author,
-          isbn: currentBook.isbn || '',
-          publisher: currentBook.publisher || '',
-          publicationYear: currentBook.publicationYear || null,
-          totalPages: currentBook.totalPages,
-          currentPage: completedValues.currentPage ?? currentBook.currentPage,
-          totalChapters: currentBook.totalChapters ?? 0,
-          currentChapter: completedValues.currentChapter ?? currentBook.currentChapter ?? 0,
-          totalCharacters: currentBook.totalCharacters ?? 0,
-          status: currentBook.status,
-          discardReason: currentBook.discardReason || '',
-          format: getBookFormats(currentBook)[0],
-          formats: getBookFormats(currentBook),
-          coverUrl: currentBook.coverUrl || '',
-          startDate: currentBook.startDate || '',
-          endDate: completedValues.endDate ?? (currentBook.endDate || ''),
-          rating: currentBook.rating || 0,
-          synopsis: currentBook.synopsis || '',
-          notes: currentBook.notes || '',
-          seriesEnabled: hasSeries,
-          seriesName: currentBook.series?.name || '',
-          seriesVolumeNumber: currentBook.series?.volumeNumber || null,
-          loanEnabled: Boolean(currentBook.loan),
-          loanBorrower: currentBook.loan?.borrower || '',
-          loanLentDate: currentBook.loan?.lentDate || '',
-          loanNotes: currentBook.loan?.notes || '',
-        });
+        patchBookToForm(
+          this.editForm,
+          currentBook,
+          completedValues,
+          this.appPreferences.defaultPurchaseCurrency()
+        );
         this.selectedGenres.set(normalizeGenreList(currentBook.genre));
         this.selectedShelves.set(normalizeShelfList(currentBook.shelves));
+        this.selectedTranslators.set(normalizeTranslatorList(currentBook.translators));
         this.editForm.markAsPristine();
       }
     });
@@ -210,7 +189,11 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
 
   protected async save(): Promise<void> {
     const currentBook = this.book();
-    if (this.editForm.invalid || !currentBook || this.isSaving()) return;
+    if (!currentBook || this.isSaving()) return;
+    if (this.editForm.invalid) {
+      this.formFields()?.focusFirstInvalidTab();
+      return;
+    }
 
     const status = this.editForm.get('status')?.value as BookStatus | null;
     applyStatusAutofillToForm(this.editForm, status);
@@ -249,49 +232,18 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
       normalizedSeriesKey &&
       normalizeSeriesKey(currentBook.series?.name ?? '') === normalizedSeriesKey;
 
-    const series = buildBookSeriesPayload({
-      enabled: val.seriesEnabled,
-      name: val.seriesName,
-      volumeNumber: val.seriesVolumeNumber,
+    const payload = buildBookPayloadFromForm(this.editForm, {
+      genres: this.selectedGenres(),
+      shelves: this.selectedShelves(),
+      translators: this.selectedTranslators(),
+      fallbackLentDate: formatLocalIsoDate(),
       existingSeriesId:
         matchedSeries?.id ?? (sameExistingSeries ? currentBook.series?.id : undefined),
     });
-    const normalizedRating = normalizeBookRating(val.rating);
-    const normalizedGenres = normalizeGenreList(this.selectedGenres());
-    const normalizedShelves = normalizeShelfList(this.selectedShelves());
-    const loan = buildBookLoanFromForm(this.editForm, formatLocalIsoDate());
-    const { format: primaryFormat, formats: normalizedFormats } = extractFormFormats(
-      val.formats,
-      val.format
-    );
 
     const updatedBook: Book = {
       ...currentBook,
-      title: val.title!.trim(),
-      author: val.author!.trim(),
-      isbn: val.isbn?.trim() || undefined,
-      publisher: val.publisher?.trim() || undefined,
-      publicationYear: val.publicationYear ? Number(val.publicationYear) : undefined,
-      totalPages: Number(val.totalPages) || 0,
-      currentPage: Number(val.currentPage) || 0,
-      totalCharacters: val.totalCharacters ? Number(val.totalCharacters) : undefined,
-      totalChapters: val.totalChapters ? Number(val.totalChapters) : undefined,
-      currentChapter: val.currentChapter ? Number(val.currentChapter) : undefined,
-      status: val.status as BookStatus,
-      discardReason:
-        val.status === 'discarded' ? val.discardReason?.trim() || undefined : undefined,
-      format: primaryFormat,
-      formats: normalizedFormats,
-      series,
-      genre: normalizedGenres.length > 0 ? normalizedGenres : undefined,
-      shelves: normalizedShelves.length > 0 ? normalizedShelves : undefined,
-      loan,
-      coverUrl: val.coverUrl?.trim() || undefined,
-      rating: normalizedRating,
-      startDate: val.startDate || undefined,
-      endDate: val.endDate || undefined,
-      synopsis: val.synopsis?.trim() || undefined,
-      notes: val.notes?.trim() || undefined,
+      ...payload,
       updatedAt: new Date().toISOString(),
     };
 

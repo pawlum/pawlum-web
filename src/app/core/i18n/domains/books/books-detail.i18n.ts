@@ -14,8 +14,25 @@ export interface BooksDetailI18n {
     readMoreSynopsis: string;
     readLessSynopsis: string;
     isbn: string;
+    asin: string;
     publisher: string;
     year: string;
+    language: string;
+    translators: string;
+    literaryCategory: string;
+    literaryCategories: {
+      fiction: string;
+      'non-fiction': string;
+    };
+    ownershipStatus: string;
+    ownershipStatuses: {
+      owned: string;
+      borrowed: string;
+      wishlist: string;
+      unowned: string;
+    };
+    purchase: string;
+    purchaseDatePrefix: string;
     series: string;
     genres: string;
     filterByGenreAria: string;
@@ -229,8 +246,25 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     readMoreSynopsis: 'Leer más',
     readLessSynopsis: 'Leer menos',
     isbn: 'ISBN',
+    asin: 'ASIN',
     publisher: 'Editorial',
     year: 'Año',
+    language: 'Idioma',
+    translators: 'Traductores',
+    literaryCategory: 'Categoría',
+    literaryCategories: {
+      fiction: 'Ficción',
+      'non-fiction': 'No ficción',
+    },
+    ownershipStatus: 'Propiedad',
+    ownershipStatuses: {
+      owned: 'Propio',
+      borrowed: 'Prestado a mí',
+      wishlist: 'Lista de deseos',
+      unowned: 'No lo tengo',
+    },
+    purchase: 'Compra',
+    purchaseDatePrefix: 'Comprado el',
     series: 'Saga / serie',
     genres: 'Géneros y etiquetas',
     filterByGenreAria: 'Filtrar biblioteca por género',

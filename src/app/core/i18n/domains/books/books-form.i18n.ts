@@ -78,6 +78,44 @@ export interface BooksFormI18n {
     loanDateLabel: string;
     loanNotesLabel: string;
     loanNotesPlaceholder: string;
+    tabs: {
+      about: string;
+      publishing: string;
+      advanced: string;
+      ariaLabel: string;
+      errorDotAria: string;
+    };
+    publishingSection: string;
+    languageLabel: string;
+    languagePlaceholder: string;
+    translatorsLabel: string;
+    translatorsPlaceholder: string;
+    translatorsHint: string;
+    asinLabel: string;
+    asinPlaceholder: string;
+    classificationSection: string;
+    literaryCategoryLabel: string;
+    literaryCategories: {
+      unspecified: string;
+      fiction: string;
+      'non-fiction': string;
+    };
+    ownershipSection: string;
+    ownershipStatusLabel: string;
+    ownershipStatuses: {
+      unspecified: string;
+      owned: string;
+      borrowed: string;
+      wishlist: string;
+      unowned: string;
+    };
+    purchaseSection: string;
+    purchasePriceLabel: string;
+    purchasePricePlaceholder: string;
+    purchasePriceError: string;
+    purchaseCurrencyLabel: string;
+    purchaseCurrencyError: string;
+    purchaseDateLabel: string;
     formats: {
       physical: string;
       ebook: string;
@@ -247,6 +285,44 @@ export const ES_BOOKS_FORM: BooksFormI18n = {
     loanDateLabel: 'Fecha de préstamo',
     loanNotesLabel: 'Notas del préstamo (opcional)',
     loanNotesPlaceholder: 'Ej. Devolver después de vacaciones...',
+    tabs: {
+      about: 'Acerca',
+      publishing: 'Edición',
+      advanced: 'Avanzado',
+      ariaLabel: 'Secciones de datos del libro',
+      errorDotAria: 'Contiene errores de validación',
+    },
+    publishingSection: 'Datos de edición',
+    languageLabel: 'Idioma',
+    languagePlaceholder: 'Ej. Español, Inglés, es, en...',
+    translatorsLabel: 'Traductores',
+    translatorsPlaceholder: 'Nombre del traductor... (Enter o coma)',
+    translatorsHint: 'Pulsa Enter o coma para añadir. Máximo {max} traductores.',
+    asinLabel: 'ASIN',
+    asinPlaceholder: 'Ej. B08N5WRWNW',
+    classificationSection: 'Clasificación',
+    literaryCategoryLabel: 'Categoría literaria',
+    literaryCategories: {
+      unspecified: 'Sin especificar',
+      fiction: 'Ficción',
+      'non-fiction': 'No ficción',
+    },
+    ownershipSection: 'Propiedad y compra',
+    ownershipStatusLabel: 'Estado de propiedad',
+    ownershipStatuses: {
+      unspecified: 'Sin especificar',
+      owned: 'Propio',
+      borrowed: 'Prestado a mí',
+      wishlist: 'Lista de deseos',
+      unowned: 'No lo tengo',
+    },
+    purchaseSection: 'Datos de compra',
+    purchasePriceLabel: 'Precio de compra',
+    purchasePricePlaceholder: '0.00',
+    purchasePriceError: 'El precio no puede ser negativo.',
+    purchaseCurrencyLabel: 'Moneda',
+    purchaseCurrencyError: 'Introduce un código ISO de 3 letras (ej. EUR, USD).',
+    purchaseDateLabel: 'Fecha de compra',
     formats: {
       physical: 'Físico',
       ebook: 'Ebook',

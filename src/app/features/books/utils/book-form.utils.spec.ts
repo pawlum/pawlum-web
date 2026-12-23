@@ -1,14 +1,20 @@
+import { FormBuilder } from '@angular/forms';
 import { EN_TRANSLATIONS } from '../../../core/i18n/en';
 import { ES_TRANSLATIONS } from '../../../core/i18n/es';
+import { Book } from '@domain/books/models/book.model';
 import { BookMetadataCandidate } from '../models/book-metadata.model';
 import {
   BOOK_STATUS_VALUES,
+  buildBookPayloadFromForm,
   buildBookSeriesPayload,
   buildMetadataFormPatch,
   canonicalizeBookFormat,
+  createBookFormGroup,
   getCompletedAutofillValues,
   normalizeBookFormat,
   normalizeBookRating,
+  normalizeTranslatorList,
+  patchBookToForm,
   translateBookFormat,
 } from './book-form.utils';
 
@@ -278,6 +284,118 @@ describe('book-form.utils', () => {
       );
       expect(overwritePatch.synopsis).toBe('Sinopsis editorial oficial de Dune.');
       expect('notes' in overwritePatch).toBe(false);
+    });
+  });
+
+  describe('extended metadata form helpers (Phase 30E.2)', () => {
+    const fb = new FormBuilder();
+
+    it('normalizes translator lists with trimming, deduplication, and max bounds', () => {
+      expect(normalizeTranslatorList(['  Ana Pérez ', 'ana perez', '', 'Carlos Ruiz'])).toEqual([
+        'Ana Pérez',
+        'Carlos Ruiz',
+      ]);
+
+      const tooMany = Array.from({ length: 20 }, (_, i) => `Translator ${i + 1}`);
+      expect(normalizeTranslatorList(tooMany)).toHaveLength(15);
+    });
+
+    it('validates purchasePrice, purchaseCurrency, and purchaseDate bounds', () => {
+      const form = createBookFormGroup(fb, {
+        defaultPurchaseCurrency: 'usd',
+        maxAllowedYear: 2027,
+      });
+
+      expect(form.controls.purchaseCurrency.value).toBe('USD');
+
+      form.patchValue({
+        title: 'Dune',
+        author: 'Frank Herbert',
+        totalPages: 412,
+        purchasePrice: -5,
+      });
+      expect(form.controls.purchasePrice.invalid).toBe(true);
+
+      form.patchValue({ purchasePrice: 19.99, purchaseCurrency: 'EU' });
+      expect(form.controls.purchaseCurrency.invalid).toBe(true);
+
+      form.patchValue({ purchaseCurrency: 'EUR', purchaseDate: '2035-01-10' });
+      expect(form.hasError('purchaseDateExceedsMaxYear')).toBe(true);
+
+      form.patchValue({ purchaseDate: '2026-05-12' });
+      expect(form.valid).toBe(true);
+    });
+
+    it('patches and builds extended Book metadata cleanly', () => {
+      const form = createBookFormGroup(fb, { defaultPurchaseCurrency: 'EUR' });
+      const sample: Book = {
+        id: 'b-30e',
+        title: 'The Left Hand of Darkness',
+        author: 'Ursula K. Le Guin',
+        isbn: '9780441478125',
+        asin: 'B00YBA7PGW',
+        language: 'English',
+        translators: ['Francisco Torres Oliver'],
+        publisher: 'Ace',
+        publicationYear: 1969,
+        literaryCategory: 'fiction',
+        ownershipStatus: 'owned',
+        purchasePrice: 14.5,
+        purchaseCurrency: 'GBP',
+        purchaseDate: '2026-02-14',
+        totalPages: 304,
+        currentPage: 100,
+        status: 'reading',
+        format: 'Físico',
+        createdAt: '2026-02-14T10:00:00.000Z',
+        updatedAt: '2026-02-14T10:00:00.000Z',
+      };
+
+      patchBookToForm(form, sample);
+      expect(form.controls.asin.value).toBe('B00YBA7PGW');
+      expect(form.controls.language.value).toBe('English');
+      expect(form.controls.literaryCategory.value).toBe('fiction');
+      expect(form.controls.ownershipStatus.value).toBe('owned');
+      expect(form.controls.purchasePrice.value).toBe(14.5);
+      expect(form.controls.purchaseCurrency.value).toBe('GBP');
+      expect(form.controls.purchaseDate.value).toBe('2026-02-14');
+
+      form.patchValue({ purchaseCurrency: 'usd' });
+      const payload = buildBookPayloadFromForm(form, {
+        genres: ['Sci-Fi'],
+        shelves: ['Favorites'],
+        translators: [' Francisco Torres Oliver ', 'francisco torres oliver'],
+        fallbackLentDate: '2026-02-14',
+      });
+
+      expect(payload.asin).toBe('B00YBA7PGW');
+      expect(payload.language).toBe('English');
+      expect(payload.translators).toEqual(['Francisco Torres Oliver']);
+      expect(payload.literaryCategory).toBe('fiction');
+      expect(payload.ownershipStatus).toBe('owned');
+      expect(payload.purchasePrice).toBe(14.5);
+      expect(payload.purchaseCurrency).toBe('USD');
+      expect(payload.purchaseDate).toBe('2026-02-14');
+    });
+
+    it('omits dangling purchaseCurrency when purchasePrice is empty', () => {
+      const form = createBookFormGroup(fb, { defaultPurchaseCurrency: 'EUR' });
+      form.patchValue({
+        title: 'Solaris',
+        author: 'Stanisław Lem',
+        totalPages: 250,
+        purchasePrice: null,
+      });
+
+      const payload = buildBookPayloadFromForm(form, {
+        genres: [],
+        shelves: [],
+        translators: [],
+        fallbackLentDate: '2026-02-14',
+      });
+
+      expect(payload.purchasePrice).toBeUndefined();
+      expect(payload.purchaseCurrency).toBeUndefined();
     });
   });
 });

@@ -1,4 +1,4 @@
-<div [formGroup]="form()" class="space-y-5">
+<div [formGroup]="form()" class="space-y-4">
   <app-book-metadata-lookup
     [mode]="mode()"
     [currentBookId]="currentBookId()"
@@ -10,436 +10,288 @@
     (reconsiderDuplicateRequested)="reconsiderDuplicateRequested.emit($event)"
   />
 
-  <!-- Band 1: Identity & Cover -->
+  <!-- Symmetric 3-Tab Navigation Bar -->
   <div
-    data-testid="form-identity-band"
-    class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)]"
+    role="tablist"
+    data-testid="book-form-tablist"
+    [attr.aria-label]="i18n.t().bookForm.tabs.ariaLabel"
+    class="grid w-full grid-cols-3 gap-1 rounded-2xl border border-subtle bg-surface-subtle/75 p-1"
   >
-    <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
-      <div class="flex items-center gap-2">
-        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-amber-500"></span>
-        <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
-          {{ i18n.t().bookForm.cover.label }}
-        </h3>
-      </div>
-
-      <app-cover-picker
-        [idPrefix]="idPrefix()"
-        [coverUrl]="form().controls.coverUrl.value || ''"
-        (coverUrlChange)="onCoverUrlChange($event)"
-      />
-    </section>
-
-    <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
-      <div class="flex items-center gap-2">
-        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-accent"></span>
-        <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
-          {{ i18n.t().bookForm.basicInfoSection }}
-        </h3>
-      </div>
-
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label [for]="idPrefix() + '-book-title'" class="field-label">
-            {{ i18n.t().bookForm.titleLabel }} <span class="text-red-500">*</span>
-          </label>
-          <input
-            #titleInput
-            [id]="idPrefix() + '-book-title'"
-            name="title"
-            type="text"
-            formControlName="title"
-            [placeholder]="i18n.t().bookForm.titlePlaceholder"
-            class="field-input"
-          />
-        </div>
-
-        <div>
-          <label [for]="idPrefix() + '-book-author'" class="field-label">
-            {{ i18n.t().bookForm.authorLabel }} <span class="text-red-500">*</span>
-          </label>
-          <input
-            [id]="idPrefix() + '-book-author'"
-            name="author"
-            type="text"
-            formControlName="author"
-            [placeholder]="i18n.t().bookForm.authorPlaceholder"
-            class="field-input"
-          />
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <span [id]="idPrefix() + '-book-status-label'" class="field-label">{{
-            i18n.t().bookForm.statusLabel
-          }}</span>
-          <app-ui-select
-            [id]="idPrefix() + '-book-status'"
-            name="status"
-            class="block w-full"
-            [ariaLabelledBy]="idPrefix() + '-book-status-label'"
-            [options]="statusSelectOptions()"
-            [value]="form().controls.status.value ?? ''"
-            (valueChange)="onStatusSelectChange($event)"
-          />
-        </div>
-        <div>
-          <label [for]="idPrefix() + '-book-rating'" class="field-label">{{
-            i18n.t().bookForm.ratingLabel
-          }}</label>
-          <input
-            [id]="idPrefix() + '-book-rating'"
-            name="rating"
-            type="number"
-            min="0"
-            max="10"
-            step="0.5"
-            formControlName="rating"
-            [placeholder]="i18n.t().bookForm.ratingPlaceholder"
-            class="field-input"
-          />
-        </div>
-      </div>
-
-      @if (form().controls.status.value === 'discarded') {
-        <div class="rounded-xl border border-subtle bg-surface-elevated/70 p-3.5">
-          <label for="book-discard-reason" class="field-label">
-            {{ i18n.t().bookForm.discardReasonLabel }}
-          </label>
-          <input
-            id="book-discard-reason"
-            name="discardReason"
-            type="text"
-            maxlength="300"
-            formControlName="discardReason"
-            [placeholder]="i18n.t().bookForm.discardReasonPlaceholder"
-            class="field-input"
-          />
-          <div class="mt-2.5 flex flex-wrap gap-1.5">
-            @for (preset of discardReasonPresets; track preset) {
-              <button
-                type="button"
-                (click)="applyDiscardReasonPreset(preset)"
-                [attr.aria-pressed]="(form().controls.discardReason.value ?? '').trim() === preset"
-                [class]="
-                  (form().controls.discardReason.value ?? '').trim() === preset
-                    ? 'border-accent-border bg-accent-soft text-accent-soft-text'
-                    : 'border-subtle bg-surface-subtle text-ink-secondary hover:border-strong hover:text-ink'
-                "
-                class="inline-flex min-h-[36px] items-center rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
-              >
-                {{ preset }}
-              </button>
-            }
-          </div>
-        </div>
-      }
-
-      <div>
-        <span [id]="idPrefix() + '-book-format-label'" class="field-label">{{
-          i18n.t().bookForm.formatLabel
-        }}</span>
-        <div
-          role="group"
-          [attr.aria-labelledby]="idPrefix() + '-book-format-label'"
-          [title]="i18n.t().bookForm.formatTitle"
-          class="flex flex-wrap gap-2 pt-0.5"
-        >
-          @for (formatOption of formatOptions; track formatOption) {
-            <button
-              type="button"
-              (click)="toggleFormat(formatOption)"
-              [attr.aria-pressed]="isFormatSelected(formatOption)"
-              [attr.data-testid]="'format-pill-' + formatOption"
-              class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
-              [class]="
-                isFormatSelected(formatOption)
-                  ? 'border-accent bg-accent/15 text-accent shadow-xs'
-                  : 'border-subtle bg-surface text-ink-secondary hover:bg-surface-subtle'
-              "
-            >
-              <span>{{ getFormatOptionLabel(formatOption) }}</span>
-            </button>
-          }
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label [for]="idPrefix() + '-book-total-pages'" class="field-label">{{
-            i18n.t().bookForm.totalPagesLabel
-          }}</label>
-          <input
-            [id]="idPrefix() + '-book-total-pages'"
-            name="totalPages"
-            type="number"
-            min="1"
-            formControlName="totalPages"
-            class="field-input"
-          />
-          @if (form().controls.totalPages.touched && form().controls.totalPages.invalid) {
-            <p class="mt-1 text-xs font-medium text-rose-500">
-              {{ i18n.t().bookForm.totalPagesError }}
-            </p>
-          }
-        </div>
-        <div>
-          <label [for]="idPrefix() + '-book-current-pages'" class="field-label">{{
-            i18n.t().bookForm.readPagesLabel
-          }}</label>
-          <input
-            [id]="idPrefix() + '-book-current-pages'"
-            name="currentPage"
-            type="number"
-            min="0"
-            formControlName="currentPage"
-            class="field-input"
-          />
-          @if (
-            form().hasError('currentPageExceedsTotal') &&
-            (form().controls.currentPage.touched || form().controls.totalPages.touched)
-          ) {
-            <p class="mt-1 text-xs font-medium text-rose-500">
-              {{ i18n.t().bookForm.currentPageExceedsTotalError }}
-            </p>
-          }
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div>
-          <label [for]="idPrefix() + '-book-total-chapters'" class="field-label">{{
-            i18n.t().bookForm.totalChaptersLabel
-          }}</label>
-          <input
-            [id]="idPrefix() + '-book-total-chapters'"
-            name="totalChapters"
-            type="number"
-            min="0"
-            formControlName="totalChapters"
-            class="field-input"
-          />
-        </div>
-        <div>
-          <label [for]="idPrefix() + '-book-current-chapter'" class="field-label">{{
-            i18n.t().bookForm.readChaptersLabel
-          }}</label>
-          <input
-            [id]="idPrefix() + '-book-current-chapter'"
-            name="currentChapter"
-            type="number"
-            min="0"
-            formControlName="currentChapter"
-            class="field-input"
-          />
-        </div>
-        <div>
-          <label [for]="idPrefix() + '-book-total-characters'" class="field-label">{{
-            i18n.t().bookForm.totalCharactersLabel
-          }}</label>
-          <input
-            [id]="idPrefix() + '-book-total-characters'"
-            name="totalCharacters"
-            type="number"
-            min="0"
-            formControlName="totalCharacters"
-            class="field-input"
-          />
-        </div>
-      </div>
-    </section>
+    @for (tab of tabs; track tab) {
+      <button
+        type="button"
+        role="tab"
+        [id]="idPrefix() + '-tab-' + tab"
+        [attr.data-testid]="'book-form-tab-' + tab"
+        [attr.aria-selected]="activeTab() === tab"
+        [attr.aria-controls]="idPrefix() + '-panel-' + tab"
+        (click)="selectTab(tab)"
+        class="relative inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-bold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none sm:text-sm"
+        [class]="
+          activeTab() === tab
+            ? 'bg-surface text-ink shadow-xs'
+            : 'text-ink-secondary hover:bg-surface/50 hover:text-ink'
+        "
+      >
+        <span class="truncate">{{ getTabLabel(tab) }}</span>
+        @if (tabErrors()[tab]) {
+          <span
+            [attr.data-testid]="'book-form-tab-error-' + tab"
+            class="h-2 w-2 shrink-0 rounded-full bg-rose-500"
+            role="img"
+            [attr.aria-label]="i18n.t().bookForm.tabs.errorDotAria"
+          ></span>
+        }
+      </button>
+    }
   </div>
 
-  <!-- Band 2: Organization & Publishing -->
+  <!-- Tab 1: About -->
   <div
-    data-testid="form-organization-band"
-    class="grid grid-cols-1 items-start gap-5 lg:grid-cols-2"
+    role="tabpanel"
+    [id]="idPrefix() + '-panel-about'"
+    [attr.aria-labelledby]="idPrefix() + '-tab-about'"
+    [attr.data-testid]="'book-form-panel-about'"
+    [hidden]="activeTab() !== 'about'"
+    class="space-y-5"
   >
-    <!-- Left Column: Series, Genres, Shelves -->
-    <div class="space-y-5">
+    <div
+      data-testid="form-identity-band"
+      class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)]"
+    >
       <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
         <div class="flex items-center gap-2">
-          <span class="inline-flex h-2.5 w-2.5 rounded-full bg-violet-500"></span>
+          <span class="inline-flex h-2.5 w-2.5 rounded-full bg-amber-500"></span>
           <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
-            {{ i18n.t().bookForm.seriesSection }}
+            {{ i18n.t().bookForm.cover.label }}
           </h3>
         </div>
 
-        <label
-          [for]="idPrefix() + '-book-series-enabled'"
-          class="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-xl border border-subtle bg-surface-elevated px-3.5 py-2 text-sm text-ink-secondary"
-        >
-          <span>{{ i18n.t().bookForm.belongsToSeriesLabel }}</span>
-          <span class="relative inline-flex shrink-0 items-center">
-            <input
-              [id]="idPrefix() + '-book-series-enabled'"
-              name="seriesEnabled"
-              type="checkbox"
-              formControlName="seriesEnabled"
-              class="peer sr-only"
-            />
-            <span
-              class="h-6 w-11 rounded-full bg-strong transition-colors peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2 motion-reduce:transition-none"
-            ></span>
-            <span
-              class="pointer-events-none absolute left-1 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5 motion-reduce:transition-none"
-            ></span>
-          </span>
-        </label>
-
-        <div class="series-fields" [class.series-fields--open]="form().get('seriesEnabled')?.value">
-          <div class="min-h-0 overflow-hidden">
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label [for]="idPrefix() + '-book-series-name'" class="field-label">{{
-                  i18n.t().bookForm.seriesNameLabel
-                }}</label>
-                <input
-                  [id]="idPrefix() + '-book-series-name'"
-                  name="seriesName"
-                  type="text"
-                  [attr.list]="idPrefix() + '-series-suggestions'"
-                  formControlName="seriesName"
-                  (input)="onSeriesNameInput($any($event.target).value)"
-                  [placeholder]="i18n.t().bookForm.seriesNamePlaceholder"
-                  class="field-input"
-                />
-                <datalist [id]="idPrefix() + '-series-suggestions'">
-                  @for (option of existingSeriesOptions(); track option.id) {
-                    <option [value]="option.name"></option>
-                  }
-                </datalist>
-              </div>
-              <div>
-                <label [for]="idPrefix() + '-book-series-volume'" class="field-label">{{
-                  i18n.t().bookForm.seriesVolumeLabel
-                }}</label>
-                <input
-                  [id]="idPrefix() + '-book-series-volume'"
-                  name="seriesVolumeNumber"
-                  type="number"
-                  min="1"
-                  formControlName="seriesVolumeNumber"
-                  [placeholder]="i18n.t().bookForm.seriesVolumePlaceholder"
-                  class="field-input"
-                />
-              </div>
-            </div>
-            @if (!form().get('seriesName')?.value?.trim() && quickPickSeriesOptions().length > 0) {
-              <div class="mt-3 flex flex-wrap gap-2">
-                @for (option of quickPickSeriesOptions(); track option.id) {
-                  <button
-                    type="button"
-                    (click)="selectSeriesOption(option)"
-                    class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-subtle bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:border-accent-border hover:bg-accent-soft hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
-                  >
-                    <span>{{ option.name }}</span>
-                    <span class="text-ink-muted">
-                      · {{ i18n.t().series.card.volumeShort }} {{ option.nextVolumeNumber }}
-                    </span>
-                  </button>
-                }
-              </div>
-            }
-          </div>
-        </div>
+        <app-cover-picker
+          [idPrefix]="idPrefix()"
+          [coverUrl]="form().controls.coverUrl.value || ''"
+          (coverUrlChange)="onCoverUrlChange($event)"
+        />
       </section>
 
-      <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
-        <div>
-          <label [for]="idPrefix() + '-book-genres'" class="field-label">{{
-            i18n.t().bookForm.genresLabel
-          }}</label>
-          <app-tag-chips-input [inputId]="idPrefix() + '-book-genres'" [(tags)]="selectedGenres" />
-        </div>
-
-        <div>
-          <label [for]="idPrefix() + '-book-shelves'" class="field-label">{{
-            i18n.t().bookForm.shelvesLabel
-          }}</label>
-          <app-tag-chips-input
-            [inputId]="idPrefix() + '-book-shelves'"
-            [(tags)]="selectedShelves"
-            [suggestions]="existingShelfSuggestions()"
-            [includeGenreSuggestions]="false"
-            [maxTags]="20"
-            [placeholder]="i18n.t().bookForm.shelvesPlaceholder"
-            [hint]="i18n.t().bookForm.shelvesHint"
-            [listAriaLabel]="i18n.t().bookForm.shelvesLabel"
-          />
-        </div>
-      </section>
-    </div>
-
-    <!-- Right Column: Publishing, Dates & Lending -->
-    <div class="space-y-5">
       <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
         <div class="flex items-center gap-2">
-          <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+          <span class="inline-flex h-2.5 w-2.5 rounded-full bg-accent"></span>
           <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
-            {{ i18n.t().bookForm.datesCoverSection }}
+            {{ i18n.t().bookForm.basicInfoSection }}
           </h3>
         </div>
 
-        <div>
-          <label [for]="idPrefix() + '-book-isbn'" class="field-label">{{
-            i18n.t().bookForm.isbnLabel
-          }}</label>
-          <div class="flex items-stretch gap-2">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label [for]="idPrefix() + '-book-title'" class="field-label">
+              {{ i18n.t().bookForm.titleLabel }} <span class="text-red-500">*</span>
+            </label>
             <input
-              [id]="idPrefix() + '-book-isbn'"
-              name="isbn"
+              #titleInput
+              [id]="idPrefix() + '-book-title'"
+              name="title"
               type="text"
-              formControlName="isbn"
-              [placeholder]="i18n.t().bookForm.isbnPlaceholder"
-              class="field-input min-w-0 flex-1"
+              formControlName="title"
+              [placeholder]="i18n.t().bookForm.titlePlaceholder"
+              class="field-input"
             />
-            <button
-              type="button"
-              (click)="triggerInlineIsbnLookup()"
-              [attr.aria-label]="i18n.t().bookForm.lookup.isbnLookupAria"
-              class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-strong bg-surface-elevated px-3 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
-            >
-              {{ i18n.t().bookForm.lookup.isbnLookupButton }}
-            </button>
+          </div>
+
+          <div>
+            <label [for]="idPrefix() + '-book-author'" class="field-label">
+              {{ i18n.t().bookForm.authorLabel }} <span class="text-red-500">*</span>
+            </label>
+            <input
+              [id]="idPrefix() + '-book-author'"
+              name="author"
+              type="text"
+              formControlName="author"
+              [placeholder]="i18n.t().bookForm.authorPlaceholder"
+              class="field-input"
+            />
           </div>
         </div>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label [for]="idPrefix() + '-book-publisher'" class="field-label">{{
-              i18n.t().bookForm.publisherLabel
+            <span [id]="idPrefix() + '-book-status-label'" class="field-label">{{
+              i18n.t().bookForm.statusLabel
+            }}</span>
+            <app-ui-select
+              [id]="idPrefix() + '-book-status'"
+              name="status"
+              class="block w-full"
+              [ariaLabelledBy]="idPrefix() + '-book-status-label'"
+              [options]="statusSelectOptions()"
+              [value]="form().controls.status.value ?? ''"
+              (valueChange)="onStatusSelectChange($event)"
+            />
+          </div>
+          <div>
+            <label [for]="idPrefix() + '-book-rating'" class="field-label">{{
+              i18n.t().bookForm.ratingLabel
             }}</label>
             <input
-              [id]="idPrefix() + '-book-publisher'"
-              name="publisher"
+              [id]="idPrefix() + '-book-rating'"
+              name="rating"
+              type="number"
+              min="0"
+              max="10"
+              step="0.5"
+              formControlName="rating"
+              [placeholder]="i18n.t().bookForm.ratingPlaceholder"
+              class="field-input"
+            />
+          </div>
+        </div>
+
+        @if (form().controls.status.value === 'discarded') {
+          <div class="rounded-xl border border-subtle bg-surface-elevated/70 p-3.5">
+            <label [for]="idPrefix() + '-book-discard-reason'" class="field-label">
+              {{ i18n.t().bookForm.discardReasonLabel }}
+            </label>
+            <input
+              [id]="idPrefix() + '-book-discard-reason'"
+              name="discardReason"
               type="text"
-              formControlName="publisher"
-              [placeholder]="i18n.t().bookForm.publisherPlaceholder"
+              maxlength="300"
+              formControlName="discardReason"
+              [placeholder]="i18n.t().bookForm.discardReasonPlaceholder"
+              class="field-input"
+            />
+            <div class="mt-2.5 flex flex-wrap gap-1.5">
+              @for (preset of discardReasonPresets; track preset) {
+                <button
+                  type="button"
+                  (click)="applyDiscardReasonPreset(preset)"
+                  [attr.aria-pressed]="
+                    (form().controls.discardReason.value ?? '').trim() === preset
+                  "
+                  [class]="
+                    (form().controls.discardReason.value ?? '').trim() === preset
+                      ? 'border-accent-border bg-accent-soft text-accent-soft-text'
+                      : 'border-subtle bg-surface-subtle text-ink-secondary hover:border-strong hover:text-ink'
+                  "
+                  class="inline-flex min-h-[36px] items-center rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+                >
+                  {{ preset }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        <div>
+          <span [id]="idPrefix() + '-book-format-label'" class="field-label">{{
+            i18n.t().bookForm.formatLabel
+          }}</span>
+          <div
+            role="group"
+            [attr.aria-labelledby]="idPrefix() + '-book-format-label'"
+            [title]="i18n.t().bookForm.formatTitle"
+            class="flex flex-wrap gap-2 pt-0.5"
+          >
+            @for (formatOption of formatOptions; track formatOption) {
+              <button
+                type="button"
+                (click)="toggleFormat(formatOption)"
+                [attr.aria-pressed]="isFormatSelected(formatOption)"
+                [attr.data-testid]="'format-pill-' + formatOption"
+                class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+                [class]="
+                  isFormatSelected(formatOption)
+                    ? 'border-accent bg-accent/15 text-accent shadow-xs'
+                    : 'border-subtle bg-surface text-ink-secondary hover:bg-surface-subtle'
+                "
+              >
+                <span>{{ getFormatOptionLabel(formatOption) }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label [for]="idPrefix() + '-book-total-pages'" class="field-label">{{
+              i18n.t().bookForm.totalPagesLabel
+            }}</label>
+            <input
+              [id]="idPrefix() + '-book-total-pages'"
+              name="totalPages"
+              type="number"
+              min="1"
+              formControlName="totalPages"
+              class="field-input"
+            />
+            @if (form().controls.totalPages.touched && form().controls.totalPages.invalid) {
+              <p class="mt-1 text-xs font-medium text-rose-500">
+                {{ i18n.t().bookForm.totalPagesError }}
+              </p>
+            }
+          </div>
+          <div>
+            <label [for]="idPrefix() + '-book-current-pages'" class="field-label">{{
+              i18n.t().bookForm.readPagesLabel
+            }}</label>
+            <input
+              [id]="idPrefix() + '-book-current-pages'"
+              name="currentPage"
+              type="number"
+              min="0"
+              formControlName="currentPage"
+              class="field-input"
+            />
+            @if (
+              form().hasError('currentPageExceedsTotal') &&
+              (form().controls.currentPage.touched || form().controls.totalPages.touched)
+            ) {
+              <p class="mt-1 text-xs font-medium text-rose-500">
+                {{ i18n.t().bookForm.currentPageExceedsTotalError }}
+              </p>
+            }
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div>
+            <label [for]="idPrefix() + '-book-total-chapters'" class="field-label">{{
+              i18n.t().bookForm.totalChaptersLabel
+            }}</label>
+            <input
+              [id]="idPrefix() + '-book-total-chapters'"
+              name="totalChapters"
+              type="number"
+              min="0"
+              formControlName="totalChapters"
               class="field-input"
             />
           </div>
           <div>
-            <label [for]="idPrefix() + '-book-publication-year'" class="field-label">{{
-              i18n.t().bookForm.yearLabel
+            <label [for]="idPrefix() + '-book-current-chapter'" class="field-label">{{
+              i18n.t().bookForm.readChaptersLabel
             }}</label>
             <input
-              #publicationYearInput
-              [id]="idPrefix() + '-book-publication-year'"
-              name="publicationYear"
+              [id]="idPrefix() + '-book-current-chapter'"
+              name="currentChapter"
               type="number"
-              min="1"
-              [attr.max]="maxAllowedYear()"
-              formControlName="publicationYear"
-              [placeholder]="i18n.t().bookForm.yearPlaceholder"
+              min="0"
+              formControlName="currentChapter"
               class="field-input"
             />
-            @if (form().get('publicationYear')?.hasError('max')) {
-              <p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
-                {{ i18n.t().bookForm.yearMaxError.replace('{max}', '' + maxAllowedYear()) }}
-              </p>
-            }
+          </div>
+          <div>
+            <label [for]="idPrefix() + '-book-total-characters'" class="field-label">{{
+              i18n.t().bookForm.totalCharactersLabel
+            }}</label>
+            <input
+              [id]="idPrefix() + '-book-total-characters'"
+              name="totalCharacters"
+              type="number"
+              min="0"
+              formControlName="totalCharacters"
+              class="field-input"
+            />
           </div>
         </div>
 
@@ -484,6 +336,453 @@
               </p>
             }
           </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
+      <label [for]="idPrefix() + '-book-genres'" class="field-label">{{
+        i18n.t().bookForm.genresLabel
+      }}</label>
+      <app-tag-chips-input [inputId]="idPrefix() + '-book-genres'" [(tags)]="selectedGenres" />
+    </section>
+
+    <ng-content select="[bookFormBeforeNotes]" />
+
+    <div data-testid="form-editorial-band" class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <section class="space-y-3 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex h-2.5 w-2.5 rounded-full bg-indigo-500"></span>
+          <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
+            {{ i18n.t().bookForm.synopsisSection }}
+          </h3>
+        </div>
+
+        <textarea
+          [id]="idPrefix() + '-book-synopsis'"
+          name="synopsis"
+          formControlName="synopsis"
+          rows="4"
+          [placeholder]="i18n.t().bookForm.synopsisPlaceholder"
+          class="field-textarea"
+        ></textarea>
+      </section>
+
+      <section class="space-y-3 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex h-2.5 w-2.5 rounded-full bg-rose-500"></span>
+          <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
+            {{ i18n.t().bookForm.notesSection }}
+          </h3>
+        </div>
+
+        <textarea
+          [id]="idPrefix() + '-book-notes'"
+          name="notes"
+          formControlName="notes"
+          rows="4"
+          [placeholder]="i18n.t().bookForm.notesPlaceholder"
+          class="field-textarea"
+        ></textarea>
+      </section>
+    </div>
+  </div>
+
+  <!-- Tab 2: Publishing -->
+  <div
+    role="tabpanel"
+    [id]="idPrefix() + '-panel-publishing'"
+    [attr.aria-labelledby]="idPrefix() + '-tab-publishing'"
+    [attr.data-testid]="'book-form-panel-publishing'"
+    [hidden]="activeTab() !== 'publishing'"
+    class="grid grid-cols-1 items-start gap-5 lg:grid-cols-2"
+  >
+    <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+        <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
+          {{ i18n.t().bookForm.publishingSection }}
+        </h3>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label [for]="idPrefix() + '-book-publisher'" class="field-label">{{
+            i18n.t().bookForm.publisherLabel
+          }}</label>
+          <input
+            [id]="idPrefix() + '-book-publisher'"
+            name="publisher"
+            type="text"
+            formControlName="publisher"
+            [placeholder]="i18n.t().bookForm.publisherPlaceholder"
+            class="field-input"
+          />
+        </div>
+        <div>
+          <label [for]="idPrefix() + '-book-publication-year'" class="field-label">{{
+            i18n.t().bookForm.yearLabel
+          }}</label>
+          <input
+            #publicationYearInput
+            [id]="idPrefix() + '-book-publication-year'"
+            name="publicationYear"
+            type="number"
+            min="1"
+            [attr.max]="maxAllowedYear()"
+            formControlName="publicationYear"
+            [placeholder]="i18n.t().bookForm.yearPlaceholder"
+            class="field-input"
+          />
+          @if (form().get('publicationYear')?.hasError('max')) {
+            <p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+              {{ i18n.t().bookForm.yearMaxError.replace('{max}', '' + maxAllowedYear()) }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label [for]="idPrefix() + '-book-isbn'" class="field-label">{{
+            i18n.t().bookForm.isbnLabel
+          }}</label>
+          <div class="flex items-stretch gap-2">
+            <input
+              [id]="idPrefix() + '-book-isbn'"
+              name="isbn"
+              type="text"
+              formControlName="isbn"
+              [placeholder]="i18n.t().bookForm.isbnPlaceholder"
+              class="field-input min-w-0 flex-1"
+            />
+            <button
+              type="button"
+              (click)="triggerInlineIsbnLookup()"
+              [attr.aria-label]="i18n.t().bookForm.lookup.isbnLookupAria"
+              class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-strong bg-surface-elevated px-3 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+            >
+              {{ i18n.t().bookForm.lookup.isbnLookupButton }}
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label [for]="idPrefix() + '-book-asin'" class="field-label">{{
+            i18n.t().bookForm.asinLabel
+          }}</label>
+          <input
+            [id]="idPrefix() + '-book-asin'"
+            name="asin"
+            type="text"
+            maxlength="20"
+            formControlName="asin"
+            [placeholder]="i18n.t().bookForm.asinPlaceholder"
+            class="field-input"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label [for]="idPrefix() + '-book-language'" class="field-label">{{
+          i18n.t().bookForm.languageLabel
+        }}</label>
+        <input
+          [id]="idPrefix() + '-book-language'"
+          name="language"
+          type="text"
+          maxlength="32"
+          formControlName="language"
+          [placeholder]="i18n.t().bookForm.languagePlaceholder"
+          class="field-input"
+        />
+      </div>
+
+      <div>
+        <label [for]="idPrefix() + '-book-translators'" class="field-label">{{
+          i18n.t().bookForm.translatorsLabel
+        }}</label>
+        <app-tag-chips-input
+          [inputId]="idPrefix() + '-book-translators'"
+          [(tags)]="selectedTranslators"
+          [suggestions]="existingTranslatorSuggestions()"
+          [includeGenreSuggestions]="false"
+          [maxTags]="maxTranslatorsCount"
+          [placeholder]="i18n.t().bookForm.translatorsPlaceholder"
+          [hint]="i18n.t().bookForm.translatorsHint.replace('{max}', '' + maxTranslatorsCount)"
+          [listAriaLabel]="i18n.t().bookForm.translatorsLabel"
+        />
+      </div>
+    </section>
+
+    <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-violet-500"></span>
+        <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
+          {{ i18n.t().bookForm.seriesSection }}
+        </h3>
+      </div>
+
+      <label
+        [for]="idPrefix() + '-book-series-enabled'"
+        class="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-xl border border-subtle bg-surface-elevated px-3.5 py-2 text-sm text-ink-secondary"
+      >
+        <span>{{ i18n.t().bookForm.belongsToSeriesLabel }}</span>
+        <span class="relative inline-flex shrink-0 items-center">
+          <input
+            [id]="idPrefix() + '-book-series-enabled'"
+            name="seriesEnabled"
+            type="checkbox"
+            formControlName="seriesEnabled"
+            class="peer sr-only"
+          />
+          <span
+            class="h-6 w-11 rounded-full bg-strong transition-colors peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2 motion-reduce:transition-none"
+          ></span>
+          <span
+            class="pointer-events-none absolute left-1 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5 motion-reduce:transition-none"
+          ></span>
+        </span>
+      </label>
+
+      <div class="series-fields" [class.series-fields--open]="form().get('seriesEnabled')?.value">
+        <div class="min-h-0 overflow-hidden">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label [for]="idPrefix() + '-book-series-name'" class="field-label">{{
+                i18n.t().bookForm.seriesNameLabel
+              }}</label>
+              <input
+                [id]="idPrefix() + '-book-series-name'"
+                name="seriesName"
+                type="text"
+                [attr.list]="idPrefix() + '-series-suggestions'"
+                formControlName="seriesName"
+                (input)="onSeriesNameInput($any($event.target).value)"
+                [placeholder]="i18n.t().bookForm.seriesNamePlaceholder"
+                class="field-input"
+              />
+              <datalist [id]="idPrefix() + '-series-suggestions'">
+                @for (option of existingSeriesOptions(); track option.id) {
+                  <option [value]="option.name"></option>
+                }
+              </datalist>
+            </div>
+            <div>
+              <label [for]="idPrefix() + '-book-series-volume'" class="field-label">{{
+                i18n.t().bookForm.seriesVolumeLabel
+              }}</label>
+              <input
+                [id]="idPrefix() + '-book-series-volume'"
+                name="seriesVolumeNumber"
+                type="number"
+                min="1"
+                formControlName="seriesVolumeNumber"
+                [placeholder]="i18n.t().bookForm.seriesVolumePlaceholder"
+                class="field-input"
+              />
+            </div>
+          </div>
+          @if (!form().get('seriesName')?.value?.trim() && quickPickSeriesOptions().length > 0) {
+            <div class="mt-3 flex flex-wrap gap-2">
+              @for (option of quickPickSeriesOptions(); track option.id) {
+                <button
+                  type="button"
+                  (click)="selectSeriesOption(option)"
+                  class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-subtle bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:border-accent-border hover:bg-accent-soft hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+                >
+                  <span>{{ option.name }}</span>
+                  <span class="text-ink-muted">
+                    · {{ i18n.t().series.card.volumeShort }} {{ option.nextVolumeNumber }}
+                  </span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Tab 3: Advanced -->
+  <div
+    role="tabpanel"
+    [id]="idPrefix() + '-panel-advanced'"
+    [attr.aria-labelledby]="idPrefix() + '-tab-advanced'"
+    [attr.data-testid]="'book-form-panel-advanced'"
+    [hidden]="activeTab() !== 'advanced'"
+    class="grid grid-cols-1 items-start gap-5 lg:grid-cols-2"
+  >
+    <div class="space-y-5">
+      <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex h-2.5 w-2.5 rounded-full bg-indigo-500"></span>
+          <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
+            {{ i18n.t().bookForm.classificationSection }}
+          </h3>
+        </div>
+
+        <div>
+          <span [id]="idPrefix() + '-book-literary-category-label'" class="field-label">{{
+            i18n.t().bookForm.literaryCategoryLabel
+          }}</span>
+          <div
+            role="group"
+            [attr.aria-labelledby]="idPrefix() + '-book-literary-category-label'"
+            class="grid grid-cols-3 gap-1.5 pt-0.5"
+          >
+            <button
+              type="button"
+              data-testid="literary-category-unspecified"
+              [attr.aria-pressed]="!form().controls.literaryCategory.value"
+              (click)="onLiteraryCategoryChange('')"
+              class="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border px-2 py-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+              [class]="
+                !form().controls.literaryCategory.value
+                  ? 'border-accent bg-accent/15 text-accent shadow-xs'
+                  : 'border-subtle bg-surface text-ink-secondary hover:bg-surface-subtle'
+              "
+            >
+              <span class="truncate">{{ i18n.t().bookForm.literaryCategories.unspecified }}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="literary-category-fiction"
+              [attr.aria-pressed]="form().controls.literaryCategory.value === 'fiction'"
+              (click)="onLiteraryCategoryChange('fiction')"
+              class="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border px-2 py-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+              [class]="
+                form().controls.literaryCategory.value === 'fiction'
+                  ? 'border-accent bg-accent/15 text-accent shadow-xs'
+                  : 'border-subtle bg-surface text-ink-secondary hover:bg-surface-subtle'
+              "
+            >
+              <span class="truncate">{{ i18n.t().bookForm.literaryCategories.fiction }}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="literary-category-non-fiction"
+              [attr.aria-pressed]="form().controls.literaryCategory.value === 'non-fiction'"
+              (click)="onLiteraryCategoryChange('non-fiction')"
+              class="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border px-2 py-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+              [class]="
+                form().controls.literaryCategory.value === 'non-fiction'
+                  ? 'border-accent bg-accent/15 text-accent shadow-xs'
+                  : 'border-subtle bg-surface text-ink-secondary hover:bg-surface-subtle'
+              "
+            >
+              <span class="truncate">{{
+                i18n.t().bookForm.literaryCategories['non-fiction']
+              }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label [for]="idPrefix() + '-book-shelves'" class="field-label">{{
+            i18n.t().bookForm.shelvesLabel
+          }}</label>
+          <app-tag-chips-input
+            [inputId]="idPrefix() + '-book-shelves'"
+            [(tags)]="selectedShelves"
+            [suggestions]="existingShelfSuggestions()"
+            [includeGenreSuggestions]="false"
+            [maxTags]="20"
+            [placeholder]="i18n.t().bookForm.shelvesPlaceholder"
+            [hint]="i18n.t().bookForm.shelvesHint"
+            [listAriaLabel]="i18n.t().bookForm.shelvesLabel"
+          />
+        </div>
+      </section>
+    </div>
+
+    <div class="space-y-5">
+      <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+          <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
+            {{ i18n.t().bookForm.ownershipSection }}
+          </h3>
+        </div>
+
+        <div>
+          <span [id]="idPrefix() + '-book-ownership-label'" class="field-label">{{
+            i18n.t().bookForm.ownershipStatusLabel
+          }}</span>
+          <app-ui-select
+            [id]="idPrefix() + '-book-ownership'"
+            name="ownershipStatus"
+            class="block w-full"
+            [ariaLabelledBy]="idPrefix() + '-book-ownership-label'"
+            [options]="ownershipSelectOptions()"
+            [value]="form().controls.ownershipStatus.value ?? ''"
+            (valueChange)="onOwnershipSelectChange($event)"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label [for]="idPrefix() + '-book-purchase-price'" class="field-label">{{
+              i18n.t().bookForm.purchasePriceLabel
+            }}</label>
+            <input
+              [id]="idPrefix() + '-book-purchase-price'"
+              name="purchasePrice"
+              type="number"
+              min="0"
+              step="0.01"
+              formControlName="purchasePrice"
+              [placeholder]="i18n.t().bookForm.purchasePricePlaceholder"
+              class="field-input tabular-nums"
+            />
+            @if (form().controls.purchasePrice.invalid && form().controls.purchasePrice.touched) {
+              <p class="mt-1 text-xs font-medium text-rose-500">
+                {{ i18n.t().bookForm.purchasePriceError }}
+              </p>
+            }
+          </div>
+
+          <div>
+            <span [id]="idPrefix() + '-book-purchase-currency-label'" class="field-label">{{
+              i18n.t().bookForm.purchaseCurrencyLabel
+            }}</span>
+            <app-ui-select
+              [id]="idPrefix() + '-book-purchase-currency'"
+              name="purchaseCurrency"
+              class="block w-full"
+              [ariaLabelledBy]="idPrefix() + '-book-purchase-currency-label'"
+              [options]="currencyOptions"
+              [value]="form().controls.purchaseCurrency.value ?? 'EUR'"
+              (valueChange)="onCurrencySelectChange($event)"
+            />
+            @if (
+              form().controls.purchaseCurrency.invalid && form().controls.purchaseCurrency.touched
+            ) {
+              <p class="mt-1 text-xs font-medium text-rose-500">
+                {{ i18n.t().bookForm.purchaseCurrencyError }}
+              </p>
+            }
+          </div>
+        </div>
+
+        <div>
+          <label [for]="idPrefix() + '-book-purchase-date'" class="field-label">{{
+            i18n.t().bookForm.purchaseDateLabel
+          }}</label>
+          <input
+            [id]="idPrefix() + '-book-purchase-date'"
+            name="purchaseDate"
+            type="date"
+            [attr.min]="'1900-01-01'"
+            [attr.max]="maxAllowedIsoDate()"
+            formControlName="purchaseDate"
+            class="field-input"
+          />
+          @if (form().hasError('purchaseDateExceedsMaxYear')) {
+            <p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+              {{ i18n.t().bookForm.dateMaxError.replace('{max}', '' + maxAllowedYear()) }}
+            </p>
+          }
         </div>
       </section>
 
@@ -557,46 +856,5 @@
         }
       </section>
     </div>
-  </div>
-
-  <ng-content select="[bookFormBeforeNotes]" />
-
-  <!-- Band 3: Editorial Text (Synopsis & Notes) -->
-  <div data-testid="form-editorial-band" class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-    <section class="space-y-3 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
-      <div class="flex items-center gap-2">
-        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-indigo-500"></span>
-        <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
-          {{ i18n.t().bookForm.synopsisSection }}
-        </h3>
-      </div>
-
-      <textarea
-        [id]="idPrefix() + '-book-synopsis'"
-        name="synopsis"
-        formControlName="synopsis"
-        rows="4"
-        [placeholder]="i18n.t().bookForm.synopsisPlaceholder"
-        class="field-textarea"
-      ></textarea>
-    </section>
-
-    <section class="space-y-3 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
-      <div class="flex items-center gap-2">
-        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-rose-500"></span>
-        <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
-          {{ i18n.t().bookForm.notesSection }}
-        </h3>
-      </div>
-
-      <textarea
-        [id]="idPrefix() + '-book-notes'"
-        name="notes"
-        formControlName="notes"
-        rows="4"
-        [placeholder]="i18n.t().bookForm.notesPlaceholder"
-        class="field-textarea"
-      ></textarea>
-    </section>
   </div>
 </div>
