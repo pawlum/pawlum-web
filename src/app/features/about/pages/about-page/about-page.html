@@ -30,11 +30,16 @@
       </div>
     </div>
 
-    <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap gap-2">
+    <div
+      class="mt-4 flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between"
+    >
+      <div
+        data-testid="about-tech-pills"
+        class="grid w-full grid-cols-2 gap-2 sm:grid-cols-4 md:flex md:w-auto md:flex-wrap"
+      >
         @for (pill of techPills; track pill) {
           <span
-            class="inline-flex items-center rounded-lg border border-subtle bg-surface-elevated px-2.5 py-1 text-xs font-medium text-ink-secondary"
+            class="inline-flex w-full items-center justify-center rounded-lg border border-subtle bg-surface-elevated px-2.5 py-1.5 text-center text-xs font-medium text-ink-secondary md:w-auto md:py-1"
           >
             {{ pill }}
           </span>
@@ -47,7 +52,7 @@
           data-testid="about-pwa-install-btn"
           [disabled]="pwaLifecycle.isInstalling()"
           (click)="pwaLifecycle.promptInstall()"
-          class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60"
+          class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60 md:w-auto"
         >
           <svg [lucideIcon]="Download" size="16" aria-hidden="true"></svg>
           <span>

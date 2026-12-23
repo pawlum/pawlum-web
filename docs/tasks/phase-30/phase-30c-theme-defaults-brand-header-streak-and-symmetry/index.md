@@ -75,7 +75,7 @@
   - Remove `<app-reading-streak-widget>` from `DashboardPageComponent` and rebalance the right-column Bento grid (`AnnualGoalCard`, `MonthlyActivityWidget`, Quick Metrics, Status Distribution) cleanly across all container widths.
   - Add unit/component tests for `<app-streak-flame-icon>`, `<app-reading-streak-modal>`, `<app-top-header>`, and `DashboardPageComponent`.
 
-- [ ] **[Task 30C.4 — Pixel 10 (`412px`) & Cross-Page UI Symmetry Polish (Dashboard, `/stats`, `/about`, `/explore`)](./task-30c.4-pixel10-and-cross-page-ui-symmetry.md)**
+- [x] **[Task 30C.4 — Pixel 10 (`412px`) & Cross-Page UI Symmetry Polish (Dashboard, `/stats`, `/about`, `/explore`)](./task-30c.4-pixel10-and-cross-page-ui-symmetry.md)**
   - **Currently Reading Hero:** Keep `Página actual` label, numeric input, and `Actualizar` button on a single clean row across `>= 360px` (including Pixel 10 `412px`), with a symmetrical 2-row fallback only on ultra-narrow `< 360px` (`320px`).
   - **Quote Recall Widget:** Convert the footer action button bar (`Abrir libro`, optional `Leer en lector`, `Compartir tarjeta`) to a symmetric equal-width responsive row/grid so `Compartir tarjeta` never wraps as an orphan onto a second line on Pixel 10 (`412px`) or `375px`.
   - **`/stats` Header:** Raise the horizontal layout breakpoint of `AnalyticsHeaderComponent` from `sm:` (`640px`) to `min-[780px]:` (or `@[750px]:`) so the 3 action buttons stack cleanly before colliding with the subtitle around `750px`.

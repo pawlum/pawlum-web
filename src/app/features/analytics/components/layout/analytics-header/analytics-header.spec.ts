@@ -161,6 +161,46 @@ describe('AnalyticsHeaderComponent', () => {
     triggerBtn!.click();
     expect(openPresetsSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('switches header row to horizontal layout at min-[780px] with symmetrical mobile buttons', () => {
+    fixture.componentRef.setInput('showSessionHistory', true);
+    fixture.componentRef.setInput('showExportCard', true);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const headerRow = el.querySelector('[data-testid="analytics-header-row"]') as HTMLElement;
+    const actions = el.querySelector('[data-testid="analytics-header-actions"]') as HTMLElement;
+    const historyBtn = el.querySelector(
+      '[data-testid="analytics-session-history-btn"]'
+    ) as HTMLButtonElement;
+    const exportBtn = el.querySelector(
+      '[data-testid="analytics-export-card-btn"]'
+    ) as HTMLButtonElement;
+    const customizeBtn = el.querySelector(
+      '[data-testid="analytics-customize-btn"]'
+    ) as HTMLButtonElement;
+
+    expect(headerRow.className).toContain('min-[780px]:flex-row');
+    expect(headerRow.className).not.toContain('sm:flex-row');
+    expect(actions.className).toContain('grid');
+    expect(actions.className).toContain('grid-cols-2');
+    expect(actions.className).toContain('min-[560px]:grid-cols-3');
+    expect(actions.className).toContain('min-[780px]:flex');
+    expect(actions.className).toContain('min-[780px]:flex-nowrap');
+
+    expect(historyBtn.className).toContain('min-h-11');
+    expect(historyBtn.className).toContain('min-[780px]:min-h-10');
+    expect(exportBtn.className).toContain('min-h-11');
+    expect(exportBtn.classList.contains('col-span-2')).toBe(true);
+    expect(exportBtn.className).toContain('min-[560px]:col-span-1');
+    expect(customizeBtn.className).toContain('min-h-11');
+    expect(customizeBtn.className).toContain('min-[780px]:min-h-10');
+
+    // With only 2 buttons, export card drops col-span-2 to share row symmetrically
+    fixture.componentRef.setInput('showSessionHistory', false);
+    fixture.detectChanges();
+    expect(exportBtn.classList.contains('col-span-2')).toBe(false);
+  });
 });
 
 describe('StatsPage (Empty State & Header/KPI Integration)', () => {
