@@ -56,13 +56,10 @@
       </section>
     </div>
 
-    <!-- Right Sidebar Column (Streaks + Annual Goals + Quick Metrics + Status Distribution) -->
+    <!-- Right Sidebar Column (Annual Goals + Monthly Activity + Quick Metrics + Status Distribution) -->
     <div
       class="grid grid-cols-1 gap-6 @[560px]:grid-cols-2 @[960px]:col-span-4 @[960px]:grid-cols-1 @[960px]:content-start @[1440px]:col-span-5 @[1440px]:grid-cols-2"
     >
-      <!-- Reading Streak Widget -->
-      <app-reading-streak-widget [streakInfo]="stats().streakInfo" />
-
       <!-- Annual Reading Goals Card -->
       <app-annual-goal-card
         [goals]="goals()"
@@ -71,11 +68,7 @@
       />
 
       <!-- Rolling 30-Day Activity Widget -->
-      <app-monthly-activity-widget
-        class="@[560px]:col-span-2 @[960px]:col-span-1 @[1440px]:col-span-2"
-        [logs]="allLogs()"
-        [books]="allBooks()"
-      />
+      <app-monthly-activity-widget [logs]="allLogs()" [books]="allBooks()" />
 
       <!-- Quick Metrics Summary Card -->
       <article

@@ -72,26 +72,39 @@ describe('TopHeaderComponent', () => {
     expect(addBookSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('renders reading streak pill with tabular-nums, active state, and /stats link', () => {
+  it('renders progressive streak flame button matching streak tier and emits openStreakModal on click', () => {
     const fixture = TestBed.createComponent(TopHeaderComponent);
+    const streakSpy = vi.fn();
+    fixture.componentInstance.openStreakModal.subscribe(streakSpy);
     fixture.componentRef.setInput('currentStreak', 0);
     fixture.componentRef.setInput('hasReadToday', false);
     fixture.detectChanges();
 
     const host = fixture.nativeElement as HTMLElement;
-    const pill = host.querySelector('[data-testid="top-header-streak-pill"]') as HTMLAnchorElement;
-    expect(pill.getAttribute('href')).toBe('/stats');
+    const pill = host.querySelector('[data-testid="top-header-streak-pill"]') as HTMLButtonElement;
+    expect(pill.tagName).toBe('BUTTON');
+    expect(pill.getAttribute('type')).toBe('button');
+    expect(pill.getAttribute('data-streak-tier')).toBe('dormant');
     expect(pill.className).toContain('tabular-nums');
     expect(pill.textContent?.trim()).toContain('Racha');
-    expect(pill.className).not.toContain('bg-accent-soft/80');
+    expect(pill.querySelector('[data-flame-variant="ember"]')).not.toBeNull();
+
+    pill.click();
+    expect(streakSpy).toHaveBeenCalledTimes(1);
 
     fixture.componentRef.setInput('currentStreak', 7);
     fixture.componentRef.setInput('hasReadToday', true);
     fixture.detectChanges();
 
+    expect(pill.getAttribute('data-streak-tier')).toBe('small-flame');
+    expect(pill.querySelector('[data-flame-variant="small"]')).not.toBeNull();
     expect(pill.textContent?.trim()).toContain('7 d');
     expect(pill.getAttribute('aria-label')).toContain('7');
-    expect(pill.className).toContain('bg-accent-soft/80');
+
+    fixture.componentRef.setInput('currentStreak', 100);
+    fixture.detectChanges();
+    expect(pill.getAttribute('data-streak-tier')).toBe('eternal-flame');
+    expect(pill.querySelector('[data-flame-variant="eternal"]')).not.toBeNull();
   });
 
   it('offsets sticky header when mobile or desktop dock is snapped to top and avoids transition-all', () => {

@@ -37,6 +37,9 @@ export interface ShellI18n {
     streakDays: string;
     streakStartHint: string;
     streakStartAria: string;
+    streakModalCloseAria: string;
+    streakViewStats: string;
+    streakReadTag: string;
     addBook: string;
     addBookAria: string;
   };
@@ -195,10 +198,13 @@ export const ES_SHELL: ShellI18n = {
     ariaLabel: 'Barra superior de acciones rápidas',
     searchPlaceholder: 'Buscar libros, autores, sagas...',
     searchAria: 'Abrir búsqueda global',
-    streakAria: 'Racha de lectura: {days} días. Ver estadísticas',
+    streakAria: 'Racha de lectura: {days} días. Ver detalle de racha',
     streakDays: '{days} d',
     streakStartHint: 'Racha',
-    streakStartAria: 'Sin racha activa. Ver estadísticas',
+    streakStartAria: 'Sin racha activa. Ver detalle de racha',
+    streakModalCloseAria: 'Cerrar modal de racha de lectura',
+    streakViewStats: 'Ver estadísticas',
+    streakReadTag: 'Leído',
     addBook: 'Añadir libro',
     addBookAria: 'Añadir nuevo libro',
   },

@@ -68,7 +68,7 @@
   - In `CommandPaletteComponent`, style footer shortcut hints with distinct `<kbd>` keycap chips (`border`, `bg-surface`, `font-mono`, subtle shadow) clearly separated from their action labels (`↑↓`, `Enter`, `Esc`).
   - Add unit tests for `SidebarComponent`, `TopHeaderComponent`, and `CommandPaletteComponent`.
 
-- [ ] **[Task 30C.3 — Header Progressive Streak Flame, `@defer` Reading Streak Modal & Dashboard Space Rebalance](./task-30c.3-header-streak-flame-modal-and-dashboard-rebalance.md)**
+- [x] **[Task 30C.3 — Header Progressive Streak Flame, `@defer` Reading Streak Modal & Dashboard Space Rebalance](./task-30c.3-header-streak-flame-modal-and-dashboard-rebalance.md)**
   - Move `streak-tier.utils.ts` into `@shared/utils/` (keeping backward-compatible re-export if needed) and create `<app-streak-flame-icon>` in `@shared/components/` rendering all 8 progressive flame SVG tiers (`ember` -> `eternal`) with `reducedMotion` compliance.
   - Upgrade `<app-top-header>` streak pill to a `<button type="button">` rendering `<app-streak-flame-icon>` + streak day count and emitting `openStreakModal`.
   - Create `@defer` `<app-reading-streak-modal>` in `@shared/components/reading-streak-modal/` preserving the full visual design, tier badge, longest streak, motivational copy, keep-alive nudge, and Mon–Sun weekly activity pills, wired in `App` with full modal a11y (Escape, backdrop click guard, `acquireScrollLock()`/`releaseScrollLock()`, programmatic focus).

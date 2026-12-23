@@ -28,6 +28,7 @@ import { UiStateService } from './core/services/ui-state.service';
 import { getSnapPreviewRect } from './core/utils/dock-snap.utils';
 import { TopHeaderComponent, isPrimaryHeaderRoute } from '@shared/components/top-header/top-header';
 import { ReadingFamiliarComponent } from '@shared/components/reading-familiar/reading-familiar';
+import { ReadingStreakModalComponent } from '@shared/components/reading-streak-modal/reading-streak-modal';
 import { BookCreateModalComponent } from '@features/books/components/modals/book-create-modal/book-create-modal';
 import { AuthorDetailModal } from '@features/explore/components/author-detail-modal/author-detail-modal';
 import { BooksService } from '@domain/books/services/books.service';
@@ -46,6 +47,7 @@ import {
     BottomNavComponent,
     TopHeaderComponent,
     ReadingFamiliarComponent,
+    ReadingStreakModalComponent,
     BookCreateModalComponent,
     AuthorDetailModal,
     CommandPaletteComponent,
@@ -79,6 +81,7 @@ export class App {
   protected readonly showTopHeader = computed(
     () => this.appPreferences.showTopHeader() && isPrimaryHeaderRoute(this.currentUrl())
   );
+  protected readonly isStreakModalOpen = signal(false);
   protected readonly currentStreakInfo = computed(() => this.readingStats.stats().streakInfo);
   protected readonly showReadingFamiliar = computed(() =>
     isReadingFamiliarVisible(
@@ -88,7 +91,10 @@ export class App {
     )
   );
   protected readonly hasFamiliarOverlayAbove = computed(
-    () => this.pwaLifecycle.isUpdateAvailable() || Boolean(this.uiState.toastMessage())
+    () =>
+      this.pwaLifecycle.isUpdateAvailable() ||
+      Boolean(this.uiState.toastMessage()) ||
+      this.isStreakModalOpen()
   );
   protected readonly readingFamiliarSnapshot = computed<ReadingFamiliarSnapshot>(() => {
     const today = this.formatLocalToday();

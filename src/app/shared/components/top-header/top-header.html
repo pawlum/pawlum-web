@@ -69,30 +69,20 @@
         <svg [lucideIcon]="SearchIcon" [size]="18" aria-hidden="true"></svg>
       </button>
 
-      <a
-        routerLink="/stats"
+      <button
+        type="button"
         data-testid="top-header-streak-pill"
         [attr.aria-label]="streakAriaLabel()"
-        [class]="
-          normalizedStreak() >= 1
-            ? hasReadToday()
-              ? 'border-accent-border bg-accent-soft/80 text-accent-soft-text'
-              : 'border-subtle bg-surface-elevated text-ink'
-            : 'border-subtle bg-surface-elevated text-ink-secondary'
-        "
-        class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold whitespace-nowrap tabular-nums transition-colors hover:border-strong focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:px-3"
+        [attr.data-streak-tier]="streakTier().id"
+        (click)="openStreakModal.emit()"
+        [class]="streakTier().containerClass"
+        class="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap tabular-nums transition-colors hover:border-strong focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:px-3"
       >
-        <svg
-          [lucideIcon]="FlameIcon"
-          [size]="15"
-          [class]="normalizedStreak() >= 1 ? 'text-accent' : 'text-ink-muted'"
-          class="shrink-0"
-          aria-hidden="true"
-        ></svg>
+        <app-streak-flame-icon [tier]="streakTier()" [size]="18" [animated]="true" />
         <span [class]="normalizedStreak() >= 1 ? 'inline' : 'hidden sm:inline'">
           {{ streakLabel() }}
         </span>
-      </a>
+      </button>
 
       <button
         type="button"
