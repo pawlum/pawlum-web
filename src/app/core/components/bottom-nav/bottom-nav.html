@@ -193,17 +193,6 @@
           <span class="sr-only">{{ i18n.t().nav.books }}</span>
         </a>
 
-        <!-- Central Add Book CTA -->
-        <button
-          type="button"
-          (click)="openCreate()"
-          class="mx-0.5 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-accent text-white shadow-sm transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none active:translate-y-0 active:scale-[0.98]"
-          [attr.aria-label]="i18n.t().nav.createBookAria"
-          [title]="i18n.t().nav.createBookAria"
-        >
-          <svg [lucideIcon]="Plus" size="20" stroke-width="2.4"></svg>
-        </button>
-
         <a
           routerLink="/stats"
           routerLinkActive="bg-accent-soft text-accent-soft-text font-semibold ring-1 ring-accent-border/40"

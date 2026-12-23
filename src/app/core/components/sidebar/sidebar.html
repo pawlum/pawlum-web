@@ -48,26 +48,6 @@
       }
     </div>
 
-    <!-- Primary CTA: Add book -->
-    @if (showAddBookCta()) {
-      <div class="border-border-subtle flex-shrink-0 border-b px-3 py-3.5">
-        <button
-          type="button"
-          (click)="openCreate()"
-          class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2.5 text-sm font-medium text-white shadow-xs transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none active:translate-y-0 active:scale-[0.98]"
-          [attr.aria-label]="i18n.t().nav.createBookAria"
-          [title]="i18n.t().nav.createBookAria"
-        >
-          <svg [lucideIcon]="Plus" size="18" stroke-width="2"></svg>
-          @if (!uiState.isSidebarCollapsed()) {
-            <span>{{ i18n.t().nav.addBook }}</span>
-          } @else {
-            <span class="sr-only">{{ i18n.t().nav.addBook }}</span>
-          }
-        </button>
-      </div>
-    }
-
     <!-- Main navigation -->
     <nav
       class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-4"
@@ -312,19 +292,6 @@
     >
       <app-brand-logo [size]="28" />
     </a>
-
-    @if (showAddBookCta()) {
-      <button
-        type="button"
-        (click)="openCreate()"
-        class="flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-2.5 text-xs font-medium text-white shadow-xs transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none active:translate-y-0 active:scale-[0.98]"
-        [attr.aria-label]="i18n.t().nav.createBookAria"
-        [title]="i18n.t().nav.createBookAria"
-      >
-        <svg [lucideIcon]="Plus" size="16" stroke-width="2.2"></svg>
-        <span class="hidden xl:inline">{{ i18n.t().nav.addBook }}</span>
-      </button>
-    }
 
     <div class="bg-border-subtle mx-0.5 h-6 w-px shrink-0"></div>
 

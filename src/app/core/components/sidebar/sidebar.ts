@@ -8,13 +8,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  NavigationEnd,
-  NavigationStart,
-  Router,
-  RouterLink,
-  RouterLinkActive,
-} from '@angular/router';
+import { NavigationStart, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import {
   LucideBarChart2,
@@ -32,20 +26,17 @@ import {
   LucidePanelLeft,
   LucidePanelRight,
   LucidePanelTop,
-  LucidePlus,
   LucideRedo2,
   LucideSettings,
   LucideSun,
   LucideUndo2,
 } from '../../icons/lucide-icons';
 import { I18nService } from '../../i18n/i18n.service';
-import { AppPreferencesService } from '../../services/app-preferences.service';
 import { DockPositionService } from '../../services/dock-position.service';
 import { ThemeService } from '../../services/theme.service';
 import { UiStateService } from '../../services/ui-state.service';
 import { UndoHistoryService } from '../../services/undo-history.service';
 import { DockPosition, detectSnapEdge } from '../../utils/dock-snap.utils';
-import { isPrimaryHeaderRoute } from '../../utils/header-route.utils';
 import { BrandLogoComponent } from '../brand-logo/brand-logo';
 
 @Component({
@@ -63,14 +54,12 @@ import { BrandLogoComponent } from '../brand-logo/brand-logo';
 })
 export class SidebarComponent implements OnDestroy {
   private readonly router = inject(Router);
-  private readonly appPreferences = inject(AppPreferencesService);
   protected readonly uiState = inject(UiStateService);
   protected readonly themeService = inject(ThemeService);
   protected readonly dockPosition = inject(DockPositionService);
   protected readonly undoHistory = inject(UndoHistoryService);
   protected readonly i18n = inject(I18nService);
 
-  protected readonly Plus = LucidePlus;
   protected readonly Undo2 = LucideUndo2;
   protected readonly Redo2 = LucideRedo2;
   protected readonly Sun = LucideSun;
@@ -91,14 +80,9 @@ export class SidebarComponent implements OnDestroy {
   protected readonly PanelBottom = LucidePanelBottom;
 
   protected readonly isDockMenuOpen = signal(false);
-  protected readonly currentUrl = signal(this.router.url);
 
   protected readonly position = this.dockPosition.desktopPosition;
   protected readonly isVertical = this.dockPosition.isDesktopVertical;
-
-  protected readonly showAddBookCta = computed(
-    () => !(this.appPreferences.showTopHeader() && isPrimaryHeaderRoute(this.currentUrl()))
-  );
 
   protected readonly navItems = computed(() => {
     const nav = this.i18n.t().nav;
@@ -148,18 +132,11 @@ export class SidebarComponent implements OnDestroy {
   constructor() {
     this.router.events
       .pipe(
-        filter(
-          (event): event is NavigationStart | NavigationEnd =>
-            event instanceof NavigationStart || event instanceof NavigationEnd
-        ),
+        filter((event): event is NavigationStart => event instanceof NavigationStart),
         takeUntilDestroyed()
       )
-      .subscribe((event) => {
-        if (event instanceof NavigationStart) {
-          this.closeDockMenu();
-        } else {
-          this.currentUrl.set(event.urlAfterRedirects);
-        }
+      .subscribe(() => {
+        this.closeDockMenu();
       });
   }
 
@@ -173,11 +150,6 @@ export class SidebarComponent implements OnDestroy {
   protected toggleSidebar(): void {
     this.closeDockMenu();
     this.uiState.toggleSidebar();
-  }
-
-  protected openCreate(): void {
-    this.closeDockMenu();
-    this.uiState.openCreateModal();
   }
 
   protected toggleTheme(): void {

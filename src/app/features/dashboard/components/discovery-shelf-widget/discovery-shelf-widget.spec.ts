@@ -256,6 +256,8 @@ describe('DiscoveryShelfWidgetComponent', () => {
     const felineLedge = el.querySelector('[data-testid="feline-shelf-ledge"]');
     expect(felineLedge).toBeTruthy();
     expect(felineLedge?.getAttribute('aria-hidden')).toBe('true');
+    expect(felineLedge?.querySelector('.feline-wood-tabletop')).toBeTruthy();
+    expect(felineLedge?.querySelector('.feline-wood-plank-bevel')).toBeTruthy();
     expect(felineLedge?.querySelectorAll('svg').length).toBeGreaterThanOrEqual(2);
     const vignette = el.querySelector('[data-testid="feline-floating-vignette"]');
     expect(vignette).toBeTruthy();

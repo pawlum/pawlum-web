@@ -276,8 +276,11 @@
           {{ i18n.t().settings.catalogReading.readingSpeedDescription }}
         </p>
       </div>
-      <div class="flex flex-wrap items-center gap-2 sm:shrink-0">
-        <div class="flex items-center gap-1.5">
+      <div
+        data-testid="reading-speed-controls"
+        class="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:items-center"
+      >
+        <div class="flex w-full items-center gap-2 sm:w-auto">
           <input
             id="settings-reading-speed-wpm"
             name="readingSpeedWpm"
@@ -288,36 +291,43 @@
             step="5"
             [value]="appPreferences.readingSpeedWpm()"
             (change)="onReadingSpeedInput($event)"
-            class="field-input h-11 w-24 text-right font-semibold tabular-nums"
+            class="field-input h-11 min-w-0 flex-1 text-right font-semibold tabular-nums sm:w-24 sm:flex-none"
           />
-          <span class="text-xs font-semibold text-ink-secondary">
+          <span class="shrink-0 text-xs font-semibold text-ink-secondary">
             {{ i18n.t().settings.catalogReading.readingSpeedUnit }}
           </span>
         </div>
 
-        <button
-          type="button"
-          data-testid="open-reading-speed-test-btn"
-          (click)="openSpeedTest()"
-          class="text-on-accent inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-          [class.transition-colors]="reducedMotion() !== 'reduce'"
+        <div
+          data-testid="reading-speed-actions"
+          class="grid w-full gap-2 sm:flex sm:w-auto sm:items-center"
+          [class.grid-cols-2]="appPreferences.readingSpeedWpm() !== defaultReadingSpeedWpm"
+          [class.grid-cols-1]="appPreferences.readingSpeedWpm() === defaultReadingSpeedWpm"
         >
-          <svg [lucideIcon]="Clock" size="14" stroke-width="2" aria-hidden="true"></svg>
-          <span>{{ i18n.t().settings.catalogReading.readingSpeedTestAction }}</span>
-        </button>
-
-        @if (appPreferences.readingSpeedWpm() !== defaultReadingSpeedWpm) {
           <button
             type="button"
-            data-testid="reset-reading-speed-btn"
-            (click)="resetReadingSpeed()"
-            class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-strong bg-surface-elevated px-3 py-2 text-xs font-semibold text-ink hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            data-testid="open-reading-speed-test-btn"
+            (click)="openSpeedTest()"
+            class="text-on-accent inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold whitespace-nowrap hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:w-auto"
             [class.transition-colors]="reducedMotion() !== 'reduce'"
           >
-            <svg [lucideIcon]="RotateCcw" size="14" stroke-width="2" aria-hidden="true"></svg>
-            <span>{{ i18n.t().settings.catalogReading.readingSpeedResetAction }}</span>
+            <svg [lucideIcon]="Clock" size="14" stroke-width="2" aria-hidden="true"></svg>
+            <span>{{ i18n.t().settings.catalogReading.readingSpeedTestAction }}</span>
           </button>
-        }
+
+          @if (appPreferences.readingSpeedWpm() !== defaultReadingSpeedWpm) {
+            <button
+              type="button"
+              data-testid="reset-reading-speed-btn"
+              (click)="resetReadingSpeed()"
+              class="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-strong bg-surface-elevated px-3 py-2 text-xs font-semibold whitespace-nowrap text-ink hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:w-auto"
+              [class.transition-colors]="reducedMotion() !== 'reduce'"
+            >
+              <svg [lucideIcon]="RotateCcw" size="14" stroke-width="2" aria-hidden="true"></svg>
+              <span>{{ i18n.t().settings.catalogReading.readingSpeedResetAction }}</span>
+            </button>
+          }
+        </div>
       </div>
     </div>
   </div>

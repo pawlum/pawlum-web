@@ -129,7 +129,7 @@
       <!-- Single-Row Scroll Track (zero wrapping, hidden native scrollbar) -->
       <div
         #shelfTrack
-        class="shelf-track no-scrollbar flex min-w-0 snap-x snap-mandatory flex-nowrap gap-3.5 overflow-x-auto px-1 pt-1.5 pb-1 sm:gap-4"
+        class="shelf-track no-scrollbar relative z-10 flex min-w-0 snap-x snap-mandatory flex-nowrap gap-3 overflow-x-auto px-1 pt-1.5 pb-0.5 lg:gap-3.5"
         [class.shelf-track-reduced]="isReducedMotion()"
         [attr.data-shelf-mode]="displayMode()"
         data-testid="discovery-shelf-track"
@@ -137,12 +137,12 @@
         @if (displayMode() === 'recommendations') {
           @for (item of recommendationItems(); track item.id) {
             <article
-              class="group flex w-[clamp(210px,26vw,256px)] shrink-0 snap-start items-end gap-2.5 sm:gap-3"
+              class="group flex w-[clamp(200px,62vw,236px)] shrink-0 snap-start items-end gap-2.5 sm:w-[clamp(206px,34vw,236px)] lg:w-[calc((100%-3.5rem)/5)] lg:min-w-[172px] xl:gap-3"
               data-testid="discovery-shelf-card"
             >
               <button
                 type="button"
-                class="book-cover-frame shelf-card-shadow relative block aspect-[2/3] w-[76px] shrink-0 overflow-hidden rounded-lg bg-surface-subtle text-left transition-transform focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-safe:group-hover:-translate-y-0.5 sm:w-[84px]"
+                class="book-cover-frame shelf-card-shadow relative block aspect-[2/3] w-[72px] shrink-0 overflow-hidden rounded-lg bg-surface-subtle text-left transition-transform focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-safe:group-hover:-translate-y-0.5 lg:w-[68px] xl:w-[80px]"
                 [attr.aria-label]="
                   i18n.t().dashboard.discoveryShelf.previewAriaPrefix + ' ' + item.title
                 "
@@ -238,12 +238,12 @@
         } @else {
           @for (book of pendingShelfBooks(); track book.id) {
             <article
-              class="group flex w-[clamp(210px,26vw,256px)] shrink-0 snap-start items-end gap-2.5 sm:gap-3"
+              class="group flex w-[clamp(200px,62vw,236px)] shrink-0 snap-start items-end gap-2.5 sm:w-[clamp(206px,34vw,236px)] lg:w-[calc((100%-3.5rem)/5)] lg:min-w-[172px] xl:gap-3"
               data-testid="discovery-shelf-card"
             >
               <button
                 type="button"
-                class="book-cover-frame shelf-card-shadow relative block aspect-[2/3] w-[76px] shrink-0 overflow-hidden rounded-lg bg-surface-subtle text-left transition-transform focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-safe:group-hover:-translate-y-0.5 sm:w-[84px]"
+                class="book-cover-frame shelf-card-shadow relative block aspect-[2/3] w-[72px] shrink-0 overflow-hidden rounded-lg bg-surface-subtle text-left transition-transform focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-safe:group-hover:-translate-y-0.5 lg:w-[68px] xl:w-[80px]"
                 [attr.aria-label]="
                   i18n.t().dashboard.discoveryShelf.previewAriaPrefix + ' ' + book.title
                 "
@@ -326,13 +326,13 @@
       <!-- Theme-Aware Visual Shelf Ledge -->
       @if (isFelineTheme()) {
         <div
-          class="pointer-events-none relative mt-1"
+          class="pointer-events-none relative -mx-3 -mt-2 sm:-mx-4"
           aria-hidden="true"
           data-testid="feline-shelf-ledge"
         >
-          <!-- Subtle Desktop Ledge Props (hidden on mobile <640px to keep touch zones clean) -->
+          <!-- Subtle Desktop Ledge Props seated on the spacious tabletop wings -->
           <svg
-            class="absolute bottom-3 left-2 hidden h-6 w-11 sm:block"
+            class="absolute bottom-[calc(2rem+0.75rem)] left-3 z-10 hidden h-6 w-11 sm:block"
             viewBox="0 0 44 24"
             fill="none"
             aria-hidden="true"
@@ -358,7 +358,7 @@
           </svg>
 
           <svg
-            class="absolute right-2 bottom-3 hidden h-7 w-12 sm:block"
+            class="absolute right-3 bottom-[calc(2rem+0.75rem)] z-10 hidden h-7 w-12 sm:block"
             viewBox="0 0 48 28"
             fill="none"
             aria-hidden="true"
@@ -371,12 +371,15 @@
             <path d="M34.5 18c3-3 5-6 4-10-3 1-4 5-4 10z" fill="#4b734c" opacity="0.86" />
           </svg>
 
-          <!-- Beveled Wooden Plank -->
-          <div class="feline-wood-plank-bevel h-3.5 w-full rounded-sm"></div>
+          <!-- Spacious 3D Perspectival Wooden Tabletop Surface (depth + length) -->
+          <div class="feline-wood-tabletop h-6 w-full sm:h-7"></div>
+
+          <!-- Beveled Front Wooden Apron / Lip -->
+          <div class="feline-wood-plank-bevel h-3.5 w-full rounded-b-sm sm:h-4"></div>
 
           <!-- Recessed Lower-Shelf Cavity with Decorative Spine Silhouettes -->
           <div
-            class="feline-shelf-cavity hidden h-8 w-full items-end justify-between rounded-b-xl px-4 pb-0.5 sm:flex"
+            class="feline-shelf-cavity mx-1.5 hidden h-8 items-end justify-between rounded-b-xl px-4 pb-0.5 sm:flex"
           >
             <svg class="h-6 w-20" viewBox="0 0 80 24" fill="none" aria-hidden="true">
               <rect x="2" y="4" width="8" height="20" rx="1" fill="var(--shelf-spine-tint-a)" />
@@ -403,15 +406,15 @@
         </div>
       } @else if (isEditorialTheme()) {
         <div
-          class="pointer-events-none mt-1.5"
+          class="pointer-events-none -mx-2 mt-1 sm:-mx-3"
           aria-hidden="true"
           data-testid="editorial-shelf-ledge"
         >
-          <div class="editorial-gallery-ledge h-1.5 w-full rounded-sm"></div>
+          <div class="editorial-gallery-ledge h-2.5 w-full rounded-sm"></div>
         </div>
       } @else {
         <div
-          class="pointer-events-none mt-1.5 h-px w-full border-b border-subtle"
+          class="pointer-events-none -mx-2 mt-1.5 h-px border-b border-subtle sm:-mx-3"
           aria-hidden="true"
           data-testid="minimal-shelf-ledge"
         ></div>

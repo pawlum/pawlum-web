@@ -273,7 +273,13 @@ describe('ActivityHeatmapWidgetComponent', () => {
     const squareInactive = el.querySelector('[data-testid="heatmap-cell-2026-06-06"]');
     expect(squareActive?.className).toContain('h-[18px]');
     expect(squareActive?.className).toContain('w-[18px]');
+    expect(squareActive?.className).toContain('lg:w-full');
+    expect(squareActive?.className).toContain('lg:aspect-square');
     expect(squareInactive?.className).toContain('h-[18px]');
     expect(squareInactive?.className).toContain('w-[18px]');
+
+    const container = el.querySelector('[data-testid="heatmap-grid-container"]');
+    expect(container?.className).toContain('min-w-max');
+    expect(container?.className).toContain('lg:w-full');
   });
 });

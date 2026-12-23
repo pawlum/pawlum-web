@@ -72,12 +72,9 @@ describe('SidebarComponent', () => {
     expect(rightAside?.style.width).toBe('68px');
   });
 
-  it('should match root "/" strictly and trigger create modal & theme toggle', async () => {
+  it('should match root "/" strictly and trigger theme toggle', async () => {
     const router = TestBed.inject(Router);
-    const uiState = TestBed.inject(UiStateService);
     const themeService = TestBed.inject(ThemeService);
-    const appPreferences = TestBed.inject(AppPreferencesService);
-    appPreferences.setPreference('showTopHeader', false);
 
     const fixture = TestBed.createComponent(SidebarComponent);
     await router.navigateByUrl('/books');
@@ -93,12 +90,6 @@ describe('SidebarComponent', () => {
     expect(booksLink?.classList.contains('font-semibold')).toBe(true);
     expect(seriesLink).not.toBeNull();
     expect(exploreLink).not.toBeNull();
-
-    const createBtn = root.querySelector(
-      'button[aria-label="Crear nuevo libro"]'
-    ) as HTMLButtonElement | null;
-    createBtn?.click();
-    expect(uiState.isCreateModalOpen()).toBe(true);
 
     const initialDark = themeService.isDark();
     const themeBtn = root.querySelector(
@@ -272,40 +263,26 @@ describe('SidebarComponent', () => {
     );
   });
 
-  it('deduplicates desktop + Add Book CTA when TopHeader is active on primary routes', async () => {
+  it('permanently omits + Add Book CTA from desktop dock across all positions, routes, and header settings', async () => {
     const router = TestBed.inject(Router);
     const dockPosition = TestBed.inject(DockPositionService);
     const appPreferences = TestBed.inject(AppPreferencesService);
-    appPreferences.setPreference('showTopHeader', true);
 
     const fixture = TestBed.createComponent(SidebarComponent);
     const root = fixture.nativeElement as HTMLElement;
     const getAddBtn = () =>
       root.querySelector('button[aria-label="Crear nuevo libro"]') as HTMLButtonElement | null;
 
-    await router.navigateByUrl('/');
-    dockPosition.setDesktopPosition('left');
-    fixture.detectChanges();
-    expect(getAddBtn()).toBeNull();
-
-    dockPosition.setDesktopPosition('top');
-    fixture.detectChanges();
-    expect(getAddBtn()).toBeNull();
-
-    await router.navigateByUrl('/settings');
-    dockPosition.setDesktopPosition('left');
-    fixture.detectChanges();
-    expect(getAddBtn()).not.toBeNull();
-
-    await router.navigateByUrl('/about');
-    dockPosition.setDesktopPosition('bottom');
-    fixture.detectChanges();
-    expect(getAddBtn()).not.toBeNull();
-
-    await router.navigateByUrl('/');
-    appPreferences.setPreference('showTopHeader', false);
-    dockPosition.setDesktopPosition('left');
-    fixture.detectChanges();
-    expect(getAddBtn()).not.toBeNull();
+    for (const showTopHeader of [true, false]) {
+      appPreferences.setPreference('showTopHeader', showTopHeader);
+      for (const route of ['/', '/settings', '/about']) {
+        await router.navigateByUrl(route);
+        for (const pos of ['left', 'right', 'top', 'bottom'] as const) {
+          dockPosition.setDesktopPosition(pos);
+          fixture.detectChanges();
+          expect(getAddBtn()).toBeNull();
+        }
+      }
+    }
   });
 });

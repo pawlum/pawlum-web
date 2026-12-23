@@ -112,13 +112,13 @@ test.describe('Phase 30C: Theme Defaults, Brand Lock, Shell Deduplication, Strea
     await expect(sidebar).toBeVisible();
     await expect(page.getByTestId('top-header')).toBeVisible();
 
-    // On / with TopHeader visible, sidebar hides duplicate + Add Book button
+    // On / with TopHeader visible, sidebar omits + Add Book button
     await expect(sidebar.getByRole('button', { name: 'Crear nuevo libro' })).toHaveCount(0);
 
-    // On /settings (no TopHeader), sidebar shows + Add Book button
+    // On /settings, sidebar also omits + Add Book button permanently (header-only CTA)
     await page.goto('/settings');
     await expect(page.getByTestId('top-header')).toBeHidden();
-    await expect(sidebar.getByRole('button', { name: 'Crear nuevo libro' })).toBeVisible();
+    await expect(sidebar.getByRole('button', { name: 'Crear nuevo libro' })).toHaveCount(0);
 
     // Switch desktop dock to 'top' and verify top-header search aligns flush left
     await page.getByTestId('dock-desktop-top').click();
@@ -243,6 +243,36 @@ test.describe('Phase 30C: Theme Defaults, Brand Lock, Shell Deduplication, Strea
         subtitleBox.x < actionsBox.x + actionsBox.width &&
         subtitleBox.x + subtitleBox.width > actionsBox.x;
       expect(overlapsVertically && overlapsHorizontally).toBe(false);
+    }
+
+    // 5. 375x812 & 412x915: /settings reading speed controls span full width symmetrically when Reset is visible
+    for (const width of [375, 412]) {
+      await page.setViewportSize({ width, height: 812 });
+      await page.goto('/settings?tab=catalog');
+      const speedInput = page.getByTestId('settings-reading-speed-input');
+      await expect(speedInput).toBeVisible();
+      await speedInput.fill('320');
+      await speedInput.dispatchEvent('change');
+
+      const testBtn = page.getByTestId('open-reading-speed-test-btn');
+      const resetBtn = page.getByTestId('reset-reading-speed-btn');
+      const actionsRow = page.getByTestId('reading-speed-actions');
+      await expect(resetBtn).toBeVisible();
+
+      const rowBox = await actionsRow.boundingBox();
+      const testBox = await testBtn.boundingBox();
+      const resetBox = await resetBtn.boundingBox();
+      expect(rowBox).not.toBeNull();
+      expect(testBox).not.toBeNull();
+      expect(resetBox).not.toBeNull();
+      if (rowBox && testBox && resetBox) {
+        // Both buttons sit on the same row with equal width and no orphan wrap
+        expect(Math.abs(testBox.y - resetBox.y)).toBeLessThanOrEqual(2);
+        expect(Math.abs(testBox.width - resetBox.width)).toBeLessThanOrEqual(4);
+        expect(testBox.width + resetBox.width).toBeGreaterThanOrEqual(rowBox.width - 16);
+      }
+      await resetBtn.click();
+      await assertNoOverflow(page, `/settings reading speed at ${width}px`);
     }
   });
 });
