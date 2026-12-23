@@ -1,7 +1,7 @@
 # Phase 29A: Local eBook Manager Fix, Mobile Dock Flanking Undo/Redo, MIME-Aware Sharing & Share Modal Symmetry
 
-- **Status:** Planned (Next Up — Ready for Implementation)
-- **Target Version:** `v3.4.0` (ships alongside or prior to Phase 29B)
+- **Status:** Completed 2026-12 (`v3.4.1`)
+- **Target Version:** `v3.4.1`
 - **Scope:** High-priority UX fixes, sharing bug remediation, and visual symmetry polish across `/settings`, the mobile floating dock, and all 3 share modals.
 
 ---

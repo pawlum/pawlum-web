@@ -22,7 +22,10 @@
    - Filter entities and relationships based on the reader's current page/chapter progress so revisiting the Companion mid-book never spoils later plot twists.
 4. **Local-First Creation & Assisted Extraction:**
    - Fast manual creation/editing for physical, audio, and digital books, plus optional local/on-device entity extraction or assisted suggestions from attached eBooks or saved notes (strictly respecting `offlineMode` and Local-First privacy).
-5. **Full Backup Portability & Settings Governance:**
+5. **Unified Reading Familiar Presentation (Building on Phase 30B):**
+   - Instead of introducing a cold generic robot/sparkle icon, the user's active **Reading Familiar** (default: the discreet orange cat introduced in Phase 30B, or any future companion unlocked in Phase 36) serves as the friendly visual face & 1-click entry point for each book's Companion analysis, entity summaries, and spoiler-safe recaps.
+   - When the user hides the Familiar in `/settings` (`readingFamiliarMode === 'hidden'`), fall back cleanly to a minimal editorial book-graph icon so zero functionality is lost.
+6. **Full Backup Portability & Settings Governance:**
    - Persist in IndexedDB with Zod validation and full `.ZIP`/JSON backup round-trip support, plus visibility/feature controls in `/settings` (Rule 11).
 
 ---
