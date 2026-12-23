@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_No active phase — Phase 30D (`v3.5.0` final polish cycle across 30A/30B/30C/30D) is complete. Next up: Phase 30E (pending `/grill-me`)._
+- **[Phase 30E: 3-Tab Book Metadata Sheet, Ownership Spending Analytics & Local eReader Import](tasks/phase-30/phase-30e-metadata-sheet-ownership-spending-and-ereader-import/index.md)** — _Planned (`v3.5.0` shared release lock; 6 atomic tasks `30E.1`–`30E.6` ready for implementation)._
 
 ---
 
@@ -18,7 +18,7 @@ _No active phase — Phase 30D (`v3.5.0` final polish cycle across 30A/30B/30C/3
 
 _See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.5.0` phases._
 
-- [ ] **[Phase 30E: 3-Tab Book Metadata Sheet, Ownership Spending Analytics & Local eReader Import](tasks/phase-30/phase-30e-metadata-sheet-ownership-spending-and-ereader-import/index.md)** — _Future Roadmap Concept (Pending `/grill-me` after Phase 30D)_ (3-tab metadata sheet [_About / Publishing / Advanced_], ownership & book purchase spending analytics in `/stats`, and local client-side KOReader/Kobo highlights & progress import).
+- [ ] **[Phase 30E: 3-Tab Book Metadata Sheet, Ownership Spending Analytics & Local eReader Import](tasks/phase-30/phase-30e-metadata-sheet-ownership-spending-and-ereader-import/index.md)** — _Planned (`v3.5.0` release lock; `/grill-me` completed)_ (3-tab metadata sheet [_About / Publishing / Advanced_] with extended publishing/ownership/purchase fields & default currency preference, currency-grouped ownership & purchase spending analytics in `/stats`, and 100% client-side KOReader `.lua`/`.json` + Kobo `KoboReader.sqlite` lazy WASM Worker / exported highlights import).
 - [ ] **[Phase 31: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-31-local-folder-sync/index.md)** — _Future Roadmap Concept_ (Zero-cloud 1-click or periodic `.ZIP` backup synchronization directly into a user-selected local folder via `showDirectoryPicker()`, with graceful fallback on unsupported browsers).
 - [ ] **[Phase 32: Saga Visual Showcase & Detail Modal Overhaul](tasks/phase-32-saga-visual-showcase-overhaul/index.md)** — _Future Roadmap Concept (Deferred)_ (Visual redesign of `/series` gallery and `SagaDetailModal` elevating cover storytelling, volume progression, and spatial ergonomics).
 - [ ] **[Phase 33: Audiobook Engine, Smart Background Player & Media Session Controls](tasks/phase-33-audiobook-engine-and-background-player/index.md)** — _Future Roadmap Concept_ (Multi-format local audiobook storage in IndexedDB, persistent mini-player & `/listen/:id`, OS lock-screen/notification controls via `Media Session API`, sleep timer, automatic session logging, and optional eBook progress sync).

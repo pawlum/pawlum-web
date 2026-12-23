@@ -25,8 +25,8 @@ flowchart LR
 
 ### [Phase 30E: 3-Tab Book Metadata Sheet, Ownership Spending Analytics & Local eReader Import](tasks/phase-30/phase-30e-metadata-sheet-ownership-spending-and-ereader-import/index.md)
 
-- **Status:** Future Roadmap Concept (Pending `/grill-me` after Phase 30D)
-- **Summary:** Structured 3-tab book metadata sheet (_About / Publishing / Advanced_), book ownership & annual/all-time purchase spending analytics in `/stats`, and 100% client-side KOReader/Kobo progress & highlights import.
+- **Status:** Planned (`v3.5.0` release lock; 6 atomic task specs `30E.1`–`30E.6` ready)
+- **Summary:** Structured 3-tab book metadata sheet (_About / Publishing / Advanced_) with extended publishing/ownership/purchase fields (`purchaseDate`, `purchasePrice`, `purchaseCurrency`, `defaultPurchaseCurrency`), currency-grouped ownership & purchase spending analytics in `/stats`, and 100% client-side KOReader (`.lua`/`.json`) + Kobo (`KoboReader.sqlite` lazy WASM Worker + exported highlights) import.
 
 ### [Phase 31: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-31-local-folder-sync/index.md)
 

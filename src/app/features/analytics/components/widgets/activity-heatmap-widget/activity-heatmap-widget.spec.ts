@@ -253,4 +253,27 @@ describe('ActivityHeatmapWidgetComponent', () => {
     expect(comp.pawOpacity(3)).toBe(0.82);
     expect(comp.pawOpacity(4)).toBe(1);
   });
+
+  it('renders 18x18px touch-friendly day cells in both feline and square themes', () => {
+    logsSignal.set([createLog({ id: 'l1', date: '2026-06-10', pagesRead: 40 })]);
+
+    themeService.setThemePack('feline');
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const felineActive = el.querySelector('[data-testid="heatmap-cell-2026-06-10"]');
+    const felineInactive = el.querySelector('[data-testid="heatmap-cell-2026-06-06"]');
+    expect(felineActive?.className).toContain('h-[18px]');
+    expect(felineActive?.className).toContain('w-[18px]');
+    expect(felineInactive?.className).toContain('h-[18px]');
+    expect(felineInactive?.className).toContain('w-[18px]');
+
+    themeService.setThemePack('editorial');
+    fixture.detectChanges();
+    const squareActive = el.querySelector('[data-testid="heatmap-cell-2026-06-10"]');
+    const squareInactive = el.querySelector('[data-testid="heatmap-cell-2026-06-06"]');
+    expect(squareActive?.className).toContain('h-[18px]');
+    expect(squareActive?.className).toContain('w-[18px]');
+    expect(squareInactive?.className).toContain('h-[18px]');
+    expect(squareInactive?.className).toContain('w-[18px]');
+  });
 });
