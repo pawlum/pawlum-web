@@ -30,6 +30,11 @@
                 "glob": "zxing_reader.wasm",
                 "input": "node_modules/zxing-wasm/dist/reader",
                 "output": "assets/wasm"
+              },
+              {
+                "glob": "sql-wasm.wasm",
+                "input": "node_modules/sql.js/dist",
+                "output": "assets/wasm"
               }
             ],
             "styles": ["src/styles.css"]

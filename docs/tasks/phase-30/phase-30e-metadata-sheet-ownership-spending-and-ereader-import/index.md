@@ -86,7 +86,7 @@
   - Implement currency-grouped spending & ownership computation (`analytics-spending.utils.ts`), wire into `AnalyticsService`, and build `@defer (on viewport)` `<app-ownership-spending-widget>` in `StatsPageComponent`.
   - Add `es`/`en` i18n and Vitest unit/component specs.
 
-- [ ] **[Task 30E.4 — Client-Side KOReader (`.lua`/`.json`) & Kobo (`KoboReader.sqlite` Lazy WASM + Highlights) Parsers & Matching Engine](./task-30e.4-koreader-and-kobo-client-side-parsers.md)**
+- [x] **[Task 30E.4 — Client-Side KOReader (`.lua`/`.json`) & Kobo (`KoboReader.sqlite` Lazy WASM + Highlights) Parsers & Matching Engine](./task-30e.4-koreader-and-kobo-client-side-parsers.md)**
   - Implement CSP-safe KOReader Lua/JSON parser, Kobo exported highlights parser, lazy `sql.js` Web Worker parser for `KoboReader.sqlite` (with offline PWA caching), and fuzzy book-matching + annotation deduplication utils.
   - Add thorough Vitest unit tests with realistic KOReader/Kobo fixtures.
 
