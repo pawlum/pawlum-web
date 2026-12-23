@@ -1,0 +1,74 @@
+.shelf-track {
+  scroll-behavior: smooth;
+}
+
+.shelf-track-reduced {
+  scroll-behavior: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shelf-track {
+    scroll-behavior: auto;
+  }
+
+  .shelf-chevron-btn {
+    transition: none;
+  }
+}
+
+:host-context(html[data-reduced-motion='reduce']) .shelf-track {
+  scroll-behavior: auto;
+}
+
+:host-context(html[data-reduced-motion='reduce']) .shelf-chevron-btn {
+  transition: none;
+}
+
+.shelf-card-shadow {
+  box-shadow:
+    0 6px 12px -4px var(--shelf-wood-shadow, rgba(0, 0, 0, 0.18)),
+    0 2px 4px -1px rgba(0, 0, 0, 0.12);
+}
+
+.shelf-fade-left {
+  background: linear-gradient(90deg, var(--surface-card) 0%, transparent 100%);
+}
+
+.shelf-fade-right {
+  background: linear-gradient(270deg, var(--surface-card) 0%, transparent 100%);
+}
+
+.feline-wood-plank-bevel {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 28px,
+      rgba(255, 255, 255, 0.06) 28px,
+      rgba(255, 255, 255, 0.06) 30px
+    ),
+    linear-gradient(
+      180deg,
+      var(--shelf-wood-lip, #f3dfc2) 0%,
+      var(--shelf-wood-top, #e3c49b) 22%,
+      var(--shelf-wood-top, #e3c49b) 48%,
+      var(--shelf-wood-front, #b58454) 48%,
+      var(--shelf-wood-edge, #9d7349) 100%
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 8px 18px -6px var(--shelf-wood-shadow, rgba(92, 64, 42, 0.24));
+}
+
+.feline-shelf-cavity {
+  background: var(
+    --shelf-cavity-bg,
+    linear-gradient(180deg, rgba(112, 78, 46, 0.14) 0%, rgba(112, 78, 46, 0.04) 100%)
+  );
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.editorial-gallery-ledge {
+  background: linear-gradient(180deg, var(--border-strong) 0%, var(--surface-subtle) 100%);
+  box-shadow: 0 3px 10px -4px rgba(0, 0, 0, 0.12);
+}

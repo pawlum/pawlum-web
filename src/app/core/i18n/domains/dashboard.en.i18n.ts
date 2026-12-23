@@ -146,6 +146,8 @@ export const EN_DASHBOARD: DashboardI18n = {
       previewAriaPrefix: 'Preview',
       shelfAria: 'Quick discovery shelf',
       savedToast: '"{title}" saved to your shelf',
+      scrollLeftAria: 'Scroll shelf left',
+      scrollRightAria: 'Scroll shelf right',
     },
     quoteRecall: {
       sectionTitle: 'Reading recall',

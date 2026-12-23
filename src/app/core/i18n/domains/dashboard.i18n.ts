@@ -122,6 +122,8 @@ export interface DashboardI18n {
       previewAriaPrefix: string;
       shelfAria: string;
       savedToast: string;
+      scrollLeftAria: string;
+      scrollRightAria: string;
     };
     quoteRecall: {
       sectionTitle: string;
@@ -287,6 +289,8 @@ export const ES_DASHBOARD: DashboardI18n = {
       previewAriaPrefix: 'Ver detalles de',
       shelfAria: 'Estantería de descubrimientos rápidos',
       savedToast: '«{title}» guardado en pendientes',
+      scrollLeftAria: 'Desplazar estantería a la izquierda',
+      scrollRightAria: 'Desplazar estantería a la derecha',
     },
     quoteRecall: {
       sectionTitle: 'Recuerdo de lectura',
