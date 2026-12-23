@@ -10,8 +10,7 @@
 
 ```mermaid
 flowchart LR
-  P30E["Phase 30E: 3-Tab Metadata, Spend & eReader Import"]
-  P30E --> P31["Phase 31: Local Folder Sync (File System Access)"]
+  P31["Phase 31: Local Folder Sync (File System Access)"]
   P31 --> P32["Phase 32: Saga Visual Showcase Overhaul"]
   P32 --> P33["Phase 33: Audiobook Engine & Background Player"]
   P33 --> P34["Phase 34: Extended eBook Formats & Local Converter"]
@@ -21,12 +20,7 @@ flowchart LR
 
 ---
 
-## 2. Upcoming Major Feature Phases (Phases 30–36)
-
-### [Phase 30E: 3-Tab Book Metadata Sheet, Ownership Spending Analytics & Local eReader Import](tasks/phase-30/phase-30e-metadata-sheet-ownership-spending-and-ereader-import/index.md)
-
-- **Status:** Planned (`v3.5.0` release lock; 6 atomic task specs `30E.1`–`30E.6` ready)
-- **Summary:** Structured 3-tab book metadata sheet (_About / Publishing / Advanced_) with extended publishing/ownership/purchase fields (`purchaseDate`, `purchasePrice`, `purchaseCurrency`, `defaultPurchaseCurrency`), currency-grouped ownership & purchase spending analytics in `/stats`, and 100% client-side KOReader (`.lua`/`.json`) + Kobo (`KoboReader.sqlite` lazy WASM Worker + exported highlights) import.
+## 2. Upcoming Major Feature Phases (Phases 31–36)
 
 ### [Phase 31: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-31-local-folder-sync/index.md)
 

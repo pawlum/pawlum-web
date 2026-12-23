@@ -1,6 +1,6 @@
 # Phase 30E: 3-Tab Book Metadata Sheet, Ownership Spending Analytics & Local eReader Import
 
-- **Status:** Planned (Ready for Implementation — `/grill-me` Completed)
+- **Status:** Completed (2026-12 — `v3.5.0` release lock)
 - **Version Lock:** `3.5.0` (keep `package.json` / `package-lock.json` locked at `3.5.0`; all Phase 30A–30E subphases ship together in the `v3.5.0` release)
 - **Branch:** `feat/phase-30e-metadata-spending-and-ereader-import` (from `develop`)
 - **Target Scope:** 100% Open-Source Local-First Web (`AGPL-3.0`)
@@ -94,6 +94,6 @@
   - Build `@defer`-loaded `<app-ereader-import-modal>` with file auto-detection, dry-run matching preview, non-regressive progress toggle, duplicate annotation summary, and batched ACID commit into `BooksService` + `ReadingAnnotationsService`.
   - Wire trigger into `/settings?tab=data` (`ExternalMigrationPanelComponent`) and `SETTINGS_SEARCH_ENTRIES`, with `es`/`en` i18n and component specs.
 
-- [ ] **[Task 30E.6 — Phase 30E Playwright E2E Suite & Final `v3.5.0` Tier-2 Release Sync](./task-30e.6-e2e-verification-and-v350-tier2-release-sync.md)**
+- [x] **[Task 30E.6 — Phase 30E Playwright E2E Suite & Final `v3.5.0` Tier-2 Release Sync](./task-30e.6-e2e-verification-and-v350-tier2-release-sync.md)**
   - Add multi-viewport Playwright E2E spec (`320px`, `375px`, `412px`, `1280px`) covering the 3-tab book sheet, `/stats` Ownership & Spending widget, and local KOReader/Kobo import + deduplication.
   - Run `npm run verify:quiet` + `npm run test:e2e`, verify version remains **`3.5.0`**, and complete Tier-2 Doc Sync (`TASKS.md`, `ROADMAP.md`, `DESIGN_SYSTEM.md`, `CONTEXT.md`, `README.md`, `README.es.md`).

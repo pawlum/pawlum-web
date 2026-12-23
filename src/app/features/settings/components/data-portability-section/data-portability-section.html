@@ -143,9 +143,11 @@
   />
 
   @defer (when isEreaderImportOpen()) {
-    <app-ereader-import-modal
-      (closed)="closeEreaderImport()"
-      (importCompleted)="onEreaderImportCompleted($event)"
-    />
+    @if (isEreaderImportOpen()) {
+      <app-ereader-import-modal
+        (closed)="closeEreaderImport()"
+        (importCompleted)="onEreaderImportCompleted($event)"
+      />
+    }
   }
 </section>

@@ -231,6 +231,7 @@ test.describe('Phase 22A eBook Storage, Metadata Extraction & ZIP Portability E2
       .getByTestId('ebook-attach-confirm')
       .click();
     // Ensure series toggle is enabled and series fields are filled for structured export path check
+    await page.getByTestId('book-form-tab-publishing').click();
     const seriesCheckbox = page.locator('#create-book-series-enabled');
     if (!(await seriesCheckbox.isChecked())) {
       await page.locator('label[for="create-book-series-enabled"]').click();

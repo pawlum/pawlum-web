@@ -310,6 +310,7 @@ test.describe('Phase 10: ISBN Lookup & Metadata Auto-Fill Flows', () => {
     await page.getByRole('button', { name: 'Crear nuevo libro' }).click();
     await expect(page.locator('#create-modal-title')).toBeVisible();
 
+    await page.getByTestId('book-form-tab-publishing').click();
     await page.locator('#create-book-isbn').fill('9780141036144');
     await page.getByRole('button', { name: 'Buscar metadatos para este ISBN' }).click();
 
@@ -336,6 +337,7 @@ test.describe('Phase 10: ISBN Lookup & Metadata Auto-Fill Flows', () => {
     await page.getByRole('button', { name: 'Crear nuevo libro' }).click();
     await expect(page.locator('#create-modal-title')).toBeVisible();
 
+    await page.getByTestId('book-form-tab-publishing').click();
     await page.locator('#create-book-isbn').fill('9780141036144');
     await page.getByRole('button', { name: 'Buscar metadatos para este ISBN' }).click();
 
@@ -387,6 +389,7 @@ test.describe('Phase 10: ISBN Lookup & Metadata Auto-Fill Flows', () => {
     const editPanel = page.locator('app-book-edit-modal .modal-panel');
     await expect(editPanel).toBeVisible();
 
+    await editPanel.getByTestId('book-form-tab-publishing').click();
     await page.locator('#edit-book-isbn').fill('9780141036144');
     await editPanel.getByRole('button', { name: 'Buscar metadatos para este ISBN' }).click();
 
