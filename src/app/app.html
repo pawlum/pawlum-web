@@ -45,6 +45,16 @@
     <app-bottom-nav class="md:hidden"></app-bottom-nav>
   }
 
+  @defer (when showReadingFamiliar()) {
+    @if (showReadingFamiliar()) {
+      <app-reading-familiar
+        [snapshot]="readingFamiliarSnapshot()"
+        [dockPosition]="dockPosition.desktopPosition()"
+        [hasOverlayAbove]="hasFamiliarOverlayAbove()"
+      />
+    }
+  }
+
   @defer (when booksService.isCreateModalOpen()) {
     @if (booksService.isCreateModalOpen()) {
       <app-book-create-modal (closed)="booksService.closeCreateModal()"></app-book-create-modal>

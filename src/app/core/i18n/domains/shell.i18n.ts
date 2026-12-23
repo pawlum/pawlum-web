@@ -82,6 +82,22 @@ export interface ShellI18n {
     reloadingAction: string;
     dismissAria: string;
   };
+  readingFamiliar: {
+    regionAria: string;
+    companionTitle: string;
+    expandAria: string;
+    collapseAria: string;
+    closeAria: string;
+    todaySummary: string;
+    todayMinutesOnly: string;
+    todayPagesOnly: string;
+    continuingBook: string;
+    emptyPrompt: string;
+    celebratingLabel: string;
+    moodSleeping: string;
+    moodReading: string;
+    moodCelebrating: string;
+  };
   toast: {
     undoAction: string;
     redoAction: string;
@@ -228,6 +244,22 @@ export const ES_SHELL: ShellI18n = {
     reloadAction: 'Actualizar ahora',
     reloadingAction: 'Actualizando...',
     dismissAria: 'Descartar aviso de actualización',
+  },
+  readingFamiliar: {
+    regionAria: 'Compañero de lectura',
+    companionTitle: 'Compañero de lectura',
+    expandAria: 'Mostrar compañero de lectura',
+    collapseAria: 'Minimizar compañero de lectura',
+    closeAria: 'Cerrar tarjeta del compañero de lectura',
+    todaySummary: 'Hoy: {minutes} min · {pages} págs.',
+    todayMinutesOnly: 'Hoy: {minutes} min',
+    todayPagesOnly: 'Hoy: {pages} págs.',
+    continuingBook: 'Continuando: {title}',
+    emptyPrompt: '¿Leemos unas páginas hoy?',
+    celebratingLabel: 'Buen ritmo hoy',
+    moodSleeping: 'Descansando',
+    moodReading: 'Leyendo contigo',
+    moodCelebrating: 'Jugando con el ovillo',
   },
   toast: {
     undoAction: 'Deshacer',

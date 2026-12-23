@@ -1,0 +1,95 @@
+.familiar-ear-left,
+.familiar-ear-right {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.familiar-body {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.familiar-yarn {
+  transform-box: fill-box;
+  transform-origin: center center;
+}
+
+.familiar-mood-reading .familiar-body {
+  animation: familiar-breathe 4.4s ease-in-out infinite;
+}
+
+.familiar-mood-celebrating .familiar-ear-right {
+  animation: familiar-ear-twitch 5.2s ease-in-out infinite;
+}
+
+.familiar-mood-celebrating .familiar-yarn {
+  animation: familiar-yarn-roll 4.8s ease-in-out infinite;
+}
+
+.familiar-sleep-z {
+  animation: familiar-sleep-z 3.2s ease-in-out infinite;
+}
+
+@keyframes familiar-breathe {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.035);
+  }
+}
+
+@keyframes familiar-ear-twitch {
+  0%,
+  86%,
+  100% {
+    transform: rotate(0deg);
+  }
+  90% {
+    transform: rotate(-7deg);
+  }
+  94% {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes familiar-yarn-roll {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-2px);
+  }
+}
+
+@keyframes familiar-sleep-z {
+  0% {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  40% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+:host-context(html[data-reduced-motion='reduce']) .familiar-body,
+:host-context(html[data-reduced-motion='reduce']) .familiar-ear-right,
+:host-context(html[data-reduced-motion='reduce']) .familiar-yarn,
+:host-context(html[data-reduced-motion='reduce']) .familiar-sleep-z {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .familiar-body,
+  .familiar-ear-right,
+  .familiar-yarn,
+  .familiar-sleep-z {
+    animation: none;
+  }
+}

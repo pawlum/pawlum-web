@@ -23,6 +23,8 @@ describe('AppPreferencesService', () => {
     expect(service.preferences()).toEqual(DEFAULT_APP_PREFERENCES);
     expect(service.adaptiveCoverTint()).toBe(true);
     expect(service.reducedMotion()).toBe('system');
+    expect(service.readingFamiliarMode()).toBe('auto');
+    expect(service.readingFamiliarCollapsed()).toBe(false);
     expect(service.enabledMetadataProviders()).toEqual([
       'googlebooks',
       'openlibrary',
@@ -238,6 +240,17 @@ describe('AppPreferencesService', () => {
     expect(freshService.showDashboardQuoteRecall()).toBe(false);
     expect(
       parseAppPreferences({ showDashboardQuoteRecall: 'invalid' }).showDashboardQuoteRecall
+    ).toBe(true);
+  });
+
+  it('defaults showDashboardDiscoveryShelf to true and persists updates', () => {
+    expect(service.showDashboardDiscoveryShelf()).toBe(true);
+
+    service.updatePreferences({ showDashboardDiscoveryShelf: false });
+    expect(service.showDashboardDiscoveryShelf()).toBe(false);
+
+    expect(
+      parseAppPreferences({ showDashboardDiscoveryShelf: 'invalid' }).showDashboardDiscoveryShelf
     ).toBe(true);
   });
 

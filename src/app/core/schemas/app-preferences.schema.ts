@@ -39,6 +39,7 @@ const MetadataProviderPreferenceSchema = z.object({
 const ReducedMotionPreferenceSchema = z.enum(['system', 'reduce']);
 const ContentWidthPreferenceSchema = z.enum(['standard', 'wide', 'fluid']);
 const ThemePackIdSchema = z.enum(['editorial', 'minimal', 'feline']);
+const FamiliarVisibilityModeSchema = z.enum(['auto', 'always', 'hidden']);
 const MetadataAutoSyncFrequencySchema = z.enum(['off', 'daily', 'weekly', 'monthly']);
 const ExploreRefreshFrequencySchema = z.enum(['daily', 'weekly', 'manual', 'off']);
 const ExploreLanguageScopeSchema = z.enum(['app', 'es', 'en', 'global']);
@@ -192,7 +193,14 @@ export const AppPreferencesSchema = z.object({
   showCardQuickActions: z.boolean().catch(DEFAULT_APP_PREFERENCES.showCardQuickActions),
   showCardProgressBar: z.boolean().catch(DEFAULT_APP_PREFERENCES.showCardProgressBar),
   showDashboardQuoteRecall: z.boolean().catch(DEFAULT_APP_PREFERENCES.showDashboardQuoteRecall),
+  showDashboardDiscoveryShelf: z
+    .boolean()
+    .catch(DEFAULT_APP_PREFERENCES.showDashboardDiscoveryShelf),
   showTopHeader: z.boolean().catch(DEFAULT_APP_PREFERENCES.showTopHeader),
+  readingFamiliarMode: FamiliarVisibilityModeSchema.catch(
+    DEFAULT_APP_PREFERENCES.readingFamiliarMode
+  ),
+  readingFamiliarCollapsed: z.boolean().catch(DEFAULT_APP_PREFERENCES.readingFamiliarCollapsed),
   trackReadingTime: z.boolean().catch(DEFAULT_APP_PREFERENCES.trackReadingTime),
   readingSpeedWpm: z
     .unknown()

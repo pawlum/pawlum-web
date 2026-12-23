@@ -152,38 +152,89 @@
 } @else {
   @if (activeBook(); as currentBook) {
     <!-- Main Active Book Hero Showcase -->
-    <article
-      class="relative flex flex-col overflow-hidden rounded-3xl border border-subtle bg-surface p-6 shadow-sm transition-colors sm:p-8"
-    >
-      <!-- Hero Top Badges & Actions -->
-      <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-        <div class="flex flex-wrap items-center gap-2">
-          <span
-            class="inline-flex items-center gap-1.5 rounded-full border border-accent-border bg-accent-soft px-3 py-1 text-xs font-bold text-accent-soft-text"
-          >
-            <span class="h-2 w-2 animate-pulse rounded-full bg-accent"></span>
-            {{ i18n.t().dashboard.currentlyReading }}
-          </span>
-          @if (activeFormatLabel(); as formatLabel) {
+    <div class="relative">
+      @if (isFelineTheme()) {
+        <svg
+          class="pointer-events-none absolute -top-[10px] left-7 z-10 h-[12px] w-[72px]"
+          viewBox="0 0 72 12"
+          fill="none"
+          aria-hidden="true"
+          data-testid="feline-hero-ears"
+        >
+          <path
+            d="M2 12 L9 2.5 Q11 0.3 13 2.5 L20 12"
+            fill="var(--surface-card)"
+            stroke="var(--border-subtle)"
+            stroke-width="1"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M52 12 L59 2.5 Q61 0.3 63 2.5 L70 12"
+            fill="var(--surface-card)"
+            stroke="var(--border-subtle)"
+            stroke-width="1"
+            stroke-linejoin="round"
+          />
+          <rect x="2.6" y="10.2" width="16.8" height="2" fill="var(--surface-card)" />
+          <rect x="52.6" y="10.2" width="16.8" height="2" fill="var(--surface-card)" />
+        </svg>
+      }
+      <article
+        class="relative flex flex-col overflow-hidden rounded-3xl border border-subtle bg-surface p-6 shadow-sm transition-colors sm:p-8"
+      >
+        <!-- Hero Top Badges & Actions -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+          <div class="flex flex-wrap items-center gap-2">
             <span
-              class="rounded-md bg-surface-subtle px-2 py-0.5 text-xs font-medium text-ink-secondary"
+              class="inline-flex items-center gap-1.5 rounded-full border border-accent-border bg-accent-soft px-3 py-1 text-xs font-bold text-accent-soft-text"
             >
-              {{ formatLabel }}
+              <span class="h-2 w-2 animate-pulse rounded-full bg-accent"></span>
+              {{ i18n.t().dashboard.currentlyReading }}
             </span>
-          }
-        </div>
+            @if (activeFormatLabel(); as formatLabel) {
+              <span
+                class="rounded-md bg-surface-subtle px-2 py-0.5 text-xs font-medium text-ink-secondary"
+              >
+                {{ formatLabel }}
+              </span>
+            }
+          </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          @if (currentBook.ebook) {
+          <div class="flex flex-wrap items-center gap-2">
+            @if (currentBook.ebook) {
+              <button
+                type="button"
+                data-testid="hero-read-ebook-cta"
+                (click)="readBook.emit(currentBook)"
+                class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-accent px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                [attr.aria-label]="i18n.t().reader.readNowAria + ': ' + currentBook.title"
+              >
+                <svg
+                  class="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
+                  />
+                </svg>
+                <span>{{ i18n.t().reader.readNowAction }}</span>
+              </button>
+            }
+
             <button
               type="button"
-              data-testid="hero-read-ebook-cta"
-              (click)="readBook.emit(currentBook)"
-              class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-accent px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-              [attr.aria-label]="i18n.t().reader.readNowAria + ': ' + currentBook.title"
+              (click)="openFullLog.emit(currentBook)"
+              class="group inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-strong bg-surface-elevated px-3.5 py-1.5 text-xs font-semibold text-ink shadow-xs transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              [attr.aria-label]="i18n.t().dashboard.openFullLogAria"
             >
               <svg
-                class="h-4 w-4"
+                class="h-4 w-4 text-ink-secondary transition-colors group-hover:text-ink"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -193,223 +244,201 @@
                   stroke-linecap="round"
                   stroke-linejoin="round"
                   stroke-width="2"
-                  d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
+                  d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
                 />
               </svg>
-              <span>{{ i18n.t().reader.readNowAction }}</span>
+              <span class="hidden sm:inline">{{ i18n.t().dashboard.openFullLogAction }}</span>
             </button>
-          }
 
-          <button
-            type="button"
-            (click)="openFullLog.emit(currentBook)"
-            class="group inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-strong bg-surface-elevated px-3.5 py-1.5 text-xs font-semibold text-ink shadow-xs transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-            [attr.aria-label]="i18n.t().dashboard.openFullLogAria"
-          >
-            <svg
-              class="h-4 w-4 text-ink-secondary transition-colors group-hover:text-ink"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-              />
-            </svg>
-            <span class="hidden sm:inline">{{ i18n.t().dashboard.openFullLogAction }}</span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="hero-book-detail-cta"
-            (click)="openBookDetail.emit(currentBook)"
-            class="group inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-strong bg-surface-elevated px-3.5 py-1.5 text-xs font-semibold text-ink shadow-xs transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-            [attr.aria-label]="viewDetailsAria(currentBook)"
-          >
-            <svg
-              [lucideIcon]="Eye"
-              class="h-4 w-4 shrink-0 text-ink-secondary transition-colors group-hover:text-ink"
-              aria-hidden="true"
-            ></svg>
-            <span>{{ i18n.t().dashboard.viewBookDetailAction }}</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Hero Book Details (Cover + Info + Quick Update) -->
-      <div class="mt-6 flex flex-col gap-6 sm:flex-row sm:items-start">
-        <button
-          type="button"
-          data-testid="hero-cover-detail-trigger"
-          (click)="openBookDetail.emit(currentBook)"
-          [attr.aria-label]="viewDetailsAria(currentBook)"
-          class="group mx-auto block w-32 shrink-0 overflow-hidden rounded-2xl border border-subtle bg-surface-subtle text-left shadow-md transition-[border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none sm:mx-0 sm:w-36 [@media(hover:hover)]:hover:border-accent-border [@media(hover:hover)]:hover:shadow-lg"
-        >
-          @if (currentBook.coverUrl | resolveCover: currentBook.id; as resolvedCover) {
-            <img
-              [src]="resolvedCover"
-              [alt]="currentBook.title"
-              loading="lazy"
-              decoding="async"
-              class="aspect-[2/3] w-full object-cover motion-safe:transition-transform motion-safe:duration-200 [@media(hover:hover)]:motion-safe:group-hover:scale-[1.02]"
-            />
-          } @else {
-            <div
-              class="flex aspect-[2/3] w-full items-center justify-center text-4xl font-extrabold text-ink-muted"
-            >
-              {{ currentBook.title.slice(0, 1) }}
-            </div>
-          }
-        </button>
-
-        <div class="flex flex-1 flex-col justify-between space-y-4">
-          <div>
-            <h2 class="font-editorial text-xl font-extrabold text-ink sm:text-2xl">
-              <button
-                type="button"
-                data-testid="hero-title-detail-trigger"
-                (click)="openBookDetail.emit(currentBook)"
-                [attr.aria-label]="viewDetailsAria(currentBook)"
-                class="inline-flex min-h-[44px] items-center rounded-lg text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none [@media(hover:hover)]:hover:text-accent [@media(hover:hover)]:hover:underline [@media(hover:hover)]:hover:decoration-accent/60 [@media(hover:hover)]:hover:underline-offset-4"
-              >
-                {{ currentBook.title }}
-              </button>
-            </h2>
-            <p class="mt-1 text-sm font-medium text-ink-secondary">
-              {{ currentBook.author }}
-            </p>
-          </div>
-
-          <!-- Progress Bar & Pages Counter -->
-          <div class="space-y-2">
-            <div class="flex items-center justify-between text-xs font-semibold text-ink-secondary">
-              <span>{{ i18n.t().dashboard.progress }}</span>
-              <span class="font-bold text-ink tabular-nums">
-                {{ progressPercentage() }}% &bull; {{ currentBook.currentPage }} /
-                {{ currentBook.totalPages }} {{ i18n.t().books.pagesUnit }}
-              </span>
-            </div>
-            <div class="h-3 w-full overflow-hidden rounded-full bg-surface-subtle">
-              <div
-                class="h-full rounded-full bg-accent transition-[width] duration-300"
-                [style.width.%]="progressPercentage()"
-              ></div>
-            </div>
-          </div>
-
-          <!-- Fast Inline Page Update Widget -->
-          <div
-            class="flex flex-wrap items-center gap-3 rounded-2xl border border-subtle bg-surface-subtle/60 p-3"
-          >
-            <label
-              [for]="'fast-page-input-' + currentBook.id"
-              class="text-xs font-semibold text-ink-secondary"
-            >
-              {{ i18n.t().dashboard.currentPageLabel }}:
-            </label>
-            <input
-              type="number"
-              [id]="'fast-page-input-' + currentBook.id"
-              [min]="currentBook.currentPage + 1"
-              [max]="currentBook.totalPages"
-              [value]="pageInputValue()"
-              (input)="onPageInput($event)"
-              (keydown.enter)="submitPageUpdate()"
-              class="field-input h-10 w-24 px-3 py-0 text-center text-sm font-bold tabular-nums"
-              [attr.aria-label]="i18n.t().dashboard.pageInputAria"
-            />
             <button
               type="button"
-              (click)="submitPageUpdate()"
-              [disabled]="!isPageUpdateValid()"
-              class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              data-testid="hero-book-detail-cta"
+              (click)="openBookDetail.emit(currentBook)"
+              class="group inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-strong bg-surface-elevated px-3.5 py-1.5 text-xs font-semibold text-ink shadow-xs transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              [attr.aria-label]="viewDetailsAria(currentBook)"
             >
               <svg
-                class="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+                [lucideIcon]="Eye"
+                class="h-4 w-4 shrink-0 text-ink-secondary transition-colors group-hover:text-ink"
                 aria-hidden="true"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2.5"
-                  d="M5 13l4 4L19 7"
-                />
-              </svg>
-              {{ i18n.t().dashboard.updatePageAction }}
+              ></svg>
+              <span>{{ i18n.t().dashboard.viewBookDetailAction }}</span>
             </button>
-            @if (pageInputTouched() && pageInputValue() <= currentBook.currentPage) {
-              <span class="w-full text-xs font-medium text-amber-600 dark:text-amber-400">
-                {{ i18n.t().dashboard.pageInputMustBeGreater }} ({{ currentBook.currentPage }})
-              </span>
-            }
           </div>
         </div>
-      </div>
 
-      <!-- Secondary Active Books Strip (when user is reading multiple books in parallel) -->
-      @if (otherActiveBooks().length > 0) {
-        <div class="mt-8 border-t border-subtle pt-6">
-          <h3 class="text-xs font-bold tracking-wider text-ink-muted uppercase">
-            {{ i18n.t().dashboard.otherActiveReads }} ({{ otherActiveBooks().length }})
-          </h3>
-          <div class="mt-3 grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
-            @for (otherBook of otherActiveBooks(); track otherBook.id) {
+        <!-- Hero Book Details (Cover + Info + Quick Update) -->
+        <div class="mt-6 flex flex-col gap-6 sm:flex-row sm:items-start">
+          <button
+            type="button"
+            data-testid="hero-cover-detail-trigger"
+            (click)="openBookDetail.emit(currentBook)"
+            [attr.aria-label]="viewDetailsAria(currentBook)"
+            class="group mx-auto block w-32 shrink-0 overflow-hidden rounded-2xl border border-subtle bg-surface-subtle text-left shadow-md transition-[border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none sm:mx-0 sm:w-36 [@media(hover:hover)]:hover:border-accent-border [@media(hover:hover)]:hover:shadow-lg"
+          >
+            @if (currentBook.coverUrl | resolveCover: currentBook.id; as resolvedCover) {
+              <img
+                [src]="resolvedCover"
+                [alt]="currentBook.title"
+                loading="lazy"
+                decoding="async"
+                class="aspect-[2/3] w-full object-cover motion-safe:transition-transform motion-safe:duration-200 [@media(hover:hover)]:motion-safe:group-hover:scale-[1.02]"
+              />
+            } @else {
+              <div
+                class="flex aspect-[2/3] w-full items-center justify-center text-4xl font-extrabold text-ink-muted"
+              >
+                {{ currentBook.title.slice(0, 1) }}
+              </div>
+            }
+          </button>
+
+          <div class="flex flex-1 flex-col justify-between space-y-4">
+            <div>
+              <h2 class="font-editorial text-xl font-extrabold text-ink sm:text-2xl">
+                <button
+                  type="button"
+                  data-testid="hero-title-detail-trigger"
+                  (click)="openBookDetail.emit(currentBook)"
+                  [attr.aria-label]="viewDetailsAria(currentBook)"
+                  class="inline-flex min-h-[44px] items-center rounded-lg text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none [@media(hover:hover)]:hover:text-accent [@media(hover:hover)]:hover:underline [@media(hover:hover)]:hover:decoration-accent/60 [@media(hover:hover)]:hover:underline-offset-4"
+                >
+                  {{ currentBook.title }}
+                </button>
+              </h2>
+              <p class="mt-1 text-sm font-medium text-ink-secondary">
+                {{ currentBook.author }}
+              </p>
+            </div>
+
+            <!-- Progress Bar & Pages Counter -->
+            <div class="space-y-2">
+              <div
+                class="flex items-center justify-between text-xs font-semibold text-ink-secondary"
+              >
+                <span>{{ i18n.t().dashboard.progress }}</span>
+                <span class="font-bold text-ink tabular-nums">
+                  {{ progressPercentage() }}% &bull; {{ currentBook.currentPage }} /
+                  {{ currentBook.totalPages }} {{ i18n.t().books.pagesUnit }}
+                </span>
+              </div>
+              <app-yarn-progress-bar
+                [progress]="progressPercentage()"
+                [isFeline]="isFelineTheme()"
+                [ariaLabel]="i18n.t().dashboard.progress"
+              />
+            </div>
+
+            <!-- Fast Inline Page Update Widget -->
+            <div
+              class="flex flex-wrap items-center gap-3 rounded-2xl border border-subtle bg-surface-subtle/60 p-3"
+            >
+              <label
+                [for]="'fast-page-input-' + currentBook.id"
+                class="text-xs font-semibold text-ink-secondary"
+              >
+                {{ i18n.t().dashboard.currentPageLabel }}:
+              </label>
+              <input
+                type="number"
+                [id]="'fast-page-input-' + currentBook.id"
+                [min]="currentBook.currentPage + 1"
+                [max]="currentBook.totalPages"
+                [value]="pageInputValue()"
+                (input)="onPageInput($event)"
+                (keydown.enter)="submitPageUpdate()"
+                class="field-input h-10 w-24 px-3 py-0 text-center text-sm font-bold tabular-nums"
+                [attr.aria-label]="i18n.t().dashboard.pageInputAria"
+              />
               <button
                 type="button"
-                (click)="bookSelected.emit(otherBook)"
-                class="flex w-full min-w-0 items-center gap-3 rounded-2xl border border-subtle bg-surface-subtle/60 p-2.5 text-left transition-transform hover:-translate-y-0.5 hover:border-accent-border focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                (click)="submitPageUpdate()"
+                [disabled]="!isPageUpdateValid()"
+                class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <div
-                  class="h-14 w-10 shrink-0 overflow-hidden rounded-md border border-subtle bg-surface-subtle shadow-xs"
+                <svg
+                  class="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
                 >
-                  @if (otherBook.coverUrl | resolveCover: otherBook.id; as resolvedCover) {
-                    <img
-                      [src]="resolvedCover"
-                      [alt]="otherBook.title"
-                      loading="lazy"
-                      decoding="async"
-                      class="h-full w-full object-cover"
-                    />
-                  } @else {
-                    <div
-                      class="flex h-full w-full items-center justify-center text-xs font-bold text-ink-secondary"
-                    >
-                      {{ otherBook.title.slice(0, 1) }}
-                    </div>
-                  }
-                </div>
-                <div class="min-w-0 flex-1">
-                  <h4 class="truncate text-xs font-bold text-ink">
-                    {{ otherBook.title }}
-                  </h4>
-                  <p class="truncate text-[11px] text-ink-secondary">
-                    {{ otherBook.author }}
-                  </p>
-                  <div
-                    class="mt-1.5 flex items-center gap-2 text-[10px] text-ink-secondary tabular-nums"
-                  >
-                    <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-subtle">
-                      <div
-                        class="h-full rounded-full bg-accent"
-                        [style.width.%]="calculateBookProgress(otherBook)"
-                      ></div>
-                    </div>
-                    <span>{{ calculateBookProgress(otherBook) }}%</span>
-                  </div>
-                </div>
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2.5"
+                    d="M5 13l4 4L19 7"
+                  />
+                </svg>
+                {{ i18n.t().dashboard.updatePageAction }}
               </button>
-            }
+              @if (pageInputTouched() && pageInputValue() <= currentBook.currentPage) {
+                <span class="w-full text-xs font-medium text-amber-600 dark:text-amber-400">
+                  {{ i18n.t().dashboard.pageInputMustBeGreater }} ({{ currentBook.currentPage }})
+                </span>
+              }
+            </div>
           </div>
         </div>
-      }
-    </article>
+
+        <!-- Secondary Active Books Strip (when user is reading multiple books in parallel) -->
+        @if (otherActiveBooks().length > 0) {
+          <div class="mt-8 border-t border-subtle pt-6">
+            <h3 class="text-xs font-bold tracking-wider text-ink-muted uppercase">
+              {{ i18n.t().dashboard.otherActiveReads }} ({{ otherActiveBooks().length }})
+            </h3>
+            <div class="mt-3 grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
+              @for (otherBook of otherActiveBooks(); track otherBook.id) {
+                <button
+                  type="button"
+                  (click)="bookSelected.emit(otherBook)"
+                  class="flex w-full min-w-0 items-center gap-3 rounded-2xl border border-subtle bg-surface-subtle/60 p-2.5 text-left transition-transform hover:-translate-y-0.5 hover:border-accent-border focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                >
+                  <div
+                    class="h-14 w-10 shrink-0 overflow-hidden rounded-md border border-subtle bg-surface-subtle shadow-xs"
+                  >
+                    @if (otherBook.coverUrl | resolveCover: otherBook.id; as resolvedCover) {
+                      <img
+                        [src]="resolvedCover"
+                        [alt]="otherBook.title"
+                        loading="lazy"
+                        decoding="async"
+                        class="h-full w-full object-cover"
+                      />
+                    } @else {
+                      <div
+                        class="flex h-full w-full items-center justify-center text-xs font-bold text-ink-secondary"
+                      >
+                        {{ otherBook.title.slice(0, 1) }}
+                      </div>
+                    }
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <h4 class="truncate text-xs font-bold text-ink">
+                      {{ otherBook.title }}
+                    </h4>
+                    <p class="truncate text-[11px] text-ink-secondary">
+                      {{ otherBook.author }}
+                    </p>
+                    <div
+                      class="mt-1.5 flex items-center gap-2 text-[10px] text-ink-secondary tabular-nums"
+                    >
+                      <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-subtle">
+                        <div
+                          class="h-full rounded-full bg-accent"
+                          [style.width.%]="calculateBookProgress(otherBook)"
+                        ></div>
+                      </div>
+                      <span>{{ calculateBookProgress(otherBook) }}%</span>
+                    </div>
+                  </div>
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </article>
+    </div>
   }
 }
 

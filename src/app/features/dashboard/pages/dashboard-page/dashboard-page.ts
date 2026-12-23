@@ -20,7 +20,11 @@ import {
 } from '../../components/quote-recall-widget/quote-recall-widget';
 import { ReadingStreakWidgetComponent } from '../../components/reading-streak-widget/reading-streak-widget';
 import { AnnualGoalCardComponent } from '../../components/annual-goal-card/annual-goal-card';
+import { MonthlyActivityWidgetComponent } from '../../components/monthly-activity-widget/monthly-activity-widget';
+import { DiscoveryShelfWidgetComponent } from '../../components/discovery-shelf-widget/discovery-shelf-widget';
 import { RecentActivityFeedComponent } from '../../components/recent-activity-feed/recent-activity-feed';
+import { ExploreBookPreviewModal } from '@features/explore/components/explore-book-preview-modal/explore-book-preview-modal';
+import type { ExploreBookItem } from '@features/explore/models/explore.model';
 import { ReadingLogEditorComponent } from '@features/books/components/modals/reading-log-editor/reading-log-editor';
 import { BookDetailModalComponent } from '@features/books/components/modals/book-detail-modal/book-detail-modal';
 import { BookEditModalComponent } from '@features/books/components/modals/book-edit-modal/book-edit-modal';
@@ -36,7 +40,10 @@ import { ReadingSessionsHistoryModalComponent } from '@shared/components/reading
     QuoteRecallWidgetComponent,
     ReadingStreakWidgetComponent,
     AnnualGoalCardComponent,
+    MonthlyActivityWidgetComponent,
+    DiscoveryShelfWidgetComponent,
     RecentActivityFeedComponent,
+    ExploreBookPreviewModal,
     ReadingLogEditorComponent,
     BookDetailModalComponent,
     BookEditModalComponent,
@@ -66,6 +73,9 @@ export class DashboardPage {
   protected readonly showQuoteRecall = computed(
     () => this.appPreferences.showDashboardQuoteRecall() && this.recallCandidates().length > 0
   );
+  protected readonly showDiscoveryShelf = computed(() =>
+    this.appPreferences.showDashboardDiscoveryShelf()
+  );
   protected readonly BOOK_STATUS_CONFIG = BOOK_STATUS_CONFIG;
 
   protected readonly selectedActiveBookId = signal<string | null>(null);
@@ -73,6 +83,7 @@ export class DashboardPage {
   private readonly selectedBookForDetailId = signal<string | null>(null);
   protected readonly selectedBookForEditId = signal<string | null>(null);
   protected readonly selectedQuoteForExport = signal<RecallEntry | null>(null);
+  protected readonly selectedExploreBook = signal<ExploreBookItem | null>(null);
   protected readonly showSessionsHistory = signal(false);
   protected readonly editingSessionLog = signal<ReadingLog | null>(null);
 

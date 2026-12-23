@@ -2,6 +2,7 @@ import { EbookMetadataMergePolicy } from './ebook-storage.model';
 import { AnalyticsLayoutPreferences, getAnalyticsLayoutPreset } from './analytics-layout.model';
 import { CustomKeyboardShortcuts } from './keyboard-shortcuts.model';
 import { DEFAULT_THEME_PACK, ThemePackId } from './theme-pack.model';
+import { FamiliarVisibilityMode } from './reading-familiar.model';
 
 export type { EbookMetadataMergePolicy } from './ebook-storage.model';
 
@@ -85,7 +86,10 @@ export interface AppPreferences {
   showCardQuickActions: boolean;
   showCardProgressBar: boolean;
   showDashboardQuoteRecall: boolean;
+  showDashboardDiscoveryShelf: boolean;
   showTopHeader: boolean;
+  readingFamiliarMode: FamiliarVisibilityMode;
+  readingFamiliarCollapsed: boolean;
   trackReadingTime: boolean;
   readingSpeedWpm: number;
   offlineMode: boolean;
@@ -124,7 +128,10 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   showCardQuickActions: true,
   showCardProgressBar: true,
   showDashboardQuoteRecall: true,
+  showDashboardDiscoveryShelf: true,
   showTopHeader: true,
+  readingFamiliarMode: 'auto',
+  readingFamiliarCollapsed: false,
   trackReadingTime: true,
   readingSpeedWpm: DEFAULT_READING_SPEED_WPM,
   offlineMode: false,

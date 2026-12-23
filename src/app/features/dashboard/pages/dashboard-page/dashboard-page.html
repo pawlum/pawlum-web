@@ -70,6 +70,13 @@
         (goalsUpdated)="handleGoalsUpdated($event)"
       />
 
+      <!-- Rolling 30-Day Activity Widget -->
+      <app-monthly-activity-widget
+        class="@[560px]:col-span-2 @[960px]:col-span-1 @[1440px]:col-span-2"
+        [logs]="allLogs()"
+        [books]="allBooks()"
+      />
+
       <!-- Quick Metrics Summary Card -->
       <article
         class="flex h-full flex-col justify-between rounded-3xl border border-subtle bg-surface p-5 shadow-sm transition-colors sm:p-6"
@@ -151,6 +158,20 @@
     </div>
   </div>
 
+  <!-- Quick Discovery Shelf (Bottom Full-Width Row) -->
+  @if (showDiscoveryShelf()) {
+    @defer (on viewport) {
+      <app-discovery-shelf-widget
+        [books]="allBooks()"
+        (explorePreview)="selectedExploreBook.set($event)"
+        (openBookDetail)="handleSelectBook($event)"
+        (startReading)="handleStartReading($event)"
+      />
+    } @placeholder {
+      <div class="min-h-[1rem]" aria-hidden="true"></div>
+    }
+  }
+
   <!-- Full Log Editor Modal (Opened from Hero) -->
   @defer (when selectedBookForLog()) {
     @if (selectedBookForLog(); as targetBook) {
@@ -210,6 +231,16 @@
         [existingLog]="editLog"
         (closed)="editingSessionLog.set(null)"
         (saved)="editingSessionLog.set(null)"
+      />
+    }
+  }
+
+  <!-- Explore Book Preview Modal (Opened from Discovery Shelf) -->
+  @defer (when selectedExploreBook()) {
+    @if (selectedExploreBook(); as previewBook) {
+      <app-explore-book-preview-modal
+        [book]="previewBook"
+        (closed)="selectedExploreBook.set(null)"
       />
     }
   }

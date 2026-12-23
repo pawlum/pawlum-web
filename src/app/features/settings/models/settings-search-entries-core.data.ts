@@ -135,6 +135,30 @@ export const SETTINGS_SEARCH_ENTRIES_CORE: readonly SettingsSearchEntry[] = [
     ],
   },
   {
+    id: 'dashboard-discovery-shelf',
+    tab: 'general',
+    settingId: 'pref-dashboard-discovery-shelf',
+    titleEs: 'Estantería de descubrimientos en Inicio',
+    titleEn: 'Quick discovery shelf on Home',
+    descriptionEs:
+      'Muestra u oculta la estantería inferior de recomendaciones rápidas o pendientes en el panel principal.',
+    descriptionEn:
+      'Show or hide the bottom shelf of quick recommendations or pending reads on the dashboard.',
+    keywords: [
+      'estanteria',
+      'shelf',
+      'descubrimiento',
+      'discovery',
+      'recomendaciones',
+      'recommendations',
+      'inicio',
+      'home',
+      'dashboard',
+      'pendientes',
+      'tbr',
+    ],
+  },
+  {
     id: 'top-header',
     tab: 'general',
     settingId: 'pref-top-header',
@@ -157,6 +181,30 @@ export const SETTINGS_SEARCH_ENTRIES_CORE: readonly SettingsSearchEntry[] = [
       'anadir',
       'add',
       'ctrl+k',
+    ],
+  },
+  {
+    id: 'reading-familiar',
+    tab: 'general',
+    settingId: 'pref-reading-familiar',
+    titleEs: 'Mascota compañera de lectura (gato naranja)',
+    titleEn: 'Reading companion mascot (orange cat)',
+    descriptionEs:
+      'Configura si el compañero de lectura aparece en Automático (solo Felino), Siempre visible u Oculto.',
+    descriptionEn:
+      'Choose whether the reading companion appears on Auto (Feline only), Always visible, or Hidden.',
+    keywords: [
+      'mascota',
+      'mascot',
+      'familiar',
+      'gato',
+      'cat',
+      'felino',
+      'feline',
+      'companero',
+      'companion',
+      'naranja',
+      'orange',
     ],
   },
   {

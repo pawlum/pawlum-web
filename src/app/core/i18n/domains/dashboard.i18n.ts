@@ -81,6 +81,38 @@ export interface DashboardI18n {
     editGoalModalTitle: string;
     targetBooksInputLabel: string;
     targetPagesInputLabel: string;
+    monthlyActivity: {
+      title: string;
+      subtitle: string;
+      viewStatsAction: string;
+      pagesLabel: string;
+      timeLabel: string;
+      completedLabel: string;
+      activeDaysLabel: string;
+      hoursShort: string;
+      minutesShort: string;
+      lessLabel: string;
+      moreLabel: string;
+      noActivityDay: string;
+      gridAria: string;
+      outOfWindowLabel: string;
+    };
+    discoveryShelf: {
+      title: string;
+      subtitle: string;
+      tbrTitle: string;
+      tbrSubtitle: string;
+      exploreMoreAction: string;
+      saveAction: string;
+      savedAction: string;
+      saveAriaPrefix: string;
+      startAction: string;
+      startAriaPrefix: string;
+      pagesShort: string;
+      previewAriaPrefix: string;
+      shelfAria: string;
+      savedToast: string;
+    };
     quoteRecall: {
       sectionTitle: string;
       shuffleAction: string;
@@ -204,6 +236,38 @@ export const ES_DASHBOARD: DashboardI18n = {
     editGoalModalTitle: 'Configurar metas anuales',
     targetBooksInputLabel: 'Objetivo de libros',
     targetPagesInputLabel: 'Objetivo de páginas',
+    monthlyActivity: {
+      title: 'Actividad del último mes',
+      subtitle: 'Últimos 30 días',
+      viewStatsAction: 'Ver estadísticas',
+      pagesLabel: 'Páginas',
+      timeLabel: 'Tiempo',
+      completedLabel: 'Completados',
+      activeDaysLabel: 'días activos',
+      hoursShort: 'h',
+      minutesShort: 'min',
+      lessLabel: 'Menos',
+      moreLabel: 'Más',
+      noActivityDay: 'Sin lectura registrada',
+      gridAria: 'Calendario de actividad de lectura de los últimos 30 días',
+      outOfWindowLabel: 'Fuera del rango de 30 días',
+    },
+    discoveryShelf: {
+      title: 'Para tu estantería',
+      subtitle: 'Descubrimientos rápidos según tus lecturas',
+      tbrTitle: 'En tu estantería pendiente',
+      tbrSubtitle: 'Libros de tu biblioteca listos para empezar',
+      exploreMoreAction: 'Explorar más',
+      saveAction: 'Guardar',
+      savedAction: 'Guardado',
+      saveAriaPrefix: 'Guardar en pendientes:',
+      startAction: 'Empezar',
+      startAriaPrefix: 'Empezar a leer:',
+      pagesShort: 'págs.',
+      previewAriaPrefix: 'Ver detalles de',
+      shelfAria: 'Estantería de descubrimientos rápidos',
+      savedToast: '«{title}» guardado en pendientes',
+    },
     quoteRecall: {
       sectionTitle: 'Recuerdo de lectura',
       shuffleAction: 'Otra cita',

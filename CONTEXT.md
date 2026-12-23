@@ -35,13 +35,13 @@ src/
     │   ├── errors/global-error-handler.ts     # Filters benign ResizeObserver loop ErrorEvents
     │   ├── i18n/                              # i18n.{types,service}.ts, es.ts, en.ts (lazy), domains/
     │   ├── icons/                             # lucide-icons.ts, lucide-icon.ts
-    │   ├── models/                            # analytics-layout, app-preferences, catalog-preferences, series-preferences, command-palette, confirm-dialog, keyboard-shortcuts (+ lazy capture utils), metadata-cache, theme-pack
+    │   ├── models/                            # analytics-layout, app-preferences, catalog-preferences, series-preferences, command-palette, confirm-dialog, keyboard-shortcuts (+ lazy capture utils), metadata-cache, reading-familiar, theme-pack
     │   ├── routing/bookstack-title.strategy.ts
     │   ├── schemas/app-preferences.schema.ts
     │   ├── services/                          # app-preferences, confirm-dialog, cover-blob, cover-color, dock-position, keyboard-shortcuts, metadata-cache, network-status, pwa-install, storage-adapter (+ idb/binary/prefs utils), tab-sync, theme, ui-state, undo-history
     │   └── utils/                             # date-formatter.ts, dock-snap.utils.ts
     ├── shared/                                # @shared/* — zero feature imports
-    │   ├── components/{annual-goal-editor-modal,entity-share-modal,reading-sessions-history-modal,reading-speed-test-modal,top-header,ui-select}/
+    │   ├── components/{annual-goal-editor-modal,entity-share-modal,reading-familiar,reading-sessions-history-modal,reading-speed-test-modal,top-header,ui-select}/
     │   ├── data/reading-speed-passages.ts     # Curated bilingual es/en passages + 3 MCQs each
     │   ├── pipes/resolve-cover.pipe.ts        # Resolves idb-cover://<bookId> with ref-counting
     │   ├── schemas/entity-share-snapshot.schema.ts  # Zod v4 portable book/saga share snapshots
@@ -50,7 +50,7 @@ src/
     │   ├── books/{models,schemas,services,utils}/   # book.model, ebook.model, reading-goals.schema, books.service (+ addMany, books-mutation/books-cascade utils), ebook-storage.service, reading-log.service, ebook-sync.utils, genre-taxonomy.{data,utils}, tag-normalization.utils, temporal-bounds.utils
     │   └── series/{models,schemas,services,utils}/  # series.model, series.schema, series.service, series.utils
     └── features/                              # @features/*
-        ├── dashboard/                         # (/) pages/dashboard-page, utils/streak-tier.utils.ts, components/{currently-reading-hero,reading-streak-widget,annual-goal-card,recent-activity-feed}
+        ├── dashboard/                         # (/) pages/dashboard-page, utils/{streak-tier,monthly-activity}.utils.ts, components/{currently-reading-hero (+ yarn-progress-bar),reading-streak-widget,annual-goal-card,monthly-activity-widget,discovery-shelf-widget,recent-activity-feed}
         ├── books/                             # (/books)
         │   ├── models/                        # book-metadata.model, catalog-filter.model
         │   ├── schemas/                       # book-metadata.schema.ts facade + metadata/
@@ -66,7 +66,7 @@ src/
         ├── about/pages/about-page/            # (/about)
         └── reader/                            # (/reader/:id) models/reader.model.ts, services/{reader-calibration-sync,reader-loader,reader-persistence,reader-session-tracker,reader-ui,reader-undo-coordinator}.service.ts, utils/{foliate-mount,foliate-sanitizer,foliate-view-helpers,reader-bookmarks,reader-browser,reader-calibration,reader-iframe-gestures,reader-keyboard,reader-progress,reader-stylesheet,reader-tap-zone}.utils.ts, components/{viewport,hud,toc-drawer,search-drawer,bookmarks-drawer,appearance-panel,selection-popover}, pages/reader-page/
 
-tests/e2e/                                     # 34 Playwright specs (+ fixtures/sample-book.epub)
+tests/e2e/                                     # 35 Playwright specs (+ fixtures/sample-book.epub)
 public/fonts/                                  # 5 vendored offline Latin .woff2 fonts (~166 KB, CSP font-src 'self')
 public/theme-init.js                           # Synchronous pre-paint theme/accent/reduced-motion/content-width IIFE
 scripts/verify-quiet.mjs                       # Quiet cached verification gate

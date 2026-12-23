@@ -17,6 +17,7 @@ import {
   ContentWidthPreference,
   ReducedMotionPreference,
 } from '../../../../core/models/app-preferences.model';
+import { FamiliarVisibilityMode } from '../../../../core/models/reading-familiar.model';
 import {
   THEME_PACK_REGISTRY,
   ThemePackDefinition,
@@ -111,6 +112,11 @@ export class SettingsPreferencesSectionComponent {
     'wide',
     'fluid',
   ];
+  protected readonly readingFamiliarModes: readonly FamiliarVisibilityMode[] = [
+    'auto',
+    'always',
+    'hidden',
+  ];
 
   protected readonly localeOptions = computed<readonly UiSelectOption[]>(() => [
     { value: 'es', label: this.i18n.t().settings.spanishOption },
@@ -175,10 +181,30 @@ export class SettingsPreferencesSectionComponent {
     });
   }
 
+  protected toggleDashboardDiscoveryShelf(): void {
+    this.appPreferences.updatePreferences({
+      showDashboardDiscoveryShelf: !this.appPreferences.showDashboardDiscoveryShelf(),
+    });
+  }
+
   protected toggleShowTopHeader(): void {
     this.appPreferences.updatePreferences({
       showTopHeader: !this.appPreferences.showTopHeader(),
     });
+  }
+
+  protected setReadingFamiliarMode(mode: FamiliarVisibilityMode): void {
+    this.appPreferences.updatePreferences({ readingFamiliarMode: mode });
+  }
+
+  protected getReadingFamiliarModeLabel(mode: FamiliarVisibilityMode): string {
+    const prefs = this.i18n.t().settings.preferences;
+    const labels: Record<FamiliarVisibilityMode, string> = {
+      auto: prefs.readingFamiliarAuto,
+      always: prefs.readingFamiliarAlways,
+      hidden: prefs.readingFamiliarHidden,
+    };
+    return labels[mode];
   }
 
   protected setReducedMotion(mode: ReducedMotionPreference): void {

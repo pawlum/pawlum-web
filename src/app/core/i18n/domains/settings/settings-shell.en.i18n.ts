@@ -77,9 +77,18 @@ export const EN_SETTINGS_SHELL: SettingsShellI18n = {
     dashboardQuoteRecallLabel: 'Quote & note recall on Home',
     dashboardQuoteRecallDescription:
       'Show a random recall card on the dashboard when you have saved quotes, notes, or bookmarks.',
+    dashboardDiscoveryShelfLabel: 'Quick discovery shelf on Home',
+    dashboardDiscoveryShelfDescription:
+      'Show a bottom shelf with local recommendations or pending books from your library.',
     showTopHeaderLabel: 'Show top quick-action bar',
     showTopHeaderDescription:
       'Show quick search, active streak, and the add-book button on Home, Library, Series, Explore, and Stats.',
+    readingFamiliarLabel: 'Reading companion mascot',
+    readingFamiliarDescription:
+      'Shows a discreet orange cat with your real daily reading telemetry. Always hidden inside the reader.',
+    readingFamiliarAuto: 'Auto (Feline)',
+    readingFamiliarAlways: 'Always visible',
+    readingFamiliarHidden: 'Hidden',
     keyboardShortcutsLabel: 'Keyboard shortcuts & command palette',
     keyboardShortcutsDescription:
       'Enable Ctrl/Cmd+K quick search and single-key shortcuts (N, /, ?) outside text inputs.',

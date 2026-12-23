@@ -1,7 +1,7 @@
 # Phase 30B: Dashboard Visual Evolution, Theme-Aware Motifs & Discreet Orange Cat Familiar v1
 
-- **Status:** Planned (Depends on Phase 30A)
-- **Target Version:** `v3.6.0`
+- **Status:** Completed (`v3.5.0` — shared across Phase 30A/30B/30C per user direction)
+- **Target Version:** `v3.5.0` (shared across Phase 30A/30B/30C per user direction)
 - **Target Scope:** 100% Open-Source Local-First Web (`AGPL-3.0`)
 - **Goal:** Bring Pawlum's theme engine to life on the Dashboard (`/`) without duplicating layouts or compromising minimalist users: add a compact **Last 30 Days Activity Widget** (with cat-paw heatmap cells under `feline`), refine **Currently Reading** with subtle top-edge ears and a **yarn-ball & thread progress bar** under `feline`, introduce a bottom **Quick Discovery Shelf** (architectural minimalist shelf vs. warm feline shelf with offline TBR fallback), and debut the single, discreet **Orange Cat Reading Familiar v1** (collapsible/hideable corner companion reporting real daily reading stats, ready to anchor Phase 35's Reading Companion and Phase 36's Gamification).
 
@@ -37,11 +37,11 @@
 
 ## 2. Atomic Tasks
 
-- [ ] **[Task 30B.1: Dashboard Last 30 Days Activity Widget & Feline Paw Heatmap Cells](task-30b.1-last-30-days-activity-widget-and-paw-cells.md)**
-- [ ] **[Task 30B.2: Currently Reading Hero — Subtle Ear Frame & Yarn-Ball Progress Bar](task-30b.2-currently-reading-hero-feline-ears-and-yarn-progress.md)**
-- [ ] **[Task 30B.3: Dashboard Quick Discovery Shelf (Theme-Aware & Offline-Safe)](task-30b.3-quick-discovery-shelf-and-offline-fallback.md)**
-- [ ] **[Task 30B.4: Discreet Orange Cat Reading Familiar v1 (Collapsible, Data-Driven & Settings-Governed)](task-30b.4-discreet-orange-cat-familiar-v1.md)**
-- [ ] **[Task 30B.5: Bilingual i18n Parity, Multi-Viewport E2E & `v3.6.0` Tier-2 Sync](task-30b.5-e2e-verification-and-tier2-sync.md)**
+- [x] **[Task 30B.1: Dashboard Last 30 Days Activity Widget & Feline Paw Heatmap Cells](task-30b.1-last-30-days-activity-widget-and-paw-cells.md)**
+- [x] **[Task 30B.2: Currently Reading Hero — Subtle Ear Frame & Yarn-Ball Progress Bar](task-30b.2-currently-reading-hero-feline-ears-and-yarn-progress.md)**
+- [x] **[Task 30B.3: Dashboard Quick Discovery Shelf (Theme-Aware & Offline-Safe)](task-30b.3-quick-discovery-shelf-and-offline-fallback.md)**
+- [x] **[Task 30B.4: Discreet Orange Cat Reading Familiar v1 (Collapsible, Data-Driven & Settings-Governed)](task-30b.4-discreet-orange-cat-familiar-v1.md)**
+- [x] **[Task 30B.5: Bilingual i18n Parity, Multi-Viewport E2E & `v3.5.0` Tier-2 Sync](task-30b.5-e2e-verification-and-tier2-sync.md)**
 
 ---
 

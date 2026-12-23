@@ -392,6 +392,51 @@
       </button>
     </div>
 
+    <!-- Row 5b-2: Dashboard Quick Discovery Shelf -->
+    <div
+      data-setting-id="pref-dashboard-discovery-shelf"
+      data-testid="pref-row-dashboard-discovery-shelf"
+      class="flex items-center justify-between gap-4 py-4"
+    >
+      <div class="min-w-0 space-y-0.5">
+        <span
+          id="settings-dashboard-discovery-shelf-label"
+          class="block text-sm font-semibold text-ink"
+        >
+          {{ i18n.t().settings.preferences.dashboardDiscoveryShelfLabel }}
+        </span>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.preferences.dashboardDiscoveryShelfDescription }}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        data-testid="toggle-dashboard-discovery-shelf"
+        [attr.aria-checked]="appPreferences.showDashboardDiscoveryShelf()"
+        aria-labelledby="settings-dashboard-discovery-shelf-label"
+        (click)="toggleDashboardDiscoveryShelf()"
+        [class]="
+          appPreferences.showDashboardDiscoveryShelf()
+            ? 'border-accent bg-accent'
+            : 'border-subtle bg-surface-subtle'
+        "
+        class="relative inline-flex h-7 w-12 min-w-[48px] shrink-0 cursor-pointer items-center rounded-full border p-0.5 transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      >
+        <span class="sr-only">
+          {{ i18n.t().settings.preferences.dashboardDiscoveryShelfLabel }}
+        </span>
+        <span
+          [class]="
+            appPreferences.showDashboardDiscoveryShelf()
+              ? 'translate-x-5 bg-white'
+              : 'translate-x-0 bg-ink-muted'
+          "
+          class="pointer-events-none inline-block h-5 w-5 rounded-full shadow-xs transition-transform"
+        ></span>
+      </button>
+    </div>
+
     <!-- Row 5c: Contextual Top Header Bar -->
     <div
       data-setting-id="pref-top-header"
@@ -428,6 +473,44 @@
           class="pointer-events-none inline-block h-5 w-5 rounded-full shadow-xs transition-transform"
         ></span>
       </button>
+    </div>
+
+    <!-- Row 5d: Reading Companion Mascot -->
+    <div
+      data-setting-id="pref-reading-familiar"
+      data-testid="pref-row-reading-familiar"
+      class="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+    >
+      <div class="min-w-0 space-y-0.5">
+        <span id="settings-reading-familiar-label" class="block text-sm font-semibold text-ink">
+          {{ i18n.t().settings.preferences.readingFamiliarLabel }}
+        </span>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.preferences.readingFamiliarDescription }}
+        </p>
+      </div>
+      <div
+        role="group"
+        aria-labelledby="settings-reading-familiar-label"
+        class="grid w-full grid-cols-3 gap-1 rounded-[0.875rem] border border-subtle bg-surface-subtle p-1 sm:w-auto sm:min-w-[20rem] sm:shrink-0"
+      >
+        @for (mode of readingFamiliarModes; track mode) {
+          <button
+            type="button"
+            [attr.data-testid]="'reading-familiar-mode-' + mode + '-btn'"
+            [attr.aria-pressed]="appPreferences.readingFamiliarMode() === mode"
+            (click)="setReadingFamiliarMode(mode)"
+            [class]="
+              appPreferences.readingFamiliarMode() === mode
+                ? 'bg-surface-elevated text-ink shadow-sm'
+                : 'text-ink-secondary hover:text-ink'
+            "
+            class="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center rounded-[0.625rem] px-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          >
+            <span class="truncate">{{ getReadingFamiliarModeLabel(mode) }}</span>
+          </button>
+        }
+      </div>
     </div>
 
     <!-- Row 6: Reduced Motion Override -->

@@ -1,0 +1,181 @@
+<article
+  class="flex h-full flex-col justify-between rounded-3xl border border-subtle bg-surface p-5 shadow-sm transition-colors sm:p-6"
+  [attr.data-cell-style]="isFelineTheme() ? 'paw' : 'square'"
+>
+  <!-- Shared lightweight SVG paw symbol for feline theme -->
+  @if (isFelineTheme()) {
+    <svg class="hidden" aria-hidden="true" width="0" height="0" focusable="false">
+      <defs>
+        <symbol id="pawlum-paw-cell" viewBox="0 0 24 24">
+          <ellipse cx="6.2" cy="10.2" rx="2.1" ry="2.7" transform="rotate(-18 6.2 10.2)" />
+          <ellipse cx="10.1" cy="6.6" rx="2.0" ry="2.8" transform="rotate(-6 10.1 6.6)" />
+          <ellipse cx="14.2" cy="6.6" rx="2.0" ry="2.8" transform="rotate(6 14.2 6.6)" />
+          <ellipse cx="18.0" cy="10.2" rx="2.1" ry="2.7" transform="rotate(18 18.0 10.2)" />
+          <path
+            d="M12.1 11.4c-3.1 0-5.4 2.5-5.4 5.1 0 1.8 1.3 3 2.9 3 1 0 1.8-.5 2.5-.5s1.5.5 2.5.5c1.6 0 2.9-1.2 2.9-3 0-2.6-2.3-5.1-5.4-5.1Z"
+          />
+        </symbol>
+      </defs>
+    </svg>
+  }
+
+  <!-- Header -->
+  <div class="flex flex-wrap items-baseline justify-between gap-2">
+    <div>
+      <h3 class="text-xs font-bold tracking-wider text-ink-muted uppercase">
+        {{ i18n.t().dashboard.monthlyActivity.title }}
+      </h3>
+      <p class="mt-0.5 text-[11px] text-ink-secondary tabular-nums">
+        {{ summary().activeDays }} {{ i18n.t().dashboard.monthlyActivity.activeDaysLabel }}
+      </p>
+    </div>
+    <a
+      routerLink="/stats"
+      class="inline-flex items-center gap-1 text-xs font-semibold text-accent-soft-text transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      <span>{{ i18n.t().dashboard.monthlyActivity.viewStatsAction }}</span>
+      <span aria-hidden="true">→</span>
+    </a>
+  </div>
+
+  <!-- Rolling 30-day totals -->
+  <div class="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+    <div class="min-w-0 space-y-0.5">
+      <span class="block truncate text-[11px] text-ink-secondary">
+        {{ i18n.t().dashboard.monthlyActivity.pagesLabel }}
+      </span>
+      <div
+        class="truncate text-lg font-bold text-ink tabular-nums sm:text-xl"
+        data-testid="monthly-pages-total"
+      >
+        {{ formattedPages() }}
+      </div>
+    </div>
+    <div class="min-w-0 space-y-0.5">
+      <span class="block truncate text-[11px] text-ink-secondary">
+        {{ i18n.t().dashboard.monthlyActivity.timeLabel }}
+      </span>
+      <div
+        class="truncate text-lg font-bold text-ink tabular-nums sm:text-xl"
+        data-testid="monthly-time-total"
+      >
+        {{ formattedDuration() }}
+      </div>
+    </div>
+    <div class="min-w-0 space-y-0.5">
+      <span class="block truncate text-[11px] text-ink-secondary">
+        {{ i18n.t().dashboard.monthlyActivity.completedLabel }}
+      </span>
+      <div
+        class="truncate text-lg font-bold text-ink tabular-nums sm:text-xl"
+        data-testid="monthly-completed-total"
+      >
+        {{ summary().booksCompleted }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Mon–Sun aligned mini-calendar grid -->
+  <div class="mt-4">
+    <div class="mb-1.5 grid grid-cols-7 gap-1 text-center" aria-hidden="true">
+      @for (dayLabel of weekdayHeaders(); track $index) {
+        <span class="text-[10px] font-bold text-ink-muted uppercase">
+          {{ dayLabel }}
+        </span>
+      }
+    </div>
+
+    <div
+      class="grid grid-cols-7 gap-1 sm:gap-1.5"
+      role="grid"
+      [attr.aria-label]="i18n.t().dashboard.monthlyActivity.gridAria"
+    >
+      @for (cell of summary().cells; track cell.dateIso) {
+        @if (cell.inWindow) {
+          @if (isFelineTheme()) {
+            <div
+              role="gridcell"
+              class="flex aspect-square w-full items-center justify-center rounded-md"
+              [class.bg-surface-subtle]="cell.intensity === 0"
+              [class.ring-1]="cell.isToday"
+              [class.ring-accent]="cell.isToday"
+              [attr.data-activity-level]="cell.intensity"
+              [attr.data-activity-date]="cell.dateIso"
+              [attr.title]="getCellTitle(cell)"
+              [attr.aria-label]="getCellTitle(cell)"
+            >
+              <svg
+                class="h-4 w-4 sm:h-[18px] sm:w-[18px]"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                [style.color]="cell.intensity === 0 ? 'var(--text-muted)' : 'var(--accent-primary)'"
+                [style.opacity]="getPawOpacity(cell.intensity)"
+              >
+                <use href="#pawlum-paw-cell" fill="currentColor" />
+              </svg>
+            </div>
+          } @else {
+            <div
+              role="gridcell"
+              class="aspect-square w-full"
+              [class.rounded-[2px]]="isMinimalTheme()"
+              [class.rounded-[4px]]="!isMinimalTheme()"
+              [class.bg-surface-subtle]="cell.intensity === 0"
+              [class.ring-1]="cell.isToday"
+              [class.ring-accent]="cell.isToday"
+              [class.ring-offset-1]="cell.isToday"
+              [class.ring-offset-surface]="cell.isToday"
+              [style.background-color]="cell.intensity > 0 ? 'var(--accent-primary)' : null"
+              [style.opacity]="getSquareOpacity(cell.intensity)"
+              [attr.data-activity-level]="cell.intensity"
+              [attr.data-activity-date]="cell.dateIso"
+              [attr.title]="getCellTitle(cell)"
+              [attr.aria-label]="getCellTitle(cell)"
+            ></div>
+          }
+        } @else {
+          <div
+            role="presentation"
+            aria-hidden="true"
+            class="aspect-square w-full opacity-20"
+            [class.rounded-[2px]]="isMinimalTheme()"
+            [class.rounded-[4px]]="!isMinimalTheme()"
+            [class.bg-surface-subtle]="!isFelineTheme()"
+          ></div>
+        }
+      }
+    </div>
+  </div>
+
+  <!-- Compact intensity legend -->
+  <div
+    class="mt-3 flex items-center justify-end gap-1.5 text-[10px] font-medium text-ink-muted"
+    aria-hidden="true"
+  >
+    <span>{{ i18n.t().dashboard.monthlyActivity.lessLabel }}</span>
+    <div class="flex items-center gap-1">
+      @for (level of legendLevels; track level) {
+        @if (isFelineTheme()) {
+          <svg
+            class="h-3 w-3"
+            viewBox="0 0 24 24"
+            [style.color]="level === 0 ? 'var(--text-muted)' : 'var(--accent-primary)'"
+            [style.opacity]="getPawOpacity(level)"
+          >
+            <use href="#pawlum-paw-cell" fill="currentColor" />
+          </svg>
+        } @else {
+          <span
+            class="block h-2.5 w-2.5"
+            [class.rounded-[2px]]="isMinimalTheme()"
+            [class.rounded-[3px]]="!isMinimalTheme()"
+            [class.bg-surface-subtle]="level === 0"
+            [style.background-color]="level > 0 ? 'var(--accent-primary)' : null"
+            [style.opacity]="getSquareOpacity(level)"
+          ></span>
+        }
+      }
+    </div>
+    <span>{{ i18n.t().dashboard.monthlyActivity.moreLabel }}</span>
+  </div>
+</article>

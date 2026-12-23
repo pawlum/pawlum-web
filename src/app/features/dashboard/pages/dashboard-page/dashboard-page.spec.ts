@@ -200,11 +200,19 @@ describe('DashboardPage', () => {
     expect(root.textContent).not.toContain('Total (6m)');
     expect(root.querySelectorAll('[role="list"] [role="listitem"]').length).toBe(0);
 
-    const statsLink = root.querySelector('a[href="/stats"]');
-    expect(statsLink).not.toBeNull();
-    expect(statsLink?.textContent).toContain('Ver historial');
+    const statsLinks = Array.from(root.querySelectorAll('a[href="/stats"]'));
+    expect(statsLinks.length).toBeGreaterThanOrEqual(2);
 
-    const metricsCard = statsLink?.closest('article');
+    const monthlyWidget = root.querySelector('app-monthly-activity-widget');
+    expect(monthlyWidget).not.toBeNull();
+    expect(monthlyWidget?.querySelector('a[href="/stats"]')?.textContent).toContain(
+      'Ver estadísticas'
+    );
+
+    const quickMetricsLink = statsLinks.find((link) => link.textContent?.includes('Ver historial'));
+    expect(quickMetricsLink).not.toBeUndefined();
+
+    const metricsCard = quickMetricsLink?.closest('article');
     expect(metricsCard?.className).toContain('h-full');
   });
 

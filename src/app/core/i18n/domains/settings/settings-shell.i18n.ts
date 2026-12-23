@@ -69,8 +69,15 @@ export interface SettingsShellI18n {
     adaptiveTintDescription: string;
     dashboardQuoteRecallLabel: string;
     dashboardQuoteRecallDescription: string;
+    dashboardDiscoveryShelfLabel: string;
+    dashboardDiscoveryShelfDescription: string;
     showTopHeaderLabel: string;
     showTopHeaderDescription: string;
+    readingFamiliarLabel: string;
+    readingFamiliarDescription: string;
+    readingFamiliarAuto: string;
+    readingFamiliarAlways: string;
+    readingFamiliarHidden: string;
     keyboardShortcutsLabel: string;
     keyboardShortcutsDescription: string;
     reducedMotionLabel: string;
@@ -165,9 +172,18 @@ export const ES_SETTINGS_SHELL: SettingsShellI18n = {
     dashboardQuoteRecallLabel: 'Recuerdo de citas y notas en Inicio',
     dashboardQuoteRecallDescription:
       'Muestra una tarjeta aleatoria en el panel principal cuando tienes citas, notas o marcadores guardados.',
+    dashboardDiscoveryShelfLabel: 'Estantería de descubrimientos en Inicio',
+    dashboardDiscoveryShelfDescription:
+      'Muestra una estantería inferior con recomendaciones locales o libros pendientes de tu biblioteca.',
     showTopHeaderLabel: 'Barra superior de acciones rápidas',
     showTopHeaderDescription:
       'Muestra búsqueda rápida, racha actual y el botón de añadir libro en Inicio, Biblioteca, Sagas, Explorar y Stats.',
+    readingFamiliarLabel: 'Mascota compañera de lectura',
+    readingFamiliarDescription:
+      'Muestra un discreto gato naranja con tu resumen diario real. Se oculta siempre dentro del lector.',
+    readingFamiliarAuto: 'Automático (Felino)',
+    readingFamiliarAlways: 'Siempre visible',
+    readingFamiliarHidden: 'Oculto',
     keyboardShortcutsLabel: 'Atajos de teclado y paleta de comandos',
     keyboardShortcutsDescription:
       'Habilita Ctrl/Cmd+K para buscar y atajos rápidos (N, /, ?) fuera de campos de texto.',
