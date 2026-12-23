@@ -49,12 +49,16 @@ describe('BrandLogoComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Pawlum');
   });
 
-  it('should adapt automatically to monochrome variant under the minimal theme pack', () => {
+  it('should stay in full-color variant across all theme packs when variant is auto', () => {
+    const svg = fixture.nativeElement.querySelector('svg') as SVGElement;
+
     themeService.setThemePack('minimal');
     fixture.detectChanges();
+    expect(svg.getAttribute('data-brand-variant')).toBe('color');
 
-    const svg = fixture.nativeElement.querySelector('svg') as SVGElement;
-    expect(svg.getAttribute('data-brand-variant')).toBe('mono');
+    themeService.setThemePack('editorial');
+    fixture.detectChanges();
+    expect(svg.getAttribute('data-brand-variant')).toBe('color');
 
     themeService.setThemePack('feline');
     fixture.detectChanges();

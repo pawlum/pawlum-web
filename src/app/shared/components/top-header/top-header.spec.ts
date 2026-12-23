@@ -115,4 +115,27 @@ describe('TopHeaderComponent', () => {
     expect(header.className).toContain('top-20');
     expect(header.className).toContain('md:top-20');
   });
+
+  it('aligns desktop search bar flush left and hides empty left wrapper when dock is at top', () => {
+    const fixture = TestBed.createComponent(TopHeaderComponent);
+    const dockPosition = TestBed.inject(DockPositionService);
+    const host = fixture.nativeElement as HTMLElement;
+
+    dockPosition.setDesktopPosition('top');
+    fixture.detectChanges();
+
+    const searchBtn = host.querySelector(
+      '[data-testid="top-header-search-desktop"]'
+    ) as HTMLElement;
+    const logoWrapper = host.querySelector('[data-testid="top-header-logo-mobile"]')?.parentElement;
+    expect(searchBtn.classList.contains('md:mr-auto')).toBe(true);
+    expect(logoWrapper?.classList.contains('md:hidden')).toBe(true);
+
+    for (const pos of ['left', 'right', 'bottom'] as const) {
+      dockPosition.setDesktopPosition(pos);
+      fixture.detectChanges();
+      expect(searchBtn.classList.contains('md:mr-auto')).toBe(false);
+      expect(logoWrapper?.classList.contains('md:hidden')).toBe(false);
+    }
+  });
 });

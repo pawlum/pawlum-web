@@ -180,8 +180,8 @@ export const ES_SETTINGS_SHELL: SettingsShellI18n = {
       'Muestra búsqueda rápida, racha actual y el botón de añadir libro en Inicio, Biblioteca, Sagas, Explorar y Stats.',
     readingFamiliarLabel: 'Mascota compañera de lectura',
     readingFamiliarDescription:
-      'Muestra un discreto gato naranja con tu resumen diario real. Se oculta siempre dentro del lector.',
-    readingFamiliarAuto: 'Automático (Felino)',
+      'Muestra un discreto gato naranja en todos los temas con tu resumen diario real. Se oculta siempre dentro del lector.',
+    readingFamiliarAuto: 'Automático (Todos los temas)',
     readingFamiliarAlways: 'Siempre visible',
     readingFamiliarHidden: 'Oculto',
     keyboardShortcutsLabel: 'Atajos de teclado y paleta de comandos',

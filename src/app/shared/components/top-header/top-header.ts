@@ -4,13 +4,7 @@ import { BrandLogoComponent } from '@core/components/brand-logo/brand-logo';
 import { I18nService } from '@core/i18n/i18n.service';
 import { LucideDynamicIcon, LucideFlame, LucidePlus, LucideSearch } from '@core/icons/lucide-icons';
 import { DockPositionService } from '@core/services/dock-position.service';
-
-const PRIMARY_HEADER_ROUTES = new Set(['/', '/books', '/series', '/explore', '/stats']);
-
-export function isPrimaryHeaderRoute(url: string): boolean {
-  const cleanPath = (url.split(/[?#]/, 1)[0] || '/').replace(/\/+$/, '') || '/';
-  return PRIMARY_HEADER_ROUTES.has(cleanPath);
-}
+export { isPrimaryHeaderRoute } from '@core/utils/header-route.utils';
 
 @Component({
   selector: 'app-top-header',
@@ -43,6 +37,8 @@ export class TopHeaderComponent {
   protected readonly showDesktopLogo = computed(
     () => this.dockPosition.desktopPosition() === 'bottom'
   );
+
+  protected readonly isTopDock = computed(() => this.dockPosition.desktopPosition() === 'top');
 
   protected readonly streakAriaLabel = computed(() => {
     const days = this.normalizedStreak();

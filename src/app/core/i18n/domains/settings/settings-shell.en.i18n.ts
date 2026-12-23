@@ -85,8 +85,8 @@ export const EN_SETTINGS_SHELL: SettingsShellI18n = {
       'Show quick search, active streak, and the add-book button on Home, Library, Series, Explore, and Stats.',
     readingFamiliarLabel: 'Reading companion mascot',
     readingFamiliarDescription:
-      'Shows a discreet orange cat with your real daily reading telemetry. Always hidden inside the reader.',
-    readingFamiliarAuto: 'Auto (Feline)',
+      'Shows a discreet orange cat across all themes with your real daily reading telemetry. Always hidden inside the reader.',
+    readingFamiliarAuto: 'Auto (All themes)',
     readingFamiliarAlways: 'Always visible',
     readingFamiliarHidden: 'Hidden',
     keyboardShortcutsLabel: 'Keyboard shortcuts & command palette',

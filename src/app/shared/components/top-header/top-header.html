@@ -8,7 +8,10 @@
     class="mx-auto flex h-full w-full max-w-[var(--page-max-width,1720px)] flex-nowrap items-center justify-between gap-2 px-3 sm:px-6"
   >
     <!-- Left: Brand logo (always on mobile; desktop only when dock is at bottom) -->
-    <div class="flex min-w-0 shrink-0 items-center">
+    <div
+      class="flex min-w-0 shrink-0 items-center"
+      [class.md:hidden]="isTopDock() && !showDesktopLogo()"
+    >
       <a
         routerLink="/"
         data-testid="top-header-logo-mobile"
@@ -35,6 +38,7 @@
       data-testid="top-header-search-desktop"
       [attr.aria-label]="i18n.t().topHeader.searchAria"
       (click)="openSearch.emit()"
+      [class.md:mr-auto]="isTopDock()"
       class="hidden h-10 max-w-md min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 rounded-xl border border-subtle bg-surface-subtle/80 px-3.5 text-sm text-ink-muted transition-colors hover:border-strong hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none md:inline-flex"
     >
       <span class="flex min-w-0 items-center gap-2">

@@ -20,15 +20,17 @@ describe('ReadingFamiliarComponent', () => {
 
   it('resolves visibility rules for auto, always, hidden, and reader routes', () => {
     expect(isReadingFamiliarVisible('auto', 'feline', false)).toBe(true);
-    expect(isReadingFamiliarVisible('auto', 'editorial', false)).toBe(false);
-    expect(isReadingFamiliarVisible('auto', 'minimal', false)).toBe(false);
+    expect(isReadingFamiliarVisible('auto', 'editorial', false)).toBe(true);
+    expect(isReadingFamiliarVisible('auto', 'minimal', false)).toBe(true);
 
     expect(isReadingFamiliarVisible('always', 'editorial', false)).toBe(true);
     expect(isReadingFamiliarVisible('always', 'minimal', false)).toBe(true);
     expect(isReadingFamiliarVisible('hidden', 'feline', false)).toBe(false);
+    expect(isReadingFamiliarVisible('hidden', 'editorial', false)).toBe(false);
 
     expect(isReadingFamiliarVisible('always', 'feline', true)).toBe(false);
     expect(isReadingFamiliarVisible('auto', 'feline', true)).toBe(false);
+    expect(isReadingFamiliarVisible('auto', 'editorial', true)).toBe(false);
   });
 
   it('transitions mood states from sleeping to reading to celebrating based on real telemetry', () => {

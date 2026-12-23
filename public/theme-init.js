@@ -46,7 +46,7 @@
     }
     root.setAttribute(
       'data-theme-pack',
-      themePack && validThemePacks.includes(themePack) ? themePack : 'editorial'
+      themePack && validThemePacks.includes(themePack) ? themePack : 'feline'
     );
     root.setAttribute('data-content-width', contentWidth);
     root.style.setProperty('--page-max-width', widthMap[contentWidth]);
