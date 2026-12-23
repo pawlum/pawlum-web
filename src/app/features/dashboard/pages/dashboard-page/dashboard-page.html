@@ -68,7 +68,11 @@
       />
 
       <!-- Rolling 30-Day Activity Widget -->
-      <app-monthly-activity-widget [logs]="allLogs()" [books]="allBooks()" />
+      <app-monthly-activity-widget
+        [logs]="allLogs()"
+        [books]="allBooks()"
+        (daySelected)="handleActivityDaySelected($event)"
+      />
 
       <!-- Quick Metrics Summary Card -->
       <article
@@ -212,6 +216,7 @@
         [suspended]="editingSessionLog() !== null"
         (closed)="showSessionsHistory.set(false)"
         (editRequested)="editingSessionLog.set($event)"
+        (bookSelected)="handleSelectBookFromHistory($event)"
       />
     }
   }
@@ -234,6 +239,19 @@
       <app-explore-book-preview-modal
         [book]="previewBook"
         (closed)="selectedExploreBook.set(null)"
+      />
+    }
+  }
+
+  <!-- Day Activity Detail Modal (Opened from Monthly Activity Grid) -->
+  @defer (when selectedActivityDate()) {
+    @if (selectedActivityDate(); as dateIso) {
+      <app-day-activity-modal
+        [dateIso]="dateIso"
+        [logs]="allLogs()"
+        [books]="allBooks()"
+        (closed)="handleCloseDayActivity()"
+        (bookSelected)="handleSelectBookFromDayActivity($event)"
       />
     }
   }

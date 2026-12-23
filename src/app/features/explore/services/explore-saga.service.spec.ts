@@ -59,6 +59,12 @@ describe('ExploreSagaService', () => {
     offlineMode.set(false);
     booksSignal.set([]);
     vi.clearAllMocks();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ docs: [], items: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
 
     TestBed.configureTestingModule({
       providers: [
@@ -395,5 +401,97 @@ describe('ExploreSagaService', () => {
     expect(added?.currentPage).toBe(0);
     expect(added?.totalPages).toBe(444);
     expect(added?.series).toEqual({ id: 'series-1', name: 'Dune', volumeNumber: 3 });
+  });
+
+  it('backfills empty recommended saga covers from local library without extra network calls', async () => {
+    booksSignal.set([
+      {
+        id: 'local-dune-1',
+        title: 'Dune',
+        author: 'Frank Herbert',
+        coverUrl: 'idb-cover://local-dune-1',
+        totalPages: 600,
+        currentPage: 120,
+        status: 'reading',
+        series: { id: 's-dune', name: 'Dune', volumeNumber: 1 },
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ]);
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ docs: [], items: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+
+    seriesLookupMock.lookupSeries.mockImplementation(async (query: string) => ({
+      status: 'success',
+      candidates: [
+        {
+          id: `wikidata:${query}`,
+          source: 'wikidata',
+          title: query,
+          authors: ['Author'],
+          volumes: [
+            { title: `${query} 1`, volumeNumber: 1 },
+            { title: `${query} 2`, volumeNumber: 2 },
+          ],
+          matchScore: 90,
+        },
+      ],
+    }));
+
+    const profile: ReaderTasteProfile = {
+      ...makeColdStartProfile(),
+      isColdStart: false,
+      totalBooks: 1,
+      eligibleBooksCount: 1,
+      favoriteAuthors: [
+        {
+          name: 'Frank Herbert',
+          normalizedName: 'frank herbert',
+          bookCount: 1,
+          completedCount: 0,
+          ratedCount: 0,
+          averageRating: 0,
+          score: 1,
+          isFavorite: true,
+        },
+      ],
+      topGenres: [],
+    };
+
+    const service = TestBed.inject(ExploreSagaService);
+    vi.spyOn(service, 'loadAuthorSagas').mockResolvedValue({
+      items: [
+        {
+          id: 'wd:dune',
+          title: 'Dune',
+          normalizedKey: 'dune',
+          authors: ['Frank Herbert'],
+          expectedVolumes: 3,
+          genres: [],
+          coverUrls: [],
+          volumes: [
+            { id: 'd1', title: 'Dune', author: 'Frank Herbert', volumeNumber: 1 },
+            { id: 'd2', title: 'Dune Messiah', author: 'Frank Herbert', volumeNumber: 2 },
+          ],
+          source: 'wikidata',
+          fetchedAt: Date.now(),
+        },
+      ],
+      origin: 'network',
+      fetchedAt: Date.now(),
+    });
+
+    const res = await service.loadRecommendedSagas(profile, []);
+    const dune = res.items.find((i) => i.normalizedKey === 'dune');
+    expect(dune?.coverUrls).toEqual(['idb-cover://local-dune-1']);
+    // Remote fallback may run for other curated sagas lacking local matches,
+    // but Dune itself already resolved locally.
+    const duneCalls = fetchSpy.mock.calls.filter(([url]) => String(url).includes('Dune'));
+    expect(duneCalls.length).toBe(0);
   });
 });

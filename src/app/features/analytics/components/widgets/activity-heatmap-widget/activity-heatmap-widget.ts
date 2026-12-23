@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
+import { ThemeService } from '../../../../../core/services/theme.service';
 import {
   formatLocalizedDate,
   getDateTimeFormatter,
@@ -46,11 +47,13 @@ export interface HeatmapMonthLabel {
 export class ActivityHeatmapWidgetComponent {
   readonly i18n = inject(I18nService);
   private readonly analyticsService = inject(AnalyticsService);
+  private readonly themeService = inject(ThemeService);
 
   readonly daySelected = output<AnalyticsHeatmapCell>();
 
   readonly heatmap = this.analyticsService.heatmapData;
   readonly showTimeMetrics = this.analyticsService.showTimeMetrics;
+  protected readonly isFelineTheme = computed(() => this.themeService.themePack() === 'feline');
 
   readonly selectedCell = signal<AnalyticsHeatmapCell | null>(null);
   readonly hoveredCell = signal<AnalyticsHeatmapCell | null>(null);
@@ -131,6 +134,21 @@ export class ActivityHeatmapWidgetComponent {
         return 'var(--accent-primary)';
       default:
         return null;
+    }
+  }
+
+  pawOpacity(level: HeatmapIntensityLevel): number {
+    switch (level) {
+      case 1:
+        return 0.38;
+      case 2:
+        return 0.6;
+      case 3:
+        return 0.82;
+      case 4:
+        return 1;
+      default:
+        return 0.22;
     }
   }
 

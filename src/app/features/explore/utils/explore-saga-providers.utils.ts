@@ -36,6 +36,8 @@ const MAX_COVER_URLS = 4;
 const MAX_VOLUMES_PER_SAGA = 100;
 const VOLUME_HYDRATION_TIMEOUT_MS = 3500;
 const VOLUME_HYDRATION_CONCURRENCY = 3;
+const COVER_BACKFILL_CONCURRENCY = 2;
+const COVER_BACKFILL_TIMEOUT_MS = 3000;
 
 function escapeSparqlLiteral(raw: string): string {
   return raw.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\s+/g, ' ').trim();
@@ -464,6 +466,155 @@ async function hydrateSingleVolume(
     clearTimeout(timeoutId);
     options.signal?.removeEventListener('abort', onAbort);
   }
+}
+
+function hasAnySagaCover(saga: ExploreSagaItem): boolean {
+  return saga.coverUrls.length > 0 || saga.volumes.some((v) => Boolean(v.coverUrl));
+}
+
+export function backfillSagaCoversFromLibrary(
+  sagas: readonly ExploreSagaItem[],
+  libraryBooks: readonly Book[]
+): ExploreSagaItem[] {
+  if (sagas.length === 0 || libraryBooks.length === 0) {
+    return [...sagas];
+  }
+
+  const bySeriesKey = new Map<string, { url: string; vol: number }>();
+  const byTitleAuthor = new Map<string, string>();
+  const byTitleOnly = new Map<string, string>();
+
+  for (const book of libraryBooks) {
+    const coverUrl = book.coverUrl?.trim();
+    if (!coverUrl) continue;
+
+    if (book.series?.name) {
+      const sKey = normalizeSeriesKey(book.series.name);
+      if (sKey) {
+        const volNum = book.series.volumeNumber ?? Number.MAX_SAFE_INTEGER;
+        const prev = bySeriesKey.get(sKey);
+        if (!prev || volNum < prev.vol) {
+          bySeriesKey.set(sKey, { url: coverUrl, vol: volNum });
+        }
+      }
+    }
+
+    if (book.title) {
+      const taKey = buildTitleAuthorKey(book.title, book.author ?? '');
+      if (!byTitleAuthor.has(taKey)) byTitleAuthor.set(taKey, coverUrl);
+      const tKey = buildTitleAuthorKey(book.title, '');
+      if (!byTitleOnly.has(tKey)) byTitleOnly.set(tKey, coverUrl);
+    }
+  }
+
+  return sagas.map((saga) => {
+    if (hasAnySagaCover(saga)) return saga;
+
+    const sagaKey = saga.normalizedKey || normalizeSeriesKey(saga.title);
+    let fallbackCover = sagaKey ? bySeriesKey.get(sagaKey)?.url : undefined;
+
+    if (!fallbackCover) {
+      for (const vol of saga.volumes) {
+        const author = vol.author || saga.authors[0] || '';
+        fallbackCover =
+          byTitleAuthor.get(buildTitleAuthorKey(vol.title, author)) ??
+          byTitleOnly.get(buildTitleAuthorKey(vol.title, ''));
+        if (fallbackCover) break;
+      }
+    }
+
+    if (!fallbackCover) return saga;
+    return { ...saga, coverUrls: [fallbackCover] };
+  });
+}
+
+async function resolveFirstVolumeRemoteCover(
+  saga: ExploreSagaItem,
+  options: { signal?: AbortSignal; preferredLang?: 'es' | 'en' } = {}
+): Promise<string | undefined> {
+  const firstVolume = saga.volumes[0];
+  const title = firstVolume?.title?.trim() || saga.title.trim();
+  const author = firstVolume?.author?.trim() || saga.authors[0]?.trim() || '';
+  const query = [title, author].filter(Boolean).join(' ').trim();
+  if (!query) return undefined;
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), COVER_BACKFILL_TIMEOUT_MS);
+  const onAbort = (): void => controller.abort();
+  options.signal?.addEventListener('abort', onAbort, { once: true });
+
+  try {
+    const hint = { query, title, author: author || undefined };
+    const [olRes, gbRes] = await Promise.allSettled([
+      fetchOpenLibrarySearchCandidates(hint, controller.signal),
+      fetchGoogleBooksSearchCandidates(hint, controller.signal),
+    ]);
+    const candidates = [
+      ...(gbRes.status === 'fulfilled' ? gbRes.value : []),
+      ...(olRes.status === 'fulfilled' ? olRes.value : []),
+    ].filter((c) => Boolean(c.coverUrl));
+    if (candidates.length === 0) return undefined;
+
+    const context = {
+      query,
+      title,
+      author: author || undefined,
+      preferredLanguage: options.preferredLang,
+    };
+    let best = candidates[0];
+    let bestScore = scoreCandidateRelevance(best, context);
+    for (let i = 1; i < candidates.length; i++) {
+      const score = scoreCandidateRelevance(candidates[i], context);
+      if (score > bestScore) {
+        best = candidates[i];
+        bestScore = score;
+      }
+    }
+    return best.coverUrl;
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timeoutId);
+    options.signal?.removeEventListener('abort', onAbort);
+  }
+}
+
+export async function backfillSagaCoversRemotely(
+  sagas: readonly ExploreSagaItem[],
+  options: { signal?: AbortSignal; preferredLang?: 'es' | 'en' } = {}
+): Promise<ExploreSagaItem[]> {
+  if (sagas.length === 0 || options.signal?.aborted) {
+    return [...sagas];
+  }
+
+  const missingIndices: number[] = [];
+  for (let i = 0; i < sagas.length; i++) {
+    if (!hasAnySagaCover(sagas[i])) {
+      missingIndices.push(i);
+    }
+  }
+  if (missingIndices.length === 0) {
+    return [...sagas];
+  }
+
+  const result = [...sagas];
+  let cursor = 0;
+
+  const runWorker = async (): Promise<void> => {
+    while (cursor < missingIndices.length) {
+      if (options.signal?.aborted) break;
+      const idx = missingIndices[cursor++];
+      const saga = result[idx];
+      const coverUrl = await resolveFirstVolumeRemoteCover(saga, options);
+      if (coverUrl) {
+        result[idx] = { ...saga, coverUrls: [coverUrl] };
+      }
+    }
+  };
+
+  const workerCount = Math.min(COVER_BACKFILL_CONCURRENCY, missingIndices.length);
+  await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+  return result;
 }
 
 export async function hydrateExploreSagaVolumes(

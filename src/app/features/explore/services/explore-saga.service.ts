@@ -28,6 +28,8 @@ import {
   type CuratedSagaSeed,
 } from '../utils/curated-sagas-by-genre.data';
 import {
+  backfillSagaCoversFromLibrary,
+  backfillSagaCoversRemotely,
   fetchOpenLibraryAuthorSagas,
   fetchWikidataAuthorSagas,
   hydrateExploreSagaVolumes,
@@ -227,9 +229,10 @@ export class ExploreSagaService {
       return { items: [], origin: 'empty', fetchedAt: now };
     }
 
-    this.sessionCache.set(cacheKey, merged);
-    void this.metadataCache.set('saga', cacheKey, merged, lang, SAGA_CACHE_TTL_MS);
-    return { items: merged, origin: 'network', fetchedAt: now };
+    const withCovers = await this.applyCoverBackfill(merged, { signal: options.signal });
+    this.sessionCache.set(cacheKey, withCovers);
+    void this.metadataCache.set('saga', cacheKey, withCovers, lang, SAGA_CACHE_TTL_MS);
+    return { items: withCovers, origin: 'network', fetchedAt: now };
   }
 
   async loadRecommendedSagas(
@@ -354,9 +357,24 @@ export class ExploreSagaService {
       return { items: [], origin: 'empty', fetchedAt: now };
     }
 
-    this.sessionCache.set(sessionKey, merged);
-    void this.metadataCache.set('explore', RECOMMENDED_SAGAS_CACHE_KEY, merged, lang, ttlMs);
-    return { items: merged, origin: 'network', fetchedAt: now };
+    const withCovers = await this.applyCoverBackfill(merged, { signal: options.signal });
+    this.sessionCache.set(sessionKey, withCovers);
+    void this.metadataCache.set('explore', RECOMMENDED_SAGAS_CACHE_KEY, withCovers, lang, ttlMs);
+    return { items: withCovers, origin: 'network', fetchedAt: now };
+  }
+
+  private async applyCoverBackfill(
+    sagas: readonly ExploreSagaItem[],
+    options: { signal?: AbortSignal } = {}
+  ): Promise<ExploreSagaItem[]> {
+    const localFilled = backfillSagaCoversFromLibrary(sagas, this.booksService.books());
+    if (this.appPreferences.offlineMode() || options.signal?.aborted) {
+      return localFilled;
+    }
+    return backfillSagaCoversRemotely(localFilled, {
+      signal: options.signal,
+      preferredLang: this.preferredLang(),
+    });
   }
 
   private async resolveCuratedSeeds(

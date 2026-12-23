@@ -1,11 +1,16 @@
-<!-- Desktop (>= 768px): Discreet bottom-right widget or 44x44 collapsed avatar -->
+<!-- Desktop (>= 768px): Discreet bottom-right widget or 44x44 collapsed avatar (freely draggable) -->
 <aside
+  #desktopContainer
   data-testid="reading-familiar-desktop"
   [attr.data-species]="species()"
   [attr.data-mood]="mood()"
+  [attr.data-dragging]="isDragging() ? 'true' : null"
+  [attr.data-custom-position]="customPosition() ? 'true' : null"
   [attr.aria-label]="i18n.t().readingFamiliar.regionAria"
-  class="fixed z-30 hidden transition-[bottom,right] duration-200 md:block"
-  [class]="desktopPositionClass() + ' ' + desktopRightClass()"
+  [class]="desktopHostClasses()"
+  [style.left.px]="customPosition()?.x ?? null"
+  [style.top.px]="customPosition()?.y ?? null"
+  [class.select-none]="isDragging()"
 >
   @if (isDesktopCollapsed()) {
     <button
@@ -14,8 +19,12 @@
       [attr.aria-label]="i18n.t().readingFamiliar.expandAria"
       [attr.title]="statusMessage()"
       aria-expanded="false"
-      (click)="expandDesktop()"
-      class="familiar-avatar-btn inline-flex h-11 w-11 items-center justify-center rounded-full border border-subtle bg-surface text-ink shadow-md transition-colors hover:border-accent-border hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      (pointerdown)="onDesktopPointerDown($event)"
+      (dblclick)="resetDesktopPosition($event)"
+      (click)="expandDesktop($event)"
+      class="familiar-drag-surface familiar-avatar-btn inline-flex h-11 w-11 items-center justify-center rounded-full border border-subtle bg-surface text-ink shadow-md transition-colors hover:border-accent-border hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      [class.cursor-grab]="!isDragging()"
+      [class.cursor-grabbing]="isDragging()"
     >
       <svg
         viewBox="0 0 48 48"
@@ -70,13 +79,19 @@
   } @else {
     <div
       data-testid="reading-familiar-card"
-      class="flex max-w-[240px] items-center gap-2 rounded-2xl border border-subtle bg-surface/95 py-2 pr-1.5 pl-2.5 shadow-lg backdrop-blur-sm"
+      (pointerdown)="onDesktopPointerDown($event)"
+      (dblclick)="resetDesktopPosition($event)"
+      class="familiar-drag-surface flex w-[300px] max-w-[calc(100vw-2rem)] items-center gap-2 rounded-2xl border border-subtle bg-surface/95 py-2 pr-1.5 pl-2.5 shadow-lg backdrop-blur-sm sm:w-[320px]"
+      [class.cursor-grab]="!isDragging()"
+      [class.cursor-grabbing]="isDragging()"
     >
       <button
         type="button"
         data-testid="reading-familiar-action-btn"
-        (click)="onPrimaryAction()"
+        (click)="onPrimaryAction($event)"
         class="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        [class.cursor-grab]="!isDragging()"
+        [class.cursor-grabbing]="isDragging()"
       >
         <div class="relative h-10 w-10 shrink-0">
           <svg
@@ -183,9 +198,20 @@
           <p class="truncate text-[0.7rem] font-semibold tracking-wide text-ink-muted">
             {{ moodLabel() }}
           </p>
-          <p data-testid="reading-familiar-status" class="truncate text-xs font-medium text-ink">
+          <p
+            data-testid="reading-familiar-status"
+            class="line-clamp-2 text-xs leading-snug font-medium text-ink"
+          >
             {{ statusMessage() }}
           </p>
+          @if (hasTodayActivity() && activeBookTitle()) {
+            <p
+              data-testid="reading-familiar-active-book"
+              class="mt-0.5 line-clamp-2 text-[0.7rem] leading-snug font-medium text-accent"
+            >
+              {{ activeBookTitle() }}
+            </p>
+          }
         </div>
       </button>
 
@@ -194,6 +220,8 @@
         data-testid="reading-familiar-collapse-btn"
         [attr.aria-label]="i18n.t().readingFamiliar.collapseAria"
         aria-expanded="true"
+        (pointerdown)="$event.stopPropagation()"
+        (dblclick)="$event.stopPropagation()"
         (click)="collapseDesktop()"
         class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
       >
@@ -215,7 +243,7 @@
     @if (isMobileExpanded()) {
       <div
         data-testid="reading-familiar-mobile-popover"
-        class="flex w-[min(240px,calc(100vw-2rem))] items-center gap-2 rounded-2xl border border-subtle bg-surface/95 py-2 pr-1.5 pl-3 shadow-xl backdrop-blur-sm"
+        class="flex w-[min(280px,calc(100vw-2rem))] items-center gap-2 rounded-2xl border border-subtle bg-surface/95 py-2 pr-1.5 pl-3 shadow-xl backdrop-blur-sm"
       >
         <button
           type="button"
@@ -223,7 +251,9 @@
           class="min-w-0 flex-1 text-left focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
         >
           <p class="truncate text-[0.7rem] font-semibold text-ink-muted">{{ moodLabel() }}</p>
-          <p class="truncate text-xs font-medium text-ink">{{ statusMessage() }}</p>
+          <p class="line-clamp-2 text-xs leading-snug font-medium text-ink">
+            {{ statusMessage() }}
+          </p>
         </button>
         <button
           type="button"

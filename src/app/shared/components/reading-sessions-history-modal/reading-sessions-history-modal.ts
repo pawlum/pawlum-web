@@ -36,6 +36,7 @@ export interface SessionHistoryRow {
   bookAuthor: string;
   coverUrl?: string;
   formattedDate: string;
+  hasBook: boolean;
 }
 
 const BATCH_SIZE = 50;
@@ -66,6 +67,7 @@ export class ReadingSessionsHistoryModalComponent {
 
   readonly closed = output<void>();
   readonly editRequested = output<ReadingLog>();
+  readonly bookSelected = output<string>();
 
   protected readonly ClockIcon = LucideClock;
   protected readonly CloseIcon = LucideX;
@@ -202,6 +204,7 @@ export class ReadingSessionsHistoryModalComponent {
         bookAuthor: book?.author || '',
         coverUrl: book?.coverUrl,
         formattedDate: formatLocalizedDate(log.date, true, locale),
+        hasBook: book !== undefined,
       };
     });
   });
@@ -313,6 +316,12 @@ export class ReadingSessionsHistoryModalComponent {
   protected loadMore(): void {
     const total = this.filteredLogs().length;
     this.visibleCount.update((current) => Math.min(total, current + BATCH_SIZE));
+  }
+
+  protected onSelectBook(bookId: string): void {
+    if (this.booksById().has(bookId)) {
+      this.bookSelected.emit(bookId);
+    }
   }
 
   protected onEdit(log: ReadingLog): void {

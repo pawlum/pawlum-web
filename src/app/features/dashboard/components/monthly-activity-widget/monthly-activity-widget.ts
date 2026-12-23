@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18nService } from '@core/i18n/i18n.service';
 import { ThemeService } from '@core/services/theme.service';
@@ -28,6 +28,8 @@ export class MonthlyActivityWidgetComponent {
   readonly books = input<Book[]>([]);
   /** Optional override for deterministic testing or custom anchor date. */
   readonly referenceDate = input<Date | null>(null);
+  /** Emits the selected YYYY-MM-DD date when an in-window day cell is clicked. */
+  readonly daySelected = output<string>();
 
   protected readonly legendLevels = LEGEND_LEVELS;
   protected readonly isFelineTheme = computed(() => this.themeService.themePack() === 'feline');

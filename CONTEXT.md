@@ -41,7 +41,7 @@ src/
     │   ├── services/                          # app-preferences, confirm-dialog, cover-blob, cover-color, dock-position, keyboard-shortcuts, metadata-cache, network-status, pwa-install, storage-adapter (+ idb/binary/prefs utils), tab-sync, theme, ui-state, undo-history
     │   └── utils/                             # date-formatter.ts, dock-snap.utils.ts, header-route.utils.ts
     ├── shared/                                # @shared/* — zero feature imports
-    │   ├── components/{annual-goal-editor-modal,entity-share-modal,reading-familiar,reading-sessions-history-modal,reading-speed-test-modal,reading-streak-modal,streak-flame-icon,top-header,ui-select}/
+    │   ├── components/{annual-goal-editor-modal,day-activity-modal,entity-share-modal,reading-familiar,reading-sessions-history-modal,reading-speed-test-modal,reading-streak-modal,streak-flame-icon,top-header,ui-select}/
     │   ├── data/reading-speed-passages.ts     # Curated bilingual es/en passages + 3 MCQs each
     │   ├── pipes/resolve-cover.pipe.ts        # Resolves idb-cover://<bookId> with ref-counting
     │   ├── schemas/entity-share-snapshot.schema.ts  # Zod v4 portable book/saga share snapshots
@@ -66,7 +66,7 @@ src/
         ├── about/pages/about-page/            # (/about)
         └── reader/                            # (/reader/:id) models/reader.model.ts, services/{reader-calibration-sync,reader-loader,reader-persistence,reader-session-tracker,reader-ui,reader-undo-coordinator}.service.ts, utils/{foliate-mount,foliate-sanitizer,foliate-view-helpers,reader-bookmarks,reader-browser,reader-calibration,reader-iframe-gestures,reader-keyboard,reader-progress,reader-stylesheet,reader-tap-zone}.utils.ts, components/{viewport,hud,toc-drawer,search-drawer,bookmarks-drawer,appearance-panel,selection-popover}, pages/reader-page/
 
-tests/e2e/                                     # 36 Playwright specs (+ fixtures/sample-book.epub)
+tests/e2e/                                     # 37 Playwright specs (+ fixtures/sample-book.epub)
 public/fonts/                                  # 5 vendored offline Latin .woff2 fonts (~166 KB, CSP font-src 'self')
 public/theme-init.js                           # Synchronous pre-paint theme/accent/reduced-motion/content-width IIFE
 scripts/verify-quiet.mjs                       # Quiet cached verification gate

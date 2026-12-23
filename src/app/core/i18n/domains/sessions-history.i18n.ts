@@ -19,6 +19,7 @@ export interface SessionsHistoryI18n {
     hoursUnit: string;
     editAction: string;
     editAriaPrefix: string;
+    openBookAriaPrefix: string;
     deleteAction: string;
     deleteAriaPrefix: string;
     loadMoreAction: string;
@@ -51,6 +52,7 @@ export const ES_SESSIONS_HISTORY: SessionsHistoryI18n = {
     hoursUnit: 'h',
     editAction: 'Editar',
     editAriaPrefix: 'Editar sesión de',
+    openBookAriaPrefix: 'Abrir libro',
     deleteAction: 'Eliminar',
     deleteAriaPrefix: 'Eliminar sesión de',
     loadMoreAction: 'Cargar más sesiones',
@@ -83,6 +85,7 @@ export const EN_SESSIONS_HISTORY: SessionsHistoryI18n = {
     hoursUnit: 'h',
     editAction: 'Edit',
     editAriaPrefix: 'Edit session for',
+    openBookAriaPrefix: 'Open book',
     deleteAction: 'Delete',
     deleteAriaPrefix: 'Delete session for',
     loadMoreAction: 'Load more sessions',

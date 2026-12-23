@@ -2,18 +2,22 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18nService } from '@core/i18n/i18n.service';
 import {
   LucideBookOpen,
   LucideCheck,
+  LucideChevronLeft,
+  LucideChevronRight,
   LucideCompass,
   LucideDynamicIcon,
   LucidePlay,
@@ -25,18 +29,21 @@ import { UiStateService } from '@core/services/ui-state.service';
 import { UndoHistoryService } from '@core/services/undo-history.service';
 import type { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
+import type { RecommendedExploreBookItem } from '@features/explore/models/explore-recommendations.model';
 import type { ExploreBookItem } from '@features/explore/models/explore.model';
 import { LocalHeuristicRecommendationsProvider } from '@features/explore/services/local-recommendations.provider';
 import { buildReaderTasteProfile } from '@features/explore/utils/reader-taste-profile.utils';
 import { ResolveCoverPipe } from '@shared/pipes/resolve-cover.pipe';
 
 const MAX_SHELF_ITEMS = 5;
+const SCROLL_THRESHOLD_PX = 2;
 
 @Component({
   selector: 'app-discovery-shelf-widget',
   standalone: true,
   imports: [RouterLink, LucideDynamicIcon, ResolveCoverPipe],
   templateUrl: './discovery-shelf-widget.html',
+  styleUrl: './discovery-shelf-widget.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block min-w-0',
@@ -62,18 +69,29 @@ export class DiscoveryShelfWidgetComponent {
   protected readonly PlayIcon = LucidePlay;
   protected readonly CompassIcon = LucideCompass;
   protected readonly BookOpenIcon = LucideBookOpen;
+  protected readonly ChevronLeftIcon = LucideChevronLeft;
+  protected readonly ChevronRightIcon = LucideChevronRight;
+
+  private readonly shelfTrack = viewChild<ElementRef<HTMLElement>>('shelfTrack');
 
   private activeAbortController: AbortController | null = null;
   private lastLoadedSignature: string | null = null;
 
   protected readonly isFelineTheme = computed(() => this.themeService.themePack() === 'feline');
+  protected readonly isEditorialTheme = computed(
+    () => this.themeService.themePack() === 'editorial'
+  );
   protected readonly isOfflineMode = computed(() => this.appPreferences.offlineMode());
+  protected readonly isReducedMotion = computed(() => this.appPreferences.reducedMotion());
+
+  protected readonly canScrollLeft = signal(false);
+  protected readonly canScrollRight = signal(false);
 
   protected readonly savingIds = signal<ReadonlySet<string>>(new Set());
   protected readonly savedIds = signal<ReadonlySet<string>>(new Set());
   protected readonly failedCoverIds = signal<ReadonlySet<string>>(new Set());
 
-  protected readonly recommendationItems = computed<readonly ExploreBookItem[]>(() => {
+  protected readonly recommendationItems = computed<readonly RecommendedExploreBookItem[]>(() => {
     if (this.appPreferences.offlineMode() || !this.appPreferences.exploreRecommendationsEnabled()) {
       return [];
     }
@@ -138,6 +156,88 @@ export class DiscoveryShelfWidgetComponent {
           // Graceful fallback to local pending shelf when discovery fetch fails.
         });
     });
+
+    effect((onCleanup) => {
+      const trackRef = this.shelfTrack();
+      this.recommendationItems();
+      this.pendingShelfBooks();
+
+      const el = trackRef?.nativeElement;
+      if (!el) {
+        this.canScrollLeft.set(false);
+        this.canScrollRight.set(false);
+        return;
+      }
+
+      const handleScroll = (): void => {
+        this.updateScrollState();
+      };
+
+      el.addEventListener('scroll', handleScroll, { passive: true });
+
+      let resizeObserver: ResizeObserver | null = null;
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(() => {
+          this.updateScrollState();
+        });
+        resizeObserver.observe(el);
+      }
+
+      queueMicrotask(() => {
+        this.updateScrollState();
+      });
+
+      onCleanup(() => {
+        el.removeEventListener('scroll', handleScroll);
+        resizeObserver?.disconnect();
+      });
+    });
+  }
+
+  protected updateScrollState(): void {
+    const el = this.shelfTrack()?.nativeElement;
+    if (!el) {
+      this.canScrollLeft.set(false);
+      this.canScrollRight.set(false);
+      return;
+    }
+
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    if (maxScroll <= SCROLL_THRESHOLD_PX) {
+      this.canScrollLeft.set(false);
+      this.canScrollRight.set(false);
+      return;
+    }
+
+    this.canScrollLeft.set(el.scrollLeft > SCROLL_THRESHOLD_PX);
+    this.canScrollRight.set(el.scrollLeft < maxScroll - SCROLL_THRESHOLD_PX);
+  }
+
+  protected scrollShelf(direction: -1 | 1): void {
+    const el = this.shelfTrack()?.nativeElement;
+    if (!el) {
+      return;
+    }
+
+    const step = Math.max(240, Math.round(el.clientWidth * 0.72)) * direction;
+    const behavior: ScrollBehavior = this.isReducedMotion() ? 'auto' : 'smooth';
+
+    if (typeof el.scrollBy === 'function') {
+      el.scrollBy({ left: step, behavior });
+    } else {
+      el.scrollLeft += step;
+    }
+
+    this.updateScrollState();
+  }
+
+  protected getRecommendationTag(item: RecommendedExploreBookItem): string | null {
+    const seed = item.reason?.seed?.trim();
+    if (seed) {
+      return seed;
+    }
+    const genre = item.genres?.[0]?.trim();
+    return genre || null;
   }
 
   protected markCoverFailed(id: string): void {

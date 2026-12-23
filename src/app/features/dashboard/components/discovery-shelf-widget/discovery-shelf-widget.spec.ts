@@ -47,6 +47,7 @@ interface SetupOptions {
   themePack?: ThemePackId;
   offlineMode?: boolean;
   recommendationsEnabled?: boolean;
+  reducedMotion?: boolean;
   recommendations?: readonly RecommendedExploreBookItem[];
   books?: readonly Book[];
 }
@@ -55,6 +56,7 @@ async function setup(options: SetupOptions = {}) {
   const themePackSig = signal<ThemePackId>(options.themePack ?? 'editorial');
   const offlineModeSig = signal<boolean>(options.offlineMode ?? false);
   const recsEnabledSig = signal<boolean>(options.recommendationsEnabled ?? true);
+  const reducedMotionSig = signal<boolean>(options.reducedMotion ?? false);
   const recsSig = signal<readonly RecommendedExploreBookItem[]>(options.recommendations ?? []);
   const scopeSig = signal<'app' | 'es' | 'en' | 'global'>('app');
 
@@ -88,6 +90,7 @@ async function setup(options: SetupOptions = {}) {
           offlineMode: offlineModeSig.asReadonly(),
           exploreRecommendationsEnabled: recsEnabledSig.asReadonly(),
           exploreLanguageScope: scopeSig.asReadonly(),
+          reducedMotion: reducedMotionSig.asReadonly(),
         },
       },
       {
@@ -231,27 +234,88 @@ describe('DiscoveryShelfWidgetComponent', () => {
     expect(el.querySelector('[data-testid="discovery-shelf-widget"]')).toBeNull();
   });
 
-  it('renders minimalist hairline ledge for editorial/minimal and wood plank for feline', async () => {
+  it('renders editorial gallery ledge, minimal hairline ledge, and cozy feline wooden shelf with vignettes', async () => {
     const { fixture, themePackSig } = await setup({
       themePack: 'editorial',
       recommendations: [makeRecommendation(1)],
     });
     const el: HTMLElement = fixture.nativeElement;
 
-    expect(el.querySelector('[data-testid="minimal-shelf-ledge"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="editorial-shelf-ledge"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="feline-shelf-ledge"]')).toBeNull();
+    expect(el.querySelector('[data-testid="feline-floating-vignette"]')).toBeNull();
 
     themePackSig.set('minimal');
     fixture.detectChanges();
     expect(el.querySelector('[data-testid="minimal-shelf-ledge"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="feline-shelf-ledge"]')).toBeNull();
+    expect(el.querySelector('[data-testid="feline-floating-vignette"]')).toBeNull();
 
     themePackSig.set('feline');
     fixture.detectChanges();
     const felineLedge = el.querySelector('[data-testid="feline-shelf-ledge"]');
     expect(felineLedge).toBeTruthy();
     expect(felineLedge?.getAttribute('aria-hidden')).toBe('true');
-    expect(felineLedge?.querySelectorAll('svg').length).toBe(2);
+    expect(felineLedge?.querySelectorAll('svg').length).toBeGreaterThanOrEqual(2);
+    const vignette = el.querySelector('[data-testid="feline-floating-vignette"]');
+    expect(vignette).toBeTruthy();
+    expect(vignette?.getAttribute('aria-hidden')).toBe('true');
     expect(el.querySelector('[data-testid="minimal-shelf-ledge"]')).toBeNull();
+    expect(el.querySelector('[data-testid="editorial-shelf-ledge"]')).toBeNull();
+  });
+
+  it('uses a single-row flex-nowrap track with hidden scrollbar and no wrapping grid', async () => {
+    const recs = [1, 2, 3, 4, 5].map(makeRecommendation);
+    const { fixture } = await setup({ recommendations: recs });
+    const el: HTMLElement = fixture.nativeElement;
+
+    const track = el.querySelector('[data-testid="discovery-shelf-track"]') as HTMLElement;
+    expect(track).toBeTruthy();
+    expect(track.classList.contains('flex')).toBe(true);
+    expect(track.classList.contains('flex-nowrap')).toBe(true);
+    expect(track.classList.contains('no-scrollbar')).toBe(true);
+    expect(track.className).not.toContain('md:grid-cols-4');
+    expect(track.className).not.toContain('lg:grid-cols-5');
+    expect(el.querySelectorAll('[data-testid="discovery-shelf-card"]').length).toBe(5);
+  });
+
+  it('shows overflow chevrons with aria labels and scrolls respecting reducedMotion', async () => {
+    const recs = [1, 2, 3, 4, 5].map(makeRecommendation);
+    const { fixture } = await setup({ recommendations: recs, reducedMotion: true });
+    const el: HTMLElement = fixture.nativeElement;
+
+    const track = el.querySelector('[data-testid="discovery-shelf-track"]') as HTMLElement;
+    const scrollBySpy = vi.fn();
+    Object.defineProperty(track, 'scrollWidth', { configurable: true, value: 1200 });
+    Object.defineProperty(track, 'clientWidth', { configurable: true, value: 600 });
+    Object.defineProperty(track, 'scrollLeft', { configurable: true, writable: true, value: 0 });
+    Object.defineProperty(track, 'scrollBy', { configurable: true, value: scrollBySpy });
+
+    track.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="discovery-shelf-scroll-left"]')).toBeNull();
+    const rightBtn = el.querySelector(
+      '[data-testid="discovery-shelf-scroll-right"]'
+    ) as HTMLButtonElement;
+    expect(rightBtn).toBeTruthy();
+    expect(rightBtn.getAttribute('aria-label')).toBeTruthy();
+
+    rightBtn.click();
+    expect(scrollBySpy).toHaveBeenCalledWith({
+      left: expect.any(Number),
+      behavior: 'auto',
+    });
+
+    track.scrollLeft = 200;
+    track.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+
+    const leftBtn = el.querySelector(
+      '[data-testid="discovery-shelf-scroll-left"]'
+    ) as HTMLButtonElement;
+    expect(leftBtn).toBeTruthy();
+    expect(leftBtn.getAttribute('aria-label')).toBeTruthy();
   });
 
   it('exposes accessible labels and emits explorePreview on card click', async () => {

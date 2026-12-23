@@ -202,59 +202,109 @@
               class="flex items-center gap-3 py-3 sm:gap-4"
               style="content-visibility: auto; contain-intrinsic-size: 0 72px"
             >
-              <!-- Cover Thumbnail -->
-              <div
-                class="h-14 w-10 shrink-0 overflow-hidden rounded-md border border-subtle bg-surface-subtle shadow-xs"
-              >
-                @if (row.coverUrl | resolveCover: row.log.bookId; as resolvedCover) {
-                  <img
-                    [src]="resolvedCover"
-                    [alt]="row.bookTitle"
-                    loading="lazy"
-                    decoding="async"
-                    class="h-full w-full object-cover"
-                  />
-                } @else {
-                  <div
-                    class="flex h-full w-full items-center justify-center text-xs font-bold text-ink-secondary"
-                    aria-hidden="true"
-                  >
-                    {{ row.bookTitle.slice(0, 1) }}
-                  </div>
-                }
-              </div>
-
-              <!-- Book & Log Info -->
-              <div class="min-w-0 flex-1">
-                <p class="truncate text-xs font-bold text-ink sm:text-sm">
-                  {{ row.bookTitle }}
-                </p>
-                @if (row.bookAuthor) {
-                  <p class="truncate text-[11px] text-ink-secondary">
-                    {{ row.bookAuthor }}
-                  </p>
-                }
-                <div
-                  class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] tabular-nums"
+              <!-- Book Clickable Target (Cover + Title/Author/Session Info) -->
+              @if (row.hasBook) {
+                <button
+                  type="button"
+                  data-testid="session-row-book-btn"
+                  (click)="onSelectBook(row.log.bookId)"
+                  [attr.aria-label]="t().openBookAriaPrefix + ' ' + row.bookTitle"
+                  class="group -m-1 flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl p-1 text-left transition-colors hover:bg-surface-subtle/60 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none sm:gap-4"
                 >
-                  <span
-                    class="inline-flex items-center rounded-md bg-accent-soft px-1.5 py-0.5 font-bold text-accent-soft-text"
+                  <div
+                    class="h-14 w-10 shrink-0 overflow-hidden rounded-md border border-subtle bg-surface-subtle shadow-xs"
                   >
-                    +{{ row.log.pagesRead }} {{ t().pagesBadge }}
-                  </span>
-                  @if (row.log.timeSpentMinutes) {
-                    <span class="rounded-md bg-surface-subtle px-1.5 py-0.5 text-ink-secondary">
-                      {{ row.log.timeSpentMinutes }} {{ t().minutesUnit }}
-                    </span>
-                  }
-                  <span class="text-ink-muted">{{ row.formattedDate }}</span>
+                    @if (row.coverUrl | resolveCover: row.log.bookId; as resolvedCover) {
+                      <img
+                        [src]="resolvedCover"
+                        [alt]="row.bookTitle"
+                        loading="lazy"
+                        decoding="async"
+                        class="h-full w-full object-cover"
+                      />
+                    } @else {
+                      <div
+                        class="flex h-full w-full items-center justify-center text-xs font-bold text-ink-secondary"
+                        aria-hidden="true"
+                      >
+                        {{ row.bookTitle.slice(0, 1) }}
+                      </div>
+                    }
+                  </div>
+
+                  <div class="min-w-0 flex-1">
+                    <p
+                      class="truncate text-xs font-bold text-ink transition-colors group-hover:text-accent motion-reduce:transition-none sm:text-sm"
+                    >
+                      {{ row.bookTitle }}
+                    </p>
+                    @if (row.bookAuthor) {
+                      <p class="truncate text-[11px] text-ink-secondary">
+                        {{ row.bookAuthor }}
+                      </p>
+                    }
+                    <div
+                      class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] tabular-nums"
+                    >
+                      <span
+                        class="inline-flex items-center rounded-md bg-accent-soft px-1.5 py-0.5 font-bold text-accent-soft-text"
+                      >
+                        +{{ row.log.pagesRead }} {{ t().pagesBadge }}
+                      </span>
+                      @if (row.log.timeSpentMinutes) {
+                        <span class="rounded-md bg-surface-subtle px-1.5 py-0.5 text-ink-secondary">
+                          {{ row.log.timeSpentMinutes }} {{ t().minutesUnit }}
+                        </span>
+                      }
+                      <span class="text-ink-muted">{{ row.formattedDate }}</span>
+                    </div>
+                    @if (row.log.notes) {
+                      <p class="mt-0.5 line-clamp-1 text-[11px] text-ink-muted italic">
+                        "{{ row.log.notes }}"
+                      </p>
+                    }
+                  </div>
+                </button>
+              } @else {
+                <div class="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+                  <div
+                    class="h-14 w-10 shrink-0 overflow-hidden rounded-md border border-subtle bg-surface-subtle shadow-xs"
+                  >
+                    <div
+                      class="flex h-full w-full items-center justify-center text-xs font-bold text-ink-secondary"
+                      aria-hidden="true"
+                    >
+                      {{ row.bookTitle.slice(0, 1) }}
+                    </div>
+                  </div>
+
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate text-xs font-bold text-ink sm:text-sm">
+                      {{ row.bookTitle }}
+                    </p>
+                    <div
+                      class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] tabular-nums"
+                    >
+                      <span
+                        class="inline-flex items-center rounded-md bg-accent-soft px-1.5 py-0.5 font-bold text-accent-soft-text"
+                      >
+                        +{{ row.log.pagesRead }} {{ t().pagesBadge }}
+                      </span>
+                      @if (row.log.timeSpentMinutes) {
+                        <span class="rounded-md bg-surface-subtle px-1.5 py-0.5 text-ink-secondary">
+                          {{ row.log.timeSpentMinutes }} {{ t().minutesUnit }}
+                        </span>
+                      }
+                      <span class="text-ink-muted">{{ row.formattedDate }}</span>
+                    </div>
+                    @if (row.log.notes) {
+                      <p class="mt-0.5 line-clamp-1 text-[11px] text-ink-muted italic">
+                        "{{ row.log.notes }}"
+                      </p>
+                    }
+                  </div>
                 </div>
-                @if (row.log.notes) {
-                  <p class="mt-0.5 line-clamp-1 text-[11px] text-ink-muted italic">
-                    "{{ row.log.notes }}"
-                  </p>
-                }
-              </div>
+              }
 
               <!-- Row Actions -->
               <div class="flex shrink-0 items-center gap-1">

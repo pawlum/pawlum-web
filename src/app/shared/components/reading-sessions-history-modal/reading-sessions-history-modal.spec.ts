@@ -237,4 +237,30 @@ describe('ReadingSessionsHistoryModalComponent', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(closedSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('emits bookSelected when clicking a session row book target and omits button for orphan logs', () => {
+    const bookSpy = vi.fn();
+    component.bookSelected.subscribe(bookSpy);
+
+    const bookBtns = fixture.nativeElement.querySelectorAll(
+      '[data-testid="session-row-book-btn"]'
+    ) as NodeListOf<HTMLButtonElement>;
+    expect(bookBtns.length).toBe(3);
+
+    bookBtns[0].click();
+    expect(bookSpy).toHaveBeenCalledWith('b1');
+
+    // Add an orphan log referencing a missing book
+    logsSignal.update((current) => [
+      ...current,
+      makeLog('l-orphan', 'missing-id', '2026-04-01', 15),
+    ]);
+    fixture.detectChanges();
+
+    const rows = fixture.nativeElement.querySelectorAll('[data-testid="sessions-history-row"]');
+    expect(rows.length).toBe(4);
+    expect(
+      fixture.nativeElement.querySelectorAll('[data-testid="session-row-book-btn"]').length
+    ).toBe(3);
+  });
 });

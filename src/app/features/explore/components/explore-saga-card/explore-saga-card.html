@@ -12,7 +12,7 @@
       <div class="relative flex h-full w-full items-center justify-center">
         @for (coverUrl of visibleCovers(); track coverUrl; let idx = $index) {
           <img
-            [src]="coverUrl"
+            [src]="coverUrl | resolveCover"
             alt=""
             loading="lazy"
             decoding="async"

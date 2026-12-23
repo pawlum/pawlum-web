@@ -97,6 +97,16 @@ export interface DashboardI18n {
       gridAria: string;
       outOfWindowLabel: string;
     };
+    dayActivityModal: {
+      title: string;
+      pagesLabel: string;
+      minutesShort: string;
+      sessionsCountSingular: string;
+      sessionsCountPlural: string;
+      emptyDayMessage: string;
+      openBookAriaPrefix: string;
+      closeAria: string;
+    };
     discoveryShelf: {
       title: string;
       subtitle: string;
@@ -112,6 +122,8 @@ export interface DashboardI18n {
       previewAriaPrefix: string;
       shelfAria: string;
       savedToast: string;
+      scrollLeftAria: string;
+      scrollRightAria: string;
     };
     quoteRecall: {
       sectionTitle: string;
@@ -252,6 +264,16 @@ export const ES_DASHBOARD: DashboardI18n = {
       gridAria: 'Calendario de actividad de lectura de los últimos 30 días',
       outOfWindowLabel: 'Fuera del rango de 30 días',
     },
+    dayActivityModal: {
+      title: 'Actividad del día',
+      pagesLabel: 'págs.',
+      minutesShort: 'min',
+      sessionsCountSingular: 'sesión',
+      sessionsCountPlural: 'sesiones',
+      emptyDayMessage: 'Sin sesiones de lectura registradas en este día.',
+      openBookAriaPrefix: 'Abrir libro:',
+      closeAria: 'Cerrar detalle del día',
+    },
     discoveryShelf: {
       title: 'Para tu estantería',
       subtitle: 'Descubrimientos rápidos según tus lecturas',
@@ -267,6 +289,8 @@ export const ES_DASHBOARD: DashboardI18n = {
       previewAriaPrefix: 'Ver detalles de',
       shelfAria: 'Estantería de descubrimientos rápidos',
       savedToast: '«{title}» guardado en pendientes',
+      scrollLeftAria: 'Desplazar estantería a la izquierda',
+      scrollRightAria: 'Desplazar estantería a la derecha',
     },
     quoteRecall: {
       sectionTitle: 'Recuerdo de lectura',

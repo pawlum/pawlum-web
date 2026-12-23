@@ -10,8 +10,7 @@
 
 ```mermaid
 flowchart LR
-  P30D["Phase 30D: Activity, Familiar, Shelf & Saga Covers (v3.5.0)"]
-  P30D --> P30E["Phase 30E: 3-Tab Metadata, Spend & eReader Import"]
+  P30E["Phase 30E: 3-Tab Metadata, Spend & eReader Import"]
   P30E --> P31["Phase 31: Local Folder Sync (File System Access)"]
   P31 --> P32["Phase 32: Saga Visual Showcase Overhaul"]
   P32 --> P33["Phase 33: Audiobook Engine & Background Player"]
@@ -23,11 +22,6 @@ flowchart LR
 ---
 
 ## 2. Upcoming Major Feature Phases (Phases 30–36)
-
-### [Phase 30D: Compact Interactive Activity, Draggable Familiar, Cozy Discovery Shelf, History Links & Explore Saga Covers](tasks/phase-30/phase-30d-activity-familiar-shelf-history-and-saga-covers/index.md)
-
-- **Status:** Planned (`v3.5.0` shared release)
-- **Summary:** Shrinks and makes the Dashboard 30-day grid clickable with a compact day-detail modal, brings feline paw cells to the `/stats` 365-day heatmap, makes the Reading Familiar freely draggable with legible active-book display, upgrades the Discovery Shelf to a single-row scrollbar-free strip with cozy ambiance, adds clickable book links to full session history, and resolves Volume 1 cover fallbacks for `/explore` recommended sagas.
 
 ### [Phase 30E: 3-Tab Book Metadata Sheet, Ownership Spending Analytics & Local eReader Import](tasks/phase-30/phase-30e-metadata-sheet-ownership-spending-and-ereader-import/index.md)
 
