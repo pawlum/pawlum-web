@@ -334,6 +334,60 @@ describe('DiscoveryShelfWidgetComponent', () => {
     expect(leftBtn.getAttribute('aria-label')).toBeTruthy();
   });
 
+  it('bounds edge fades and chevrons inside the track container above the shelf ledge', async () => {
+    const recs = [1, 2, 3, 4, 5].map(makeRecommendation);
+    const { fixture, themePackSig } = await setup({
+      themePack: 'feline',
+      recommendations: recs,
+    });
+    const el: HTMLElement = fixture.nativeElement;
+
+    const trackContainer = el.querySelector(
+      '[data-testid="discovery-shelf-track-container"]'
+    ) as HTMLElement;
+    const track = el.querySelector('[data-testid="discovery-shelf-track"]') as HTMLElement;
+    const felineLedge = el.querySelector('[data-testid="feline-shelf-ledge"]') as HTMLElement;
+
+    expect(trackContainer).toBeTruthy();
+    expect(trackContainer.classList.contains('relative')).toBe(true);
+    expect(trackContainer.classList.contains('min-w-0')).toBe(true);
+    expect(trackContainer.contains(track)).toBe(true);
+    expect(trackContainer.contains(felineLedge)).toBe(false);
+
+    Object.defineProperty(track, 'scrollWidth', { configurable: true, value: 1200 });
+    Object.defineProperty(track, 'clientWidth', { configurable: true, value: 600 });
+    Object.defineProperty(track, 'scrollLeft', { configurable: true, writable: true, value: 200 });
+    track.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+
+    const leftFade = el.querySelector('[data-testid="discovery-shelf-fade-left"]') as HTMLElement;
+    const rightFade = el.querySelector('[data-testid="discovery-shelf-fade-right"]') as HTMLElement;
+    const leftBtn = el.querySelector('[data-testid="discovery-shelf-scroll-left"]') as HTMLElement;
+    const rightBtn = el.querySelector(
+      '[data-testid="discovery-shelf-scroll-right"]'
+    ) as HTMLElement;
+
+    expect(trackContainer.contains(leftFade)).toBe(true);
+    expect(trackContainer.contains(rightFade)).toBe(true);
+    expect(trackContainer.contains(leftBtn)).toBe(true);
+    expect(trackContainer.contains(rightBtn)).toBe(true);
+
+    expect(leftFade.classList.contains('bottom-2')).toBe(true);
+    expect(rightFade.classList.contains('bottom-2')).toBe(true);
+    expect(track.classList.contains('shelf-track-fade-left')).toBe(true);
+    expect(track.classList.contains('shelf-track-fade-right')).toBe(true);
+
+    themePackSig.set('editorial');
+    fixture.detectChanges();
+    const editorialFadeLeft = el.querySelector(
+      '[data-testid="discovery-shelf-fade-left"]'
+    ) as HTMLElement;
+    const editorialLedge = el.querySelector('[data-testid="editorial-shelf-ledge"]') as HTMLElement;
+    expect(editorialFadeLeft.classList.contains('bottom-0')).toBe(true);
+    expect(editorialFadeLeft.classList.contains('bottom-2')).toBe(false);
+    expect(trackContainer.contains(editorialLedge)).toBe(false);
+  });
+
   it('exposes accessible labels and emits explorePreview on card click', async () => {
     const rec = makeRecommendation(1);
     const { fixture } = await setup({ recommendations: [rec] });

@@ -38,6 +38,24 @@
   background: linear-gradient(270deg, var(--surface-card) 0%, transparent 100%);
 }
 
+.shelf-track-fade-left {
+  mask-image: linear-gradient(90deg, transparent 0%, #000 2.5rem);
+}
+
+.shelf-track-fade-right {
+  mask-image: linear-gradient(270deg, transparent 0%, #000 2.5rem);
+}
+
+.shelf-track-fade-left.shelf-track-fade-right {
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 2.5rem,
+    #000 calc(100% - 2.5rem),
+    transparent 100%
+  );
+}
+
 .feline-wood-tabletop {
   clip-path: polygon(1.4% 0%, 98.6% 0%, 100% 100%, 0% 100%);
   background:
