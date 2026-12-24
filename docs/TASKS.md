@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_No active phase — **Phase 30E** completed (`v3.5.0` ready for integration/release). Select next milestone from [`docs/ROADMAP.md`](ROADMAP.md)._
+_No active phase — ready for next milestone planning._
 
 ---
 
@@ -16,9 +16,8 @@ _No active phase — **Phase 30E** completed (`v3.5.0` ready for integration/rel
 
 > Full architectural and product specifications for upcoming phases live in [`docs/ROADMAP.md`](ROADMAP.md).
 
-_See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.5.0` phases._
+_See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.5.1` phases._
 
-- [ ] **[Phase 31: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-31-local-folder-sync/index.md)** — _Future Roadmap Concept_ (Zero-cloud 1-click or periodic `.ZIP` backup synchronization directly into a user-selected local folder via `showDirectoryPicker()`, with graceful fallback on unsupported browsers).
 - [ ] **[Phase 32: Saga Visual Showcase & Detail Modal Overhaul](tasks/phase-32-saga-visual-showcase-overhaul/index.md)** — _Future Roadmap Concept (Deferred)_ (Visual redesign of `/series` gallery and `SagaDetailModal` elevating cover storytelling, volume progression, and spatial ergonomics).
 - [ ] **[Phase 33: Audiobook Engine, Smart Background Player & Media Session Controls](tasks/phase-33-audiobook-engine-and-background-player/index.md)** — _Future Roadmap Concept_ (Multi-format local audiobook storage in IndexedDB, persistent mini-player & `/listen/:id`, OS lock-screen/notification controls via `Media Session API`, sleep timer, automatic session logging, and optional eBook progress sync).
 - [ ] **[Phase 34: Extended eBook Formats & Local Client-Side Format Converter](tasks/phase-34-extended-ebook-formats-and-converter/index.md)** — _Future Roadmap Concept_ (Expand supported DRM-free formats [`.PDF`, `.TXT`, `.MD`, `.HTML`, `.KF8`/`.AZW`, evaluating `.CBR`] and lazy Web Worker client-side format converter including reflowable/comic $\to$ `.PDF`).
@@ -28,6 +27,10 @@ _See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.5.0` phases._
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 31: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-31-local-folder-sync/index.md)** — _Completed 2026-12 (`v3.5.1`)_ (Upgraded `bookstackDB` to IndexedDB v9 with `settingsHandles` store for `FileSystemDirectoryHandle` persistence [excluded from backups, cleared on factory reset]; added `folderSync*` preferences & Zod v4 bounds plus `local-folder-sync.utils.ts`; built `LocalFolderSyncService` with rolling/dated/both strategies, automatic snapshot rotation, optional eBook inclusion, ephemeral AES-GCM encryption, direct restore handoff into `<app-import-workspace>`, and idle periodic auto-sync with permission-aware reauth banner; added `<app-local-folder-sync-panel>` in `/settings?tab=data` with unsupported-browser `.ZIP` download fallback, `es`/`en` i18n parity, and `SETTINGS_SEARCH_ENTRIES_DATA` registration; updated 24 E2E `bookstackDB` v8→v9 helpers and added multi-viewport Playwright E2E `phase-31-local-folder-sync.spec.ts`; kept version at `3.5.1`).
+
+- [x] **[Phase 30F: Mobile UX Polish, Stats Presets, Instant Explore Add & Scroll-Lock Hardening](tasks/phase-30/phase-30f-mobile-ux-polish-presets-and-instant-explore/index.md)** — _Completed 2026-12 (`v3.5.1`)_ (Added concentric edge-aware mobile dock radii in `BottomNav`, expanded full-width mobile search bar in `TopHeader`, animated Reading Familiar chip & full-card mobile popover, `<app-ui-select>` language picker in `/explore`, hardened global `<html>`+`<body>` modal scroll-lock in `UiStateService`, instant optimistic `/explore` & Discovery Shelf add with silent `ExploreBackgroundEnrichmentService`, localized daily activity dates across `AnalyticsDrilldownModal` & `ActivityHeatmapWidget`, unified `/stats` edit toolbar without duplicate Done button + 2 new curated presets [`habits-focus`, `collector`], aligned Discovery Shelf edge fade track above the wooden ledge, and unified Goodreads Import/Export inside one card; bumped version to `3.5.1`; verified `verify:quiet` and multi-viewport Playwright E2E `phase-30f-mobile-ux-polish-presets-and-explore.spec.ts`).
 
 - [x] **[Phase 30E: 3-Tab Book Metadata Sheet, Ownership Spending Analytics & Local eReader Import](tasks/phase-30/phase-30e-metadata-sheet-ownership-spending-and-ereader-import/index.md)** — _Completed 2026-12 (`v3.5.0` final release across 30A–30E)_ (Extended optional `Book` domain & Zod v4 schemas with `language`, `translators`, `asin`, `literaryCategory`, `ownershipStatus`, `purchasePrice`, `purchaseCurrency`, `purchaseDate` plus `defaultPurchaseCurrency` in `/settings?tab=catalog` and full JSON/CSV/`.ZIP` portability; reorganized `BookFormFieldsComponent` into an accessible symmetric 3-tab sheet [_About / Publishing / Advanced_] with per-tab error badges and `BookDetailModal` display + memoized `formatLocalizedCurrency`; added `'ownership-spending'` Bento widget in `/stats` with currency-grouped period/all-time spend, avg cost per book/page, and ownership breakdown; built 100% client-side CSP-safe KOReader `.lua`/`.json` & Kobo `.txt`/`.md`/`.json` parsers, lazy `sql.js` Web Worker for `KoboReader.sqlite` (`sql-wasm.wasm` cached offline, `allowedCommonJsDependencies` configured), fuzzy matching & deduplication engine, and `@defer` `<app-ereader-import-modal>` wired into `/settings?tab=data` & `SETTINGS_SEARCH_ENTRIES`; kept version locked at `3.5.0`; verified `verify:quiet` and multi-viewport Playwright E2E `phase-30e-metadata-spending-and-ereader-import.spec.ts`).
 

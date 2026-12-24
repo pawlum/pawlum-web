@@ -7,11 +7,13 @@ const SIDEBAR_STORAGE_KEY = 'bookstack_sidebar_collapsed';
 describe('UiStateService', () => {
   beforeEach(() => {
     localStorage.clear();
-    document.body.classList.remove('overflow-hidden');
+    document.documentElement.classList.remove('overflow-hidden', 'overscroll-none');
+    document.body.classList.remove('overflow-hidden', 'overscroll-none');
   });
 
   afterEach(() => {
-    document.body.classList.remove('overflow-hidden');
+    document.documentElement.classList.remove('overflow-hidden', 'overscroll-none');
+    document.body.classList.remove('overflow-hidden', 'overscroll-none');
     localStorage.clear();
     vi.restoreAllMocks();
   });
@@ -43,27 +45,41 @@ describe('UiStateService', () => {
     expect(localStorage.getItem(SIDEBAR_STORAGE_KEY)).toBe('false');
   });
 
-  it('should reference-count body scroll locks for stacked modals (regression)', () => {
+  it('should reference-count html and body scroll locks with overscroll-none for stacked modals (regression)', () => {
     const service = TestBed.inject(UiStateService);
 
     service.acquireScrollLock();
+    expect(document.documentElement.classList.contains('overflow-hidden')).toBe(true);
+    expect(document.documentElement.classList.contains('overscroll-none')).toBe(true);
     expect(document.body.classList.contains('overflow-hidden')).toBe(true);
+    expect(document.body.classList.contains('overscroll-none')).toBe(true);
 
     service.acquireScrollLock();
+    expect(document.documentElement.classList.contains('overflow-hidden')).toBe(true);
     expect(document.body.classList.contains('overflow-hidden')).toBe(true);
 
     // Releasing the inner modal must keep scroll locked while the outer modal remains open.
     service.releaseScrollLock();
+    expect(document.documentElement.classList.contains('overflow-hidden')).toBe(true);
+    expect(document.documentElement.classList.contains('overscroll-none')).toBe(true);
     expect(document.body.classList.contains('overflow-hidden')).toBe(true);
+    expect(document.body.classList.contains('overscroll-none')).toBe(true);
 
     service.releaseScrollLock();
+    expect(document.documentElement.classList.contains('overflow-hidden')).toBe(false);
+    expect(document.documentElement.classList.contains('overscroll-none')).toBe(false);
     expect(document.body.classList.contains('overflow-hidden')).toBe(false);
+    expect(document.body.classList.contains('overscroll-none')).toBe(false);
 
     // Extra releases should remain idempotent and never go negative.
     service.releaseScrollLock();
     service.acquireScrollLock();
+    expect(document.documentElement.classList.contains('overflow-hidden')).toBe(true);
     expect(document.body.classList.contains('overflow-hidden')).toBe(true);
     service.releaseScrollLock();
+    expect(document.documentElement.classList.contains('overflow-hidden')).toBe(false);
+    expect(document.documentElement.classList.contains('overscroll-none')).toBe(false);
     expect(document.body.classList.contains('overflow-hidden')).toBe(false);
+    expect(document.body.classList.contains('overscroll-none')).toBe(false);
   });
 });

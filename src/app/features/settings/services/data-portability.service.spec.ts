@@ -113,6 +113,7 @@ describe('DataPortabilityService', () => {
     replaceStore: ReturnType<typeof vi.fn>;
     clearStore: ReturnType<typeof vi.fn>;
     clearSagaSort: ReturnType<typeof vi.fn>;
+    clearSettingsHandles: ReturnType<typeof vi.fn>;
     getSuppressedConfirms: ReturnType<typeof vi.fn>;
     setConfirmSuppressed: ReturnType<typeof vi.fn>;
     resetSuppressedConfirms: ReturnType<typeof vi.fn>;
@@ -230,6 +231,7 @@ describe('DataPortabilityService', () => {
       replaceStore: vi.fn(async () => true),
       clearStore: vi.fn(async () => undefined),
       clearSagaSort: vi.fn(),
+      clearSettingsHandles: vi.fn(async () => undefined),
       getSuppressedConfirms: vi.fn(() => [...suppressedConfirmsState]),
       setConfirmSuppressed: vi.fn((key: string, suppressed: boolean) => {
         suppressedConfirmsState = suppressed

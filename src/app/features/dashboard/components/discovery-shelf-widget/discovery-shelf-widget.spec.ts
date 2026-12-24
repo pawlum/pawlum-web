@@ -12,6 +12,7 @@ import { UndoHistoryService } from '@core/services/undo-history.service';
 import type { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import type { RecommendedExploreBookItem } from '@features/explore/models/explore-recommendations.model';
+import { ExploreBackgroundEnrichmentService } from '@features/explore/services/explore-background-enrichment.service';
 import { LocalHeuristicRecommendationsProvider } from '@features/explore/services/local-recommendations.provider';
 import { DiscoveryShelfWidgetComponent } from './discovery-shelf-widget';
 
@@ -62,6 +63,7 @@ async function setup(options: SetupOptions = {}) {
 
   const addSpy = vi.fn().mockResolvedValue(undefined);
   const removeSpy = vi.fn().mockResolvedValue(undefined);
+  const enqueueHydrationSpy = vi.fn();
   const loadRecsSpy = vi.fn().mockResolvedValue({
     items: recsSig(),
     fetchedAt: Date.now(),
@@ -98,6 +100,12 @@ async function setup(options: SetupOptions = {}) {
         useValue: {
           add: addSpy,
           remove: removeSpy,
+        },
+      },
+      {
+        provide: ExploreBackgroundEnrichmentService,
+        useValue: {
+          enqueueBookHydration: enqueueHydrationSpy,
         },
       },
       {
@@ -150,6 +158,7 @@ async function setup(options: SetupOptions = {}) {
     recsEnabledSig,
     recsSig,
     addSpy,
+    enqueueHydrationSpy,
     loadRecsSpy,
     showToastSpy,
   };
@@ -158,7 +167,9 @@ async function setup(options: SetupOptions = {}) {
 describe('DiscoveryShelfWidgetComponent', () => {
   it('renders up to 5 cached recommendations and saves a book in 1 click', async () => {
     const recs = [1, 2, 3, 4, 5, 6].map(makeRecommendation);
-    const { fixture, addSpy, showToastSpy } = await setup({ recommendations: recs });
+    const { fixture, addSpy, enqueueHydrationSpy, showToastSpy } = await setup({
+      recommendations: recs,
+    });
     const el: HTMLElement = fixture.nativeElement;
 
     const cards = el.querySelectorAll('[data-testid="discovery-shelf-card"]');
@@ -173,12 +184,15 @@ describe('DiscoveryShelfWidgetComponent', () => {
     fixture.detectChanges();
 
     expect(addSpy).toHaveBeenCalledTimes(1);
-    expect(addSpy.mock.calls[0][0]).toMatchObject({
+    const addedBook = addSpy.mock.calls[0][0] as Book;
+    expect(addedBook).toMatchObject({
       title: 'Discovery Book 1',
       author: 'Author 1',
       status: 'pending',
       currentPage: 0,
     });
+    expect(addedBook.coverUrl).toBeUndefined();
+    expect(enqueueHydrationSpy).toHaveBeenCalledWith(addedBook.id, recs[0]);
     expect(showToastSpy).toHaveBeenCalledTimes(1);
     expect(saveBtn.disabled).toBe(true);
   });
@@ -318,6 +332,60 @@ describe('DiscoveryShelfWidgetComponent', () => {
     ) as HTMLButtonElement;
     expect(leftBtn).toBeTruthy();
     expect(leftBtn.getAttribute('aria-label')).toBeTruthy();
+  });
+
+  it('bounds edge fades and chevrons inside the track container above the shelf ledge', async () => {
+    const recs = [1, 2, 3, 4, 5].map(makeRecommendation);
+    const { fixture, themePackSig } = await setup({
+      themePack: 'feline',
+      recommendations: recs,
+    });
+    const el: HTMLElement = fixture.nativeElement;
+
+    const trackContainer = el.querySelector(
+      '[data-testid="discovery-shelf-track-container"]'
+    ) as HTMLElement;
+    const track = el.querySelector('[data-testid="discovery-shelf-track"]') as HTMLElement;
+    const felineLedge = el.querySelector('[data-testid="feline-shelf-ledge"]') as HTMLElement;
+
+    expect(trackContainer).toBeTruthy();
+    expect(trackContainer.classList.contains('relative')).toBe(true);
+    expect(trackContainer.classList.contains('min-w-0')).toBe(true);
+    expect(trackContainer.contains(track)).toBe(true);
+    expect(trackContainer.contains(felineLedge)).toBe(false);
+
+    Object.defineProperty(track, 'scrollWidth', { configurable: true, value: 1200 });
+    Object.defineProperty(track, 'clientWidth', { configurable: true, value: 600 });
+    Object.defineProperty(track, 'scrollLeft', { configurable: true, writable: true, value: 200 });
+    track.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+
+    const leftFade = el.querySelector('[data-testid="discovery-shelf-fade-left"]') as HTMLElement;
+    const rightFade = el.querySelector('[data-testid="discovery-shelf-fade-right"]') as HTMLElement;
+    const leftBtn = el.querySelector('[data-testid="discovery-shelf-scroll-left"]') as HTMLElement;
+    const rightBtn = el.querySelector(
+      '[data-testid="discovery-shelf-scroll-right"]'
+    ) as HTMLElement;
+
+    expect(trackContainer.contains(leftFade)).toBe(true);
+    expect(trackContainer.contains(rightFade)).toBe(true);
+    expect(trackContainer.contains(leftBtn)).toBe(true);
+    expect(trackContainer.contains(rightBtn)).toBe(true);
+
+    expect(leftFade.classList.contains('bottom-2')).toBe(true);
+    expect(rightFade.classList.contains('bottom-2')).toBe(true);
+    expect(track.classList.contains('shelf-track-fade-left')).toBe(true);
+    expect(track.classList.contains('shelf-track-fade-right')).toBe(true);
+
+    themePackSig.set('editorial');
+    fixture.detectChanges();
+    const editorialFadeLeft = el.querySelector(
+      '[data-testid="discovery-shelf-fade-left"]'
+    ) as HTMLElement;
+    const editorialLedge = el.querySelector('[data-testid="editorial-shelf-ledge"]') as HTMLElement;
+    expect(editorialFadeLeft.classList.contains('bottom-0')).toBe(true);
+    expect(editorialFadeLeft.classList.contains('bottom-2')).toBe(false);
+    expect(trackContainer.contains(editorialLedge)).toBe(false);
   });
 
   it('exposes accessible labels and emits explorePreview on card click', async () => {

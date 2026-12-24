@@ -163,7 +163,7 @@
           routerLinkActive="bg-accent-soft text-accent-soft-text font-semibold ring-1 ring-accent-border/40"
           [routerLinkActiveOptions]="{ exact: true }"
           (click)="closeMenu()"
-          class="group flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
+          class="dock-item group flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
           [attr.aria-label]="i18n.t().nav.home"
           [title]="i18n.t().nav.home"
         >
@@ -180,7 +180,7 @@
           routerLink="/books"
           routerLinkActive="bg-accent-soft text-accent-soft-text font-semibold ring-1 ring-accent-border/40"
           (click)="closeMenu()"
-          class="group flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
+          class="dock-item group flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
           [attr.aria-label]="i18n.t().nav.books"
           [title]="i18n.t().nav.books"
         >
@@ -197,7 +197,7 @@
           routerLink="/stats"
           routerLinkActive="bg-accent-soft text-accent-soft-text font-semibold ring-1 ring-accent-border/40"
           (click)="closeMenu()"
-          class="group flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
+          class="dock-item group flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
           [attr.aria-label]="i18n.t().nav.stats"
           [title]="i18n.t().nav.stats"
         >
@@ -214,7 +214,7 @@
           routerLink="/explore"
           routerLinkActive="bg-accent-soft text-accent-soft-text font-semibold ring-1 ring-accent-border/40"
           (click)="closeMenu()"
-          class="group flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
+          class="dock-item group flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
           [attr.aria-label]="i18n.t().nav.explore"
           [title]="i18n.t().nav.explore"
         >
@@ -232,7 +232,7 @@
           type="button"
           data-mobile-menu-root
           (click)="toggleMenu($event)"
-          class="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl transition-colors hover:bg-accent-soft/65 focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
+          class="dock-item flex min-h-[44px] min-w-[44px] items-center justify-center transition-colors hover:bg-accent-soft/65 focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
           [class.bg-accent-soft]="isMenuOpen()"
           [attr.aria-expanded]="isMenuOpen()"
           [attr.aria-label]="i18n.t().nav.moreMenuAria"

@@ -49,6 +49,7 @@ export interface FactoryResetRefs extends PreferenceStoreRefs {
   exploreDiscoveryService?: ExploreDiscoveryService;
   exploreSagaService?: ExploreSagaService;
   localRecommendationsProvider?: LocalHeuristicRecommendationsProvider;
+  localFolderSyncService?: { resetMemoryState(): void };
   uiStateService: UiStateService;
   storageAdapter: StorageAdapterService;
   tabSync: TabSyncService;
@@ -131,6 +132,8 @@ export async function executeFactoryReset(refs: FactoryResetRefs): Promise<void>
   refs.exploreSagaService?.clearSessionCache();
   refs.localRecommendationsProvider?.clearSessionCache();
   await refs.metadataCacheService.clearAll();
+  await refs.storageAdapter.clearSettingsHandles();
+  refs.localFolderSyncService?.resetMemoryState();
   refs.uiStateService.resetSidebarPreference();
   try {
     const ls = refs.document.defaultView?.localStorage;

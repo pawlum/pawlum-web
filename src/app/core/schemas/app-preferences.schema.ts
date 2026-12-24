@@ -8,11 +8,14 @@ import {
   CoverMaxDimension,
   DEFAULT_APP_PREFERENCES,
   DEFAULT_EBOOK_READER_PREFERENCES,
+  DEFAULT_FOLDER_SYNC_MAX_SNAPSHOTS,
   DEFAULT_READING_SPEED_WPM,
   EbookReaderPreferences,
+  MAX_FOLDER_SYNC_MAX_SNAPSHOTS,
   MAX_READING_SPEED_WPM,
   MetadataProviderPreference,
   MetadataSearchQuota,
+  MIN_FOLDER_SYNC_MAX_SNAPSHOTS,
   MIN_READING_SPEED_WPM,
 } from '../models/app-preferences.model';
 import {
@@ -41,6 +44,8 @@ const ContentWidthPreferenceSchema = z.enum(['standard', 'wide', 'fluid']);
 const ThemePackIdSchema = z.enum(['editorial', 'minimal', 'feline']);
 const FamiliarVisibilityModeSchema = z.enum(['auto', 'always', 'hidden']);
 const MetadataAutoSyncFrequencySchema = z.enum(['off', 'daily', 'weekly', 'monthly']);
+const FolderSyncFrequencySchema = z.enum(['off', 'daily', 'weekly']);
+const FolderSyncFileStrategySchema = z.enum(['rolling', 'dated', 'both']);
 const ExploreRefreshFrequencySchema = z.enum(['daily', 'weekly', 'manual', 'off']);
 const ExploreLanguageScopeSchema = z.enum(['app', 'es', 'en', 'global']);
 const DefaultBookFormatSchema = z.enum(['physical', 'ebook', 'audiobook']);
@@ -242,6 +247,24 @@ export const AppPreferencesSchema = z.object({
     .max(64)
     .nullable()
     .catch(DEFAULT_APP_PREFERENCES.lastBackupExportedAt),
+  folderSyncFrequency: FolderSyncFrequencySchema.catch(DEFAULT_APP_PREFERENCES.folderSyncFrequency),
+  folderSyncFileStrategy: FolderSyncFileStrategySchema.catch(
+    DEFAULT_APP_PREFERENCES.folderSyncFileStrategy
+  ),
+  folderSyncMaxSnapshots: z
+    .unknown()
+    .optional()
+    .transform((val) =>
+      clampNumber(
+        val,
+        MIN_FOLDER_SYNC_MAX_SNAPSHOTS,
+        MAX_FOLDER_SYNC_MAX_SNAPSHOTS,
+        DEFAULT_FOLDER_SYNC_MAX_SNAPSHOTS
+      )
+    ),
+  folderSyncIncludeEbooks: z.boolean().catch(DEFAULT_APP_PREFERENCES.folderSyncIncludeEbooks),
+  folderSyncEncryptBackups: z.boolean().catch(DEFAULT_APP_PREFERENCES.folderSyncEncryptBackups),
+  lastFolderSyncAt: z.string().max(64).nullable().catch(DEFAULT_APP_PREFERENCES.lastFolderSyncAt),
   analyticsLayout: z
     .unknown()
     .optional()

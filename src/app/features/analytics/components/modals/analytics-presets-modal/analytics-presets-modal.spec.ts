@@ -45,16 +45,22 @@ describe('AnalyticsPresetsModalComponent', () => {
     expect(releaseScrollLockSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('renders all builtin presets with counts and active badge in Spanish', () => {
+  it('renders all 5 builtin presets with counts and active badge in Spanish', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Plantillas del panel');
     expect(el.querySelector('[data-testid="preset-btn-editorial"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="preset-btn-minimalist"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="preset-btn-habits-focus"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="preset-btn-collector"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="preset-btn-deep-data"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="preset-active-badge-editorial"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="preset-custom-badge"]')).toBeNull();
     expect(el.textContent).toContain('17 widgets');
     expect(el.textContent).toContain('4 widgets');
+    expect(el.textContent).toContain('7 widgets');
+    expect(el.textContent).toContain('8 widgets');
+    expect(el.textContent).toContain('Hábitos y ritmo');
+    expect(el.textContent).toContain('Colección y sagas');
   });
 
   it('renders English copy when locale is switched to en', async () => {
@@ -63,6 +69,8 @@ describe('AnalyticsPresetsModalComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Dashboard templates');
     expect(el.textContent).toContain('Active');
+    expect(el.textContent).toContain('Habits & Pace');
+    expect(el.textContent).toContain('Collection & Sagas');
   });
 
   it('shows custom badge when layout preset is custom', () => {
@@ -72,18 +80,32 @@ describe('AnalyticsPresetsModalComponent', () => {
     expect(el.querySelector('[data-testid="preset-custom-badge"]')).not.toBeNull();
   });
 
-  it('applies selected preset and emits closed', () => {
+  it('applies selected preset and emits closed for minimalist, habits-focus, and collector', () => {
     const closedSpy = vi.fn();
     fixture.componentInstance.closed.subscribe(closedSpy);
 
-    const btn = fixture.nativeElement.querySelector(
+    const minBtn = fixture.nativeElement.querySelector(
       '[data-testid="preset-btn-minimalist"]'
     ) as HTMLButtonElement;
-    btn.click();
+    minBtn.click();
     fixture.detectChanges();
-
     expect(appPreferences.analyticsLayout().preset).toBe('minimalist');
-    expect(closedSpy).toHaveBeenCalledTimes(1);
+
+    const habitsBtn = fixture.nativeElement.querySelector(
+      '[data-testid="preset-btn-habits-focus"]'
+    ) as HTMLButtonElement;
+    habitsBtn.click();
+    fixture.detectChanges();
+    expect(appPreferences.analyticsLayout().preset).toBe('habits-focus');
+
+    const collectorBtn = fixture.nativeElement.querySelector(
+      '[data-testid="preset-btn-collector"]'
+    ) as HTMLButtonElement;
+    collectorBtn.click();
+    fixture.detectChanges();
+    expect(appPreferences.analyticsLayout().preset).toBe('collector');
+
+    expect(closedSpy).toHaveBeenCalledTimes(3);
   });
 
   it('emits closed on Escape key', () => {

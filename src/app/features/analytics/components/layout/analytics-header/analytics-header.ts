@@ -61,6 +61,10 @@ export class AnalyticsHeaderComponent {
         return labels.editorial;
       case 'minimalist':
         return labels.minimalist;
+      case 'habits-focus':
+        return labels.habitsFocus;
+      case 'collector':
+        return labels.collector;
       case 'deep-data':
         return labels.deepData;
       case 'custom':

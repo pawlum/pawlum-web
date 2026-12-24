@@ -105,6 +105,21 @@ describe('book.schema', () => {
     expect(warnSpy).toHaveBeenCalledTimes(3);
   });
 
+  it('normalizes legacy stored books with totalPages === 0 to totalPages: 1 (regression)', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    const parsedBooks = parseStoredBooks([
+      { ...validBook, id: 'legacy-zero', totalPages: 0, currentPage: 0 },
+      { ...validBook, id: 'invalid-progress', totalPages: 0, currentPage: 5 },
+    ]);
+
+    expect(parsedBooks).toHaveLength(1);
+    expect(parsedBooks[0].id).toBe('legacy-zero');
+    expect(parsedBooks[0].totalPages).toBe(1);
+    expect(parsedBooks[0].currentPage).toBe(0);
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+  });
+
   it('should accept historical publicationYear values while rejecting impossible future years', () => {
     expect(BookSchema.safeParse({ ...validBook, publicationYear: 1605 }).success).toBe(true);
     expect(BookSchema.safeParse({ ...validBook, publicationYear: 1 }).success).toBe(true);

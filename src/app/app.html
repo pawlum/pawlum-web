@@ -51,6 +51,7 @@
       <app-reading-familiar
         [snapshot]="readingFamiliarSnapshot()"
         [dockPosition]="dockPosition.desktopPosition()"
+        [sidebarCollapsed]="uiState.isSidebarCollapsed()"
         [hasOverlayAbove]="hasFamiliarOverlayAbove()"
       />
     }

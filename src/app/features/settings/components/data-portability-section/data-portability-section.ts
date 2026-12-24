@@ -1,10 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   inject,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
@@ -16,6 +18,7 @@ import { BackupImportPanelComponent } from '../backup-import-panel/backup-import
 import { EreaderImportModalComponent } from '../ereader-import-modal/ereader-import-modal';
 import { ExternalMigrationPanelComponent } from '../external-migration-panel/external-migration-panel';
 import { ImportWorkspaceComponent } from '../import-workspace/import-workspace';
+import { LocalFolderSyncPanelComponent } from '../local-folder-sync-panel/local-folder-sync-panel';
 
 @Component({
   selector: 'app-data-portability-section',
@@ -26,6 +29,7 @@ import { ImportWorkspaceComponent } from '../import-workspace/import-workspace';
     EreaderImportModalComponent,
     ExternalMigrationPanelComponent,
     ImportWorkspaceComponent,
+    LocalFolderSyncPanelComponent,
   ],
   templateUrl: './data-portability-section.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,6 +43,10 @@ export class DataPortabilitySectionComponent {
 
   readonly dataChanged = output<void>();
   readonly requestCoverEnrichment = output<void>();
+
+  private readonly importPanelRef = viewChild<BackupImportPanelComponent>('importPanel');
+  private readonly importWorkspaceAnchor =
+    viewChild<ElementRef<HTMLElement>>('importWorkspaceAnchor');
 
   readonly statusMessage = signal<string | null>(null);
   readonly errorMessage = signal<string | null>(null);
@@ -91,6 +99,17 @@ export class DataPortabilitySectionComponent {
 
   dismissError(): void {
     this.errorMessage.set(null);
+  }
+
+  async onFolderRestoreFile(file: File): Promise<void> {
+    await this.importPanelRef()?.loadExternalFile(file);
+    const anchor = this.importWorkspaceAnchor()?.nativeElement;
+    if (anchor && typeof anchor.scrollIntoView === 'function') {
+      anchor.scrollIntoView({
+        behavior: this.appPreferences.reducedMotion() ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    }
   }
 
   openEreaderImport(): void {

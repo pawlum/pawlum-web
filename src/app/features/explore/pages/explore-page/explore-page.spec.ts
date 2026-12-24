@@ -339,17 +339,25 @@ describe('ExplorePage', () => {
     expect(privacyLink).toBeTruthy();
   });
 
-  it('updates exploreLanguageScope preference and reloads feeds when switching language pill', () => {
+  it('updates exploreLanguageScope preference and reloads feeds when switching language select', () => {
     const el: HTMLElement = fixture.nativeElement;
-    const enBtn = Array.from(
-      el.querySelectorAll('[aria-label="Idioma de descubrimiento"] button')
-    ).find((b) => b.textContent?.trim() === 'English') as HTMLButtonElement;
-    expect(enBtn).toBeTruthy();
+    const selectTrigger = el.querySelector(
+      '[data-testid="explore-language-scope-select"]'
+    ) as HTMLButtonElement;
+    expect(selectTrigger).toBeTruthy();
+
+    selectTrigger.click();
+    fixture.detectChanges();
+
+    const enOption = Array.from(el.querySelectorAll<HTMLElement>('[role="option"]')).find(
+      (opt) => opt.textContent?.trim() === 'English'
+    );
+    expect(enOption).toBeTruthy();
 
     mockExploreDiscovery.loadTrending.mockClear();
     mockExploreDiscovery.loadNewReleases.mockClear();
 
-    enBtn.click();
+    enOption!.click();
     fixture.detectChanges();
 
     expect(appPreferences.exploreLanguageScope()).toBe('en');
@@ -591,26 +599,18 @@ describe('ExplorePage', () => {
     );
   });
 
-  it('renders Explore controls bar with symmetrical equal-width scope grid and full-width action pair on mobile', () => {
+  it('renders Explore controls bar with ui-select language picker and full-width action pair on mobile', () => {
     const el: HTMLElement = fixture.nativeElement;
     const controlsBar = el.querySelector('[data-testid="explore-controls-bar"]') as HTMLElement;
     expect(controlsBar).not.toBeNull();
     expect(controlsBar.className).toContain('w-full');
     expect(controlsBar.className).toContain('md:w-auto');
 
-    const scopeGroup = controlsBar.querySelector('[role="group"]') as HTMLElement;
-    expect(scopeGroup.className).toContain('grid');
-    expect(scopeGroup.className).toContain('grid-cols-2');
-    expect(scopeGroup.className).toContain('sm:grid-cols-4');
-    expect(scopeGroup.className).toContain('w-full');
-    expect(scopeGroup.className).toContain('sm:w-auto');
-
-    const scopeButtons = Array.from(scopeGroup.querySelectorAll('button'));
-    expect(scopeButtons.length).toBe(4);
-    for (const btn of scopeButtons) {
-      expect(btn.className).toContain('min-h-11');
-      expect(btn.className).toContain('w-full');
-    }
+    const scopeSelect = controlsBar.querySelector('app-ui-select') as HTMLElement;
+    expect(scopeSelect).not.toBeNull();
+    expect(
+      controlsBar.querySelector('[data-testid="explore-language-scope-select"]')
+    ).not.toBeNull();
 
     const actionsRow = el.querySelector('[data-testid="explore-controls-actions"]') as HTMLElement;
     expect(actionsRow.className).toContain('flex');

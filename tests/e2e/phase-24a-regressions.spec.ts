@@ -5,7 +5,7 @@ async function seedIndexedDb(page: Page, books: Book[], logs: ReadingLog[] = [])
   await page.evaluate(
     async ({ seededBooks, seededLogs }) => {
       await new Promise<void>((resolve, reject) => {
-        const req = indexedDB.open('bookstackDB', 8);
+        const req = indexedDB.open('bookstackDB', 9);
         req.onupgradeneeded = (event) => {
           const db = (event.target as IDBOpenDBRequest).result;
           for (const storeName of ['books', 'readingLogs', 'seriesMetadata']) {

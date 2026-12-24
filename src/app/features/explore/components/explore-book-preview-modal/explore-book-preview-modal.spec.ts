@@ -9,7 +9,7 @@ import { UndoHistoryService } from '@core/services/undo-history.service';
 import type { Book, BookStatus } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { BookMetadataService } from '@features/books/services/book-metadata.service';
-import { ImageOptimizerService } from '@features/books/services/image-optimizer.service';
+import { ExploreBackgroundEnrichmentService } from '../../services/explore-background-enrichment.service';
 import type { ExploreBookItem } from '../../models/explore.model';
 import { ExploreBookPreviewModal } from './explore-book-preview-modal';
 
@@ -44,7 +44,7 @@ describe('ExploreBookPreviewModal', () => {
   let openCreateModalSpy: ReturnType<typeof vi.fn>;
   let findDuplicateSpy: ReturnType<typeof vi.fn>;
   let enrichSpy: ReturnType<typeof vi.fn>;
-  let optimizeCoverSpy: ReturnType<typeof vi.fn>;
+  let enqueueHydrationSpy: ReturnType<typeof vi.fn>;
   let acquireScrollLockSpy: ReturnType<typeof vi.fn>;
   let releaseScrollLockSpy: ReturnType<typeof vi.fn>;
   let showToastSpy: ReturnType<typeof vi.fn>;
@@ -67,7 +67,7 @@ describe('ExploreBookPreviewModal', () => {
       synopsis: 'Enriched synopsis from Open Library.',
       totalPages: 500,
     }));
-    optimizeCoverSpy = vi.fn().mockResolvedValue('data:image/webp;base64,abc123');
+    enqueueHydrationSpy = vi.fn();
     acquireScrollLockSpy = vi.fn();
     releaseScrollLockSpy = vi.fn();
     showToastSpy = vi.fn();
@@ -96,9 +96,9 @@ describe('ExploreBookPreviewModal', () => {
           },
         },
         {
-          provide: ImageOptimizerService,
+          provide: ExploreBackgroundEnrichmentService,
           useValue: {
-            optimizeRemoteUrl: optimizeCoverSpy,
+            enqueueBookHydration: enqueueHydrationSpy,
           },
         },
         {
@@ -202,7 +202,7 @@ describe('ExploreBookPreviewModal', () => {
   });
 
   it.each<BookStatus>(['pending', 'reading', 'completed', 'discarded'])(
-    'quick-adds book with status "%s", optimizes cover, and wires Undo toast',
+    'quick-adds book instantaneously with status "%s", enqueues background hydration, and wires Undo toast',
     async (status) => {
       createModal();
       const btn = fixture.nativeElement.querySelector(
@@ -214,13 +214,12 @@ describe('ExploreBookPreviewModal', () => {
       await fixture.whenStable();
       fixture.detectChanges();
 
-      expect(optimizeCoverSpy).toHaveBeenCalledWith(BASE_BOOK.coverUrl);
       expect(addSpy).toHaveBeenCalledTimes(1);
       const added = addSpy.mock.calls[0][0] as Book;
       expect(added.title).toBe('Dune');
       expect(added.author).toBe('Frank Herbert');
       expect(added.status).toBe(status);
-      expect(added.coverUrl).toBe('data:image/webp;base64,abc123');
+      expect(added.coverUrl).toBeUndefined();
       expect(added.currentPage).toBe(status === 'completed' ? 412 : 0);
       if (status === 'reading' || status === 'completed') {
         expect(added.startDate).toBeDefined();
@@ -228,6 +227,11 @@ describe('ExploreBookPreviewModal', () => {
       if (status === 'completed') {
         expect(added.endDate).toBeDefined();
       }
+
+      expect(enqueueHydrationSpy).toHaveBeenCalledWith(
+        added.id,
+        expect.objectContaining({ id: BASE_BOOK.id, coverUrl: BASE_BOOK.coverUrl })
+      );
 
       expect(showToastSpy).toHaveBeenCalledTimes(1);
       const toastOptions = showToastSpy.mock.calls[0][1] as {
@@ -238,7 +242,21 @@ describe('ExploreBookPreviewModal', () => {
     }
   );
 
-  it('skips remote cover fetch when offline during quick-add', async () => {
+  it('clamps missing totalPages to at least 1 when quick-adding from Explore (regression)', async () => {
+    createModal({ ...BASE_BOOK, totalPages: undefined });
+    const btn = fixture.nativeElement.querySelector(
+      '[data-testid="explore-quick-add-pending"]'
+    ) as HTMLButtonElement;
+
+    btn.click();
+    await fixture.whenStable();
+
+    const added = addSpy.mock.calls[0][0] as Book;
+    expect(added.totalPages).toBe(1);
+    expect(added.currentPage).toBe(0);
+  });
+
+  it('adds book without remote coverUrl when offline and lets background hydrator gate network', async () => {
     offlineModeSignal.set(true);
     createModal();
 
@@ -248,10 +266,10 @@ describe('ExploreBookPreviewModal', () => {
     btn.click();
     await fixture.whenStable();
 
-    expect(optimizeCoverSpy).not.toHaveBeenCalled();
     expect(addSpy).toHaveBeenCalledTimes(1);
     const added = addSpy.mock.calls[0][0] as Book;
     expect(added.coverUrl).toBeUndefined();
+    expect(enqueueHydrationSpy).toHaveBeenCalledTimes(1);
   });
 
   it('opens BookCreateModal with prefilled metadata when clicking "Edit details before adding"', () => {

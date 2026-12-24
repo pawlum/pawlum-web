@@ -11,7 +11,14 @@ import {
 
 const AnalyticsWidgetIdSchema = z.enum(ANALYTICS_WIDGET_IDS);
 const AnalyticsWidgetSpanSchema = z.enum(['compact', 'full']);
-const AnalyticsLayoutPresetIdSchema = z.enum(['editorial', 'minimalist', 'deep-data', 'custom']);
+const AnalyticsLayoutPresetIdSchema = z.enum([
+  'editorial',
+  'minimalist',
+  'habits-focus',
+  'collector',
+  'deep-data',
+  'custom',
+]);
 
 const AnalyticsWidgetSlotSchema = z.object({
   id: AnalyticsWidgetIdSchema,

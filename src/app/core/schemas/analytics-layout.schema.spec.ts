@@ -111,9 +111,11 @@ describe('analytics-layout.schema', () => {
     });
   });
 
-  it('builds all 3 built-in presets with all 17 widgets registered', () => {
+  it('builds all 5 built-in presets with all 17 widgets registered', () => {
     const editorial = getAnalyticsLayoutPreset('editorial');
     const minimalist = getAnalyticsLayoutPreset('minimalist');
+    const habitsFocus = getAnalyticsLayoutPreset('habits-focus');
+    const collector = getAnalyticsLayoutPreset('collector');
     const deepData = getAnalyticsLayoutPreset('deep-data');
 
     expect(editorial.widgets).toHaveLength(17);
@@ -128,6 +130,31 @@ describe('analytics-layout.schema', () => {
     ]);
     expect(minimalist.widgets.find((w) => w.id === 'ownership-spending')?.visible).toBe(false);
 
+    expect(habitsFocus.widgets).toHaveLength(17);
+    expect(habitsFocus.widgets.filter((w) => w.visible).map((w) => w.id)).toEqual([
+      'kpi-grid',
+      'activity-heatmap',
+      'reading-velocity',
+      'goal-projection',
+      'reading-habits',
+      'personal-records',
+      'length-longevity',
+    ]);
+    expect(habitsFocus.widgets.find((w) => w.id === 'genre-distribution')?.visible).toBe(false);
+
+    expect(collector.widgets).toHaveLength(17);
+    expect(collector.widgets.filter((w) => w.visible).map((w) => w.id)).toEqual([
+      'kpi-grid',
+      'library-composition',
+      'ownership-spending',
+      'saga-analytics',
+      'backlog-publishers',
+      'genre-distribution',
+      'top-authors',
+      'top-rated-books',
+    ]);
+    expect(collector.widgets.find((w) => w.id === 'reading-habits')?.visible).toBe(false);
+
     expect(deepData.widgets).toHaveLength(17);
     expect(deepData.widgets.every((w) => w.visible)).toBe(true);
     expect(deepData.widgets.slice(0, 5).map((w) => w.id)).toEqual([
@@ -137,6 +164,13 @@ describe('analytics-layout.schema', () => {
       'publication-eras',
       'library-composition',
     ]);
+
+    expect(parseAnalyticsLayoutPreferences({ preset: 'habits-focus', widgets: [] })).toEqual(
+      habitsFocus
+    );
+    expect(parseAnalyticsLayoutPreferences({ preset: 'collector', widgets: [] })).toEqual(
+      collector
+    );
   });
 
   it('migrates legacy persisted layouts without top-longest-books or top-rated-books', () => {

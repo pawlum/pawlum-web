@@ -62,6 +62,14 @@ export type MetadataSearchQuota = 4 | 8 | 12;
 
 export type MetadataAutoSyncFrequency = 'off' | 'daily' | 'weekly' | 'monthly';
 
+export type FolderSyncFrequency = 'off' | 'daily' | 'weekly';
+
+export type FolderSyncFileStrategy = 'rolling' | 'dated' | 'both';
+
+export const DEFAULT_FOLDER_SYNC_MAX_SNAPSHOTS = 5;
+export const MIN_FOLDER_SYNC_MAX_SNAPSHOTS = 2;
+export const MAX_FOLDER_SYNC_MAX_SNAPSHOTS = 30;
+
 export type ExploreRefreshFrequency = 'daily' | 'weekly' | 'manual' | 'off';
 
 export type ExploreLanguageScope = 'app' | 'es' | 'en' | 'global';
@@ -106,6 +114,12 @@ export interface AppPreferences {
   lastMetadataAutoSyncAt: string | null;
   includePreferencesInBackup: boolean;
   lastBackupExportedAt: string | null;
+  folderSyncFrequency: FolderSyncFrequency;
+  folderSyncFileStrategy: FolderSyncFileStrategy;
+  folderSyncMaxSnapshots: number;
+  folderSyncIncludeEbooks: boolean;
+  folderSyncEncryptBackups: boolean;
+  lastFolderSyncAt: string | null;
   analyticsLayout: AnalyticsLayoutPreferences;
   ebookMetadataMergePolicy: EbookMetadataMergePolicy;
   ebookPreservePhysicalPages: boolean;
@@ -149,6 +163,12 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   lastMetadataAutoSyncAt: null,
   includePreferencesInBackup: true,
   lastBackupExportedAt: null,
+  folderSyncFrequency: 'off',
+  folderSyncFileStrategy: 'rolling',
+  folderSyncMaxSnapshots: DEFAULT_FOLDER_SYNC_MAX_SNAPSHOTS,
+  folderSyncIncludeEbooks: false,
+  folderSyncEncryptBackups: false,
+  lastFolderSyncAt: null,
   analyticsLayout: getAnalyticsLayoutPreset('editorial'),
   ebookMetadataMergePolicy: 'ask',
   ebookPreservePhysicalPages: true,

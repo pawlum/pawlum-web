@@ -14,6 +14,7 @@ import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { UiStateService } from '../../../../../core/services/ui-state.service';
 import { getStatusBadgeClass } from '../../../../../shared/utils/book-display.utils';
 import { ResolveCoverPipe } from '@shared/pipes/resolve-cover.pipe';
+import { formatLocalizedDate } from '../../../../../core/utils/date-formatter';
 import { Book, BookStatus } from '@domain/books/models/book.model';
 import { AnalyticsDrilldownFilter, AnalyticsDrilldownItem } from '../../../models/analytics.model';
 import { AnalyticsService } from '../../../services/analytics.service';
@@ -114,7 +115,7 @@ export class AnalyticsDrilldownModalComponent implements OnDestroy {
       case 'era':
         return f.era;
       case 'date':
-        return f.date;
+        return formatLocalizedDate(f.date, false, this.i18n.intlLocale());
       case 'publisher':
         return f.publisher;
       case 'book-ids':

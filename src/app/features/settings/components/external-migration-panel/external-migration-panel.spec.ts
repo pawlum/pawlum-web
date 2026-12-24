@@ -68,13 +68,32 @@ describe('ExternalMigrationPanelComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should render all three external import buttons, the eReader import button, and the Goodreads CSV export button', () => {
+  it('should render Goodreads import and export buttons inside the Goodreads card without a separate bottom export strip', () => {
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('[data-testid="import-source-goodreads-btn"]')).toBeTruthy();
+    const goodreadsCard = el.querySelector(
+      '[data-testid="external-source-goodreads"]'
+    ) as HTMLElement | null;
+    expect(goodreadsCard).toBeTruthy();
+
+    const importBtn = goodreadsCard?.querySelector(
+      '[data-testid="import-source-goodreads-btn"]'
+    ) as HTMLButtonElement | null;
+    const exportBtn = goodreadsCard?.querySelector(
+      '[data-testid="export-goodreads-csv-btn"]'
+    ) as HTMLButtonElement | null;
+
+    expect(importBtn).toBeTruthy();
+    expect(exportBtn).toBeTruthy();
+    expect(el.querySelectorAll('[data-testid="export-goodreads-csv-btn"]').length).toBe(1);
+    expect(importBtn?.classList.contains('w-full')).toBe(true);
+    expect(exportBtn?.classList.contains('w-full')).toBe(true);
+    expect(importBtn?.classList.contains('min-h-[44px]')).toBe(true);
+    expect(exportBtn?.classList.contains('min-h-[44px]')).toBe(true);
+    expect(exportBtn?.classList.contains('whitespace-nowrap')).toBe(false);
+
     expect(el.querySelector('[data-testid="import-source-storygraph-btn"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="import-source-calibre-btn"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="import-source-ereader-btn"]')).toBeTruthy();
-    expect(el.querySelector('[data-testid="export-goodreads-csv-btn"]')).toBeTruthy();
   });
 
   it('should emit requestEreaderImport and clearFeedback when clicking the eReader button', () => {

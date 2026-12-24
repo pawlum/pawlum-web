@@ -69,7 +69,7 @@ async function seedLibrary(
   await page.evaluate(
     async ({ bookList, logList, annotationList }) => {
       await new Promise<void>((resolve, reject) => {
-        const openReq = indexedDB.open('bookstackDB', 8);
+        const openReq = indexedDB.open('bookstackDB', 9);
         openReq.onupgradeneeded = (event) => {
           const db = (event.target as IDBOpenDBRequest).result;
           for (const storeName of ['books', 'readingLogs', 'seriesMetadata']) {

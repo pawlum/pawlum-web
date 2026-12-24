@@ -8,9 +8,12 @@ import { SagaSortOption } from '../models/series-preferences.model';
 import { parseAppPreferences } from '../schemas/app-preferences.schema';
 import {
   estimateBrowserStorageQuota,
+  idbClear,
+  idbDelete,
   idbGet,
   idbGetAll,
   idbGetAllByIndex,
+  idbPutMany,
   isIndexedDbAvailable,
   openBookstackDatabase,
 } from '../utils/indexeddb-client.utils';
@@ -59,7 +62,7 @@ import {
 @Injectable({ providedIn: 'root' })
 export class StorageAdapterService implements OnDestroy {
   private readonly dbName = 'bookstackDB';
-  private readonly dbVersion = 8;
+  private readonly dbVersion = 9;
   private dbPromise: Promise<IDBDatabase> | null = null;
   private readonly legacyLocalStorageStores = new Map<string, boolean>();
   readonly ebookFilesStoreName = 'ebookFiles';
@@ -67,6 +70,7 @@ export class StorageAdapterService implements OnDestroy {
   readonly bookCoversStoreName = 'bookCovers';
   readonly readingAnnotationsStoreName = 'readingAnnotations';
   readonly metadataCacheStoreName = 'metadataCache';
+  readonly settingsHandlesStoreName = 'settingsHandles';
   readonly goalsStorageKey = 'bookstack_reading_goals';
   readonly catalogViewModeKey = 'bookstack_catalog_view_mode';
   readonly catalogSortKey = 'bookstack_catalog_sort';
@@ -81,7 +85,7 @@ export class StorageAdapterService implements OnDestroy {
   };
 
   getDatabaseDiagnostics(): { dbName: string; version: number; objectStoresCount: number } {
-    return { dbName: this.dbName, version: this.dbVersion, objectStoresCount: 8 };
+    return { dbName: this.dbName, version: this.dbVersion, objectStoresCount: 9 };
   }
 
   ngOnDestroy(): void {
@@ -104,7 +108,8 @@ export class StorageAdapterService implements OnDestroy {
       },
       this.bookCoversStoreName,
       this.readingAnnotationsStoreName,
-      this.metadataCacheStoreName
+      this.metadataCacheStoreName,
+      this.settingsHandlesStoreName
     ).catch((error: unknown) => {
       this.dbPromise = null;
       throw error;
@@ -378,5 +383,26 @@ export class StorageAdapterService implements OnDestroy {
 
   clearAppPreferences(): void {
     removeStorageKey(this.appPreferencesKey, 'clear app preferences');
+  }
+  async getSettingsHandle<T = unknown>(id: string): Promise<T | null> {
+    try {
+      const rec = await idbGet<{ id: string; handle: T }>(
+        await this.getDB(),
+        this.settingsHandlesStoreName,
+        id
+      );
+      return rec ? rec.handle : null;
+    } catch {
+      return null;
+    }
+  }
+  async putSettingsHandle<T = unknown>(id: string, handle: T): Promise<void> {
+    await idbPutMany(await this.getDB(), this.settingsHandlesStoreName, [{ id, handle }]);
+  }
+  async deleteSettingsHandle(id: string): Promise<void> {
+    await idbDelete(await this.getDB(), this.settingsHandlesStoreName, id).catch(() => undefined);
+  }
+  async clearSettingsHandles(): Promise<void> {
+    await idbClear(await this.getDB(), this.settingsHandlesStoreName).catch(() => undefined);
   }
 }

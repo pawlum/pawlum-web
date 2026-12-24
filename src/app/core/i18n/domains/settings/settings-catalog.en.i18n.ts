@@ -45,6 +45,8 @@ export const EN_SETTINGS_CATALOG: SettingsCatalogI18n = {
     analyticsPresetLabel: 'Dashboard preset',
     analyticsPresetEditorial: 'Editorial balanced (default)',
     analyticsPresetMinimalist: 'Minimalist focus (4 core widgets)',
+    analyticsPresetHabitsFocus: 'Habits & pace (7 widgets)',
+    analyticsPresetCollector: 'Collection & sagas (8 widgets)',
     analyticsPresetDeepData: 'Deep library & data',
     analyticsPresetCustom: 'Custom',
     analyticsResetLayoutAction: 'Reset layout',

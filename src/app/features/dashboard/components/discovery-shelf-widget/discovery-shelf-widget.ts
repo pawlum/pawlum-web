@@ -31,6 +31,7 @@ import type { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import type { RecommendedExploreBookItem } from '@features/explore/models/explore-recommendations.model';
 import type { ExploreBookItem } from '@features/explore/models/explore.model';
+import { ExploreBackgroundEnrichmentService } from '@features/explore/services/explore-background-enrichment.service';
 import { LocalHeuristicRecommendationsProvider } from '@features/explore/services/local-recommendations.provider';
 import { buildReaderTasteProfile } from '@features/explore/utils/reader-taste-profile.utils';
 import { ResolveCoverPipe } from '@shared/pipes/resolve-cover.pipe';
@@ -59,6 +60,7 @@ export class DiscoveryShelfWidgetComponent {
   private readonly themeService = inject(ThemeService);
   private readonly appPreferences = inject(AppPreferencesService);
   private readonly booksService = inject(BooksService);
+  private readonly backgroundEnrichment = inject(ExploreBackgroundEnrichmentService);
   private readonly recommendationsProvider = inject(LocalHeuristicRecommendationsProvider);
   private readonly uiState = inject(UiStateService);
   private readonly undoHistory = inject(UndoHistoryService);
@@ -279,6 +281,10 @@ export class DiscoveryShelfWidgetComponent {
           ? Math.max(0, Math.round(item.totalPages))
           : 0;
 
+      const rawCoverUrl = item.coverUrl?.trim() || undefined;
+      const immediateCoverUrl =
+        rawCoverUrl && !rawCoverUrl.startsWith('https://') ? rawCoverUrl : undefined;
+
       const newBook: Book = {
         id: crypto.randomUUID(),
         title: item.title.trim(),
@@ -289,7 +295,7 @@ export class DiscoveryShelfWidgetComponent {
         totalPages,
         currentPage: 0,
         status: 'pending',
-        ...(!this.isOfflineMode() && item.coverUrl ? { coverUrl: item.coverUrl } : {}),
+        ...(immediateCoverUrl ? { coverUrl: immediateCoverUrl } : {}),
         ...(item.genres?.length ? { genre: [...item.genres] } : {}),
         ...(item.synopsis?.trim() ? { synopsis: item.synopsis.trim() } : {}),
         createdAt: now,
@@ -297,6 +303,7 @@ export class DiscoveryShelfWidgetComponent {
       };
 
       await this.booksService.add(newBook);
+      this.backgroundEnrichment.enqueueBookHydration(newBook.id, item);
 
       this.savedIds.update((prev) => {
         const next = new Set(prev);
