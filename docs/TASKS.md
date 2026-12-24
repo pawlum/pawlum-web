@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_No active phase — ready for next milestone (`v3.5.1` Phase 30F complete)._
+- [ ] **[Phase 31: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-31-local-folder-sync/index.md)** — _Planned (`v3.5.1` — Ready for Execution)_ (4 atomic tasks: IndexedDB v9 `settingsHandles` store & prefs/utils, `LocalFolderSyncService` engine with rolling/dated/both strategies, rotation, optional eBooks & AES-GCM encryption, restore handoff & idle auto-sync, `<app-local-folder-sync-panel>` UI + `es`/`en` i18n + Settings Search, and E2E IDB v9 alignment + multi-viewport Playwright E2E + `v3.5.1` release sync).
 
 ---
 
@@ -16,9 +16,8 @@ _No active phase — ready for next milestone (`v3.5.1` Phase 30F complete)._
 
 > Full architectural and product specifications for upcoming phases live in [`docs/ROADMAP.md`](ROADMAP.md).
 
-_See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.5.0` phases._
+_See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.5.1` phases._
 
-- [ ] **[Phase 31: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-31-local-folder-sync/index.md)** — _Future Roadmap Concept_ (Zero-cloud 1-click or periodic `.ZIP` backup synchronization directly into a user-selected local folder via `showDirectoryPicker()`, with graceful fallback on unsupported browsers).
 - [ ] **[Phase 32: Saga Visual Showcase & Detail Modal Overhaul](tasks/phase-32-saga-visual-showcase-overhaul/index.md)** — _Future Roadmap Concept (Deferred)_ (Visual redesign of `/series` gallery and `SagaDetailModal` elevating cover storytelling, volume progression, and spatial ergonomics).
 - [ ] **[Phase 33: Audiobook Engine, Smart Background Player & Media Session Controls](tasks/phase-33-audiobook-engine-and-background-player/index.md)** — _Future Roadmap Concept_ (Multi-format local audiobook storage in IndexedDB, persistent mini-player & `/listen/:id`, OS lock-screen/notification controls via `Media Session API`, sleep timer, automatic session logging, and optional eBook progress sync).
 - [ ] **[Phase 34: Extended eBook Formats & Local Client-Side Format Converter](tasks/phase-34-extended-ebook-formats-and-converter/index.md)** — _Future Roadmap Concept_ (Expand supported DRM-free formats [`.PDF`, `.TXT`, `.MD`, `.HTML`, `.KF8`/`.AZW`, evaluating `.CBR`] and lazy Web Worker client-side format converter including reflowable/comic $\to$ `.PDF`).
