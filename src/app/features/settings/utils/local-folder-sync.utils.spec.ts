@@ -5,6 +5,7 @@ import {
   buildRollingBackupFilename,
   isFileSystemAccessSupported,
   isFolderSyncDue,
+  isMobileOrTouchEnvironment,
   isPawlumBackupFilename,
   parseDatedBackupFilename,
   pickLatestRestoreCandidate,
@@ -60,6 +61,64 @@ describe('local-folder-sync.utils', () => {
           location: { hostname: 'example.com' },
         } as unknown as Window)
       ).toBe(false);
+    });
+  });
+
+  describe('isMobileOrTouchEnvironment', () => {
+    it('returns false when both window and navigator are null', () => {
+      expect(isMobileOrTouchEnvironment(null, null)).toBe(false);
+    });
+
+    it('returns true when pointer is coarse and hover is none', () => {
+      const mockWin = {
+        matchMedia: (query: string) => ({
+          matches: query === '(pointer: coarse)' || query === '(hover: none)',
+        }),
+      } as unknown as Window;
+      const mockNav = {
+        userAgent: 'Mozilla/5.0 (X11; Linux x86_64)',
+      } as unknown as Navigator;
+      expect(isMobileOrTouchEnvironment(mockWin, mockNav)).toBe(true);
+    });
+
+    it('returns true when userAgentData.mobile is true', () => {
+      const mockWin = {
+        matchMedia: () => ({ matches: false }),
+      } as unknown as Window;
+      const mockNav = {
+        userAgent: 'Mozilla/5.0',
+        userAgentData: { mobile: true },
+      } as unknown as Navigator;
+      expect(isMobileOrTouchEnvironment(mockWin, mockNav)).toBe(true);
+    });
+
+    it('returns true for Android and iPhone user agents even if matchMedia throws', () => {
+      const mockWin = {
+        matchMedia: () => {
+          throw new Error('not supported');
+        },
+      } as unknown as Window;
+      expect(
+        isMobileOrTouchEnvironment(mockWin, {
+          userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 10)',
+        } as unknown as Navigator)
+      ).toBe(true);
+      expect(
+        isMobileOrTouchEnvironment(mockWin, {
+          userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
+        } as unknown as Navigator)
+      ).toBe(true);
+    });
+
+    it('returns false for desktop browsers with fine pointer and hover', () => {
+      const mockWin = {
+        matchMedia: () => ({ matches: false }),
+      } as unknown as Window;
+      const mockNav = {
+        userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Gecko/20100101 Firefox/135.0',
+        userAgentData: { mobile: false },
+      } as unknown as Navigator;
+      expect(isMobileOrTouchEnvironment(mockWin, mockNav)).toBe(false);
     });
   });
 

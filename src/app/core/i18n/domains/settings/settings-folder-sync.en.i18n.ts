@@ -12,7 +12,13 @@ export const EN_SETTINGS_FOLDER_SYNC: SettingsFolderSyncI18n = {
     permissionDenied: 'Permission denied',
     unsupportedTitle: 'Direct folder access unavailable',
     unsupportedDescription:
-      'The File System Access API requires a Chromium-based desktop browser (Chrome, Edge, or Brave). In the meantime, you can download a manual .ZIP backup in one click.',
+      'The File System Access API is not yet supported in desktop Firefox or Safari. It requires a Chromium-based desktop browser (Chrome, Edge, or Brave). In the meantime, you can download or share a manual .ZIP backup.',
+    unsupportedMobileTitle: 'Unavailable in mobile browsers',
+    unsupportedMobileDescription:
+      'No Android or iOS browser (including Brave, Chrome, and Safari) currently exposes persistent local folder access. Share or download a .ZIP backup in one tap to save it to Google Drive, Nextcloud, Syncthing, iCloud Drive, or Files.',
+    fallbackShareBtn: 'Share .ZIP backup',
+    fallbackShareSuccess: '.ZIP backup shared successfully.',
+    fallbackShareError: 'Could not share the .ZIP backup right now.',
     fallbackDownloadBtn: 'Download .ZIP backup now',
     fallbackDownloadSuccess: '.ZIP backup downloaded successfully.',
     fallbackDownloadError: 'Could not generate the .ZIP backup right now.',

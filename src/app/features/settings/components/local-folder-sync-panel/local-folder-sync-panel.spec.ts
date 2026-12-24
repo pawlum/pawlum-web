@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { I18nService } from '@core/i18n/i18n.service';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { FolderSyncPermissionStatus } from '../../models/local-folder-sync.model';
@@ -58,14 +58,55 @@ describe('LocalFolderSyncPanelComponent', () => {
   let fixture: ComponentFixture<LocalFolderSyncPanelComponent>;
   let component: LocalFolderSyncPanelComponent;
   let mockFolderSync: ReturnType<typeof createMockFolderSyncService>;
-  let mockPortability: { downloadZipBundle: ReturnType<typeof vi.fn> };
+  let mockPortability: {
+    downloadZipBundle: ReturnType<typeof vi.fn>;
+    exportZipBundle: ReturnType<typeof vi.fn>;
+  };
   let appPreferences: AppPreferencesService;
   let i18n: I18nService;
+  const originalMatchMedia = window.matchMedia;
+  const originalShareDescriptor = Object.getOwnPropertyDescriptor(navigator, 'share');
+  const originalCanShareDescriptor = Object.getOwnPropertyDescriptor(navigator, 'canShare');
+  const originalUserAgentDescriptor = Object.getOwnPropertyDescriptor(navigator, 'userAgent');
+
+  function setMatchMedia(mobile: boolean): void {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: (query: string) => ({
+        matches: mobile && (query === '(pointer: coarse)' || query === '(hover: none)'),
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }),
+    });
+  }
+
+  function setNavigatorShare(
+    shareFn: ((data?: ShareData) => Promise<void>) | undefined,
+    canShareFn: ((data?: ShareData) => boolean) | undefined
+  ): void {
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      writable: true,
+      value: shareFn,
+    });
+    Object.defineProperty(navigator, 'canShare', {
+      configurable: true,
+      writable: true,
+      value: canShareFn,
+    });
+  }
 
   beforeEach(async () => {
     mockFolderSync = createMockFolderSyncService();
     mockPortability = {
       downloadZipBundle: vi.fn().mockResolvedValue(undefined),
+      exportZipBundle: vi.fn().mockResolvedValue(new Uint8Array([0x50, 0x4b, 0x03, 0x04])),
     };
 
     await TestBed.configureTestingModule({
@@ -89,6 +130,28 @@ describe('LocalFolderSyncPanelComponent', () => {
     fixture = TestBed.createComponent(LocalFolderSyncPanelComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: originalMatchMedia,
+    });
+    if (originalShareDescriptor) {
+      Object.defineProperty(navigator, 'share', originalShareDescriptor);
+    } else {
+      Reflect.deleteProperty(navigator, 'share');
+    }
+    if (originalCanShareDescriptor) {
+      Object.defineProperty(navigator, 'canShare', originalCanShareDescriptor);
+    } else {
+      Reflect.deleteProperty(navigator, 'canShare');
+    }
+    if (originalUserAgentDescriptor) {
+      Object.defineProperty(navigator, 'userAgent', originalUserAgentDescriptor);
+    }
   });
 
   it('initializes LocalFolderSyncService on mount', () => {
@@ -115,6 +178,114 @@ describe('LocalFolderSyncPanelComponent', () => {
 
     expect(mockPortability.downloadZipBundle).toHaveBeenCalledTimes(1);
     expect(statusSpy).toHaveBeenCalledWith(i18n.t().settings.folderSync.fallbackDownloadSuccess);
+  });
+
+  it('shows mobile-specific copy on touch/mobile environments and desktop copy otherwise', () => {
+    setMatchMedia(true);
+    mockFolderSync.isSupported.set(false);
+    mockFolderSync.permissionState.set('unsupported');
+
+    const mobileFixture = TestBed.createComponent(LocalFolderSyncPanelComponent);
+    mobileFixture.detectChanges();
+    expect(
+      mobileFixture.nativeElement.querySelector('[data-testid="folder-sync-unsupported-title"]')
+        ?.textContent
+    ).toContain(i18n.t().settings.folderSync.unsupportedMobileTitle);
+    expect(
+      mobileFixture.nativeElement.querySelector(
+        '[data-testid="folder-sync-unsupported-description"]'
+      )?.textContent
+    ).toContain(i18n.t().settings.folderSync.unsupportedMobileDescription);
+
+    setMatchMedia(false);
+    Object.defineProperty(navigator, 'userAgent', {
+      configurable: true,
+      value: 'Mozilla/5.0 (X11; Linux x86_64) Gecko/20100101 Firefox/135.0',
+    });
+    const desktopFixture = TestBed.createComponent(LocalFolderSyncPanelComponent);
+    desktopFixture.detectChanges();
+    expect(
+      desktopFixture.nativeElement.querySelector('[data-testid="folder-sync-unsupported-title"]')
+        ?.textContent
+    ).toContain(i18n.t().settings.folderSync.unsupportedTitle);
+    expect(
+      desktopFixture.nativeElement.querySelector(
+        '[data-testid="folder-sync-unsupported-description"]'
+      )?.textContent
+    ).toContain(i18n.t().settings.folderSync.unsupportedDescription);
+  });
+
+  it('hides Share .ZIP button when Web Share file API is unsupported', () => {
+    setNavigatorShare(undefined, undefined);
+    mockFolderSync.isSupported.set(false);
+    mockFolderSync.permissionState.set('unsupported');
+
+    const localFixture = TestBed.createComponent(LocalFolderSyncPanelComponent);
+    localFixture.detectChanges();
+    expect(
+      localFixture.nativeElement.querySelector('[data-testid="folder-sync-fallback-share-btn"]')
+    ).toBeNull();
+    expect(
+      localFixture.nativeElement.querySelector('[data-testid="folder-sync-fallback-download-btn"]')
+    ).not.toBeNull();
+  });
+
+  it('shares .ZIP via Web Share API, handles silent cancel, and reports failure', async () => {
+    const shareMock = vi.fn<(data?: ShareData) => Promise<void>>().mockResolvedValueOnce();
+    const canShareMock = vi.fn<(data?: ShareData) => boolean>().mockReturnValue(true);
+    setNavigatorShare(shareMock, canShareMock);
+    const markBackupSpy = vi.spyOn(appPreferences, 'markBackupExported');
+
+    mockFolderSync.isSupported.set(false);
+    mockFolderSync.permissionState.set('unsupported');
+
+    const localFixture = TestBed.createComponent(LocalFolderSyncPanelComponent);
+    const localComp = localFixture.componentInstance;
+    localFixture.detectChanges();
+
+    const statusSpy = vi.spyOn(localComp.statusFeedback, 'emit');
+    const errorSpy = vi.spyOn(localComp.errorFeedback, 'emit');
+
+    const shareBtn = localFixture.nativeElement.querySelector(
+      '[data-testid="folder-sync-fallback-share-btn"]'
+    ) as HTMLButtonElement;
+    expect(shareBtn).not.toBeNull();
+
+    shareBtn.click();
+    await localFixture.whenStable();
+    localFixture.detectChanges();
+
+    expect(mockPortability.exportZipBundle).toHaveBeenCalledTimes(1);
+    expect(shareMock).toHaveBeenCalledTimes(1);
+    expect(markBackupSpy).toHaveBeenCalledTimes(1);
+    expect(statusSpy).toHaveBeenCalledWith(i18n.t().settings.folderSync.fallbackShareSuccess);
+    expect(errorSpy).not.toHaveBeenCalled();
+
+    // Cancelled (AbortError) -> silent dismissal
+    statusSpy.mockClear();
+    errorSpy.mockClear();
+    const abortError = new Error('User cancelled');
+    abortError.name = 'AbortError';
+    shareMock.mockRejectedValueOnce(abortError);
+    shareBtn.click();
+    await localFixture.whenStable();
+    expect(statusSpy).not.toHaveBeenCalled();
+    expect(errorSpy).not.toHaveBeenCalled();
+
+    // Failed -> error feedback
+    shareMock.mockRejectedValueOnce(new Error('Share failed'));
+    shareBtn.click();
+    await localFixture.whenStable();
+    expect(errorSpy).toHaveBeenCalledWith(i18n.t().settings.folderSync.fallbackShareError);
+
+    // Unsupported at call time (NotAllowedError) -> error feedback
+    errorSpy.mockClear();
+    const notAllowedError = new Error('Not allowed');
+    notAllowedError.name = 'NotAllowedError';
+    shareMock.mockRejectedValueOnce(notAllowedError);
+    shareBtn.click();
+    await localFixture.whenStable();
+    expect(errorSpy).toHaveBeenCalledWith(i18n.t().settings.folderSync.fallbackShareError);
   });
 
   it('renders unlinked state and links a folder on click', async () => {

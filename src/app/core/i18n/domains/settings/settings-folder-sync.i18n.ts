@@ -9,6 +9,11 @@ export interface SettingsFolderSyncI18n {
     permissionDenied: string;
     unsupportedTitle: string;
     unsupportedDescription: string;
+    unsupportedMobileTitle: string;
+    unsupportedMobileDescription: string;
+    fallbackShareBtn: string;
+    fallbackShareSuccess: string;
+    fallbackShareError: string;
     fallbackDownloadBtn: string;
     fallbackDownloadSuccess: string;
     fallbackDownloadError: string;
@@ -73,7 +78,13 @@ export const ES_SETTINGS_FOLDER_SYNC: SettingsFolderSyncI18n = {
     permissionDenied: 'Permiso denegado',
     unsupportedTitle: 'Navegador sin acceso directo a carpetas',
     unsupportedDescription:
-      'La File System Access API requiere un navegador de escritorio basado en Chromium (Chrome, Edge o Brave). Mientras tanto, puedes descargar una copia .ZIP manual con un clic.',
+      'La File System Access API aún no está disponible en Firefox ni en Safari de escritorio. Requiere un navegador de escritorio basado en Chromium (Chrome, Edge o Brave). Mientras tanto, puedes descargar o compartir una copia .ZIP manual.',
+    unsupportedMobileTitle: 'No disponible en navegadores móviles',
+    unsupportedMobileDescription:
+      'Ningún navegador móvil en Android o iOS (incluidos Brave, Chrome y Safari) ofrece aún acceso persistente a carpetas locales. Comparte o descarga una copia .ZIP en un toque para guardarla en Google Drive, Nextcloud, Syncthing, iCloud Drive o Archivos.',
+    fallbackShareBtn: 'Compartir copia .ZIP',
+    fallbackShareSuccess: 'Copia .ZIP compartida correctamente.',
+    fallbackShareError: 'No se pudo compartir la copia .ZIP en este momento.',
     fallbackDownloadBtn: 'Descargar copia .ZIP ahora',
     fallbackDownloadSuccess: 'Copia .ZIP descargada correctamente.',
     fallbackDownloadError: 'No se pudo generar la copia .ZIP en este momento.',

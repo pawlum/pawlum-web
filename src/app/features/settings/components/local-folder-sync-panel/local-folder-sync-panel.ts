@@ -23,6 +23,7 @@ import {
   LucideLoader2,
   LucideLock,
   LucideRefreshCw,
+  LucideShare2,
   LucideShieldAlert,
   LucideShieldCheck,
   LucideUnlink,
@@ -32,8 +33,14 @@ import { FolderSyncFileStrategy, FolderSyncFrequency } from '@core/models/app-pr
 import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { getDateTimeFormatter } from '@core/utils/date-formatter';
 import { UiSelectComponent, type UiSelectOption } from '@shared/components/ui-select/ui-select';
+import { canShareFileType, shareBlobFile } from '@shared/utils/web-share.utils';
 import { DataPortabilityService } from '../../services/data-portability.service';
 import { FolderSyncError, LocalFolderSyncService } from '../../services/local-folder-sync.service';
+import {
+  buildDatedBackupFilename,
+  isMobileOrTouchEnvironment,
+  ROLLING_BACKUP_ZIP_FILENAME,
+} from '../../utils/local-folder-sync.utils';
 
 const MAX_SNAPSHOT_CHOICES = [3, 5, 10, 15, 30] as const;
 
@@ -92,11 +99,18 @@ export class LocalFolderSyncPanelComponent implements OnInit {
   protected readonly alertTriangleIcon = LucideAlertTriangle;
   protected readonly shieldCheckIcon = LucideShieldCheck;
   protected readonly shieldAlertIcon = LucideShieldAlert;
+  protected readonly shareIcon = LucideShare2;
 
   readonly isFallbackExporting = signal<boolean>(false);
+  readonly isFallbackSharing = signal<boolean>(false);
   readonly showPassphrasePrompt = signal<boolean>(false);
   readonly passphrase = signal<string>('');
   readonly showPassphraseText = signal<boolean>(false);
+
+  readonly isMobileEnvironment = computed(() => isMobileOrTouchEnvironment());
+  readonly canShareZipBackup = computed(() =>
+    canShareFileType('application/zip', ROLLING_BACKUP_ZIP_FILENAME)
+  );
 
   readonly showMaxSnapshots = computed(() => {
     const strategy = this.appPreferences.folderSyncFileStrategy();
@@ -181,7 +195,7 @@ export class LocalFolderSyncPanelComponent implements OnInit {
   }
 
   async onFallbackDownload(): Promise<void> {
-    if (this.isFallbackExporting()) {
+    if (this.isFallbackExporting() || this.isFallbackSharing()) {
       return;
     }
     this.clearFeedback.emit();
@@ -193,6 +207,31 @@ export class LocalFolderSyncPanelComponent implements OnInit {
       this.errorFeedback.emit(this.i18n.t().settings.folderSync.fallbackDownloadError);
     } finally {
       this.isFallbackExporting.set(false);
+    }
+  }
+
+  async onFallbackShare(): Promise<void> {
+    if (this.isFallbackSharing() || this.isFallbackExporting()) {
+      return;
+    }
+    this.clearFeedback.emit();
+    this.isFallbackSharing.set(true);
+    try {
+      const zipBytes = await this.dataPortability.exportZipBundle();
+      const blob = new Blob([new Uint8Array(zipBytes)], { type: 'application/zip' });
+      const filename = buildDatedBackupFilename(false);
+      const t = this.i18n.t().settings.folderSync;
+      const result = await shareBlobFile(blob, filename, t.title, t.fallbackShareBtn);
+      if (result === 'shared') {
+        this.appPreferences.markBackupExported();
+        this.statusFeedback.emit(t.fallbackShareSuccess);
+      } else if (result === 'unsupported' || result === 'failed') {
+        this.errorFeedback.emit(t.fallbackShareError);
+      }
+    } catch {
+      this.errorFeedback.emit(this.i18n.t().settings.folderSync.fallbackShareError);
+    } finally {
+      this.isFallbackSharing.set(false);
     }
   }
 

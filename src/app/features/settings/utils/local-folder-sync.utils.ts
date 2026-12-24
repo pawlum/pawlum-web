@@ -9,8 +9,45 @@ export const ROLLING_BACKUP_ZIP_FILENAME = 'pawlum-backup.zip';
 export const ROLLING_BACKUP_ENC_FILENAME = 'pawlum-backup.enc.json';
 
 const DATED_BACKUP_REGEX = /^pawlum-backup-(\d{4}-\d{2}-\d{2})\.(zip|enc\.json)$/;
+const MOBILE_UA_REGEX =
+  /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Tablet/i;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const MS_PER_WEEK = 7 * MS_PER_DAY;
+
+export function isMobileOrTouchEnvironment(win?: Window | null, nav?: Navigator | null): boolean {
+  const targetWin = win === undefined ? (typeof window !== 'undefined' ? window : null) : win;
+  const targetNav = nav === undefined ? (typeof navigator !== 'undefined' ? navigator : null) : nav;
+
+  if (!targetWin && !targetNav) {
+    return false;
+  }
+
+  try {
+    if (typeof targetWin?.matchMedia === 'function') {
+      const coarse = targetWin.matchMedia('(pointer: coarse)').matches;
+      const noHover = targetWin.matchMedia('(hover: none)').matches;
+      if (coarse && noHover) {
+        return true;
+      }
+    }
+  } catch {
+    // Ignore matchMedia errors in restricted environments
+  }
+
+  if (targetNav) {
+    const navWithUaData = targetNav as Navigator & {
+      userAgentData?: { mobile?: boolean };
+    };
+    if (navWithUaData.userAgentData?.mobile === true) {
+      return true;
+    }
+    if (typeof targetNav.userAgent === 'string' && MOBILE_UA_REGEX.test(targetNav.userAgent)) {
+      return true;
+    }
+  }
+
+  return false;
+}
 
 export function isFileSystemAccessSupported(win?: Window | null): boolean {
   const target = (win ??
