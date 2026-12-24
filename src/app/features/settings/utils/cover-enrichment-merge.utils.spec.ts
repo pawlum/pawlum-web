@@ -5,6 +5,7 @@ import {
   buildEnrichmentPatch,
   filterBooksMissingFields,
   mergeCandidateIntoBook,
+  optimizeCoverIfNeeded,
 } from './cover-enrichment-merge.utils';
 
 function makeBook(overrides: Partial<Book> = {}): Book {
@@ -108,5 +109,54 @@ describe('cover-enrichment-merge.utils', () => {
 
     const filtered = filterBooksMissingFields([missingSynopsis, completeBook], ['synopsis']);
     expect(filtered.map((b) => b.id)).toEqual(['b-syn']);
+  });
+
+  describe('optimizeCoverIfNeeded CORS fallback', () => {
+    it('falls back to safe https URL when optimizeRemoteUrlDetailed reports fetch_failed', async () => {
+      const book = makeBook({ coverUrl: undefined });
+      const coverUrl = 'https://is1-ssl.mzstatic.com/image/thumb/cover.jpg';
+      const candidate = makeCandidate({ coverUrl });
+
+      const outcome = await optimizeCoverIfNeeded(
+        book,
+        candidate,
+        async () => '',
+        async () => ({ ok: false, reason: 'fetch_failed' })
+      );
+
+      expect(outcome).toEqual({ optimizedCover: coverUrl });
+    });
+
+    it('still rejects undersized placeholder images (< 80x120)', async () => {
+      const book = makeBook({ coverUrl: undefined });
+      const candidate = makeCandidate({
+        coverUrl: 'https://covers.openlibrary.org/b/id/blank-L.jpg',
+      });
+
+      const outcome = await optimizeCoverIfNeeded(
+        book,
+        candidate,
+        async () => '',
+        async () => ({ ok: false, reason: 'undersized' })
+      );
+
+      expect(outcome).toEqual({ coverFailureReason: 'invalid_cover_dimensions' });
+    });
+
+    it('never falls back to unsafe http:// URLs', async () => {
+      const book = makeBook({ coverUrl: undefined });
+      const candidate = makeCandidate({
+        coverUrl: 'http://example.com/cover.jpg',
+      });
+
+      const outcome = await optimizeCoverIfNeeded(
+        book,
+        candidate,
+        async () => '',
+        async () => ({ ok: false, reason: 'fetch_failed' })
+      );
+
+      expect(outcome).toEqual({ coverFailureReason: 'network_error' });
+    });
   });
 });

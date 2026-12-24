@@ -10,6 +10,16 @@ export interface RemoteCoverOptimizationOptions {
   minHeight?: number;
 }
 
+export type RemoteCoverFailureReason =
+  'offline' | 'invalid_url' | 'fetch_failed' | 'invalid_mime' | 'undersized' | 'render_failed';
+
+export type RemoteCoverOptimizationResult =
+  { ok: true; dataUrl: string } | { ok: false; reason: RemoteCoverFailureReason };
+
+type RemoteCoverFetchResult =
+  | { ok: true; file: File; minWidth?: number; minHeight?: number }
+  | { ok: false; reason: Exclude<RemoteCoverFailureReason, 'undersized' | 'render_failed'> };
+
 @Injectable({ providedIn: 'root' })
 export class ImageOptimizerService {
   private readonly appPreferences = inject(AppPreferencesService);
@@ -70,20 +80,36 @@ export class ImageOptimizerService {
     remoteUrl: string,
     optionsOrTimeout: number | RemoteCoverOptimizationOptions = 6000
   ): Promise<string> {
-    const { file, minWidth, minHeight } = await this.fetchRemoteCoverFile(
-      remoteUrl,
-      optionsOrTimeout
-    );
-    if (!file) {
-      return '';
+    if (!remoteUrl.trim().startsWith('https://')) {
+      throw new Error('Remote cover URL must use HTTPS.');
+    }
+    const result = await this.optimizeRemoteUrlDetailed(remoteUrl, optionsOrTimeout);
+    return result.ok ? result.dataUrl : '';
+  }
+
+  /**
+   * Fetches and optimizes a remote HTTPS cover image while preserving the failure reason
+   * so callers can distinguish CORS/network fetch failures (eligible for safe HTTPS fallback)
+   * from undersized placeholder images (which must remain rejected).
+   */
+  async optimizeRemoteUrlDetailed(
+    remoteUrl: string,
+    optionsOrTimeout: number | RemoteCoverOptimizationOptions = 6000
+  ): Promise<RemoteCoverOptimizationResult> {
+    const fetchResult = await this.fetchRemoteCoverFile(remoteUrl, optionsOrTimeout);
+    if (!fetchResult.ok) {
+      return { ok: false, reason: fetchResult.reason };
     }
 
+    const { file, minWidth, minHeight } = fetchResult;
     try {
-      return minWidth !== undefined || minHeight !== undefined
-        ? await this.optimize(file, { minWidth, minHeight })
-        : await this.optimize(file);
+      const dataUrl =
+        minWidth !== undefined || minHeight !== undefined
+          ? await this.optimize(file, { minWidth, minHeight })
+          : await this.optimize(file);
+      return dataUrl ? { ok: true, dataUrl } : { ok: false, reason: 'undersized' };
     } catch {
-      return '';
+      return { ok: false, reason: 'render_failed' };
     }
   }
 
@@ -91,14 +117,15 @@ export class ImageOptimizerService {
     remoteUrl: string,
     optionsOrTimeout: number | RemoteCoverOptimizationOptions = 6000
   ): Promise<Blob | null> {
-    const { file, minWidth, minHeight } = await this.fetchRemoteCoverFile(
-      remoteUrl,
-      optionsOrTimeout
-    );
-    if (!file) {
+    if (!remoteUrl.trim().startsWith('https://')) {
+      throw new Error('Remote cover URL must use HTTPS.');
+    }
+    const fetchResult = await this.fetchRemoteCoverFile(remoteUrl, optionsOrTimeout);
+    if (!fetchResult.ok) {
       return null;
     }
 
+    const { file, minWidth, minHeight } = fetchResult;
     try {
       return minWidth !== undefined || minHeight !== undefined
         ? await this.optimizeToBlob(file, { minWidth, minHeight })
@@ -111,17 +138,14 @@ export class ImageOptimizerService {
   private async fetchRemoteCoverFile(
     remoteUrl: string,
     optionsOrTimeout: number | RemoteCoverOptimizationOptions = 6000
-  ): Promise<{ file: File | null; minWidth?: number; minHeight?: number }> {
+  ): Promise<RemoteCoverFetchResult> {
     if (this.appPreferences.offlineMode()) {
-      return { file: null };
+      return { ok: false, reason: 'offline' };
     }
 
     const trimmed = remoteUrl.trim();
-    if (!trimmed.startsWith('https://')) {
-      throw new Error('Remote cover URL must use HTTPS.');
-    }
-    if (!isSafeCoverUrl(trimmed)) {
-      return { file: null };
+    if (!trimmed.startsWith('https://') || !isSafeCoverUrl(trimmed)) {
+      return { ok: false, reason: 'invalid_url' };
     }
 
     const {
@@ -142,33 +166,34 @@ export class ImageOptimizerService {
       });
 
       if (!response.ok) {
-        return { file: null };
+        return { ok: false, reason: 'fetch_failed' };
       }
 
       const contentLengthHeader = response.headers?.get('content-length') ?? null;
       if (contentLengthHeader !== null) {
         const contentLength = Number(contentLengthHeader);
         if (Number.isFinite(contentLength) && contentLength > this.maxInputSizeBytes) {
-          return { file: null };
+          return { ok: false, reason: 'fetch_failed' };
         }
       }
 
       const blob = await response.blob();
       if (blob.size > this.maxInputSizeBytes) {
-        return { file: null };
+        return { ok: false, reason: 'fetch_failed' };
       }
       const mimeType = blob.type.toLowerCase();
       if (!mimeType.startsWith('image/') || mimeType === 'image/svg+xml') {
-        return { file: null };
+        return { ok: false, reason: 'invalid_mime' };
       }
 
       return {
+        ok: true,
         file: new File([blob], 'remote-cover', { type: mimeType }),
         minWidth,
         minHeight,
       };
     } catch {
-      return { file: null };
+      return { ok: false, reason: 'fetch_failed' };
     } finally {
       clearTimeout(timeoutId);
     }

@@ -33,6 +33,7 @@ import { NetworkStatusService } from '@core/services/network-status.service';
 import { UiStateService } from '@core/services/ui-state.service';
 import { UndoHistoryService } from '@core/services/undo-history.service';
 import { BOOK_STATUS_CONFIG, type Book, type BookStatus } from '@domain/books/models/book.model';
+import { isSafeCoverUrl } from '@domain/books/schemas/book.schema';
 import { BooksService } from '@domain/books/services/books.service';
 import type { BookMetadataCandidate } from '@features/books/models/book-metadata.model';
 import { BookMetadataService } from '@features/books/services/book-metadata.service';
@@ -221,7 +222,11 @@ export class ExploreBookPreviewModal implements OnDestroy {
     try {
       const rawCoverUrl = current.coverUrl?.trim() || undefined;
       const immediateCoverUrl =
-        rawCoverUrl && !rawCoverUrl.startsWith('https://') ? rawCoverUrl : undefined;
+        rawCoverUrl &&
+        (!rawCoverUrl.startsWith('https://') ||
+          (!this.isOfflineEffective() && isSafeCoverUrl(rawCoverUrl)))
+          ? rawCoverUrl
+          : undefined;
 
       const now = new Date().toISOString();
       const totalPages = Math.max(1, Math.round(current.totalPages ?? 0));

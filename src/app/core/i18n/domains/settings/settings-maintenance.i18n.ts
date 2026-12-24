@@ -28,6 +28,7 @@ export interface SettingsMaintenanceI18n {
     visualAssistantSkipAction: string;
     visualAssistantCloseAction: string;
     visualAssistantNoSuggestions: string;
+    visualAssistantApplyError: string;
     visualAssistantNotFoundTitle: string;
     visualAssistantNotFoundDescription: string;
     strictSearchTitle: string;
@@ -192,6 +193,8 @@ export const ES_SETTINGS_MAINTENANCE: SettingsMaintenanceI18n = {
     visualAssistantCloseAction: 'Cerrar asistente',
     visualAssistantNoSuggestions:
       'No se encontraron portadas candidatas para este libro. Puedes saltarlo para conservar su portada tipográfica.',
+    visualAssistantApplyError:
+      'No se pudo aplicar esta portada. Prueba con otra edición o súbela manualmente.',
     visualAssistantNotFoundTitle: 'Libros sin portada encontrada',
     visualAssistantNotFoundDescription:
       'No se encontraron portadas disponibles para estos libros. Conservarán su portada tipográfica hasta que añadas una manualmente.',

@@ -34,6 +34,8 @@ export const EN_SETTINGS_MAINTENANCE: SettingsMaintenanceI18n = {
     visualAssistantCloseAction: 'Close assistant',
     visualAssistantNoSuggestions:
       'No cover candidates were found for this book. You can skip it to keep its typographic cover.',
+    visualAssistantApplyError:
+      'Could not apply this cover. Try another edition or upload one manually.',
     visualAssistantNotFoundTitle: 'Books without covers found',
     visualAssistantNotFoundDescription:
       'No available covers were found for these books. They will keep their typographic cover until you add one manually.',

@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { NetworkStatusService } from '@core/services/network-status.service';
 import type { Book } from '@domain/books/models/book.model';
+import { isSafeCoverUrl } from '@domain/books/schemas/book.schema';
 import { BooksService } from '@domain/books/services/books.service';
 import type { BookMetadataCandidate } from '@features/books/models/book-metadata.model';
 import { BookMetadataService } from '@features/books/services/book-metadata.service';
@@ -67,7 +68,13 @@ export class ExploreBackgroundEnrichmentService {
         return;
       }
 
-      const patch = this.buildMissingFieldsPatch(latest, remoteCover, optimizedCover, enriched);
+      const patch = this.buildMissingFieldsPatch(
+        latest,
+        remoteCover,
+        enrichedCover,
+        optimizedCover,
+        enriched
+      );
       if (Object.keys(patch).length === 0) {
         return;
       }
@@ -91,6 +98,7 @@ export class ExploreBackgroundEnrichmentService {
   private buildMissingFieldsPatch(
     latest: Book,
     originalRemoteCover: string | undefined,
+    enrichedCover: string | undefined,
     optimizedCover: string | undefined,
     enriched: BookMetadataCandidate | undefined
   ): Partial<Book> {
@@ -101,6 +109,11 @@ export class ExploreBackgroundEnrichmentService {
       (!latest.coverUrl?.trim() || (originalRemoteCover && latest.coverUrl === originalRemoteCover))
     ) {
       patch.coverUrl = optimizedCover;
+    } else if (!latest.coverUrl?.trim()) {
+      const fallbackRemoteCover = originalRemoteCover ?? enrichedCover;
+      if (fallbackRemoteCover && isSafeCoverUrl(fallbackRemoteCover)) {
+        patch.coverUrl = fallbackRemoteCover;
+      }
     }
 
     if (enriched) {
@@ -173,6 +186,8 @@ export class ExploreBackgroundEnrichmentService {
 
   private extractHttpsUrl(raw: string | undefined): string | undefined {
     const trimmed = raw?.trim();
-    return trimmed && trimmed.startsWith('https://') ? trimmed : undefined;
+    return trimmed && trimmed.startsWith('https://') && isSafeCoverUrl(trimmed)
+      ? trimmed
+      : undefined;
   }
 }

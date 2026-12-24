@@ -5,6 +5,7 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { MetadataAutoSyncFrequency } from '../../../../core/models/app-preferences.model';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { NetworkStatusService } from '../../../../core/services/network-status.service';
+import { UiStateService } from '../../../../core/services/ui-state.service';
 import { formatLocalizedDate } from '../../../../core/utils/date-formatter';
 import {
   BookMetadataCandidate,
@@ -38,6 +39,7 @@ export class CoverEnrichmentSectionComponent {
   protected readonly networkStatus = inject(NetworkStatusService);
   protected readonly coverEnrichmentService = inject(CoverEnrichmentService);
   private readonly booksService = inject(BooksService);
+  private readonly uiState = inject(UiStateService);
   protected readonly i18n = inject(I18nService);
 
   readonly offlineMode = this.appPreferences.offlineMode;
@@ -180,7 +182,10 @@ export class CoverEnrichmentSectionComponent {
   }
 
   async selectAssistantCover(candidate: BookMetadataCandidate): Promise<void> {
-    await this.coverEnrichmentService.selectAssistantCover(candidate);
+    const applied = await this.coverEnrichmentService.selectAssistantCover(candidate);
+    if (!applied) {
+      this.uiState.showToast(this.i18n.t().settings.coverEnrichment.visualAssistantApplyError);
+    }
   }
 
   async skipAssistantBook(): Promise<void> {

@@ -1,5 +1,7 @@
 import { Book } from '@domain/books/models/book.model';
+import { isSafeCoverUrl } from '@domain/books/schemas/book.schema';
 import { BookMetadataCandidate } from '../../books/models/book-metadata.model';
+import type { RemoteCoverOptimizationResult } from '../../books/services/image-optimizer.service';
 import {
   mergeCandidateIntoBook,
   MIN_COVER_HEIGHT_PX,
@@ -11,6 +13,10 @@ export interface VisualAssistantDeps {
     url: string,
     options: { minWidth: number; minHeight: number }
   ) => Promise<string | null>;
+  optimizeRemoteUrlDetailed?: (
+    url: string,
+    options: { minWidth: number; minHeight: number }
+  ) => Promise<RemoteCoverOptimizationResult>;
   searchByQuery: (
     query: string,
     hints: { title: string; author: string }
@@ -31,25 +37,55 @@ export function filterAssistantCoverCandidates(
 export async function applyAssistantCandidateToBook(
   book: Book,
   candidate: BookMetadataCandidate,
-  deps: Pick<VisualAssistantDeps, 'optimizeRemoteUrl' | 'updateBook'>
+  deps: Pick<VisualAssistantDeps, 'optimizeRemoteUrl' | 'optimizeRemoteUrlDetailed' | 'updateBook'>
 ): Promise<boolean> {
-  if (!candidate.coverUrl?.trim()) {
+  const coverUrl = candidate.coverUrl?.trim();
+  if (!coverUrl) {
+    return false;
+  }
+
+  const isSafeHttps = coverUrl.startsWith('https://') && isSafeCoverUrl(coverUrl);
+  let resolvedCover: string | null = null;
+
+  try {
+    if (deps.optimizeRemoteUrlDetailed) {
+      const result = await deps.optimizeRemoteUrlDetailed(coverUrl, {
+        minWidth: MIN_COVER_WIDTH_PX,
+        minHeight: MIN_COVER_HEIGHT_PX,
+      });
+      if (result.ok) {
+        resolvedCover = result.dataUrl;
+      } else if (
+        (result.reason === 'fetch_failed' || result.reason === 'render_failed') &&
+        isSafeHttps
+      ) {
+        resolvedCover = coverUrl;
+      } else {
+        return false;
+      }
+    } else {
+      resolvedCover = await deps.optimizeRemoteUrl(coverUrl, {
+        minWidth: MIN_COVER_WIDTH_PX,
+        minHeight: MIN_COVER_HEIGHT_PX,
+      });
+    }
+  } catch {
+    if (isSafeHttps) {
+      resolvedCover = coverUrl;
+    } else {
+      return false;
+    }
+  }
+
+  if (!resolvedCover) {
     return false;
   }
 
   try {
-    const optimizedCover = await deps.optimizeRemoteUrl(candidate.coverUrl, {
-      minWidth: MIN_COVER_WIDTH_PX,
-      minHeight: MIN_COVER_HEIGHT_PX,
-    });
-    if (!optimizedCover) {
-      return false;
-    }
-
     const { updatedBook, coverChanged, metadataChanged } = mergeCandidateIntoBook(
       book,
       candidate,
-      optimizedCover
+      resolvedCover
     );
 
     if (!coverChanged && !metadataChanged) {

@@ -70,6 +70,13 @@ export class CoverEnrichmentService {
     () => this.assistantQueue()[this.assistantCurrentIndex()] ?? null
   );
 
+  private get optimizeRemoteUrlDetailedFn():
+    BookEnrichmentDeps['optimizeRemoteUrlDetailed'] | undefined {
+    return typeof this.imageOptimizer.optimizeRemoteUrlDetailed === 'function'
+      ? (url, opts) => this.imageOptimizer.optimizeRemoteUrlDetailed(url, opts)
+      : undefined;
+  }
+
   private get enrichmentDeps(): BookEnrichmentDeps {
     return {
       lookupByIsbn: (isbn) => this.bookMetadataService.lookupByIsbn(isbn),
@@ -77,6 +84,7 @@ export class CoverEnrichmentService {
       verifyStrictTitleAuthorCandidate: (book, candidates) =>
         this.bookMetadataService.verifyStrictTitleAuthorCandidate(book, [...candidates]),
       optimizeRemoteUrl: (url, opts) => this.imageOptimizer.optimizeRemoteUrl(url, opts),
+      optimizeRemoteUrlDetailed: this.optimizeRemoteUrlDetailedFn,
       enrichCandidateOnApply: (candidate) =>
         this.bookMetadataService.enrichCandidateOnApply(candidate),
     };
@@ -262,6 +270,7 @@ export class CoverEnrichmentService {
     try {
       const applied = await applyAssistantCandidateToBook(currentBook, candidate, {
         optimizeRemoteUrl: (url, opts) => this.imageOptimizer.optimizeRemoteUrl(url, opts),
+        optimizeRemoteUrlDetailed: this.optimizeRemoteUrlDetailedFn,
         updateBook: async (bookId, updatedBook) => {
           await this.booksService.update(bookId, updatedBook);
         },
@@ -443,6 +452,7 @@ export class CoverEnrichmentService {
         () => this.assistantCurrentIndex.set(this.assistantCurrentIndex() + 1),
         {
           optimizeRemoteUrl: (url, opts) => this.imageOptimizer.optimizeRemoteUrl(url, opts),
+          optimizeRemoteUrlDetailed: this.optimizeRemoteUrlDetailedFn,
           searchByQuery: (q, hints) => this.bookMetadataService.searchByQuery(q, hints),
           updateBook: async (bookId, updatedBook) => {
             await this.booksService.update(bookId, updatedBook);

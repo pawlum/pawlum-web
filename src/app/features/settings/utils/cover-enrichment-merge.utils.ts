@@ -1,5 +1,7 @@
 import { Book } from '@domain/books/models/book.model';
+import { isSafeCoverUrl } from '@domain/books/schemas/book.schema';
 import { BookMetadataCandidate } from '../../books/models/book-metadata.model';
+import type { RemoteCoverOptimizationResult } from '../../books/services/image-optimizer.service';
 import {
   sanitizeSynopsisText,
   stripHtmlTags,
@@ -337,6 +339,10 @@ export interface BookEnrichmentDeps {
     url: string,
     options: { minWidth: number; minHeight: number }
   ) => Promise<string | null>;
+  optimizeRemoteUrlDetailed?: (
+    url: string,
+    options: { minWidth: number; minHeight: number }
+  ) => Promise<RemoteCoverOptimizationResult>;
   enrichCandidateOnApply?: (candidate: BookMetadataCandidate) => Promise<BookMetadataCandidate>;
 }
 
@@ -354,10 +360,15 @@ export type SingleBookEnrichmentOutcome =
       metadataUpdate?: { updatedBook: Book; updatedFields: CoverEnrichmentUpdatedField[] };
     };
 
+function isSafeRemoteCoverFallback(url: string): boolean {
+  return url.startsWith('https://') && isSafeCoverUrl(url);
+}
+
 export async function optimizeCoverIfNeeded(
   book: Book,
   candidate: BookMetadataCandidate,
-  optimizeRemoteUrl: BookEnrichmentDeps['optimizeRemoteUrl']
+  optimizeRemoteUrl: BookEnrichmentDeps['optimizeRemoteUrl'],
+  optimizeRemoteUrlDetailed?: BookEnrichmentDeps['optimizeRemoteUrlDetailed']
 ): Promise<{ optimizedCover?: string; coverFailureReason?: CoverEnrichmentFailureReason }> {
   const coverUrl = candidate.coverUrl?.trim();
   if (book.coverUrl?.trim() || !coverUrl) {
@@ -367,6 +378,30 @@ export async function optimizeCoverIfNeeded(
   }
 
   try {
+    if (optimizeRemoteUrlDetailed) {
+      const result = await optimizeRemoteUrlDetailed(coverUrl, {
+        minWidth: MIN_COVER_WIDTH_PX,
+        minHeight: MIN_COVER_HEIGHT_PX,
+      });
+      if (result.ok) {
+        return { optimizedCover: result.dataUrl };
+      }
+      if (
+        result.reason === 'undersized' ||
+        result.reason === 'invalid_mime' ||
+        result.reason === 'invalid_url'
+      ) {
+        return { coverFailureReason: 'invalid_cover_dimensions' };
+      }
+      if (
+        (result.reason === 'fetch_failed' || result.reason === 'render_failed') &&
+        isSafeRemoteCoverFallback(coverUrl)
+      ) {
+        return { optimizedCover: coverUrl };
+      }
+      return { coverFailureReason: 'network_error' };
+    }
+
     const optimized = await optimizeRemoteUrl(coverUrl, {
       minWidth: MIN_COVER_WIDTH_PX,
       minHeight: MIN_COVER_HEIGHT_PX,
@@ -375,7 +410,9 @@ export async function optimizeCoverIfNeeded(
       ? { optimizedCover: optimized }
       : { coverFailureReason: 'invalid_cover_dimensions' };
   } catch {
-    return { coverFailureReason: 'network_error' };
+    return isSafeRemoteCoverFallback(coverUrl)
+      ? { optimizedCover: coverUrl }
+      : { coverFailureReason: 'network_error' };
   }
 }
 
@@ -426,7 +463,8 @@ export async function evaluateIntegralBookEnrichment(
   const { optimizedCover, coverFailureReason } = await optimizeCoverIfNeeded(
     book,
     candidate,
-    deps.optimizeRemoteUrl
+    deps.optimizeRemoteUrl,
+    deps.optimizeRemoteUrlDetailed
   );
   const { updatedBook, coverChanged, metadataChanged, updatedFields } = mergeCandidateIntoBook(
     book,
@@ -451,7 +489,7 @@ export async function evaluateIntegralBookEnrichment(
 export async function evaluateIsbnBookEnrichment(
   book: Book,
   batchCandidate: BookMetadataCandidate | null,
-  deps: Pick<BookEnrichmentDeps, 'lookupByIsbn' | 'optimizeRemoteUrl'>
+  deps: Pick<BookEnrichmentDeps, 'lookupByIsbn' | 'optimizeRemoteUrl' | 'optimizeRemoteUrlDetailed'>
 ): Promise<SingleBookEnrichmentOutcome> {
   let candidate = batchCandidate;
   if (!candidate?.coverUrl?.trim()) {
@@ -470,7 +508,8 @@ export async function evaluateIsbnBookEnrichment(
   const { optimizedCover, coverFailureReason } = await optimizeCoverIfNeeded(
     book,
     candidate,
-    deps.optimizeRemoteUrl
+    deps.optimizeRemoteUrl,
+    deps.optimizeRemoteUrlDetailed
   );
   const { updatedBook, coverChanged, metadataChanged, updatedFields } = mergeCandidateIntoBook(
     book,
@@ -493,7 +532,10 @@ export async function evaluateStrictTitleAuthorEnrichment(
   book: Book,
   deps: Pick<
     BookEnrichmentDeps,
-    'searchByQuery' | 'verifyStrictTitleAuthorCandidate' | 'optimizeRemoteUrl'
+    | 'searchByQuery'
+    | 'verifyStrictTitleAuthorCandidate'
+    | 'optimizeRemoteUrl'
+    | 'optimizeRemoteUrlDetailed'
   >
 ): Promise<SingleBookEnrichmentOutcome> {
   let candidates: BookMetadataCandidate[];
@@ -521,7 +563,8 @@ export async function evaluateStrictTitleAuthorEnrichment(
   const { optimizedCover, coverFailureReason } = await optimizeCoverIfNeeded(
     book,
     verified,
-    deps.optimizeRemoteUrl
+    deps.optimizeRemoteUrl,
+    deps.optimizeRemoteUrlDetailed
   );
   const { updatedBook, coverChanged, metadataChanged, updatedFields } = mergeCandidateIntoBook(
     book,
