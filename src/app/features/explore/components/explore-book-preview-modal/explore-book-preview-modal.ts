@@ -36,7 +36,7 @@ import { BOOK_STATUS_CONFIG, type Book, type BookStatus } from '@domain/books/mo
 import { BooksService } from '@domain/books/services/books.service';
 import type { BookMetadataCandidate } from '@features/books/models/book-metadata.model';
 import { BookMetadataService } from '@features/books/services/book-metadata.service';
-import { ImageOptimizerService } from '@features/books/services/image-optimizer.service';
+import { ExploreBackgroundEnrichmentService } from '../../services/explore-background-enrichment.service';
 import type { ExploreBookItem } from '../../models/explore.model';
 
 const QUICK_ADD_STATUSES: readonly BookStatus[] = ['pending', 'reading', 'completed', 'discarded'];
@@ -60,7 +60,7 @@ export class ExploreBookPreviewModal implements OnDestroy {
   protected readonly i18n = inject(I18nService);
   private readonly booksService = inject(BooksService);
   private readonly bookMetadata = inject(BookMetadataService);
-  private readonly imageOptimizer = inject(ImageOptimizerService);
+  private readonly backgroundEnrichment = inject(ExploreBackgroundEnrichmentService);
   private readonly appPreferences = inject(AppPreferencesService);
   private readonly networkStatus = inject(NetworkStatusService);
   private readonly uiState = inject(UiStateService);
@@ -219,19 +219,9 @@ export class ExploreBookPreviewModal implements OnDestroy {
     this.actionError.set(null);
 
     try {
-      let resolvedCoverUrl = current.coverUrl?.trim() || undefined;
-      if (resolvedCoverUrl && resolvedCoverUrl.startsWith('https://')) {
-        if (this.isOfflineEffective()) {
-          resolvedCoverUrl = undefined;
-        } else {
-          try {
-            const optimized = await this.imageOptimizer.optimizeRemoteUrl(resolvedCoverUrl);
-            resolvedCoverUrl = optimized || undefined;
-          } catch {
-            resolvedCoverUrl = undefined;
-          }
-        }
-      }
+      const rawCoverUrl = current.coverUrl?.trim() || undefined;
+      const immediateCoverUrl =
+        rawCoverUrl && !rawCoverUrl.startsWith('https://') ? rawCoverUrl : undefined;
 
       const now = new Date().toISOString();
       const totalPages = Math.max(0, Math.round(current.totalPages ?? 0));
@@ -245,7 +235,7 @@ export class ExploreBookPreviewModal implements OnDestroy {
         totalPages,
         currentPage: status === 'completed' ? totalPages : 0,
         status,
-        ...(resolvedCoverUrl ? { coverUrl: resolvedCoverUrl } : {}),
+        ...(immediateCoverUrl ? { coverUrl: immediateCoverUrl } : {}),
         ...(current.genres?.length ? { genre: [...current.genres] } : {}),
         ...(current.synopsis?.trim() ? { synopsis: current.synopsis.trim() } : {}),
         ...(status === 'reading' || status === 'completed' ? { startDate: now } : {}),
@@ -255,6 +245,7 @@ export class ExploreBookPreviewModal implements OnDestroy {
       };
 
       await this.booksService.add(newBook);
+      this.backgroundEnrichment.enqueueBookHydration(newBook.id, current);
 
       const undoEntry = this.undoHistory.undoStack().at(-1);
       const toastText = this.i18n

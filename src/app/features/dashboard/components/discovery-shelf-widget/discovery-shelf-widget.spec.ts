@@ -12,6 +12,7 @@ import { UndoHistoryService } from '@core/services/undo-history.service';
 import type { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import type { RecommendedExploreBookItem } from '@features/explore/models/explore-recommendations.model';
+import { ExploreBackgroundEnrichmentService } from '@features/explore/services/explore-background-enrichment.service';
 import { LocalHeuristicRecommendationsProvider } from '@features/explore/services/local-recommendations.provider';
 import { DiscoveryShelfWidgetComponent } from './discovery-shelf-widget';
 
@@ -62,6 +63,7 @@ async function setup(options: SetupOptions = {}) {
 
   const addSpy = vi.fn().mockResolvedValue(undefined);
   const removeSpy = vi.fn().mockResolvedValue(undefined);
+  const enqueueHydrationSpy = vi.fn();
   const loadRecsSpy = vi.fn().mockResolvedValue({
     items: recsSig(),
     fetchedAt: Date.now(),
@@ -98,6 +100,12 @@ async function setup(options: SetupOptions = {}) {
         useValue: {
           add: addSpy,
           remove: removeSpy,
+        },
+      },
+      {
+        provide: ExploreBackgroundEnrichmentService,
+        useValue: {
+          enqueueBookHydration: enqueueHydrationSpy,
         },
       },
       {
@@ -150,6 +158,7 @@ async function setup(options: SetupOptions = {}) {
     recsEnabledSig,
     recsSig,
     addSpy,
+    enqueueHydrationSpy,
     loadRecsSpy,
     showToastSpy,
   };
@@ -158,7 +167,9 @@ async function setup(options: SetupOptions = {}) {
 describe('DiscoveryShelfWidgetComponent', () => {
   it('renders up to 5 cached recommendations and saves a book in 1 click', async () => {
     const recs = [1, 2, 3, 4, 5, 6].map(makeRecommendation);
-    const { fixture, addSpy, showToastSpy } = await setup({ recommendations: recs });
+    const { fixture, addSpy, enqueueHydrationSpy, showToastSpy } = await setup({
+      recommendations: recs,
+    });
     const el: HTMLElement = fixture.nativeElement;
 
     const cards = el.querySelectorAll('[data-testid="discovery-shelf-card"]');
@@ -173,12 +184,15 @@ describe('DiscoveryShelfWidgetComponent', () => {
     fixture.detectChanges();
 
     expect(addSpy).toHaveBeenCalledTimes(1);
-    expect(addSpy.mock.calls[0][0]).toMatchObject({
+    const addedBook = addSpy.mock.calls[0][0] as Book;
+    expect(addedBook).toMatchObject({
       title: 'Discovery Book 1',
       author: 'Author 1',
       status: 'pending',
       currentPage: 0,
     });
+    expect(addedBook.coverUrl).toBeUndefined();
+    expect(enqueueHydrationSpy).toHaveBeenCalledWith(addedBook.id, recs[0]);
     expect(showToastSpy).toHaveBeenCalledTimes(1);
     expect(saveBtn.disabled).toBe(true);
   });

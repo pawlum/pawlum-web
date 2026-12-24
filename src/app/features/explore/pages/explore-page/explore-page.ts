@@ -29,6 +29,7 @@ import type { BookStatus } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { normalizeSearchText } from '@domain/books/utils/text-normalization.utils';
 import { BookMetadataService } from '@features/books/services/book-metadata.service';
+import { UiSelectComponent, type UiSelectOption } from '@shared/components/ui-select/ui-select';
 import { ExploreBookCard } from '../../components/explore-book-card/explore-book-card';
 import { ExploreBookPreviewModal } from '../../components/explore-book-preview-modal/explore-book-preview-modal';
 import { ExploreSagaCard } from '../../components/explore-saga-card/explore-saga-card';
@@ -74,6 +75,7 @@ const MAX_LOCAL_AUTHOR_CHIPS = 30;
   imports: [
     RouterLink,
     LucideDynamicIcon,
+    UiSelectComponent,
     ExploreSearchBar,
     ExploreBookCard,
     ExploreBookPreviewModal,
@@ -112,6 +114,12 @@ export class ExplorePage implements OnInit {
     'en',
     'global',
   ];
+  protected readonly languageScopeOptions = computed<readonly UiSelectOption[]>(() =>
+    this.languageScopes.map((scope) => ({
+      value: scope,
+      label: this.scopeLabel(scope),
+    }))
+  );
   protected readonly trendingSkeletonIndices: readonly number[] = [0, 1, 2, 3, 4, 5, 6];
   protected readonly newReleasesSkeletonIndices: readonly number[] = [0, 1, 2, 3, 4, 5, 6];
   protected readonly discoverySkeletonIndices: readonly number[] = [0, 1, 2, 3, 4];
@@ -333,9 +341,11 @@ export class ExplorePage implements OnInit {
     ).length;
   }
 
-  protected onScopeChange(scope: ExploreLanguageScope): void {
-    if (scope === this.currentScope()) return;
-    this.appPreferences.updatePreferences({ exploreLanguageScope: scope });
+  protected onScopeChange(scope: string): void {
+    if (!this.languageScopes.includes(scope as ExploreLanguageScope)) return;
+    const nextScope = scope as ExploreLanguageScope;
+    if (nextScope === this.currentScope()) return;
+    this.appPreferences.updatePreferences({ exploreLanguageScope: nextScope });
     this.isForYouExpanded.set(false);
     this.isSagasExpanded.set(false);
     this.isDiscoveryExpanded.set(false);
