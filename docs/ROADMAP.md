@@ -10,8 +10,7 @@
 
 ```mermaid
 flowchart LR
-  P31["Phase 31: Local Folder Sync (File System Access)"]
-  P31 --> P32["Phase 32: Saga Visual Showcase Overhaul"]
+  P32["Phase 32: Saga Visual Showcase Overhaul"]
   P32 --> P33["Phase 33: Audiobook Engine & Background Player"]
   P33 --> P34["Phase 34: Extended eBook Formats & Local Converter"]
   P34 --> P35["Phase 35: Reading Companion (Local Entity Graph)"]
@@ -20,12 +19,7 @@ flowchart LR
 
 ---
 
-## 2. Upcoming Major Feature Phases (Phases 31–36)
-
-### [Phase 31: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-31-local-folder-sync/index.md)
-
-- **Status:** Planned (`v3.5.1` — Ready for Execution)
-- **Summary:** Zero-cloud, 100% Local-First 1-click or periodic `.ZIP` backup synchronization directly into a user-selected local folder (e.g., Dropbox/Nextcloud/Syncthing/Google Drive Desktop) via `window.showDirectoryPicker()`, with rolling/dated/both strategies, snapshot rotation, optional eBooks & AES-GCM encryption, direct restore into the Import Workspace, and graceful download fallback on unsupported browsers.
+## 2. Upcoming Major Feature Phases (Phases 32–36)
 
 ### [Phase 32: Saga Visual Showcase & Detail Modal Overhaul](tasks/phase-32-saga-visual-showcase-overhaul/index.md)
 

@@ -3,7 +3,7 @@
 ## 1. Project Overview
 
 - **Pawlum:** Minimalist, private, **Local-First** PWA for personal reading tracking, saga management, session logging, eBook reading, and habit analytics.
-- **Persistence:** 100% client-side (`IndexedDB` v8 primary + `LocalStorage` fallback); zero mandatory backend. Keep domain contracts serializable, UUID-identified, and UTC ISO-8601 timestamped for future native/cloud sync.
+- **Persistence:** 100% client-side (`IndexedDB` v9 primary + `LocalStorage` fallback); zero mandatory backend. Keep domain contracts serializable, UUID-identified, and UTC ISO-8601 timestamped for future native/cloud sync.
 - **Branching:** `develop` (integration) → `main` (production, GitHub Pages via `deploy.yml`). See `AGENTS.md` Rule 5 and `.agents/skills/release-lifecycle/SKILL.md`.
 
 ## 2. Architecture Decisions (ADR Summary)

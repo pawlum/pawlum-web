@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- [ ] **[Phase 31: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-31-local-folder-sync/index.md)** — _Planned (`v3.5.1` — Ready for Execution)_ (4 atomic tasks: IndexedDB v9 `settingsHandles` store & prefs/utils, `LocalFolderSyncService` engine with rolling/dated/both strategies, rotation, optional eBooks & AES-GCM encryption, restore handoff & idle auto-sync, `<app-local-folder-sync-panel>` UI + `es`/`en` i18n + Settings Search, and E2E IDB v9 alignment + multi-viewport Playwright E2E + `v3.5.1` release sync).
+_No active phase — ready for next milestone planning._
 
 ---
 
@@ -27,6 +27,8 @@ _See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.5.1` phases._
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 31: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-31-local-folder-sync/index.md)** — _Completed 2026-12 (`v3.5.1`)_ (Upgraded `bookstackDB` to IndexedDB v9 with `settingsHandles` store for `FileSystemDirectoryHandle` persistence [excluded from backups, cleared on factory reset]; added `folderSync*` preferences & Zod v4 bounds plus `local-folder-sync.utils.ts`; built `LocalFolderSyncService` with rolling/dated/both strategies, automatic snapshot rotation, optional eBook inclusion, ephemeral AES-GCM encryption, direct restore handoff into `<app-import-workspace>`, and idle periodic auto-sync with permission-aware reauth banner; added `<app-local-folder-sync-panel>` in `/settings?tab=data` with unsupported-browser `.ZIP` download fallback, `es`/`en` i18n parity, and `SETTINGS_SEARCH_ENTRIES_DATA` registration; updated 24 E2E `bookstackDB` v8→v9 helpers and added multi-viewport Playwright E2E `phase-31-local-folder-sync.spec.ts`; kept version at `3.5.1`).
 
 - [x] **[Phase 30F: Mobile UX Polish, Stats Presets, Instant Explore Add & Scroll-Lock Hardening](tasks/phase-30/phase-30f-mobile-ux-polish-presets-and-instant-explore/index.md)** — _Completed 2026-12 (`v3.5.1`)_ (Added concentric edge-aware mobile dock radii in `BottomNav`, expanded full-width mobile search bar in `TopHeader`, animated Reading Familiar chip & full-card mobile popover, `<app-ui-select>` language picker in `/explore`, hardened global `<html>`+`<body>` modal scroll-lock in `UiStateService`, instant optimistic `/explore` & Discovery Shelf add with silent `ExploreBackgroundEnrichmentService`, localized daily activity dates across `AnalyticsDrilldownModal` & `ActivityHeatmapWidget`, unified `/stats` edit toolbar without duplicate Done button + 2 new curated presets [`habits-focus`, `collector`], aligned Discovery Shelf edge fade track above the wooden ledge, and unified Goodreads Import/Export inside one card; bumped version to `3.5.1`; verified `verify:quiet` and multi-viewport Playwright E2E `phase-30f-mobile-ux-polish-presets-and-explore.spec.ts`).
 

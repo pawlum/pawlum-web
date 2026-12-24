@@ -123,7 +123,7 @@ test.describe('Phase 23C Regressions: IndexedDB v5 bookCovers, Multi-Tab Sync, S
       });
     });
 
-    expect(dbSnapshot.version).toBe(8);
+    expect(dbSnapshot.version).toBe(9);
     expect(dbSnapshot.hasBookCoversStore).toBe(true);
     expect(dbSnapshot.bookCoverUrl).toBe('idb-cover://v4-migrated-book');
     expect(dbSnapshot.blobSize).toBeGreaterThan(0);
@@ -215,7 +215,7 @@ test.describe('Phase 23C Regressions: IndexedDB v5 bookCovers, Multi-Tab Sync, S
 
     await page.evaluate(async () => {
       await new Promise<void>((resolve, reject) => {
-        const req = indexedDB.open('bookstackDB', 8);
+        const req = indexedDB.open('bookstackDB', 9);
         req.onerror = () => reject(req.error);
         req.onsuccess = () => {
           const db = req.result;

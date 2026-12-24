@@ -31,7 +31,6 @@ import { ReadingFamiliarComponent } from '@shared/components/reading-familiar/re
 import { ReadingStreakModalComponent } from '@shared/components/reading-streak-modal/reading-streak-modal';
 import { BookCreateModalComponent } from '@features/books/components/modals/book-create-modal/book-create-modal';
 import { AuthorDetailModal } from '@features/explore/components/author-detail-modal/author-detail-modal';
-import { LocalFolderSyncService } from '@features/settings/services/local-folder-sync.service';
 import { BooksService } from '@domain/books/services/books.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
@@ -73,7 +72,6 @@ export class App {
   protected readonly dockPosition = inject(DockPositionService);
   protected readonly keyboardShortcuts = inject(KeyboardShortcutsService);
   protected readonly pwaLifecycle = inject(PwaLifecycleService);
-  private readonly localFolderSync = inject(LocalFolderSyncService);
   protected readonly i18n = inject(I18nService);
   protected readonly RefreshCwIcon = LucideRefreshCw;
   protected readonly CloseIcon = LucideX;
@@ -119,6 +117,8 @@ export class App {
   private fallbackRafId: number | null = null;
   private autoSyncIdleHandle: number | null = null;
   private autoSyncFallbackTimerId: ReturnType<typeof setTimeout> | null = null;
+  private folderSyncIdleHandle: number | null = null;
+  private folderSyncFallbackTimerId: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     effect(() => {
@@ -145,7 +145,7 @@ export class App {
       });
 
     this.scheduleMetadataAutoSyncCheck();
-    this.localFolderSync.scheduleIdleAutoSyncCheck();
+    this.scheduleFolderSyncCheck();
 
     this.destroyRef.onDestroy(() => {
       if (this.fallbackRafId !== null && typeof cancelAnimationFrame === 'function') {
@@ -157,6 +157,13 @@ export class App {
       }
       if (this.autoSyncFallbackTimerId !== null) {
         clearTimeout(this.autoSyncFallbackTimerId);
+      }
+      if (this.folderSyncIdleHandle !== null && typeof window !== 'undefined') {
+        const idleWin = window as unknown as { cancelIdleCallback?: (h: number) => void };
+        idleWin.cancelIdleCallback?.(this.folderSyncIdleHandle);
+      }
+      if (this.folderSyncFallbackTimerId !== null) {
+        clearTimeout(this.folderSyncFallbackTimerId);
       }
     });
   }
@@ -217,6 +224,47 @@ export class App {
       this.autoSyncFallbackTimerId = null;
       triggerLazySync();
     }, 2500);
+  }
+
+  private scheduleFolderSyncCheck(): void {
+    if (
+      typeof window === 'undefined' ||
+      this.appPreferences.folderSyncFrequency() === 'off' ||
+      typeof (window as { showDirectoryPicker?: unknown }).showDirectoryPicker !== 'function'
+    ) {
+      return;
+    }
+
+    const triggerLazyFolderSync = (): void => {
+      if (this.appPreferences.folderSyncFrequency() === 'off') {
+        return;
+      }
+      void import('@features/settings/services/local-folder-sync.service').then(
+        ({ LocalFolderSyncService }) => {
+          const service = this.environmentInjector.get(LocalFolderSyncService);
+          service.scheduleIdleAutoSyncCheck();
+        }
+      );
+    };
+
+    const idleWin = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number;
+    };
+    if (typeof idleWin.requestIdleCallback === 'function') {
+      this.folderSyncIdleHandle = idleWin.requestIdleCallback(
+        () => {
+          this.folderSyncIdleHandle = null;
+          triggerLazyFolderSync();
+        },
+        { timeout: 5000 }
+      );
+      return;
+    }
+
+    this.folderSyncFallbackTimerId = setTimeout(() => {
+      this.folderSyncFallbackTimerId = null;
+      triggerLazyFolderSync();
+    }, 3000);
   }
 
   protected onRouteActivate(): void {
