@@ -13,6 +13,7 @@ import { UiStateService } from '@core/services/ui-state.service';
 import { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { RatingReminderService } from '@domain/books/services/rating-reminder.service';
 import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
@@ -328,6 +329,7 @@ export class DataPortabilityService {
       exploreSagaService: this.exploreSagaService,
       localRecommendationsProvider: this.localRecommendationsProvider,
       localFolderSyncService: this.injector.get(LocalFolderSyncService, null) ?? undefined,
+      ratingReminderService: this.injector.get(RatingReminderService, null) ?? undefined,
       uiStateService: this.uiStateService,
       storageAdapter: this.storageAdapter,
       tabSync: this.tabSync,

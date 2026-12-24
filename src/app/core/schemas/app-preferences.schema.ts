@@ -50,6 +50,7 @@ const ExploreRefreshFrequencySchema = z.enum(['daily', 'weekly', 'manual', 'off'
 const ExploreLanguageScopeSchema = z.enum(['app', 'es', 'en', 'global']);
 const DefaultBookFormatSchema = z.enum(['physical', 'ebook', 'audiobook']);
 const DefaultBookStatusSchema = z.enum(['pending', 'reading']);
+const RatingReminderIntervalSchema = z.enum(['off', '1d', '3d', '7d']);
 const ISO_CURRENCY_CODE_REGEX = /^[A-Z]{3}$/;
 const EbookMetadataMergePolicySchema = z.enum(['ask', 'fill-empty', 'never']);
 const EbookReaderThemeSchema = z.enum(['auto', 'paper', 'sepia', 'night', 'midnight']);
@@ -196,6 +197,9 @@ export const AppPreferencesSchema = z.object({
   contentWidth: ContentWidthPreferenceSchema.catch(DEFAULT_APP_PREFERENCES.contentWidth),
   defaultBookFormat: DefaultBookFormatSchema.catch(DEFAULT_APP_PREFERENCES.defaultBookFormat),
   defaultBookStatus: DefaultBookStatusSchema.catch(DEFAULT_APP_PREFERENCES.defaultBookStatus),
+  ratingReminderInterval: RatingReminderIntervalSchema.catch(
+    DEFAULT_APP_PREFERENCES.ratingReminderInterval
+  ),
   defaultPurchaseCurrency: z
     .string()
     .trim()

@@ -26,6 +26,7 @@ import { ExploreSagaService } from '../../explore/services/explore-saga.service'
 import { LocalHeuristicRecommendationsProvider } from '../../explore/services/local-recommendations.provider';
 import { BackupPreferences } from '../models/data-portability.model';
 import { FAMILIAR_POSITION_STORAGE_KEY } from '@shared/components/reading-familiar/reading-familiar-drag.utils';
+import { RATING_REMINDERS_STORAGE_KEY } from '@domain/books/utils/rating-reminder.utils';
 
 export interface PreferenceStoreRefs {
   i18n: I18nService;
@@ -50,6 +51,7 @@ export interface FactoryResetRefs extends PreferenceStoreRefs {
   exploreSagaService?: ExploreSagaService;
   localRecommendationsProvider?: LocalHeuristicRecommendationsProvider;
   localFolderSyncService?: { resetMemoryState(): void };
+  ratingReminderService?: { clearAll(): void };
   uiStateService: UiStateService;
   storageAdapter: StorageAdapterService;
   tabSync: TabSyncService;
@@ -134,11 +136,13 @@ export async function executeFactoryReset(refs: FactoryResetRefs): Promise<void>
   await refs.metadataCacheService.clearAll();
   await refs.storageAdapter.clearSettingsHandles();
   refs.localFolderSyncService?.resetMemoryState();
+  refs.ratingReminderService?.clearAll();
   refs.uiStateService.resetSidebarPreference();
   try {
     const ls = refs.document.defaultView?.localStorage;
     ls?.removeItem('bookstack:reader-tap-hint-seen');
     ls?.removeItem(FAMILIAR_POSITION_STORAGE_KEY);
+    ls?.removeItem(RATING_REMINDERS_STORAGE_KEY);
   } catch {
     // Ignore storage access errors in restricted environments
   }

@@ -227,6 +227,24 @@ export interface BooksDetailI18n {
     copiedFeedback: string;
     pagePrefix: string;
   };
+  ratingPrompt: {
+    badge: string;
+    title: string;
+    subtitle: string;
+    coverAltPrefix: string;
+    starsGroupAria: string;
+    starAriaSingular: string;
+    starAriaPlural: string;
+    saveAction: string;
+    remindLaterAction: string;
+    dontAskAgainAction: string;
+    savedToast: string;
+    snoozedToast: string;
+    dismissedToast: string;
+    dueBannerMessage: string;
+    dueBannerAction: string;
+    closeAria: string;
+  };
 }
 
 export const ES_BOOKS_DETAIL: BooksDetailI18n = {
@@ -464,5 +482,23 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     copyImage: 'Copiar imagen',
     copiedFeedback: 'Imagen copiada',
     pagePrefix: 'p.',
+  },
+  ratingPrompt: {
+    badge: 'Libro terminado',
+    title: '¿Qué te pareció?',
+    subtitle: 'Guarda una valoración rápida para mejorar tus estadísticas y recomendaciones.',
+    coverAltPrefix: 'Portada de',
+    starsGroupAria: 'Seleccionar valoración de 1 a 5 estrellas',
+    starAriaSingular: '1 estrella',
+    starAriaPlural: '{count} estrellas',
+    saveAction: 'Guardar valoración',
+    remindLaterAction: 'Recordarme más tarde',
+    dontAskAgainAction: 'No volver a preguntar',
+    savedToast: 'Valoración guardada.',
+    snoozedToast: 'Te lo recordaremos más tarde.',
+    dismissedToast: 'No volveremos a pedir valoración para este libro.',
+    dueBannerMessage: '¿Listo para valorar «{title}»?',
+    dueBannerAction: 'Valorar ahora',
+    closeAria: 'Cerrar modal de valoración',
   },
 };

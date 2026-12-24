@@ -15,6 +15,12 @@ export interface SettingsCatalogI18n {
     readingCardDescription: string;
     defaultFormatLabel: string;
     defaultStatusLabel: string;
+    ratingReminderLabel: string;
+    ratingReminderDescription: string;
+    ratingReminderOff: string;
+    ratingReminder1d: string;
+    ratingReminder3d: string;
+    ratingReminder7d: string;
     defaultPurchaseCurrencyLabel: string;
     defaultPurchaseCurrencyDescription: string;
     trackReadingTimeLabel: string;
@@ -125,6 +131,13 @@ export const ES_SETTINGS_CATALOG: SettingsCatalogI18n = {
       'Agiliza el alta de libros y el registro rápido de páginas desde el panel principal.',
     defaultFormatLabel: 'Formato por defecto',
     defaultStatusLabel: 'Estado inicial',
+    ratingReminderLabel: 'Recordatorio de valoración al terminar',
+    ratingReminderDescription:
+      'Pregunta tu valoración al completar un libro sin puntuar y permite posponerla.',
+    ratingReminderOff: 'Desactivado',
+    ratingReminder1d: '1 día',
+    ratingReminder3d: '3 días',
+    ratingReminder7d: '7 días',
     defaultPurchaseCurrencyLabel: 'Moneda de compra predeterminada',
     defaultPurchaseCurrencyDescription:
       'Divisa ISO 4217 usada por defecto al registrar el precio de un libro.',

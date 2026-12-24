@@ -19,6 +19,13 @@ export const EN_SETTINGS_CATALOG: SettingsCatalogI18n = {
     readingCardDescription: 'Speed up book creation and quick page logging from the dashboard.',
     defaultFormatLabel: 'Default format',
     defaultStatusLabel: 'Default initial status',
+    ratingReminderLabel: 'Completion rating reminder',
+    ratingReminderDescription:
+      'Prompt for a rating when finishing an unrated book and choose how long to snooze reminders.',
+    ratingReminderOff: 'Off',
+    ratingReminder1d: '1 day',
+    ratingReminder3d: '3 days',
+    ratingReminder7d: '7 days',
     defaultPurchaseCurrencyLabel: 'Default purchase currency',
     defaultPurchaseCurrencyDescription:
       'Default ISO 4217 currency used when recording a book purchase price.',

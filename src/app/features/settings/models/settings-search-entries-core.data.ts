@@ -384,6 +384,28 @@ export const SETTINGS_SEARCH_ENTRIES_CORE: readonly SettingsSearchEntry[] = [
     keywords: ['estado', 'status', 'pendiente', 'leyendo', 'terminado', 'defecto', 'default'],
   },
   {
+    id: 'rating-reminder',
+    tab: 'catalog',
+    settingId: 'pref-rating-reminder',
+    titleEs: 'Recordatorio de valoración al terminar libros',
+    titleEn: 'Completion rating reminder',
+    descriptionEs:
+      'Configura si Pawlum pregunta tu valoración al completar un libro y el plazo para posponerlo.',
+    descriptionEn:
+      'Configure whether Pawlum asks for a rating when finishing a book and the snooze interval.',
+    keywords: [
+      'valoración',
+      'valoracion',
+      'recordatorio',
+      'rating',
+      'reminder',
+      'completar',
+      'complete',
+      'estrellas',
+      'stars',
+    ],
+  },
+  {
     id: 'default-purchase-currency',
     tab: 'catalog',
     settingId: 'pref-default-purchase-currency',

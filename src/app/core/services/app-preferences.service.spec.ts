@@ -25,6 +25,7 @@ describe('AppPreferencesService', () => {
     expect(service.reducedMotion()).toBe('system');
     expect(service.readingFamiliarMode()).toBe('auto');
     expect(service.readingFamiliarCollapsed()).toBe(false);
+    expect(service.ratingReminderInterval()).toBe('1d');
     expect(service.enabledMetadataProviders()).toEqual([
       'googlebooks',
       'openlibrary',
@@ -33,6 +34,14 @@ describe('AppPreferencesService', () => {
       'archive',
     ]);
     expect(service.isBackupOverdue()).toBe(true);
+  });
+
+  it('persists and validates ratingReminderInterval', () => {
+    service.setRatingReminderInterval('7d');
+    expect(service.ratingReminderInterval()).toBe('7d');
+    expect(parseAppPreferences({ ratingReminderInterval: 'invalid' }).ratingReminderInterval).toBe(
+      '1d'
+    );
   });
 
   it('persists updates to StorageAdapterService and hydrates on fresh service', () => {

@@ -19,6 +19,7 @@ import {
   FolderSyncFileStrategy,
   FolderSyncFrequency,
   MetadataAutoSyncFrequency,
+  RatingReminderInterval,
 } from '../models/app-preferences.model';
 import {
   EffectiveKeyboardShortcuts,
@@ -66,6 +67,7 @@ export class AppPreferencesService {
   readonly contentWidth = computed(() => this._preferences().contentWidth);
   readonly defaultBookFormat = computed(() => this._preferences().defaultBookFormat);
   readonly defaultBookStatus = computed(() => this._preferences().defaultBookStatus);
+  readonly ratingReminderInterval = computed(() => this._preferences().ratingReminderInterval);
   readonly defaultPurchaseCurrency = computed(() => this._preferences().defaultPurchaseCurrency);
   readonly showCardQuickActions = computed(() => this._preferences().showCardQuickActions);
   readonly showCardProgressBar = computed(() => this._preferences().showCardProgressBar);
@@ -205,6 +207,10 @@ export class AppPreferencesService {
 
   setFolderSyncFrequency(frequency: FolderSyncFrequency): void {
     this.updatePreferences({ folderSyncFrequency: frequency });
+  }
+
+  setRatingReminderInterval(interval: RatingReminderInterval): void {
+    this.updatePreferences({ ratingReminderInterval: interval });
   }
 
   setFolderSyncFileStrategy(strategy: FolderSyncFileStrategy): void {

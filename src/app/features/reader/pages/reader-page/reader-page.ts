@@ -24,7 +24,9 @@ import { BookstackTitleStrategy } from '@core/routing/bookstack-title.strategy';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { ThemeService } from '@core/services/theme.service';
 import { UndoHistoryService } from '@core/services/undo-history.service';
+import { BookStatus } from '@domain/books/models/book.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
+import { RatingReminderService } from '@domain/books/services/rating-reminder.service';
 import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import {
   EbookAttachConfirmEvent,
@@ -109,6 +111,7 @@ export class ReaderPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly persistence = inject(ReaderPersistenceService);
+  private readonly ratingReminder = inject(RatingReminderService);
   private readonly annotationsService = inject(ReadingAnnotationsService);
   private readonly titleStrategy = inject(BookstackTitleStrategy);
   private readonly undoCoordinator = inject(ReaderUndoCoordinatorService);
@@ -150,6 +153,7 @@ export class ReaderPageComponent {
   protected readonly isAdjustingPosition = this.calibrationSync.isAdjustingPosition;
   protected readonly isSpeedTestOpen = signal<boolean>(false);
   protected readonly hasOpenedSpeedTest = signal<boolean>(false);
+  private initialBookStatusById = new Map<string, BookStatus>();
 
   protected readonly initialReaderLocation = computed(
     () => this.routeQueryCfi() || this.book()?.ebook?.lastCfi || null
@@ -222,6 +226,12 @@ export class ReaderPageComponent {
     effect(() => {
       const id = this.routeBookId();
       untracked(() => void this.loader.loadReaderContext(id));
+    });
+    effect(() => {
+      const currentBook = this.book();
+      if (currentBook && !this.initialBookStatusById.has(currentBook.id)) {
+        this.initialBookStatusById.set(currentBook.id, currentBook.status);
+      }
     });
     effect(() => {
       this.ui.maybeShowTapHintOnReady(this.isViewportReady());
@@ -362,6 +372,12 @@ export class ReaderPageComponent {
   protected async backToLibrary(): Promise<void> {
     if (this.persistence.hasActiveSessionOrPending()) {
       await this.persistence.finalizeSession(this.book(), this.loader.syncUpdatedBook);
+    }
+    const currentBook = this.book();
+    if (currentBook) {
+      const initialStatus = this.initialBookStatusById.get(currentBook.id);
+      this.ratingReminder.notifyBookCompleted(currentBook, initialStatus);
+      this.initialBookStatusById.set(currentBook.id, currentBook.status);
     }
     this.ui.exitFullscreenIfActive();
     void this.router.navigate(['/books']);

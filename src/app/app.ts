@@ -30,8 +30,10 @@ import { TopHeaderComponent, isPrimaryHeaderRoute } from '@shared/components/top
 import { ReadingFamiliarComponent } from '@shared/components/reading-familiar/reading-familiar';
 import { ReadingStreakModalComponent } from '@shared/components/reading-streak-modal/reading-streak-modal';
 import { BookCreateModalComponent } from '@features/books/components/modals/book-create-modal/book-create-modal';
+import { BookRatingPromptModalComponent } from '@features/books/components/modals/book-rating-prompt-modal/book-rating-prompt-modal';
 import { AuthorDetailModal } from '@features/explore/components/author-detail-modal/author-detail-modal';
 import { BooksService } from '@domain/books/services/books.service';
+import { RatingReminderService } from '@domain/books/services/rating-reminder.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
 import {
@@ -49,6 +51,7 @@ import {
     ReadingFamiliarComponent,
     ReadingStreakModalComponent,
     BookCreateModalComponent,
+    BookRatingPromptModalComponent,
     AuthorDetailModal,
     CommandPaletteComponent,
     ConfirmDialogComponent,
@@ -65,6 +68,7 @@ export class App {
   private readonly appPreferences = inject(AppPreferencesService);
   private readonly networkStatus = inject(NetworkStatusService);
   protected readonly booksService = inject(BooksService);
+  protected readonly ratingReminder = inject(RatingReminderService);
   private readonly readingLogService = inject(ReadingLogService);
   protected readonly readingStats = inject(ReadingStatsService);
   protected readonly confirmDialog = inject(ConfirmDialogService);
@@ -94,7 +98,8 @@ export class App {
     () =>
       this.pwaLifecycle.isUpdateAvailable() ||
       Boolean(this.uiState.toastMessage()) ||
-      this.isStreakModalOpen()
+      this.isStreakModalOpen() ||
+      this.ratingReminder.activePromptBookId() !== null
   );
   protected readonly readingFamiliarSnapshot = computed<ReadingFamiliarSnapshot>(() => {
     const today = this.formatLocalToday();
@@ -119,6 +124,9 @@ export class App {
   private autoSyncFallbackTimerId: ReturnType<typeof setTimeout> | null = null;
   private folderSyncIdleHandle: number | null = null;
   private folderSyncFallbackTimerId: ReturnType<typeof setTimeout> | null = null;
+  private ratingReminderIdleHandle: number | null = null;
+  private ratingReminderFallbackTimerId: ReturnType<typeof setTimeout> | null = null;
+  private readonly surfacedReminderBookIds = new Set<string>();
 
   constructor() {
     effect(() => {
@@ -146,6 +154,7 @@ export class App {
 
     this.scheduleMetadataAutoSyncCheck();
     this.scheduleFolderSyncCheck();
+    this.scheduleRatingReminderCheck();
 
     this.destroyRef.onDestroy(() => {
       if (this.fallbackRafId !== null && typeof cancelAnimationFrame === 'function') {
@@ -164,6 +173,13 @@ export class App {
       }
       if (this.folderSyncFallbackTimerId !== null) {
         clearTimeout(this.folderSyncFallbackTimerId);
+      }
+      if (this.ratingReminderIdleHandle !== null && typeof window !== 'undefined') {
+        const idleWin = window as unknown as { cancelIdleCallback?: (h: number) => void };
+        idleWin.cancelIdleCallback?.(this.ratingReminderIdleHandle);
+      }
+      if (this.ratingReminderFallbackTimerId !== null) {
+        clearTimeout(this.ratingReminderFallbackTimerId);
       }
     });
   }
@@ -265,6 +281,58 @@ export class App {
       this.folderSyncFallbackTimerId = null;
       triggerLazyFolderSync();
     }, 3000);
+  }
+
+  private scheduleRatingReminderCheck(): void {
+    if (typeof window === 'undefined' || this.appPreferences.ratingReminderInterval() === 'off') {
+      return;
+    }
+
+    const triggerReminderCheck = (): void => {
+      if (
+        this.isReaderRoute() ||
+        this.booksService.isCreateModalOpen() ||
+        this.uiState.selectedAuthorName() !== null ||
+        this.isStreakModalOpen() ||
+        this.ratingReminder.activePromptBookId() !== null ||
+        this.confirmDialog.activeDialog() !== null
+      ) {
+        return;
+      }
+      this.ratingReminder.refreshDueClock();
+      const dueBook = this.ratingReminder.dueReminderBook();
+      if (!dueBook || this.surfacedReminderBookIds.has(dueBook.id)) {
+        return;
+      }
+      this.surfacedReminderBookIds.add(dueBook.id);
+      const copy = this.i18n.t().ratingPrompt;
+      this.uiState.showToast(copy.dueBannerMessage.replace('{title}', dueBook.title), {
+        actionLabel: copy.dueBannerAction,
+        durationMs: 8000,
+        onAction: () => {
+          this.ratingReminder.openPrompt(dueBook.id);
+        },
+      });
+    };
+
+    const idleWin = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number;
+    };
+    if (typeof idleWin.requestIdleCallback === 'function') {
+      this.ratingReminderIdleHandle = idleWin.requestIdleCallback(
+        () => {
+          this.ratingReminderIdleHandle = null;
+          triggerReminderCheck();
+        },
+        { timeout: 6000 }
+      );
+      return;
+    }
+
+    this.ratingReminderFallbackTimerId = setTimeout(() => {
+      this.ratingReminderFallbackTimerId = null;
+      triggerReminderCheck();
+    }, 3500);
   }
 
   protected onRouteActivate(): void {

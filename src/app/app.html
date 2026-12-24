@@ -72,6 +72,12 @@
     }
   }
 
+  @defer (when ratingReminder.activePromptBookId() !== null) {
+    @if (ratingReminder.activePromptBookId() !== null) {
+      <app-book-rating-prompt-modal />
+    }
+  }
+
   @defer (when uiState.selectedAuthorName()) {
     @if (uiState.selectedAuthorName(); as selectedAuthor) {
       <app-author-detail-modal

@@ -32,6 +32,7 @@ import {
   ExploreRefreshFrequency,
   MAX_READING_SPEED_WPM,
   MIN_READING_SPEED_WPM,
+  RatingReminderInterval,
 } from '../../../../core/models/app-preferences.model';
 import {
   CONFIRM_SUPPRESSION_KEYS,
@@ -177,6 +178,16 @@ export class SettingsCatalogReadingSectionComponent {
   protected readonly statusSelectOptions = computed<readonly UiSelectOption[]>(() =>
     this.statusOptions.map((status) => ({ value: status, label: this.i18n.t().status[status] }))
   );
+
+  protected readonly ratingReminderOptions = computed<readonly UiSelectOption[]>(() => {
+    const copy = this.i18n.t().settings.catalogReading;
+    return [
+      { value: 'off', label: copy.ratingReminderOff },
+      { value: '1d', label: copy.ratingReminder1d },
+      { value: '3d', label: copy.ratingReminder3d },
+      { value: '7d', label: copy.ratingReminder7d },
+    ];
+  });
 
   protected readonly purchaseCurrencyOptions = computed<readonly UiSelectOption[]>(() =>
     this.purchaseCurrencies.map((code) => ({ value: code, label: code }))
@@ -325,6 +336,12 @@ export class SettingsCatalogReadingSectionComponent {
   protected onDefaultStatusChange(rawValue: string): void {
     const nextStatus: DefaultBookStatus = rawValue === 'reading' ? 'reading' : 'pending';
     this.appPreferences.updatePreferences({ defaultBookStatus: nextStatus });
+  }
+
+  protected onRatingReminderIntervalChange(rawValue: string): void {
+    const nextInterval: RatingReminderInterval =
+      rawValue === 'off' || rawValue === '3d' || rawValue === '7d' ? rawValue : '1d';
+    this.appPreferences.setRatingReminderInterval(nextInterval);
   }
 
   protected onDefaultPurchaseCurrencyChange(rawValue: string): void {

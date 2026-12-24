@@ -23,6 +23,7 @@ import { Book, BookStatus } from '@domain/books/models/book.model';
 import { BookMetadataApplyMode, BookMetadataCandidate } from '../../../models/book-metadata.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { RatingReminderService } from '@domain/books/services/rating-reminder.service';
 import {
   applyMetadataCandidateToForm,
   applyStatusAutofillToForm,
@@ -76,6 +77,7 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
   private readonly appPreferences = inject(AppPreferencesService);
   private readonly booksService = inject(BooksService);
   private readonly ebookStorage = inject(EbookStorageService);
+  private readonly ratingReminder = inject(RatingReminderService);
   private readonly seriesService = inject(SeriesService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly fb = inject(FormBuilder);
@@ -250,9 +252,11 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
       updatedAt: new Date().toISOString(),
     };
 
+    const previousStatus = currentBook.status;
     try {
       await this.booksService.update(currentBook.id, updatedBook);
       this.editForm.markAsPristine();
+      this.ratingReminder.notifyBookCompleted(updatedBook, previousStatus);
       this.saved.emit(updatedBook);
       this.closed.emit();
     } catch (error) {
