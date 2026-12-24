@@ -5,7 +5,7 @@
   class="sticky z-30 mb-2 h-14 w-full border-b border-subtle bg-canvas/90 backdrop-blur-md transition-colors duration-200"
 >
   <div
-    class="mx-auto flex h-full w-full max-w-[var(--page-max-width,1720px)] flex-nowrap items-center justify-between gap-2 px-3 sm:px-6"
+    class="mx-auto flex h-full w-full max-w-[var(--page-max-width,1720px)] flex-nowrap items-center justify-between gap-1.5 px-2.5 sm:gap-2 sm:px-6"
   >
     <!-- Left: Brand logo (always on mobile; desktop only when dock is at bottom) -->
     <div
@@ -32,16 +32,16 @@
       }
     </div>
 
-    <!-- Center (Desktop): Interactive search bar trigger -->
+    <!-- Center (Mobile & Desktop): Unified interactive search bar trigger -->
     <button
       type="button"
       data-testid="top-header-search-desktop"
       [attr.aria-label]="i18n.t().topHeader.searchAria"
       (click)="openSearch.emit()"
       [class.md:mr-auto]="isTopDock()"
-      class="hidden h-10 max-w-md min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 rounded-xl border border-subtle bg-surface-subtle/80 px-3.5 text-sm text-ink-muted transition-colors hover:border-strong hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none md:inline-flex"
+      class="inline-flex min-h-11 max-w-md min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-xl border border-subtle bg-surface-subtle/80 px-2.5 text-sm text-ink-muted transition-colors hover:border-strong hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:gap-3 sm:px-3.5 md:h-10 md:min-h-10"
     >
-      <span class="flex min-w-0 items-center gap-2">
+      <span class="flex min-w-0 items-center gap-1.5 sm:gap-2">
         <svg
           [lucideIcon]="SearchIcon"
           [size]="16"
@@ -57,18 +57,8 @@
       </kbd>
     </button>
 
-    <!-- Right: Mobile search icon + Streak pill + Primary + Add Book CTA -->
+    <!-- Right: Streak pill + Primary + Add Book CTA -->
     <div class="flex shrink-0 flex-nowrap items-center gap-1.5 sm:gap-2">
-      <button
-        type="button"
-        data-testid="top-header-search-mobile"
-        [attr.aria-label]="i18n.t().topHeader.searchAria"
-        (click)="openSearch.emit()"
-        class="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-subtle bg-surface-elevated text-ink-secondary transition-colors hover:border-strong hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none md:hidden"
-      >
-        <svg [lucideIcon]="SearchIcon" [size]="18" aria-hidden="true"></svg>
-      </button>
-
       <button
         type="button"
         data-testid="top-header-streak-pill"
@@ -76,7 +66,7 @@
         [attr.data-streak-tier]="streakTier().id"
         (click)="openStreakModal.emit()"
         [class]="streakTier().containerClass"
-        class="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap tabular-nums transition-colors hover:border-strong focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:px-3"
+        class="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 text-xs font-semibold whitespace-nowrap tabular-nums transition-colors hover:border-strong focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:px-3"
       >
         <app-streak-flame-icon [tier]="streakTier()" [size]="18" [animated]="true" />
         <span [class]="normalizedStreak() >= 1 ? 'inline' : 'hidden sm:inline'">

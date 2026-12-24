@@ -55,7 +55,7 @@ describe('TopHeaderComponent', () => {
     expect(host.querySelector('[data-testid="top-header-logo-mobile"]')).not.toBeNull();
   });
 
-  it('emits openSearch and openAddBook from desktop and mobile triggers', () => {
+  it('emits openSearch and openAddBook from unified responsive search bar and add-book CTA', () => {
     const fixture = TestBed.createComponent(TopHeaderComponent);
     const searchSpy = vi.fn();
     const addBookSpy = vi.fn();
@@ -64,11 +64,31 @@ describe('TopHeaderComponent', () => {
     fixture.detectChanges();
 
     const host = fixture.nativeElement as HTMLElement;
-    (host.querySelector('[data-testid="top-header-search-desktop"]') as HTMLButtonElement).click();
-    (host.querySelector('[data-testid="top-header-search-mobile"]') as HTMLButtonElement).click();
+    const searchTrigger = host.querySelector(
+      '[data-testid="top-header-search-desktop"]'
+    ) as HTMLButtonElement;
+    expect(searchTrigger).not.toBeNull();
+    expect(host.querySelector('[data-testid="top-header-search-mobile"]')).toBeNull();
+
+    // Responsive search bar stays visible on mobile (no 'hidden' class), truncates placeholder, and keeps Ctrl K desktop-only
+    expect(searchTrigger.classList.contains('hidden')).toBe(false);
+    expect(searchTrigger.classList.contains('inline-flex')).toBe(true);
+    expect(searchTrigger.classList.contains('flex-1')).toBe(true);
+    expect(searchTrigger.classList.contains('min-w-0')).toBe(true);
+    expect(searchTrigger.classList.contains('min-h-11')).toBe(true);
+    expect(searchTrigger.classList.contains('md:h-10')).toBe(true);
+    expect(searchTrigger.textContent).toContain('Buscar libros, autores, sagas...');
+    expect(searchTrigger.querySelector('.truncate')).not.toBeNull();
+
+    const kbd = searchTrigger.querySelector('kbd');
+    expect(kbd).not.toBeNull();
+    expect(kbd?.classList.contains('hidden')).toBe(true);
+    expect(kbd?.classList.contains('lg:inline-block')).toBe(true);
+
+    searchTrigger.click();
     (host.querySelector('[data-testid="top-header-add-book-btn"]') as HTMLButtonElement).click();
 
-    expect(searchSpy).toHaveBeenCalledTimes(2);
+    expect(searchSpy).toHaveBeenCalledTimes(1);
     expect(addBookSpy).toHaveBeenCalledTimes(1);
   });
 

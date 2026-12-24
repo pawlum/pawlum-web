@@ -36,6 +36,8 @@ export interface SettingsCatalogI18n {
     analyticsPresetLabel: string;
     analyticsPresetEditorial: string;
     analyticsPresetMinimalist: string;
+    analyticsPresetHabitsFocus: string;
+    analyticsPresetCollector: string;
     analyticsPresetDeepData: string;
     analyticsPresetCustom: string;
     analyticsResetLayoutAction: string;
@@ -150,6 +152,8 @@ export const ES_SETTINGS_CATALOG: SettingsCatalogI18n = {
     analyticsPresetLabel: 'Preset del panel',
     analyticsPresetEditorial: 'Editorial equilibrado (por defecto)',
     analyticsPresetMinimalist: 'Enfoque minimalista (4 widgets clave)',
+    analyticsPresetHabitsFocus: 'Hábitos y ritmo (7 widgets)',
+    analyticsPresetCollector: 'Colección y sagas (8 widgets)',
     analyticsPresetDeepData: 'Biblioteca profunda y datos',
     analyticsPresetCustom: 'Personalizado',
     analyticsResetLayoutAction: 'Restablecer diseño',

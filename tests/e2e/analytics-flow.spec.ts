@@ -431,6 +431,8 @@ test.describe('Advanced Analytics (/stats) Flow', () => {
     await expect(page.getByTestId('preset-custom-badge')).toBeVisible();
     await expect(page.getByTestId('preset-btn-editorial')).toBeVisible();
     await expect(page.getByTestId('preset-btn-minimalist')).toBeVisible();
+    await expect(page.getByTestId('preset-btn-habits-focus')).toBeVisible();
+    await expect(page.getByTestId('preset-btn-collector')).toBeVisible();
     await expect(page.getByTestId('preset-btn-deep-data')).toBeVisible();
     await expect(page.getByTestId('preset-btn-minimalist')).toContainText('widgets');
 
@@ -448,7 +450,7 @@ test.describe('Advanced Analytics (/stats) Flow', () => {
     await expect(page.getByTestId('analytics-presets-modal')).toHaveCount(0);
     await expect(page.getByTestId('genre-distribution-widget')).toHaveCount(0);
 
-    await page.getByTestId('layout-done-btn').click();
+    await page.getByTestId('analytics-customize-btn').click();
     await page.reload();
     await expect(page.getByTestId('kpi-card-completed-books')).toBeVisible();
     await expect(page.getByTestId('genre-distribution-widget')).toHaveCount(0);
@@ -460,7 +462,7 @@ test.describe('Advanced Analytics (/stats) Flow', () => {
     await expect(page.getByTestId('preset-active-badge-minimalist')).toBeVisible();
     await page.getByTestId('preset-btn-editorial').click();
     await expect(page.getByTestId('analytics-presets-modal')).toHaveCount(0);
-    await page.getByTestId('layout-done-btn').click();
+    await page.getByTestId('analytics-customize-btn').click();
     await hydrateDeferredWidgets(page);
     await expect(page.getByTestId('genre-distribution-widget')).toBeVisible();
   });

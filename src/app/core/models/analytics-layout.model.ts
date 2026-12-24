@@ -28,7 +28,8 @@ export interface AnalyticsWidgetSlot {
   span: AnalyticsWidgetSpan;
 }
 
-export type AnalyticsBuiltinPresetId = 'editorial' | 'minimalist' | 'deep-data';
+export type AnalyticsBuiltinPresetId =
+  'editorial' | 'minimalist' | 'habits-focus' | 'collector' | 'deep-data';
 
 export type AnalyticsLayoutPresetId = AnalyticsBuiltinPresetId | 'custom';
 
@@ -47,6 +48,8 @@ export interface AnalyticsWidgetDefinition {
 export const ANALYTICS_BUILTIN_PRESETS: readonly AnalyticsBuiltinPresetId[] = [
   'editorial',
   'minimalist',
+  'habits-focus',
+  'collector',
   'deep-data',
 ] as const;
 
@@ -164,6 +167,27 @@ const MINIMALIST_VISIBLE_IDS: readonly AnalyticsWidgetId[] = [
   'goal-projection',
 ];
 
+const HABITS_FOCUS_VISIBLE_IDS: readonly AnalyticsWidgetId[] = [
+  'kpi-grid',
+  'activity-heatmap',
+  'reading-velocity',
+  'goal-projection',
+  'reading-habits',
+  'personal-records',
+  'length-longevity',
+];
+
+const COLLECTOR_VISIBLE_IDS: readonly AnalyticsWidgetId[] = [
+  'kpi-grid',
+  'library-composition',
+  'ownership-spending',
+  'saga-analytics',
+  'backlog-publishers',
+  'genre-distribution',
+  'top-authors',
+  'top-rated-books',
+];
+
 const DEEP_DATA_ORDER: readonly AnalyticsWidgetId[] = [
   'kpi-grid',
   'genre-distribution',
@@ -193,19 +217,34 @@ function createSlot(id: AnalyticsWidgetId, visible?: boolean): AnalyticsWidgetSl
   };
 }
 
+function buildSelectivePreset(
+  preset: AnalyticsBuiltinPresetId,
+  visibleIds: readonly AnalyticsWidgetId[]
+): AnalyticsLayoutPreferences {
+  const visibleSet = new Set<AnalyticsWidgetId>(visibleIds);
+  const visibleSlots = visibleIds.map((id) => createSlot(id, true));
+  const hiddenSlots = ANALYTICS_WIDGET_IDS.filter((id) => !visibleSet.has(id)).map((id) =>
+    createSlot(id, false)
+  );
+  return {
+    preset,
+    widgets: [...visibleSlots, ...hiddenSlots],
+  };
+}
+
 export function getAnalyticsLayoutPreset(
   preset: AnalyticsBuiltinPresetId
 ): AnalyticsLayoutPreferences {
   if (preset === 'minimalist') {
-    const visibleSet = new Set<AnalyticsWidgetId>(MINIMALIST_VISIBLE_IDS);
-    const visibleSlots = MINIMALIST_VISIBLE_IDS.map((id) => createSlot(id, true));
-    const hiddenSlots = ANALYTICS_WIDGET_IDS.filter((id) => !visibleSet.has(id)).map((id) =>
-      createSlot(id, false)
-    );
-    return {
-      preset: 'minimalist',
-      widgets: [...visibleSlots, ...hiddenSlots],
-    };
+    return buildSelectivePreset('minimalist', MINIMALIST_VISIBLE_IDS);
+  }
+
+  if (preset === 'habits-focus') {
+    return buildSelectivePreset('habits-focus', HABITS_FOCUS_VISIBLE_IDS);
+  }
+
+  if (preset === 'collector') {
+    return buildSelectivePreset('collector', COLLECTOR_VISIBLE_IDS);
   }
 
   if (preset === 'deep-data') {

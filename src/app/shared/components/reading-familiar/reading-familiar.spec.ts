@@ -155,7 +155,15 @@ describe('ReadingFamiliarComponent', () => {
     expect(root.querySelector('[data-testid="reading-familiar-card"]')).not.toBeNull();
   });
 
-  it('toggles mobile popover and hides mobile chip when an overlay is active', () => {
+  it('toggles mobile popover with full animated cat SVG + active book title and hides mobile chip when an overlay is active', () => {
+    const actionSpy = vi.fn();
+    fixture.componentInstance.actionRequested.subscribe(actionSpy);
+    fixture.componentRef.setInput('snapshot', {
+      todayPages: 0,
+      todayMinutes: 0,
+      activeBookTitle: null,
+      streakDays: 0,
+    });
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
 
@@ -163,13 +171,56 @@ describe('ReadingFamiliarComponent', () => {
       '[data-testid="reading-familiar-mobile-chip"]'
     ) as HTMLButtonElement;
     expect(chip).not.toBeNull();
+    expect(chip.classList.contains('h-11')).toBe(true);
+    expect(chip.classList.contains('w-11')).toBe(true);
     expect(chip.getAttribute('aria-expanded')).toBe('false');
+    expect(
+      chip.querySelector('[data-testid="reading-familiar-mobile-chip-sleep-z"]')
+    ).not.toBeNull();
     expect(root.querySelector('[data-testid="reading-familiar-mobile-popover"]')).toBeNull();
 
+    // Expand in celebrating mood with active book title
+    fixture.componentRef.setInput('snapshot', {
+      todayPages: 40,
+      todayMinutes: 35,
+      activeBookTitle: 'Nacidos de la bruma',
+      streakDays: 5,
+    });
     chip.click();
     fixture.detectChanges();
+
     expect(chip.getAttribute('aria-expanded')).toBe('true');
-    expect(root.querySelector('[data-testid="reading-familiar-mobile-popover"]')).not.toBeNull();
+    expect(chip.querySelector('[data-testid="reading-familiar-mobile-chip-sleep-z"]')).toBeNull();
+
+    const popover = root.querySelector(
+      '[data-testid="reading-familiar-mobile-popover"]'
+    ) as HTMLElement;
+    expect(popover).not.toBeNull();
+    expect(popover.querySelector('svg[viewBox="0 0 56 56"]')).not.toBeNull();
+    expect(popover.querySelector('.familiar-body')).not.toBeNull();
+    expect(popover.querySelector('.familiar-ear-right')).not.toBeNull();
+    expect(popover.querySelector('.familiar-yarn')).not.toBeNull();
+    expect(
+      popover.querySelector('[data-testid="reading-familiar-mobile-status"]')?.textContent
+    ).toContain('Hoy: 35 min · 40 págs.');
+    expect(
+      popover.querySelector('[data-testid="reading-familiar-mobile-active-book"]')?.textContent
+    ).toContain('Nacidos de la bruma');
+
+    (
+      popover.querySelector(
+        '[data-testid="reading-familiar-mobile-action-btn"]'
+      ) as HTMLButtonElement
+    ).click();
+    expect(actionSpy).toHaveBeenCalledTimes(1);
+
+    (
+      popover.querySelector(
+        '[data-testid="reading-familiar-mobile-close-btn"]'
+      ) as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    expect(root.querySelector('[data-testid="reading-familiar-mobile-popover"]')).toBeNull();
 
     fixture.componentRef.setInput('hasOverlayAbove', true);
     fixture.detectChanges();

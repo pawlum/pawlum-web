@@ -12,8 +12,10 @@ import {
   LucideBarChart2,
   LucideCheck,
   LucideDynamicIcon,
+  LucideFlame,
   LucideIconData,
   LucideLayoutGrid,
+  LucideLibrary,
   LucideMinimize2,
   LucideX,
 } from '../../../../../core/icons/lucide-icons';
@@ -47,6 +49,8 @@ const MODAL_COPY: Record<'es' | 'en', PresetsModalCopy> = {
     descriptions: {
       editorial: 'Vista equilibrada con todos los gráficos, hábitos y récords.',
       minimalist: 'Solo los esenciales: resumen KPI, mapa, velocidad y objetivo.',
+      'habits-focus': 'Prioriza racha, mapa diario, velocidad, metas y récords personales.',
+      collector: 'Enfoque en composición, gasto, sagas, pendientes y tus favoritos.',
       'deep-data': 'Prioriza géneros, extensión, épocas y composición del catálogo.',
     },
   },
@@ -60,6 +64,8 @@ const MODAL_COPY: Record<'es' | 'en', PresetsModalCopy> = {
     descriptions: {
       editorial: 'Balanced view with all charts, habits, and personal records.',
       minimalist: 'Essentials only: KPI summary, heatmap, velocity, and goal.',
+      'habits-focus': 'Focuses on streaks, daily heatmap, reading pace, goals, and records.',
+      collector: 'Focuses on catalog composition, spending, sagas, backlog, and favorites.',
       'deep-data': 'Prioritizes genres, length, publication eras, and composition.',
     },
   },
@@ -68,6 +74,8 @@ const MODAL_COPY: Record<'es' | 'en', PresetsModalCopy> = {
 const PRESET_ICONS: Record<AnalyticsBuiltinPresetId, LucideIconData> = {
   editorial: LucideLayoutGrid,
   minimalist: LucideMinimize2,
+  'habits-focus': LucideFlame,
+  collector: LucideLibrary,
   'deep-data': LucideBarChart2,
 };
 
@@ -114,6 +122,8 @@ export class AnalyticsPresetsModalComponent {
     const labelMap: Record<AnalyticsBuiltinPresetId, string> = {
       editorial: labels.editorial,
       minimalist: labels.minimalist,
+      'habits-focus': labels.habitsFocus,
+      collector: labels.collector,
       'deep-data': labels.deepData,
     };
 

@@ -327,7 +327,7 @@ export const ES_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     externalMigrationSubtitle:
       'Migra tu biblioteca desde otras plataformas o exporta tu catálogo en CSV universal.',
     externalImportGoodreadsDescription:
-      'Importa valoraciones, estanterías, fechas de lectura e ISBNs desde Goodreads.',
+      'Importa valoraciones, estanterías, fechas e ISBNs o exporta tu catálogo en CSV universal compatible con Goodreads.',
     externalImportGoodreadsAction: 'Importar CSV de Goodreads',
     externalImportStorygraphDescription:
       'Importa estados, medias estrellas, etiquetas, estados de ánimo e ISBNs.',

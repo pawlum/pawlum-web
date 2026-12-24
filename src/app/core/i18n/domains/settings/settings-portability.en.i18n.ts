@@ -169,7 +169,7 @@ export const EN_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     externalMigrationSubtitle:
       'Migrate your library from other platforms or export your catalog as universal CSV.',
     externalImportGoodreadsDescription:
-      'Import ratings, bookshelves, read dates, and ISBNs from Goodreads.',
+      'Import ratings, bookshelves, dates, and ISBNs or export your catalog as universal Goodreads-compatible CSV.',
     externalImportGoodreadsAction: 'Import Goodreads CSV',
     externalImportStorygraphDescription:
       'Import read status, half-star ratings, tags, moods, and ISBNs.',

@@ -111,7 +111,8 @@ export class UiStateService {
   acquireScrollLock(): void {
     this.scrollLockCount += 1;
     if (this.scrollLockCount === 1) {
-      this.document.body?.classList.add('overflow-hidden');
+      this.document.documentElement?.classList.add('overflow-hidden', 'overscroll-none');
+      this.document.body?.classList.add('overflow-hidden', 'overscroll-none');
     }
   }
 
@@ -120,7 +121,8 @@ export class UiStateService {
       this.scrollLockCount -= 1;
     }
     if (this.scrollLockCount === 0) {
-      this.document.body?.classList.remove('overflow-hidden');
+      this.document.documentElement?.classList.remove('overflow-hidden', 'overscroll-none');
+      this.document.body?.classList.remove('overflow-hidden', 'overscroll-none');
     }
   }
 
