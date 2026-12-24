@@ -36,6 +36,6 @@
 ## Atomic Tasks
 
 - [x] **[Task 31.1 — IndexedDB v9 `settingsHandles` Store, Preferences Schema & File System Access Utilities](./task-31.1-idb-v9-handles-preferences-and-utils.md)**
-- [ ] **[Task 31.2 — `LocalFolderSyncService` Engine: Link, Permissions, Atomic Write, Rotation, Restore & Idle Auto-Sync](./task-31.2-local-folder-sync-service-and-auto-sync.md)**
+- [x] **[Task 31.2 — `LocalFolderSyncService` Engine: Link, Permissions, Atomic Write, Rotation, Restore & Idle Auto-Sync](./task-31.2-local-folder-sync-service-and-auto-sync.md)**
 - [ ] **[Task 31.3 — Local Folder Sync Panel UI, Restore-to-Workspace Handoff, i18n (`es`/`en`) & Settings Search](./task-31.3-folder-sync-panel-ui-restore-and-i18n.md)**
 - [ ] **[Task 31.4 — E2E IDB v9 Alignment, Multi-Viewport Playwright E2E & `v3.5.1` Tier-2 Doc Sync](./task-31.4-e2e-idb-v9-verification-and-v360-release-sync.md)**

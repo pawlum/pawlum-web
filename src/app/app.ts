@@ -31,6 +31,7 @@ import { ReadingFamiliarComponent } from '@shared/components/reading-familiar/re
 import { ReadingStreakModalComponent } from '@shared/components/reading-streak-modal/reading-streak-modal';
 import { BookCreateModalComponent } from '@features/books/components/modals/book-create-modal/book-create-modal';
 import { AuthorDetailModal } from '@features/explore/components/author-detail-modal/author-detail-modal';
+import { LocalFolderSyncService } from '@features/settings/services/local-folder-sync.service';
 import { BooksService } from '@domain/books/services/books.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
@@ -72,6 +73,7 @@ export class App {
   protected readonly dockPosition = inject(DockPositionService);
   protected readonly keyboardShortcuts = inject(KeyboardShortcutsService);
   protected readonly pwaLifecycle = inject(PwaLifecycleService);
+  private readonly localFolderSync = inject(LocalFolderSyncService);
   protected readonly i18n = inject(I18nService);
   protected readonly RefreshCwIcon = LucideRefreshCw;
   protected readonly CloseIcon = LucideX;
@@ -143,6 +145,7 @@ export class App {
       });
 
     this.scheduleMetadataAutoSyncCheck();
+    this.localFolderSync.scheduleIdleAutoSyncCheck();
 
     this.destroyRef.onDestroy(() => {
       if (this.fallbackRafId !== null && typeof cancelAnimationFrame === 'function') {
