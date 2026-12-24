@@ -4,7 +4,8 @@
   transform-origin: center bottom;
 }
 
-.familiar-body {
+.familiar-body,
+.familiar-head {
   transform-box: fill-box;
   transform-origin: center bottom;
 }
@@ -14,7 +15,8 @@
   transform-origin: center center;
 }
 
-.familiar-mood-reading .familiar-body {
+.familiar-mood-reading .familiar-body,
+.familiar-mood-reading .familiar-head {
   animation: familiar-breathe 4.4s ease-in-out infinite;
 }
 
@@ -101,6 +103,7 @@
 :host-context(html[data-reduced-motion='reduce']) .familiar-card-enter,
 :host-context(html[data-reduced-motion='reduce']) .familiar-avatar-btn,
 :host-context(html[data-reduced-motion='reduce']) .familiar-body,
+:host-context(html[data-reduced-motion='reduce']) .familiar-head,
 :host-context(html[data-reduced-motion='reduce']) .familiar-ear-right,
 :host-context(html[data-reduced-motion='reduce']) .familiar-yarn,
 :host-context(html[data-reduced-motion='reduce']) .familiar-sleep-z {
@@ -113,6 +116,7 @@
   .familiar-card-enter,
   .familiar-avatar-btn,
   .familiar-body,
+  .familiar-head,
   .familiar-ear-right,
   .familiar-yarn,
   .familiar-sleep-z {

@@ -143,6 +143,8 @@ describe('BottomNavComponent', () => {
     for (const control of controls) {
       expect(control.classList.contains('min-h-[44px]')).toBe(true);
       expect(control.classList.contains('min-w-[44px]')).toBe(true);
+      expect(control.classList.contains('dock-item')).toBe(true);
+      expect(control.classList.contains('rounded-xl')).toBe(false);
     }
 
     // Switching dock to top flips exterior grip tab to bottom lip

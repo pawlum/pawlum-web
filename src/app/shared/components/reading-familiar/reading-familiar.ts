@@ -10,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { LucideDynamicIcon, LucideMinus, LucideX } from '@core/icons/lucide-icons';
 import { I18nService } from '@core/i18n/i18n.service';
 import {
@@ -43,7 +43,7 @@ const DEFAULT_EXPANDED_HEIGHT_PX = 72;
 @Component({
   selector: 'app-reading-familiar',
   standalone: true,
-  imports: [LucideDynamicIcon],
+  imports: [NgTemplateOutlet, LucideDynamicIcon],
   templateUrl: './reading-familiar.html',
   styleUrl: './reading-familiar.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

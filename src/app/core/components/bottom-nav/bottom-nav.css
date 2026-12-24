@@ -19,6 +19,23 @@ nav {
   border-color: var(--border-subtle);
 }
 
+/* Concentric inner radii matching the outer dock shell contour across all themes */
+.dock-item {
+  --dock-item-outer-radius: max(0.5rem, calc(var(--radius-dock) - 4px));
+  --dock-item-inner-radius: max(0.5rem, calc(var(--radius-dock) - 6px));
+  border-radius: var(--dock-item-inner-radius);
+}
+
+[data-testid='mobile-dock-row'] > .dock-item:first-child {
+  border-top-left-radius: var(--dock-item-outer-radius);
+  border-bottom-left-radius: var(--dock-item-outer-radius);
+}
+
+[data-testid='mobile-dock-row'] > .dock-item:last-child {
+  border-top-right-radius: var(--dock-item-outer-radius);
+  border-bottom-right-radius: var(--dock-item-outer-radius);
+}
+
 a {
   text-decoration: none;
 }
@@ -67,11 +84,15 @@ a:focus {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dock-flank-btn {
+  .dock-flank-btn,
+  .dock-item,
+  .dock-item svg {
     transition: none;
   }
 }
 
-:host-context(html[data-reduced-motion='reduce']) .dock-flank-btn {
+:host-context(html[data-reduced-motion='reduce']) .dock-flank-btn,
+:host-context(html[data-reduced-motion='reduce']) .dock-item,
+:host-context(html[data-reduced-motion='reduce']) .dock-item svg {
   transition: none;
 }
