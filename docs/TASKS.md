@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_No active phase — ready for next milestone planning._
+- [ ] **[Phase 31B: Mobile UX Fixes, Cover CORS Resilience, Folder Sync Mobile Clarity & Completion Rating Reminders](tasks/phase-31b-mobile-ux-covers-and-rating-reminders/index.md)** — _Planned (`v3.5.2`)_ (Isolate card `z-index` stacking contexts so `ExploreSagaCard` badges never overlap `<app-reading-familiar>` or `<app-top-header>`; align `BookEditModal` linked eBook card to mobile-symmetric `grid-cols-2` actions; guard text-input autofocus on touch/mobile devices in `BookCreateModal`, `BookEditModal`, and `ReadingLogEditor`; preserve CORS-blocked remote `https://` covers as PWA-cacheable fallback across Explore quick-add, background hydration, and Cover Enrichment / Visual Assistant; differentiate mobile vs desktop unsupported copy in `<app-local-folder-sync-panel>` and add a `Web Share API` `.ZIP` share fallback; add an immediate `@defer` completion rating prompt modal with configurable delayed reminders [`off`/`1d`/`3d`/`7d`] governed in `/settings?tab=catalog`; verify multi-viewport Playwright E2E and bump to `v3.5.2`).
 
 ---
 
