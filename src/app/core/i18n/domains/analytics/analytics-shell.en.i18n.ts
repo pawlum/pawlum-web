@@ -22,6 +22,8 @@ export const EN_ANALYTICS_SHELL: AnalyticsShellI18n = {
     presets: {
       editorial: 'Editorial',
       minimalist: 'Minimalist',
+      habitsFocus: 'Habits & Pace',
+      collector: 'Collection & Sagas',
       deepData: 'Deep Data',
       custom: 'Custom',
     },

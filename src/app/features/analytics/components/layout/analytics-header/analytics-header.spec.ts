@@ -2,6 +2,8 @@ import { signal } from '@angular/core';
 import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
+import { I18nService } from '../../../../../core/i18n/i18n.service';
+import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
 import { UiStateService } from '../../../../../core/services/ui-state.service';
 import { Book, ReadingLog } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
@@ -160,6 +162,56 @@ describe('AnalyticsHeaderComponent', () => {
 
     triggerBtn!.click();
     expect(openPresetsSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders a single Done button in edit mode and symmetric mobile grid-cols-2 toolbar', async () => {
+    const appPreferences = TestBed.inject(AppPreferencesService);
+    const i18n = TestBed.inject(I18nService);
+    await i18n.setLocale('es');
+
+    fixture.componentRef.setInput('editMode', true);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="layout-done-btn"]')).toBeNull();
+
+    const customizeBtn = el.querySelector(
+      '[data-testid="analytics-customize-btn"]'
+    ) as HTMLButtonElement;
+    expect(customizeBtn.textContent?.trim()).toBe('Listo');
+
+    const toolbar = el.querySelector('[data-testid="analytics-layout-toolbar"]') as HTMLElement;
+    expect(toolbar.className).toContain('grid');
+    expect(toolbar.className).toContain('grid-cols-2');
+    expect(toolbar.className).toContain('sm:flex');
+
+    const presetsBtn = el.querySelector(
+      '[data-testid="analytics-presets-trigger-btn"]'
+    ) as HTMLButtonElement;
+    const resetBtn = el.querySelector('[data-testid="layout-reset-btn"]') as HTMLButtonElement;
+    expect(presetsBtn.className).toContain('min-h-11');
+    expect(presetsBtn.className).toContain('w-full');
+    expect(resetBtn.className).toContain('min-h-11');
+    expect(resetBtn.className).toContain('w-full');
+
+    appPreferences.applyAnalyticsPreset('habits-focus');
+    fixture.detectChanges();
+    expect(
+      el.querySelector('[data-testid="analytics-active-preset-pill"]')?.textContent?.trim()
+    ).toBe('Hábitos y ritmo');
+
+    appPreferences.applyAnalyticsPreset('collector');
+    fixture.detectChanges();
+    expect(
+      el.querySelector('[data-testid="analytics-active-preset-pill"]')?.textContent?.trim()
+    ).toBe('Colección y sagas');
+
+    await i18n.setLocale('en');
+    fixture.detectChanges();
+    expect(customizeBtn.textContent?.trim()).toBe('Done');
+    expect(
+      el.querySelector('[data-testid="analytics-active-preset-pill"]')?.textContent?.trim()
+    ).toBe('Collection & Sagas');
   });
 
   it('switches header row to horizontal layout at min-[780px] with symmetrical mobile buttons', () => {

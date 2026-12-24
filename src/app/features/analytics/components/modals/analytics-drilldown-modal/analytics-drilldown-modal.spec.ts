@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { UiStateService } from '../../../../../core/services/ui-state.service';
 import { Book } from '@domain/books/models/book.model';
 import { AnalyticsDrilldownItem } from '../../../models/analytics.model';
@@ -105,10 +106,24 @@ describe('AnalyticsDrilldownModalComponent', () => {
     expect(sagaLink?.getAttribute('href')).toContain('/series?saga=saga-dune');
   });
 
-  it('renders date drill-down summary and per-book contextual metrics with estimated pill', () => {
+  it('renders date drill-down summary and per-book contextual metrics with estimated pill', async () => {
+    const i18n = TestBed.inject(I18nService);
+    await i18n.setLocale('es');
+
     const fixture = TestBed.createComponent(AnalyticsDrilldownModalComponent);
     fixture.componentRef.setInput('filter', { kind: 'date', date: '2026-03-10' });
     fixture.detectChanges();
+
+    const heading = fixture.nativeElement.querySelector(
+      '[data-testid="analytics-drilldown-heading"]'
+    ) as HTMLElement;
+    expect(heading.textContent).toContain('10/03/2026');
+    expect(heading.textContent).not.toContain('2026-03-10');
+
+    await i18n.setLocale('en');
+    fixture.detectChanges();
+    expect(heading.textContent).toContain('03/10/2026');
+    expect(heading.textContent).not.toContain('2026-03-10');
 
     const summary = fixture.nativeElement.querySelector(
       '[data-testid="drilldown-date-summary"]'

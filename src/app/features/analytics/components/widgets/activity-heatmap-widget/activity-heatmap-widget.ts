@@ -8,10 +8,7 @@ import {
 } from '@angular/core';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { ThemeService } from '../../../../../core/services/theme.service';
-import {
-  formatLocalizedDate,
-  getDateTimeFormatter,
-} from '../../../../../core/utils/date-formatter';
+import { formatLocalizedDate, formatShortMonth } from '../../../../../core/utils/date-formatter';
 import { AnalyticsHeatmapCell, HeatmapIntensityLevel } from '../../../models/analytics.model';
 import { AnalyticsService } from '../../../services/analytics.service';
 
@@ -89,7 +86,7 @@ export class ActivityHeatmapWidgetComponent {
 
   readonly monthLabels = computed<string[]>(() => {
     const weeks = this.heatmap().weeks;
-    const formatter = getDateTimeFormatter(this.i18n.intlLocale(), { month: 'short' });
+    const locale = this.i18n.intlLocale();
     let lastMonthKey = '';
 
     return weeks.map((week, idx) => {
@@ -110,11 +107,10 @@ export class ActivityHeatmapWidgetComponent {
         }
       }
       lastMonthKey = monthKey;
-      const date = new Date(`${targetCell.date}T00:00:00`);
-      if (Number.isNaN(date.getTime())) {
+      if (!/^\d{4}-\d{2}$/.test(monthKey)) {
         return '';
       }
-      return formatter.format(date).replace(/\.$/, '');
+      return formatShortMonth(monthKey, locale);
     });
   });
 

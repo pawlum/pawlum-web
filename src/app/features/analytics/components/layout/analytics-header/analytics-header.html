@@ -144,58 +144,50 @@
       data-testid="analytics-layout-toolbar"
       role="region"
       [attr.aria-label]="i18n.t().stats.layout.toolbarAria"
-      class="flex flex-col gap-3 rounded-2xl border border-accent-border/70 bg-surface-subtle/70 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+      class="grid grid-cols-2 gap-2 rounded-2xl border border-accent-border/70 bg-surface-subtle/70 p-3 sm:flex sm:items-center sm:justify-between"
     >
-      <div class="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          data-testid="analytics-presets-trigger-btn"
-          (click)="openPresets.emit()"
-          class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-subtle bg-surface-elevated px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-accent-border hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none sm:min-h-9"
+      <button
+        type="button"
+        data-testid="analytics-presets-trigger-btn"
+        (click)="openPresets.emit()"
+        class="inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface-elevated px-2.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-accent-border hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none sm:min-h-9 sm:w-auto sm:gap-2 sm:px-3.5"
+      >
+        <svg
+          [lucideIcon]="LayoutGrid"
+          size="14"
+          stroke-width="2"
+          aria-hidden="true"
+          class="shrink-0 text-accent-soft-text"
+        ></svg>
+        <span class="shrink-0">{{ i18n.t().stats.layout.presetsLabel }}</span>
+        <span
+          data-testid="analytics-active-preset-pill"
+          [class]="
+            activePreset() === 'custom'
+              ? 'border-dashed border-strong bg-surface text-ink-secondary'
+              : 'border-accent-border/60 bg-accent-soft text-accent-soft-text'
+          "
+          class="min-w-0 truncate rounded-full border px-2 py-0.5 text-[11px] font-semibold"
         >
-          <svg
-            [lucideIcon]="LayoutGrid"
-            size="14"
-            stroke-width="2"
-            aria-hidden="true"
-            class="text-accent-soft-text"
-          ></svg>
-          <span>{{ i18n.t().stats.layout.presetsLabel }}</span>
-          <span
-            data-testid="analytics-active-preset-pill"
-            [class]="
-              activePreset() === 'custom'
-                ? 'border-dashed border-strong bg-surface text-ink-secondary'
-                : 'border-accent-border/60 bg-accent-soft text-accent-soft-text'
-            "
-            class="rounded-full border px-2 py-0.5 text-[11px] font-semibold"
-          >
-            {{ activePresetLabel() }}
-          </span>
-        </button>
-      </div>
+          {{ activePresetLabel() }}
+        </span>
+      </button>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          data-testid="layout-reset-btn"
-          (click)="resetLayout()"
-          class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface-elevated px-3.5 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-9"
-        >
-          <svg [lucideIcon]="RotateCcw" size="14" stroke-width="2" aria-hidden="true"></svg>
-          <span>{{ i18n.t().stats.layout.resetButton }}</span>
-        </button>
-
-        <button
-          type="button"
-          data-testid="layout-done-btn"
-          (click)="editModeToggle.emit()"
-          class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-9"
-        >
-          <svg [lucideIcon]="Check" size="14" stroke-width="2.2" aria-hidden="true"></svg>
-          <span>{{ i18n.t().stats.layout.doneButton }}</span>
-        </button>
-      </div>
+      <button
+        type="button"
+        data-testid="layout-reset-btn"
+        (click)="resetLayout()"
+        class="inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface-elevated px-3 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none sm:min-h-9 sm:w-auto sm:px-3.5"
+      >
+        <svg
+          [lucideIcon]="RotateCcw"
+          size="14"
+          stroke-width="2"
+          aria-hidden="true"
+          class="shrink-0"
+        ></svg>
+        <span class="truncate">{{ i18n.t().stats.layout.resetButton }}</span>
+      </button>
     </div>
   }
 </header>

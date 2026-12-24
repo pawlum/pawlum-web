@@ -385,8 +385,8 @@ export class SettingsCatalogReadingSectionComponent {
   }
 
   protected onAnalyticsPresetChange(rawValue: string): void {
-    if (rawValue === 'editorial' || rawValue === 'minimalist' || rawValue === 'deep-data') {
-      this.appPreferences.applyAnalyticsPreset(rawValue);
+    if ((ANALYTICS_BUILTIN_PRESETS as readonly string[]).includes(rawValue)) {
+      this.appPreferences.applyAnalyticsPreset(rawValue as AnalyticsBuiltinPresetId);
     }
   }
 
@@ -395,6 +395,8 @@ export class SettingsCatalogReadingSectionComponent {
     const map: Record<AnalyticsBuiltinPresetId, string> = {
       editorial: copy.analyticsPresetEditorial,
       minimalist: copy.analyticsPresetMinimalist,
+      'habits-focus': copy.analyticsPresetHabitsFocus,
+      collector: copy.analyticsPresetCollector,
       'deep-data': copy.analyticsPresetDeepData,
     };
     return map[preset];

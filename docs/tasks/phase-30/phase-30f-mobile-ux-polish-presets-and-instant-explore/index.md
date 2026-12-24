@@ -49,6 +49,6 @@
 
 - [x] **[Task 30F.1 — Mobile Shell Polish: Concentric Dock, Full-Width Header Search & Animated Mobile Familiar](./task-30f.1-mobile-shell-dock-header-and-familiar.md)**
 - [x] **[Task 30F.2 — Explore `<app-ui-select>` Language Picker, Global Mobile Scroll-Lock & Instant Background Add](./task-30f.2-explore-select-scroll-lock-and-instant-add.md)**
-- [ ] **[Task 30F.3 — Localized Daily Activity Dates, Symmetric `/stats` Edit Toolbar & 2 New Presets](./task-30f.3-localized-activity-dates-stats-toolbar-and-presets.md)**
+- [x] **[Task 30F.3 — Localized Daily Activity Dates, Symmetric `/stats` Edit Toolbar & 2 New Presets](./task-30f.3-localized-activity-dates-stats-toolbar-and-presets.md)**
 - [ ] **[Task 30F.4 — Discovery Shelf Edge Gradient Fix & Unified Goodreads Import/Export Card](./task-30f.4-discovery-shelf-gradients-and-goodreads-card.md)**
 - [ ] **[Task 30F.5 — Multi-Viewport Playwright E2E, `v3.5.1` Version Bump & Tier-2 Doc Sync](./task-30f.5-e2e-verification-and-v351-release-sync.md)**

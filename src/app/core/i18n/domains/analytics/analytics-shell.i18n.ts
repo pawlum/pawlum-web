@@ -22,6 +22,8 @@ export interface AnalyticsShellI18n {
     presets: {
       editorial: string;
       minimalist: string;
+      habitsFocus: string;
+      collector: string;
       deepData: string;
       custom: string;
     };
@@ -88,6 +90,8 @@ export const ES_ANALYTICS_SHELL: AnalyticsShellI18n = {
     presets: {
       editorial: 'Editorial',
       minimalist: 'Minimalista',
+      habitsFocus: 'Hábitos y ritmo',
+      collector: 'Colección y sagas',
       deepData: 'Datos profundos',
       custom: 'Personalizado',
     },

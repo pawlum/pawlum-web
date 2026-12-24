@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Book, ReadingLog } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
+import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
 import { ThemeService } from '../../../../../core/services/theme.service';
 import { AnalyticsService } from '../../../services/analytics.service';
@@ -288,5 +289,36 @@ describe('ActivityHeatmapWidgetComponent', () => {
     const container = el.querySelector('[data-testid="heatmap-grid-container"]');
     expect(container?.className).toContain('min-w-max');
     expect(container?.className).toContain('lg:w-full');
+  });
+
+  it('localizes month axis labels (capitalized) and inspected dates for es and en', async () => {
+    const i18n = TestBed.inject(I18nService);
+    logsSignal.set([createLog({ id: 'l1', date: '2026-06-10', pagesRead: 40 })]);
+
+    await i18n.setLocale('es');
+    fixture.detectChanges();
+    const esMonths = fixture.componentInstance.monthLabels().filter(Boolean);
+    expect(esMonths).toContain('Ene');
+    expect(esMonths).toContain('Jun');
+    for (const label of esMonths) {
+      expect(label.charAt(0)).toBe(label.charAt(0).toUpperCase());
+      expect(label.endsWith('.')).toBe(false);
+    }
+
+    const cell = fixture.nativeElement.querySelector(
+      '[data-testid="heatmap-cell-2026-06-10"]'
+    ) as HTMLButtonElement;
+    cell.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.inspectedDateLabel()).toBe('10/06/2026');
+    expect(cell.getAttribute('aria-label')).toContain('10/06/2026');
+
+    await i18n.setLocale('en');
+    fixture.detectChanges();
+    const enMonths = fixture.componentInstance.monthLabels().filter(Boolean);
+    expect(enMonths).toContain('Jan');
+    expect(enMonths).toContain('Jun');
+    expect(fixture.componentInstance.inspectedDateLabel()).toBe('06/10/2026');
+    expect(cell.getAttribute('aria-label')).toContain('06/10/2026');
   });
 });
