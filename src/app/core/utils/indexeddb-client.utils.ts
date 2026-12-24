@@ -10,7 +10,8 @@ export function openBookstackDatabase(
   onReset: () => void,
   bookCoversStoreName = 'bookCovers',
   readingAnnotationsStoreName = 'readingAnnotations',
-  metadataCacheStoreName = 'metadataCache'
+  metadataCacheStoreName = 'metadataCache',
+  settingsHandlesStoreName = 'settingsHandles'
 ): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(dbName, dbVersion);
@@ -62,6 +63,7 @@ export function openBookstackDatabase(
       ensureStore(bookCoversStoreName, 'bookId');
       ensureStore(readingAnnotationsStoreName, 'id', ['by_bookId', 'by_type']);
       ensureStore(metadataCacheStoreName, 'key', ['by_expiresAt', 'by_lastAccessedAt']);
+      ensureStore(settingsHandlesStoreName, 'id');
 
       if (
         event.oldVersion > 0 &&

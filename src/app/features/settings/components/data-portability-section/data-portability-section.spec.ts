@@ -829,4 +829,15 @@ describe('DataPortabilitySectionComponent', () => {
     const zipGrid = zipWithEbooksBtn?.parentElement?.parentElement;
     expect(zipGrid?.classList.contains('md:grid-cols-2')).toBe(true);
   });
+
+  it('routes folder sync restoreFileLoaded into BackupImportPanelComponent.loadExternalFile', async () => {
+    const loadSpy = vi.spyOn(importPanel(), 'loadExternalFile').mockResolvedValue(undefined);
+    const restoredFile = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], 'folder-backup.zip', {
+      type: 'application/zip',
+    });
+
+    await component.onFolderRestoreFile(restoredFile);
+
+    expect(loadSpy).toHaveBeenCalledWith(restoredFile);
+  });
 });

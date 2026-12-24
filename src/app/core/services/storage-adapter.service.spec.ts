@@ -292,10 +292,10 @@ describe('StorageAdapterService', () => {
       });
     });
 
-    it('should report version 8 with 8 object stores including metadataCache', async () => {
+    it('should report version 9 with 9 object stores including settingsHandles', async () => {
       const diagnostics = service.getDatabaseDiagnostics();
-      expect(diagnostics.version).toBe(8);
-      expect(diagnostics.objectStoresCount).toBe(8);
+      expect(diagnostics.version).toBe(9);
+      expect(diagnostics.objectStoresCount).toBe(9);
     });
 
     it('should store, inspect stats via cursor, delete, and clear bookCovers in v5', async () => {
@@ -640,6 +640,60 @@ describe('StorageAdapterService', () => {
         'quote'
       );
       expect(byType.map((item) => item.id)).toEqual(['ann-1']);
+
+      await new Promise<void>((resolve) => {
+        const delReq = indexedDB.deleteDatabase(seedDbName);
+        delReq.onsuccess = () => resolve();
+        delReq.onerror = () => resolve();
+        delReq.onblocked = () => resolve();
+      });
+    });
+
+    it('should upgrade v8 database to v9 creating settingsHandles and support put/get/delete/clear', async () => {
+      const seedDbName = 'bookstackDB_v8_upgrade_test';
+      await new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open(seedDbName, 8);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          const books = db.createObjectStore('books', { keyPath: 'id' });
+          books.createIndex('by_status', 'status', { unique: false });
+          const logs = db.createObjectStore('readingLogs', { keyPath: 'id' });
+          logs.createIndex('by_bookId', 'bookId', { unique: false });
+          logs.createIndex('by_date', 'date', { unique: false });
+          db.createObjectStore('seriesMetadata', { keyPath: 'id' });
+          db.createObjectStore('ebookFiles', { keyPath: 'bookId' });
+          db.createObjectStore('ebookMetadata', { keyPath: 'bookId' });
+          db.createObjectStore('bookCovers', { keyPath: 'bookId' });
+          const annotations = db.createObjectStore('readingAnnotations', { keyPath: 'id' });
+          annotations.createIndex('by_bookId', 'bookId', { unique: false });
+          annotations.createIndex('by_type', 'type', { unique: false });
+          const cache = db.createObjectStore('metadataCache', { keyPath: 'key' });
+          cache.createIndex('by_expiresAt', 'expiresAt', { unique: false });
+          cache.createIndex('by_lastAccessedAt', 'lastAccessedAt', { unique: false });
+        };
+        req.onsuccess = () => {
+          req.result.close();
+          resolve();
+        };
+        req.onerror = () => reject(req.error);
+      });
+
+      const upgradedService = TestBed.resetTestingModule().inject(StorageAdapterService);
+      Object.defineProperty(upgradedService, 'dbName', { value: seedDbName });
+
+      const sampleRecord = { name: 'Backups', linkedAt: '2026-12-24T10:00:00.000Z' };
+      await upgradedService.putSettingsHandle('backup-directory', sampleRecord);
+      expect(await upgradedService.getSettingsHandle('backup-directory')).toEqual(sampleRecord);
+
+      await upgradedService.putSettingsHandle('secondary-handle', { name: 'Other' });
+      await upgradedService.deleteSettingsHandle('backup-directory');
+      expect(await upgradedService.getSettingsHandle('backup-directory')).toBeNull();
+      expect(await upgradedService.getSettingsHandle('secondary-handle')).toEqual({
+        name: 'Other',
+      });
+
+      await upgradedService.clearSettingsHandles();
+      expect(await upgradedService.getSettingsHandle('secondary-handle')).toBeNull();
 
       await new Promise<void>((resolve) => {
         const delReq = indexedDB.deleteDatabase(seedDbName);

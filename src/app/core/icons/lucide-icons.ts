@@ -397,6 +397,34 @@ export const LucideFlashlightOff: LucideIconData = {
     ['path', { d: 'M7.649 2H17a1 1 0 0 1 1 1v4a3 3 0 0 1-.6 1.8l-.6.8a4 4 0 0 0-.55 1.007' }],
   ],
 };
+export const LucideFolderOpen: LucideIconData = {
+  name: 'folder-open',
+  size: 24,
+  node: [
+    [
+      'path',
+      {
+        d: 'm6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2',
+      },
+    ],
+  ],
+};
+export const LucideFolderSync: LucideIconData = {
+  name: 'folder-sync',
+  size: 24,
+  node: [
+    [
+      'path',
+      {
+        d: 'M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v.5',
+      },
+    ],
+    ['path', { d: 'M12 10v4h4' }],
+    ['path', { d: 'm12 14 1.535-1.605a5 5 0 0 1 8 1.5' }],
+    ['path', { d: 'M22 22v-4h-4' }],
+    ['path', { d: 'm22 18-1.535 1.605a5 5 0 0 1-8-1.5' }],
+  ],
+};
 export const LucideGitBranch: LucideIconData = {
   name: 'git-branch',
   size: 24,

@@ -63,6 +63,30 @@ export const SETTINGS_SEARCH_ENTRIES_DATA: readonly SettingsSearchEntry[] = [
     ],
   },
   {
+    id: 'local-folder-sync',
+    tab: 'data',
+    settingId: 'local-folder-sync',
+    titleEs: 'Sincronización automática con carpeta local',
+    titleEn: 'Local folder auto-backup sync',
+    descriptionEs:
+      'Sincroniza copias .ZIP en una carpeta local de Dropbox, Nextcloud, Syncthing o Google Drive Desktop.',
+    descriptionEn:
+      'Sync .ZIP backups to a local folder managed by Dropbox, Nextcloud, Syncthing, or Google Drive Desktop.',
+    keywords: [
+      'carpeta',
+      'folder',
+      'sync',
+      'sincronizacion',
+      'dropbox',
+      'nextcloud',
+      'syncthing',
+      'google drive',
+      'backup',
+      'automatica',
+      'file system',
+    ],
+  },
+  {
     id: 'cover-enrichment',
     tab: 'data',
     settingId: 'cover-enrichment',

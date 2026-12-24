@@ -12,7 +12,7 @@ async function seedLibraryForHardening(page: Page, books: Book[]): Promise<void>
   await page.goto('/books');
   await page.evaluate(async (bookList) => {
     return new Promise<void>((resolvePromise, rejectPromise) => {
-      const openReq = indexedDB.open('bookstackDB', 8);
+      const openReq = indexedDB.open('bookstackDB', 9);
       openReq.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
         if (!db.objectStoreNames.contains('books')) {

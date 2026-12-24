@@ -1,4 +1,4 @@
-import { DOCUMENT, Injectable, inject } from '@angular/core';
+import { DOCUMENT, Injectable, Injector, inject } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
@@ -71,6 +71,7 @@ const ZIP_MIME = 'application/zip';
 @Injectable({ providedIn: 'root' })
 export class DataPortabilityService {
   private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
   private readonly booksService = inject(BooksService);
   private readonly ebookStorage = inject(EbookStorageService);
   private readonly readingAnnotationsService = inject(ReadingAnnotationsService);
@@ -311,6 +312,7 @@ export class DataPortabilityService {
   }
 
   async factoryResetAllData(): Promise<void> {
+    const { LocalFolderSyncService } = await import('./local-folder-sync.service');
     await executeFactoryReset({
       ...this.prefRefs(),
       document: this.document,
@@ -325,6 +327,7 @@ export class DataPortabilityService {
       exploreDiscoveryService: this.exploreDiscoveryService,
       exploreSagaService: this.exploreSagaService,
       localRecommendationsProvider: this.localRecommendationsProvider,
+      localFolderSyncService: this.injector.get(LocalFolderSyncService, null) ?? undefined,
       uiStateService: this.uiStateService,
       storageAdapter: this.storageAdapter,
       tabSync: this.tabSync,
