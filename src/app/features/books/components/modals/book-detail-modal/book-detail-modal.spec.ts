@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { vi } from 'vitest';
 import { ConfirmDialogService } from '../../../../../core/services/confirm-dialog.service';
 import { Book, ReadingLog } from '@domain/books/models/book.model';
@@ -511,5 +512,81 @@ describe('BookDetailModalComponent', () => {
     const purchaseInfo = root.querySelector('[data-testid="detail-purchase-info"]')?.textContent;
     expect(purchaseInfo).toContain('18,50');
     expect(purchaseInfo).toContain('€');
+  });
+
+  it('should render direct saga shortcuts when book belongs to a series and navigate to /series', () => {
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: ReturnType<typeof signal<Book[]>>;
+    };
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    const closedSpy = vi.fn();
+    fixture.componentInstance.closed.subscribe(closedSpy);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[data-testid="detail-series-link"]')).toBeNull();
+    expect(root.querySelector('[data-testid="detail-series-link-mobile"]')).toBeNull();
+
+    booksService.books.set([
+      {
+        ...sampleBook,
+        series: {
+          id: 'dune-chronicles',
+          name: 'Dune Chronicles',
+          volumeNumber: 1,
+        },
+      },
+    ]);
+    fixture.detectChanges();
+
+    const desktopLink = root.querySelector<HTMLButtonElement>('[data-testid="detail-series-link"]');
+    const mobileLink = root.querySelector<HTMLButtonElement>(
+      '[data-testid="detail-series-link-mobile"]'
+    );
+    expect(desktopLink).not.toBeNull();
+    expect(mobileLink).not.toBeNull();
+    expect(desktopLink?.textContent).toContain('Dune Chronicles');
+    expect(desktopLink?.textContent).toContain('1');
+    expect(desktopLink?.getAttribute('aria-label')).toContain('Dune Chronicles');
+
+    desktopLink?.click();
+    expect(closedSpy).toHaveBeenCalledTimes(1);
+    expect(navigateSpy).toHaveBeenCalledWith(['/series'], {
+      queryParams: { saga: 'Dune Chronicles' },
+    });
+
+    mobileLink?.click();
+    expect(closedSpy).toHaveBeenCalledTimes(2);
+    expect(navigateSpy).toHaveBeenLastCalledWith(['/series'], {
+      queryParams: { saga: 'Dune Chronicles' },
+    });
+  });
+
+  it('should hide saga shortcuts when series name is whitespace only', () => {
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: ReturnType<typeof signal<Book[]>>;
+    };
+    booksService.books.set([
+      {
+        ...sampleBook,
+        series: {
+          id: 'blank-series',
+          name: '   ',
+          volumeNumber: 2,
+        },
+      },
+    ]);
+
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[data-testid="detail-series-link"]')).toBeNull();
+    expect(root.querySelector('[data-testid="detail-series-link-mobile"]')).toBeNull();
   });
 });

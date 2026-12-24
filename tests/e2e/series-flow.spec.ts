@@ -621,4 +621,57 @@ test.describe('Sagas, Series & Collections (/series)', () => {
     );
     expect(hasOverflow).toBe(false);
   });
+
+  test('opens matching saga modal directly from book detail shortcut on desktop and mobile', async ({
+    page,
+  }) => {
+    await seedSeriesLibrary(page, [
+      makeSeedBook({
+        id: 'saga-jump-1',
+        title: 'Dune',
+        author: 'Frank Herbert',
+        status: 'reading',
+        totalPages: 500,
+        currentPage: 120,
+        series: { id: 'cronicas-de-dune', name: 'Crónicas de Dune', volumeNumber: 1 },
+      }),
+      makeSeedBook({
+        id: 'saga-jump-2',
+        title: 'El mesías de Dune',
+        author: 'Frank Herbert',
+        status: 'pending',
+        totalPages: 320,
+        series: { id: 'cronicas-de-dune', name: 'Crónicas de Dune', volumeNumber: 2 },
+      }),
+    ]);
+
+    // Desktop shortcut in details grid
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/books');
+    await page.getByText('Dune', { exact: true }).first().click();
+    const detailModal = page.locator('app-book-detail-modal .modal-panel');
+    await expect(detailModal).toBeVisible();
+
+    await detailModal.getByTestId('detail-series-link').click();
+    await expect(page).toHaveURL(/\/series\?saga=Cr%C3%B3nicas(%20|\+)de(%20|\+)Dune/);
+    const sagaModal = page.locator('app-saga-detail-modal [role="dialog"]');
+    await expect(sagaModal).toBeVisible();
+    await expect(sagaModal).toContainText('Crónicas de Dune');
+    await expect(detailModal).toBeHidden();
+
+    // Mobile shortcut pill in identity hero
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/books');
+    await page.getByText('Dune', { exact: true }).first().click();
+    await expect(detailModal).toBeVisible();
+
+    await detailModal.getByTestId('detail-series-link-mobile').click();
+    await expect(page).toHaveURL(/\/series\?saga=Cr%C3%B3nicas(%20|\+)de(%20|\+)Dune/);
+    await expect(sagaModal).toBeVisible();
+    await expect(sagaModal).toContainText('Crónicas de Dune');
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(hasOverflow).toBe(false);
+  });
 });

@@ -34,6 +34,7 @@ export interface BooksDetailI18n {
     purchase: string;
     purchaseDatePrefix: string;
     series: string;
+    openSeriesAria: string;
     genres: string;
     filterByGenreAria: string;
     chapters: string;
@@ -284,6 +285,7 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     purchase: 'Compra',
     purchaseDatePrefix: 'Comprado el',
     series: 'Saga / serie',
+    openSeriesAria: 'Abrir saga',
     genres: 'Géneros y etiquetas',
     filterByGenreAria: 'Filtrar biblioteca por género',
     chapters: 'Capítulos',

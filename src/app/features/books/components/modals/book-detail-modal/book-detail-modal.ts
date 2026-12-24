@@ -37,7 +37,7 @@ import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
-import { LucideDynamicIcon, LucideShare2 } from '@core/icons/lucide-icons';
+import { LucideArrowUpRight, LucideDynamicIcon, LucideShare2 } from '@core/icons/lucide-icons';
 import { EntityShareModalComponent } from '@shared/components/entity-share-modal/entity-share-modal';
 import { projectFractionWithAnchors } from '@features/reader/utils/reader-progress.utils';
 import {
@@ -105,6 +105,7 @@ export class BookDetailModalComponent implements OnDestroy {
   protected readonly isEbookAttachOpen = signal<boolean>(false);
   protected readonly ebookAttachMode = signal<'attach' | 'replace'>('attach');
   protected readonly isEbookBusy = signal<boolean>(false);
+  protected readonly ArrowUpRight = LucideArrowUpRight;
   protected readonly Share2 = LucideShare2;
   protected readonly isShareModalOpen = signal<boolean>(false);
   protected readonly selectedQuoteForExport = signal<ReadingAnnotation | null>(null);
@@ -273,6 +274,15 @@ export class BookDetailModalComponent implements OnDestroy {
   protected navigateToGenre(genre: string): void {
     this.closed.emit();
     void this.router.navigate(['/books'], { queryParams: { genre } });
+  }
+
+  protected navigateToSeries(seriesName: string): void {
+    const trimmed = seriesName.trim();
+    if (!trimmed) {
+      return;
+    }
+    this.closed.emit();
+    void this.router.navigate(['/series'], { queryParams: { saga: trimmed } });
   }
 
   protected navigateToShelf(shelf: string): void {
@@ -542,14 +552,15 @@ export class BookDetailModalComponent implements OnDestroy {
   }
 
   protected getSeriesLabel(book?: Book): string {
-    if (!book?.series?.name) {
+    const name = book?.series?.name?.trim();
+    if (!name) {
       return '';
     }
 
-    const volume = book.series.volumeNumber
+    const volume = book?.series?.volumeNumber
       ? ` · ${this.i18n.t().bookDetail.volumePrefix} ${book.series.volumeNumber}`
       : '';
-    return `${book.series.name}${volume}`;
+    return `${name}${volume}`;
   }
 
   protected getRatingBadge(rating?: number): string {

@@ -36,6 +36,7 @@ export const EN_BOOKS_DETAIL: BooksDetailI18n = {
     purchase: 'Purchase',
     purchaseDatePrefix: 'Purchased',
     series: 'Series / saga',
+    openSeriesAria: 'Open series',
     genres: 'Genres & tags',
     filterByGenreAria: 'Filter library by genre',
     chapters: 'Chapters',
