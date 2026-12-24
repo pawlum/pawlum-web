@@ -26,12 +26,14 @@ import {
   FAMILIAR_DRAG_THRESHOLD_PX,
   FamiliarHorizontalSide,
   FamiliarPosition,
+  FamiliarSafeMargins,
   FamiliarSize,
   FamiliarVerticalSide,
   clampFamiliarPosition,
   clearFamiliarPosition,
   computeToggledFamiliarPosition,
   readFamiliarPosition,
+  resolveDockSafeMargins,
   resolveFamiliarHorizontalSide,
   resolveFamiliarVerticalSide,
   writeFamiliarPosition,
@@ -39,6 +41,8 @@ import {
 
 const COLLAPSED_FAMILIAR_SIZE: FamiliarSize = { width: 44, height: 44 };
 const DEFAULT_EXPANDED_HEIGHT_PX = 72;
+const SIDEBAR_EXPANDED_WIDTH_PX = 240;
+const SIDEBAR_COLLAPSED_WIDTH_PX = 68;
 
 @Component({
   selector: 'app-reading-familiar',
@@ -62,6 +66,7 @@ export class ReadingFamiliarComponent {
   readonly snapshot = input<ReadingFamiliarSnapshot>(DEFAULT_READING_FAMILIAR_SNAPSHOT);
   readonly species = input<FamiliarSpeciesId>('orange-cat');
   readonly dockPosition = input<DockPosition>('left');
+  readonly sidebarCollapsed = input<boolean>(false);
   readonly hasOverlayAbove = input<boolean>(false);
   readonly actionRequested = output<void>();
 
@@ -158,8 +163,30 @@ export class ReadingFamiliarComponent {
     return copy.emptyPrompt;
   });
 
-  protected readonly horizontalSide = computed<FamiliarHorizontalSide>(() => {
+  private readonly safeMargins = computed<FamiliarSafeMargins>(() => {
+    const sidebarWidth = this.sidebarCollapsed()
+      ? SIDEBAR_COLLAPSED_WIDTH_PX
+      : SIDEBAR_EXPANDED_WIDTH_PX;
+    return resolveDockSafeMargins(this.dockPosition(), sidebarWidth);
+  });
+
+  protected readonly effectiveCustomPosition = computed<FamiliarPosition | null>(() => {
     const pos = this.customPosition();
+    if (!pos) {
+      return null;
+    }
+    if (this.isDragging()) {
+      return pos;
+    }
+    const vp = this.viewportSize();
+    if (vp.width <= 0 || vp.height <= 0) {
+      return pos;
+    }
+    return clampFamiliarPosition(pos, this.estimatedElementSize(), vp, this.safeMargins());
+  });
+
+  protected readonly horizontalSide = computed<FamiliarHorizontalSide>(() => {
+    const pos = this.effectiveCustomPosition();
     if (!pos) {
       return 'right';
     }
@@ -171,7 +198,7 @@ export class ReadingFamiliarComponent {
   });
 
   protected readonly verticalSide = computed<FamiliarVerticalSide>(() => {
-    const pos = this.customPosition();
+    const pos = this.effectiveCustomPosition();
     if (!pos) {
       return 'bottom';
     }
@@ -205,17 +232,15 @@ export class ReadingFamiliarComponent {
   });
 
   protected readonly desktopHostClasses = computed<string>(() => {
-    const base = 'familiar-desktop-host fixed z-30 hidden md:block';
-    const transition =
-      this.isDragging() || this.customPosition() !== null
-        ? ''
-        : 'transition-[bottom,right] duration-200';
+    const layer = this.isDragging() ? 'z-50' : 'z-30';
+    const base = `familiar-desktop-host fixed ${layer} hidden md:block`;
+    const transition = this.isDragging() ? '' : 'transition-[left,top,bottom,right] duration-200';
     const anchor = this.desktopAnchorClass();
     return [base, transition, anchor].filter(Boolean).join(' ');
   });
 
   protected collapseDesktop(): void {
-    const currentPos = this.customPosition();
+    const currentPos = this.effectiveCustomPosition();
     if (currentPos) {
       const currentSize = this.measureElementSize();
       this.lastExpandedSize = currentSize;
@@ -229,7 +254,8 @@ export class ReadingFamiliarComponent {
         COLLAPSED_FAMILIAR_SIZE,
         vp,
         hSide,
-        vSide
+        vSide,
+        this.safeMargins()
       );
       this.customPosition.set(nextPos);
       writeFamiliarPosition(nextPos, this.getLocalStorage());
@@ -243,7 +269,7 @@ export class ReadingFamiliarComponent {
       event?.stopPropagation();
       return;
     }
-    const currentPos = this.customPosition();
+    const currentPos = this.effectiveCustomPosition();
     if (currentPos) {
       const currentSize = this.measureElementSize();
       const vp = this.getViewportSize();
@@ -259,7 +285,8 @@ export class ReadingFamiliarComponent {
         targetSize,
         vp,
         hSide,
-        vSide
+        vSide,
+        this.safeMargins()
       );
       this.customPosition.set(nextPos);
       writeFamiliarPosition(nextPos, this.getLocalStorage());
@@ -457,7 +484,8 @@ export class ReadingFamiliarComponent {
       const aligned = clampFamiliarPosition(
         { x: targetX, y: targetY },
         { width: rect.width, height: rect.height },
-        vp
+        vp,
+        this.safeMargins()
       );
       if (aligned.x !== pos.x || aligned.y !== pos.y) {
         this.customPosition.set(aligned);

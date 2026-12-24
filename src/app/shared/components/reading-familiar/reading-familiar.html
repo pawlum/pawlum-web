@@ -171,8 +171,8 @@
   [attr.data-custom-position]="customPosition() ? 'true' : null"
   [attr.aria-label]="i18n.t().readingFamiliar.regionAria"
   [class]="desktopHostClasses()"
-  [style.left.px]="customPosition()?.x ?? null"
-  [style.top.px]="customPosition()?.y ?? null"
+  [style.left.px]="effectiveCustomPosition()?.x ?? null"
+  [style.top.px]="effectiveCustomPosition()?.y ?? null"
   [class.select-none]="isDragging()"
 >
   @if (isDesktopCollapsed()) {

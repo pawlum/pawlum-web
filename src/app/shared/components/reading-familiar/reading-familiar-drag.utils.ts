@@ -1,8 +1,10 @@
 import * as z from 'zod';
+import { DockPosition } from '@core/utils/dock-snap.utils';
 
 export const FAMILIAR_POSITION_STORAGE_KEY = 'pawlum_familiar_position';
 export const FAMILIAR_DRAG_THRESHOLD_PX = 6;
 export const FAMILIAR_VIEWPORT_MARGIN_PX = 12;
+export const FAMILIAR_HORIZONTAL_DOCK_OFFSET_PX = 96;
 
 export const familiarPositionSchema = z.object({
   x: z.number().finite().min(0).max(10000),
@@ -17,6 +19,51 @@ export type FamiliarVerticalSide = 'top' | 'bottom';
 export interface FamiliarSize {
   width: number;
   height: number;
+}
+
+export interface FamiliarSafeMargins {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+/**
+ * Resolves viewport safe margins that keep the Reading Familiar clear of the
+ * desktop dock regardless of which edge the dock occupies.
+ */
+export function resolveDockSafeMargins(
+  dockPosition: DockPosition,
+  sidebarWidthPx: number,
+  baseMargin: number = FAMILIAR_VIEWPORT_MARGIN_PX
+): FamiliarSafeMargins {
+  const safeBase = Math.max(
+    0,
+    Number.isFinite(baseMargin) ? baseMargin : FAMILIAR_VIEWPORT_MARGIN_PX
+  );
+  const safeSidebarWidth = Math.max(0, Number.isFinite(sidebarWidthPx) ? sidebarWidthPx : 0);
+
+  return {
+    top: dockPosition === 'top' ? FAMILIAR_HORIZONTAL_DOCK_OFFSET_PX : safeBase,
+    right: dockPosition === 'right' ? safeSidebarWidth + safeBase : safeBase,
+    bottom: dockPosition === 'bottom' ? FAMILIAR_HORIZONTAL_DOCK_OFFSET_PX : safeBase,
+    left: dockPosition === 'left' ? safeSidebarWidth + safeBase : safeBase,
+  };
+}
+
+function normalizeSafeMargins(margin: number | FamiliarSafeMargins): FamiliarSafeMargins {
+  if (typeof margin === 'number') {
+    const safeMargin = Math.max(0, Number.isFinite(margin) ? margin : FAMILIAR_VIEWPORT_MARGIN_PX);
+    return { top: safeMargin, right: safeMargin, bottom: safeMargin, left: safeMargin };
+  }
+  const sanitize = (value: number): number =>
+    Math.max(0, Number.isFinite(value) ? value : FAMILIAR_VIEWPORT_MARGIN_PX);
+  return {
+    top: sanitize(margin.top),
+    right: sanitize(margin.right),
+    bottom: sanitize(margin.bottom),
+    left: sanitize(margin.left),
+  };
 }
 
 /**
@@ -61,7 +108,7 @@ export function computeToggledFamiliarPosition(
   viewportSize: FamiliarSize,
   horizontalSide: FamiliarHorizontalSide,
   verticalSide: FamiliarVerticalSide,
-  margin: number = FAMILIAR_VIEWPORT_MARGIN_PX
+  margin: number | FamiliarSafeMargins = FAMILIAR_VIEWPORT_MARGIN_PX
 ): FamiliarPosition {
   const nextX =
     horizontalSide === 'right' ? currentPos.x + currentSize.width - targetSize.width : currentPos.x;
@@ -80,23 +127,23 @@ export function clampFamiliarPosition(
   pos: FamiliarPosition,
   elementSize: FamiliarSize,
   viewportSize: FamiliarSize,
-  margin: number = FAMILIAR_VIEWPORT_MARGIN_PX
+  margin: number | FamiliarSafeMargins = FAMILIAR_VIEWPORT_MARGIN_PX
 ): FamiliarPosition {
-  const safeMargin = Math.max(0, Number.isFinite(margin) ? margin : FAMILIAR_VIEWPORT_MARGIN_PX);
+  const safeMargins = normalizeSafeMargins(margin);
   const safeElWidth = Math.max(0, Number.isFinite(elementSize.width) ? elementSize.width : 0);
   const safeElHeight = Math.max(0, Number.isFinite(elementSize.height) ? elementSize.height : 0);
   const safeVpWidth = Math.max(0, Number.isFinite(viewportSize.width) ? viewportSize.width : 0);
   const safeVpHeight = Math.max(0, Number.isFinite(viewportSize.height) ? viewportSize.height : 0);
 
-  const maxX = Math.max(safeMargin, safeVpWidth - safeElWidth - safeMargin);
-  const maxY = Math.max(safeMargin, safeVpHeight - safeElHeight - safeMargin);
+  const maxX = Math.max(safeMargins.left, safeVpWidth - safeElWidth - safeMargins.right);
+  const maxY = Math.max(safeMargins.top, safeVpHeight - safeElHeight - safeMargins.bottom);
 
-  const rawX = Number.isFinite(pos.x) ? pos.x : safeMargin;
-  const rawY = Number.isFinite(pos.y) ? pos.y : safeMargin;
+  const rawX = Number.isFinite(pos.x) ? pos.x : safeMargins.left;
+  const rawY = Number.isFinite(pos.y) ? pos.y : safeMargins.top;
 
   return {
-    x: Math.round(Math.min(Math.max(rawX, safeMargin), maxX)),
-    y: Math.round(Math.min(Math.max(rawY, safeMargin), maxY)),
+    x: Math.round(Math.min(Math.max(rawX, safeMargins.left), maxX)),
+    y: Math.round(Math.min(Math.max(rawY, safeMargins.top), maxY)),
   };
 }
 

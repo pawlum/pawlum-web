@@ -5,11 +5,13 @@ import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { ReadingFamiliarComponent } from './reading-familiar';
 import {
   FAMILIAR_DRAG_THRESHOLD_PX,
+  FAMILIAR_HORIZONTAL_DOCK_OFFSET_PX,
   FAMILIAR_POSITION_STORAGE_KEY,
   clampFamiliarPosition,
   clearFamiliarPosition,
   computeToggledFamiliarPosition,
   readFamiliarPosition,
+  resolveDockSafeMargins,
   resolveFamiliarHorizontalSide,
   resolveFamiliarVerticalSide,
   writeFamiliarPosition,
@@ -377,8 +379,8 @@ describe('ReadingFamiliarComponent', () => {
       window.dispatchEvent(new Event('resize'));
       fixture.detectChanges();
 
-      expect(desktop.style.left).toBe('188px');
-      expect(desktop.style.top).toBe('224px');
+      expect(desktop.style.left).toBe('252px');
+      expect(desktop.style.top).toBe('216px');
 
       card.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
       fixture.detectChanges();
@@ -394,6 +396,7 @@ describe('ReadingFamiliarComponent', () => {
   it('restores persisted position on initialization and renders legible line-clamp-2 active book title', () => {
     localStorage.setItem(FAMILIAR_POSITION_STORAGE_KEY, JSON.stringify({ x: 140, y: 180 }));
     const restoredFixture = TestBed.createComponent(ReadingFamiliarComponent);
+    restoredFixture.componentRef.setInput('dockPosition', 'right');
     restoredFixture.componentRef.setInput('snapshot', {
       todayPages: 0,
       todayMinutes: 0,
@@ -557,10 +560,11 @@ describe('ReadingFamiliarComponent', () => {
       expect(rightDesktop.style.left).toBe('940px');
       expect(rightDesktop.style.top).toBe('620px');
 
-      // Left-top position
+      // Left-top position (dock moved to right so top-left corner is unobstructed)
       appPreferences.updatePreferences({ readingFamiliarCollapsed: false });
       localStorage.setItem(FAMILIAR_POSITION_STORAGE_KEY, JSON.stringify({ x: 24, y: 24 }));
       const leftFixture = TestBed.createComponent(ReadingFamiliarComponent);
+      leftFixture.componentRef.setInput('dockPosition', 'right');
       leftFixture.detectChanges();
 
       const leftRoot = leftFixture.nativeElement as HTMLElement;
@@ -599,5 +603,122 @@ describe('ReadingFamiliarComponent', () => {
       Object.defineProperty(window, 'innerWidth', { value: originalWidth, configurable: true });
       Object.defineProperty(window, 'innerHeight', { value: originalHeight, configurable: true });
     }
+  });
+
+  it('resolves dock-aware safe margins for all four edges and sidebar widths', () => {
+    expect(resolveDockSafeMargins('left', 240)).toEqual({
+      top: 12,
+      right: 12,
+      bottom: 12,
+      left: 252,
+    });
+    expect(resolveDockSafeMargins('right', 68)).toEqual({
+      top: 12,
+      right: 80,
+      bottom: 12,
+      left: 12,
+    });
+    expect(resolveDockSafeMargins('top', 240)).toEqual({
+      top: FAMILIAR_HORIZONTAL_DOCK_OFFSET_PX,
+      right: 12,
+      bottom: 12,
+      left: 12,
+    });
+    expect(resolveDockSafeMargins('bottom', 240)).toEqual({
+      top: 12,
+      right: 12,
+      bottom: FAMILIAR_HORIZONTAL_DOCK_OFFSET_PX,
+      left: 12,
+    });
+  });
+
+  it('dodges the dock non-destructively when dockPosition changes and restores original corner when moved away', () => {
+    const originalWidth = window.innerWidth;
+    const originalHeight = window.innerHeight;
+    Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true });
+    Object.defineProperty(window, 'innerHeight', { value: 720, configurable: true });
+
+    try {
+      // User drags the cat to the top-left corner while the dock is on the bottom
+      localStorage.setItem(FAMILIAR_POSITION_STORAGE_KEY, JSON.stringify({ x: 20, y: 20 }));
+      const dodgeFixture = TestBed.createComponent(ReadingFamiliarComponent);
+      dodgeFixture.componentRef.setInput('dockPosition', 'bottom');
+      dodgeFixture.componentRef.setInput('sidebarCollapsed', false);
+      dodgeFixture.detectChanges();
+
+      const desktop = (dodgeFixture.nativeElement as HTMLElement).querySelector(
+        '[data-testid="reading-familiar-desktop"]'
+      ) as HTMLElement;
+
+      expect(desktop.style.left).toBe('20px');
+      expect(desktop.style.top).toBe('20px');
+      expect(desktop.className).toContain('z-30');
+
+      // Moving the dock to the left shifts the cat clear of the 240px sidebar + 12px margin
+      dodgeFixture.componentRef.setInput('dockPosition', 'left');
+      dodgeFixture.detectChanges();
+
+      expect(desktop.style.left).toBe('252px');
+      expect(desktop.style.top).toBe('20px');
+      expect(readFamiliarPosition()).toEqual({ x: 20, y: 20 });
+
+      // Collapsing the sidebar reduces the required safe offset
+      dodgeFixture.componentRef.setInput('sidebarCollapsed', true);
+      dodgeFixture.detectChanges();
+
+      expect(desktop.style.left).toBe('80px');
+
+      // Moving the dock to the top pushes the cat below the horizontal dock safe offset
+      dodgeFixture.componentRef.setInput('dockPosition', 'top');
+      dodgeFixture.detectChanges();
+
+      expect(desktop.style.left).toBe('20px');
+      expect(desktop.style.top).toBe(`${FAMILIAR_HORIZONTAL_DOCK_OFFSET_PX}px`);
+      expect(readFamiliarPosition()).toEqual({ x: 20, y: 20 });
+
+      // Moving the dock away restores the user's saved corner
+      dodgeFixture.componentRef.setInput('dockPosition', 'right');
+      dodgeFixture.detectChanges();
+
+      expect(desktop.style.left).toBe('20px');
+      expect(desktop.style.top).toBe('20px');
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { value: originalWidth, configurable: true });
+      Object.defineProperty(window, 'innerHeight', { value: originalHeight, configurable: true });
+    }
+  });
+
+  it('elevates z-index above the dock while dragging and restores z-30 on release', () => {
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const desktop = root.querySelector('[data-testid="reading-familiar-desktop"]') as HTMLElement;
+    const card = root.querySelector('[data-testid="reading-familiar-card"]') as HTMLElement;
+
+    vi.spyOn(desktop, 'getBoundingClientRect').mockReturnValue({
+      left: 400,
+      top: 300,
+      width: 320,
+      height: 72,
+      right: 720,
+      bottom: 372,
+      x: 400,
+      y: 300,
+      toJSON: () => ({}),
+    });
+
+    expect(desktop.className).toContain('z-30');
+    expect(desktop.className).not.toContain('z-50');
+
+    card.dispatchEvent(createPointerEvent('pointerdown', 420, 320));
+    window.dispatchEvent(createPointerEvent('pointermove', 520, 320));
+    fixture.detectChanges();
+
+    expect(desktop.className).toContain('z-50');
+
+    window.dispatchEvent(createPointerEvent('pointerup', 520, 320));
+    fixture.detectChanges();
+
+    expect(desktop.className).toContain('z-30');
+    expect(desktop.className).not.toContain('z-50');
   });
 });
