@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_No active phase — **Phase 30E** completed (`v3.5.0` ready for integration/release). Select next milestone from [`docs/ROADMAP.md`](ROADMAP.md)._
+_No active phase — ready for next milestone (`v3.5.1` Phase 30F complete)._
 
 ---
 
@@ -28,6 +28,8 @@ _See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.5.0` phases._
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 30F: Mobile UX Polish, Stats Presets, Instant Explore Add & Scroll-Lock Hardening](tasks/phase-30/phase-30f-mobile-ux-polish-presets-and-instant-explore/index.md)** — _Completed 2026-12 (`v3.5.1`)_ (Added concentric edge-aware mobile dock radii in `BottomNav`, expanded full-width mobile search bar in `TopHeader`, animated Reading Familiar chip & full-card mobile popover, `<app-ui-select>` language picker in `/explore`, hardened global `<html>`+`<body>` modal scroll-lock in `UiStateService`, instant optimistic `/explore` & Discovery Shelf add with silent `ExploreBackgroundEnrichmentService`, localized daily activity dates across `AnalyticsDrilldownModal` & `ActivityHeatmapWidget`, unified `/stats` edit toolbar without duplicate Done button + 2 new curated presets [`habits-focus`, `collector`], aligned Discovery Shelf edge fade track above the wooden ledge, and unified Goodreads Import/Export inside one card; bumped version to `3.5.1`; verified `verify:quiet` and multi-viewport Playwright E2E `phase-30f-mobile-ux-polish-presets-and-explore.spec.ts`).
 
 - [x] **[Phase 30E: 3-Tab Book Metadata Sheet, Ownership Spending Analytics & Local eReader Import](tasks/phase-30/phase-30e-metadata-sheet-ownership-spending-and-ereader-import/index.md)** — _Completed 2026-12 (`v3.5.0` final release across 30A–30E)_ (Extended optional `Book` domain & Zod v4 schemas with `language`, `translators`, `asin`, `literaryCategory`, `ownershipStatus`, `purchasePrice`, `purchaseCurrency`, `purchaseDate` plus `defaultPurchaseCurrency` in `/settings?tab=catalog` and full JSON/CSV/`.ZIP` portability; reorganized `BookFormFieldsComponent` into an accessible symmetric 3-tab sheet [_About / Publishing / Advanced_] with per-tab error badges and `BookDetailModal` display + memoized `formatLocalizedCurrency`; added `'ownership-spending'` Bento widget in `/stats` with currency-grouped period/all-time spend, avg cost per book/page, and ownership breakdown; built 100% client-side CSP-safe KOReader `.lua`/`.json` & Kobo `.txt`/`.md`/`.json` parsers, lazy `sql.js` Web Worker for `KoboReader.sqlite` (`sql-wasm.wasm` cached offline, `allowedCommonJsDependencies` configured), fuzzy matching & deduplication engine, and `@defer` `<app-ereader-import-modal>` wired into `/settings?tab=data` & `SETTINGS_SEARCH_ENTRIES`; kept version locked at `3.5.0`; verified `verify:quiet` and multi-viewport Playwright E2E `phase-30e-metadata-spending-and-ereader-import.spec.ts`).
 

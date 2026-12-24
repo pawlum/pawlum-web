@@ -1,6 +1,6 @@
 # Phase 30F: Mobile UX Polish, Stats Presets, Instant Explore Add & Scroll-Lock Hardening
 
-- **Status:** Planned (`v3.5.1` patch release)
+- **Status:** Completed (`v3.5.1` patch release)
 - **Version Target:** `3.5.1` (bump `package.json` + `package-lock.json` via `npm version patch --no-git-tag-version` in Task 30F.5)
 - **Branch:** `feat/phase-30f-mobile-ux-polish-presets-and-instant-explore` (from `develop`)
 - **Goal:** Deliver 11 high-impact mobile and cross-device UX polish improvements gathered from real mobile usage: concentric mobile dock active/hover shapes, full-width mobile header search bar, animated Reading Familiar card on mobile, styled `<app-ui-select>` language picker in `/explore`, hardened global mobile scroll-lock, instant optimistic "Add to library" with silent background cover/metadata hydration, localized daily activity dates across `/` and `/stats`, symmetric `/stats` edit toolbar without duplicate "Done" buttons, 2 new curated `/stats` layout presets, fixed Dashboard Discovery Shelf edge fade gradients, and unified Goodreads Import/Export inside one card.
@@ -51,4 +51,4 @@
 - [x] **[Task 30F.2 — Explore `<app-ui-select>` Language Picker, Global Mobile Scroll-Lock & Instant Background Add](./task-30f.2-explore-select-scroll-lock-and-instant-add.md)**
 - [x] **[Task 30F.3 — Localized Daily Activity Dates, Symmetric `/stats` Edit Toolbar & 2 New Presets](./task-30f.3-localized-activity-dates-stats-toolbar-and-presets.md)**
 - [x] **[Task 30F.4 — Discovery Shelf Edge Gradient Fix & Unified Goodreads Import/Export Card](./task-30f.4-discovery-shelf-gradients-and-goodreads-card.md)**
-- [ ] **[Task 30F.5 — Multi-Viewport Playwright E2E, `v3.5.1` Version Bump & Tier-2 Doc Sync](./task-30f.5-e2e-verification-and-v351-release-sync.md)**
+- [x] **[Task 30F.5 — Multi-Viewport Playwright E2E, `v3.5.1` Version Bump & Tier-2 Doc Sync](./task-30f.5-e2e-verification-and-v351-release-sync.md)**
