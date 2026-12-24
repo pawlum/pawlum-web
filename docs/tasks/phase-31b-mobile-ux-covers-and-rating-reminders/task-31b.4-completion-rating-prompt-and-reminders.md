@@ -3,6 +3,7 @@
 ## Objective
 
 Help readers capture book ratings effortlessly right after finishing a book — or later when they have had time to reflect:
+
 1. Add a `/settings?tab=catalog` preference (`ratingReminderInterval: 'off' | '1d' | '3d' | '7d'`, default `'1d'`) persisted via `AppPreferencesService` + Zod v4 and registered in `SETTINGS_SEARCH_ENTRIES_CORE`.
 2. When a user marks a book as `completed` and `book.rating == null`, open a lightweight `@defer` `<app-book-rating-prompt-modal>` allowing them to:
    - Rate the book (`1–5` stars) and save immediately,

@@ -118,4 +118,40 @@ describe('ReadingLogEditorComponent', () => {
     expect(addMock).toHaveBeenCalledTimes(1);
     expect(savedSpy.mock.calls[0][0].timeSpentMinutes).toBeUndefined();
   });
+
+  it('should autofocus pages input on fine-pointer desktop and skip autofocus on coarse-pointer touch devices', async () => {
+    const desktopFixture = TestBed.createComponent(ReadingLogEditorComponent);
+    desktopFixture.componentRef.setInput('bookId', 'book-1');
+    desktopFixture.detectChanges();
+    await Promise.resolve();
+    const desktopPagesInput = (desktopFixture.nativeElement as HTMLElement).querySelector(
+      'input[name="pagesRead"]'
+    ) as HTMLInputElement;
+    expect(document.activeElement).toBe(desktopPagesInput);
+    desktopFixture.destroy();
+
+    const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string): MediaQueryList =>
+        ({
+          matches: query === '(pointer: coarse)',
+          media: query,
+          onchange: null,
+          addListener: () => undefined,
+          removeListener: () => undefined,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+          dispatchEvent: () => false,
+        }) as MediaQueryList
+    );
+
+    const mobileFixture = TestBed.createComponent(ReadingLogEditorComponent);
+    mobileFixture.componentRef.setInput('bookId', 'book-1');
+    mobileFixture.detectChanges();
+    await Promise.resolve();
+    const mobilePagesInput = (mobileFixture.nativeElement as HTMLElement).querySelector(
+      'input[name="pagesRead"]'
+    ) as HTMLInputElement;
+    expect(document.activeElement).not.toBe(mobilePagesInput);
+    matchMediaSpy.mockRestore();
+  });
 });

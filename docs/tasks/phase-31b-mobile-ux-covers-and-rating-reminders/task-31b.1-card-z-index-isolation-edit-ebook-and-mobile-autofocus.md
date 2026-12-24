@@ -3,6 +3,7 @@
 ## Objective
 
 Fix three immediate mobile ergonomics bugs in one cohesive UI pass:
+
 1. Isolate card stacking contexts so `ExploreSagaCard` badges (`"Porque te gusta…"` and `"N libros"`) stay strictly below `<app-reading-familiar>` (`z-30`) and `<app-top-header>` (`z-30`).
 2. Align `BookEditModal`'s linked eBook card layout with `BookDetailModal` so buttons are full-width and symmetrical down to `320px`.
 3. Prevent automatic text-input `.focus()` on touch/mobile devices in `BookCreateModal`, `BookEditModal`, and `ReadingLogEditor` so the virtual keyboard does not pop up unsolicited.

@@ -8,7 +8,7 @@
     (click)="onSelectBook()"
   >
     <div
-      class="relative w-full overflow-hidden bg-surface-subtle"
+      class="relative isolate w-full overflow-hidden bg-surface-subtle"
       [class]="compact() ? 'aspect-[2/3]' : 'aspect-[2/3]'"
     >
       @if (book().coverUrl && !coverError()) {

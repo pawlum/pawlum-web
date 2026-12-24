@@ -288,4 +288,66 @@ describe('BookEditModalComponent', () => {
     ) as HTMLElement | null;
     expect(panel?.className).toContain('max-w-4xl');
   });
+
+  it('should render symmetric full-width eBook actions container when an eBook is attached', () => {
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: { set: (val: Book[]) => void };
+    };
+    booksService.books.set([
+      {
+        ...sampleBook,
+        ebook: {
+          format: 'epub',
+          fileName: 'sample-book.epub',
+          sizeBytes: 204800,
+          uploadedAt: '2026-01-01T10:00:00.000Z',
+        },
+      },
+    ]);
+
+    const fixture = TestBed.createComponent(BookEditModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const card = root.querySelector('[data-testid="edit-ebook-card"]');
+    const actions = root.querySelector('[data-testid="edit-ebook-actions"]');
+    const replaceBtn = root.querySelector('[data-testid="edit-replace-ebook-btn"]');
+    const removeBtn = root.querySelector('[data-testid="edit-remove-ebook-btn"]');
+
+    expect(card?.classList.contains('flex-col')).toBe(true);
+    expect(actions?.classList.contains('grid-cols-2')).toBe(true);
+    expect(actions?.classList.contains('w-full')).toBe(true);
+    expect(replaceBtn?.classList.contains('w-full')).toBe(true);
+    expect(replaceBtn?.classList.contains('min-h-[44px]')).toBe(true);
+    expect(removeBtn?.classList.contains('w-full')).toBe(true);
+    expect(removeBtn?.classList.contains('min-h-[44px]')).toBe(true);
+  });
+
+  it('should skip title autofocus on coarse-pointer touch devices', async () => {
+    const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string): MediaQueryList =>
+        ({
+          matches: query === '(pointer: coarse)',
+          media: query,
+          onchange: null,
+          addListener: () => undefined,
+          removeListener: () => undefined,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+          dispatchEvent: () => false,
+        }) as MediaQueryList
+    );
+
+    const fixture = TestBed.createComponent(BookEditModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+    await Promise.resolve();
+
+    const titleInput = (fixture.nativeElement as HTMLElement).querySelector(
+      '#edit-book-title'
+    ) as HTMLInputElement;
+    expect(document.activeElement).not.toBe(titleInput);
+    matchMediaSpy.mockRestore();
+  });
 });

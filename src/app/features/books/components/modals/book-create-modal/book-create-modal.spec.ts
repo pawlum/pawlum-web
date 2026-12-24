@@ -433,4 +433,38 @@ describe('BookCreateModalComponent', () => {
     ) as HTMLElement | null;
     expect(panel?.className).toContain('max-w-4xl');
   });
+
+  it('should autofocus title on fine-pointer desktop and skip autofocus on coarse-pointer touch devices', async () => {
+    const desktopFixture = TestBed.createComponent(BookCreateModalComponent);
+    desktopFixture.detectChanges();
+    await Promise.resolve();
+    const desktopTitle = (desktopFixture.nativeElement as HTMLElement).querySelector(
+      '#create-book-title'
+    ) as HTMLInputElement;
+    expect(document.activeElement).toBe(desktopTitle);
+    desktopFixture.destroy();
+
+    const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string): MediaQueryList =>
+        ({
+          matches: query === '(pointer: coarse)',
+          media: query,
+          onchange: null,
+          addListener: () => undefined,
+          removeListener: () => undefined,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+          dispatchEvent: () => false,
+        }) as MediaQueryList
+    );
+
+    const mobileFixture = TestBed.createComponent(BookCreateModalComponent);
+    mobileFixture.detectChanges();
+    await Promise.resolve();
+    const mobileTitle = (mobileFixture.nativeElement as HTMLElement).querySelector(
+      '#create-book-title'
+    ) as HTMLInputElement;
+    expect(document.activeElement).not.toBe(mobileTitle);
+    matchMediaSpy.mockRestore();
+  });
 });

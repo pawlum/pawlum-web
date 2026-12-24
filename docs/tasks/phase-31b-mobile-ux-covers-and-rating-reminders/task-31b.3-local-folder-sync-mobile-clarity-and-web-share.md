@@ -3,6 +3,7 @@
 ## Objective
 
 Eliminate confusion on mobile PWAs (such as Brave or Chrome on Android, and Safari on iOS) where `window.showDirectoryPicker()` is unavailable:
+
 1. Differentiate mobile/touch devices from unsupported desktop browsers (Firefox/Safari) with accurate, transparent bilingual `es`/`en` copy explaining that **no mobile browser currently supports persistent local folder access** while desktop Chromium browsers do.
 2. Add a symmetric **"Share .ZIP backup"** action using `Web Share API` (`canShareFileType('application/zip', 'pawlum-backup.zip')` + `shareBlobFile()`) alongside **"Download .ZIP backup now"** so mobile users can send backups directly to Google Drive, Nextcloud, Syncthing, iCloud Drive, or Files in one tap.
 

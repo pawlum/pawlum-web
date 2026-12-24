@@ -3,6 +3,7 @@
 ## Objective
 
 Eliminate lost covers and silent cover-linking failures when external metadata providers (notably Apple Books `mzstatic.com` and Google Books `books.google.com/books/content`, which commonly omit `totalPages` and block CORS `fetch()`) prevent direct canvas/Blob download:
+
 1. Keep safe `https://` covers immediately visible on Explore quick-add (when not in `offlineMode`).
 2. Try local optimization first (and CORS-friendly alternatives such as Open Library if available during enrichment), falling back to the validated remote `https://` URL (already allowed by `isSafeCoverUrl()` and runtime-cached by `ngsw-config.json` `explore-remote-covers`) when CORS blocks `fetch()`.
 3. Ensure Cover Enrichment and the Visual Cover Assistant apply the same CORS fallback and surface clear user feedback instead of failing silently.

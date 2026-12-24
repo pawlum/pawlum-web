@@ -21,6 +21,7 @@ import {
   formatLocalizedDate,
   getCurrentLocalDateTime,
 } from '../../../../../core/utils/date-formatter';
+import { shouldAutofocusTextInput } from '@core/utils/device-input.utils';
 import { ReadingLog } from '@domain/books/models/book.model';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import {
@@ -89,7 +90,9 @@ export class ReadingLogEditorComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    queueMicrotask(() => this.pagesReadInput()?.nativeElement.focus({ preventScroll: true }));
+    if (shouldAutofocusTextInput()) {
+      queueMicrotask(() => this.pagesReadInput()?.nativeElement.focus({ preventScroll: true }));
+    }
   }
 
   ngOnDestroy(): void {

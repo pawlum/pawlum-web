@@ -37,7 +37,7 @@
 
 ## Atomic Tasks
 
-- [ ] **[Task 31B.1 — Card `z-index` Isolation, `BookEditModal` eBook Symmetry & Touch-Safe Modal Autofocus](./task-31b.1-card-z-index-isolation-edit-ebook-and-mobile-autofocus.md)**
+- [x] **[Task 31B.1 — Card `z-index` Isolation, `BookEditModal` eBook Symmetry & Touch-Safe Modal Autofocus](./task-31b.1-card-z-index-isolation-edit-ebook-and-mobile-autofocus.md)**
 - [ ] **[Task 31B.2 — CORS-Resilient Cover Download & Fallback Across Explore, Background Hydration & Cover Enrichment](./task-31b.2-cors-resilient-cover-download-and-fallback.md)**
 - [ ] **[Task 31B.3 — Local Folder Sync Mobile/Desktop Copy Clarity & `Web Share API` `.ZIP` Fallback](./task-31b.3-local-folder-sync-mobile-clarity-and-web-share.md)**
 - [ ] **[Task 31B.4 — Book Completion Rating Prompt Modal, Delayed Reminder Scheduler & `/settings` Governance](./task-31b.4-completion-rating-prompt-and-reminders.md)**

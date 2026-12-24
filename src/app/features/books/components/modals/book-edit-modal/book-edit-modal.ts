@@ -44,6 +44,7 @@ import {
   normalizeShelfList,
 } from '@domain/books/utils/tag-normalization.utils';
 import { formatLocalIsoDate } from '@core/utils/date-formatter';
+import { shouldAutofocusTextInput } from '@core/utils/device-input.utils';
 import { getMaxAllowedIsoDate, getMaxAllowedYear } from '../../../utils/temporal-bounds.utils';
 import { BookFormFieldsComponent } from '../../form/book-form-fields/book-form-fields';
 import {
@@ -149,7 +150,9 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    queueMicrotask(() => this.formFields()?.focusTitle());
+    if (shouldAutofocusTextInput()) {
+      queueMicrotask(() => this.formFields()?.focusTitle());
+    }
   }
 
   ngOnDestroy(): void {
