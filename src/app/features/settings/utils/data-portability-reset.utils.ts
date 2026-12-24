@@ -131,6 +131,7 @@ export async function executeFactoryReset(refs: FactoryResetRefs): Promise<void>
   refs.exploreSagaService?.clearSessionCache();
   refs.localRecommendationsProvider?.clearSessionCache();
   await refs.metadataCacheService.clearAll();
+  await refs.storageAdapter.clearSettingsHandles();
   refs.uiStateService.resetSidebarPreference();
   try {
     const ls = refs.document.defaultView?.localStorage;

@@ -16,6 +16,8 @@ import {
   DEFAULT_EBOOK_READER_PREFERENCES,
   DEFAULT_READING_SPEED_WPM,
   EbookReaderPreferences,
+  FolderSyncFileStrategy,
+  FolderSyncFrequency,
   MetadataAutoSyncFrequency,
 } from '../models/app-preferences.model';
 import {
@@ -100,6 +102,12 @@ export class AppPreferencesService {
     () => this._preferences().includePreferencesInBackup
   );
   readonly lastBackupExportedAt = computed(() => this._preferences().lastBackupExportedAt);
+  readonly folderSyncFrequency = computed(() => this._preferences().folderSyncFrequency);
+  readonly folderSyncFileStrategy = computed(() => this._preferences().folderSyncFileStrategy);
+  readonly folderSyncMaxSnapshots = computed(() => this._preferences().folderSyncMaxSnapshots);
+  readonly folderSyncIncludeEbooks = computed(() => this._preferences().folderSyncIncludeEbooks);
+  readonly folderSyncEncryptBackups = computed(() => this._preferences().folderSyncEncryptBackups);
+  readonly lastFolderSyncAt = computed(() => this._preferences().lastFolderSyncAt);
   readonly analyticsLayout = computed(() => this._preferences().analyticsLayout);
   readonly ebookMetadataMergePolicy = computed(() => this._preferences().ebookMetadataMergePolicy);
   readonly ebookPreservePhysicalPages = computed(
@@ -193,6 +201,30 @@ export class AppPreferencesService {
 
   markBackupExported(isoTimestamp: string = new Date().toISOString()): void {
     this.updatePreferences({ lastBackupExportedAt: isoTimestamp });
+  }
+
+  setFolderSyncFrequency(frequency: FolderSyncFrequency): void {
+    this.updatePreferences({ folderSyncFrequency: frequency });
+  }
+
+  setFolderSyncFileStrategy(strategy: FolderSyncFileStrategy): void {
+    this.updatePreferences({ folderSyncFileStrategy: strategy });
+  }
+
+  setFolderSyncMaxSnapshots(maxSnapshots: number): void {
+    this.updatePreferences({ folderSyncMaxSnapshots: Math.round(maxSnapshots) });
+  }
+
+  setFolderSyncIncludeEbooks(include: boolean): void {
+    this.updatePreferences({ folderSyncIncludeEbooks: include });
+  }
+
+  setFolderSyncEncryptBackups(encrypt: boolean): void {
+    this.updatePreferences({ folderSyncEncryptBackups: encrypt });
+  }
+
+  markFolderSyncNow(isoTimestamp: string = new Date().toISOString()): void {
+    this.updatePreferences({ lastFolderSyncAt: isoTimestamp });
   }
 
   setMetadataAutoSyncFrequency(frequency: MetadataAutoSyncFrequency): void {

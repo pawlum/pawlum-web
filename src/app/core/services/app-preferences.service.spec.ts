@@ -343,4 +343,38 @@ describe('AppPreferencesService', () => {
     expect(document.documentElement.getAttribute('data-content-width')).toBe('standard');
     expect(document.documentElement.style.getPropertyValue('--page-max-width')).toBe('1720px');
   });
+
+  it('defaults, updates, clamps, persists, and resets folder sync preferences', () => {
+    expect(service.folderSyncFrequency()).toBe('off');
+    expect(service.folderSyncFileStrategy()).toBe('rolling');
+    expect(service.folderSyncMaxSnapshots()).toBe(5);
+    expect(service.folderSyncIncludeEbooks()).toBe(false);
+    expect(service.folderSyncEncryptBackups()).toBe(false);
+    expect(service.lastFolderSyncAt()).toBeNull();
+
+    service.setFolderSyncFrequency('daily');
+    service.setFolderSyncFileStrategy('dated');
+    service.setFolderSyncMaxSnapshots(100);
+    service.setFolderSyncIncludeEbooks(true);
+    service.setFolderSyncEncryptBackups(true);
+    service.markFolderSyncNow('2026-12-24T10:00:00.000Z');
+
+    expect(service.folderSyncFrequency()).toBe('daily');
+    expect(service.folderSyncFileStrategy()).toBe('dated');
+    expect(service.folderSyncMaxSnapshots()).toBe(30);
+    expect(service.folderSyncIncludeEbooks()).toBe(true);
+    expect(service.folderSyncEncryptBackups()).toBe(true);
+    expect(service.lastFolderSyncAt()).toBe('2026-12-24T10:00:00.000Z');
+
+    service.setFolderSyncMaxSnapshots(1);
+    expect(service.folderSyncMaxSnapshots()).toBe(2);
+
+    service.resetToDefaults();
+    expect(service.folderSyncFrequency()).toBe('off');
+    expect(service.folderSyncFileStrategy()).toBe('rolling');
+    expect(service.folderSyncMaxSnapshots()).toBe(5);
+    expect(service.folderSyncIncludeEbooks()).toBe(false);
+    expect(service.folderSyncEncryptBackups()).toBe(false);
+    expect(service.lastFolderSyncAt()).toBeNull();
+  });
 });

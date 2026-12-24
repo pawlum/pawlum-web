@@ -79,4 +79,47 @@ describe('app-preferences.schema', () => {
       'EUR'
     );
   });
+
+  it('defaults, clamps, and validates folder sync preferences', () => {
+    const defaults = parseAppPreferences({});
+    expect(defaults.folderSyncFrequency).toBe('off');
+    expect(defaults.folderSyncFileStrategy).toBe('rolling');
+    expect(defaults.folderSyncMaxSnapshots).toBe(5);
+    expect(defaults.folderSyncIncludeEbooks).toBe(false);
+    expect(defaults.folderSyncEncryptBackups).toBe(false);
+    expect(defaults.lastFolderSyncAt).toBeNull();
+
+    const clamped = parseAppPreferences({
+      folderSyncFrequency: 'hourly',
+      folderSyncFileStrategy: 'mirror',
+      folderSyncMaxSnapshots: 99,
+      folderSyncIncludeEbooks: 'yes',
+      folderSyncEncryptBackups: 1,
+      lastFolderSyncAt: 'x'.repeat(65),
+    });
+    expect(clamped.folderSyncFrequency).toBe('off');
+    expect(clamped.folderSyncFileStrategy).toBe('rolling');
+    expect(clamped.folderSyncMaxSnapshots).toBe(30);
+    expect(clamped.folderSyncIncludeEbooks).toBe(false);
+    expect(clamped.folderSyncEncryptBackups).toBe(false);
+    expect(clamped.lastFolderSyncAt).toBeNull();
+
+    expect(parseAppPreferences({ folderSyncMaxSnapshots: 0 }).folderSyncMaxSnapshots).toBe(2);
+    expect(parseAppPreferences({ folderSyncMaxSnapshots: 'bad' }).folderSyncMaxSnapshots).toBe(5);
+
+    const valid = parseAppPreferences({
+      folderSyncFrequency: 'weekly',
+      folderSyncFileStrategy: 'both',
+      folderSyncMaxSnapshots: 12,
+      folderSyncIncludeEbooks: true,
+      folderSyncEncryptBackups: true,
+      lastFolderSyncAt: '2026-12-24T10:00:00.000Z',
+    });
+    expect(valid.folderSyncFrequency).toBe('weekly');
+    expect(valid.folderSyncFileStrategy).toBe('both');
+    expect(valid.folderSyncMaxSnapshots).toBe(12);
+    expect(valid.folderSyncIncludeEbooks).toBe(true);
+    expect(valid.folderSyncEncryptBackups).toBe(true);
+    expect(valid.lastFolderSyncAt).toBe('2026-12-24T10:00:00.000Z');
+  });
 });
