@@ -94,10 +94,28 @@ export class BooksService {
     this.initPromise ??= this.storage
       .getAll<unknown>(this.storeName)
       .then((storedBooks) => {
+        const legacyZeroIds = new Set(
+          storedBooks
+            .filter(
+              (item): item is Record<string, unknown> =>
+                Boolean(item) &&
+                typeof item === 'object' &&
+                !Array.isArray(item) &&
+                (item as Record<string, unknown>)['totalPages'] === 0 &&
+                typeof (item as Record<string, unknown>)['id'] === 'string'
+            )
+            .map((item) => item['id'] as string)
+        );
         const parsed = parseStoredBooks(storedBooks);
         this.books.set(parsed);
         const persist = (items: Book[]) => this.updateMany(items);
         queueMicrotask(() => {
+          if (legacyZeroIds.size > 0) {
+            const repaired = parsed.filter((book) => legacyZeroIds.has(book.id));
+            if (repaired.length > 0) {
+              void persist(repaired);
+            }
+          }
           void runBackgroundCoverMigration(parsed, this.coverBlob, persist);
           void runBackgroundBookmarkMigration(
             parsed,

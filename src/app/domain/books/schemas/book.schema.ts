@@ -148,13 +148,32 @@ export const ReadingLogSchema = z.object({
 });
 
 /**
+ * Repairs legacy records saved from Explore with `totalPages: 0` when page counts were missing.
+ */
+function normalizeLegacyZeroPages(record: unknown): unknown {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) {
+    return record;
+  }
+  const candidate = record as Record<string, unknown>;
+  if (candidate['totalPages'] === 0) {
+    const currentPage = candidate['currentPage'];
+    return {
+      ...candidate,
+      totalPages: 1,
+      ...(currentPage === 0 || currentPage === undefined ? { currentPage: 0 } : {}),
+    };
+  }
+  return record;
+}
+
+/**
  * Validates raw persisted book records with Zod, discarding corrupted items safely.
  */
 export function parseStoredBooks(records: unknown[]): Book[] {
   const validBooks: Book[] = [];
 
   for (const record of records) {
-    const parsed = BookSchema.safeParse(record);
+    const parsed = BookSchema.safeParse(normalizeLegacyZeroPages(record));
     if (parsed.success) {
       validBooks.push(parsed.data);
     } else {

@@ -69,6 +69,24 @@ describe('BooksService', () => {
     expect(books[0].id).toBe('book-1');
   });
 
+  it('should recover and persist legacy books with totalPages === 0 (regression)', async () => {
+    storedRecords = [makeBook({ id: 'legacy-zero-book', totalPages: 0, currentPage: 0 })];
+    const service = TestBed.inject(BooksService);
+
+    const books = await service.getAll();
+    expect(books).toHaveLength(1);
+    expect(books[0].id).toBe('legacy-zero-book');
+    expect(books[0].totalPages).toBe(1);
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(storageMock.putMany).toHaveBeenCalledWith(
+      'books',
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'legacy-zero-book', totalPages: 1, currentPage: 0 }),
+      ])
+    );
+  });
+
   it('should add, getById, update, and remove books', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const service = TestBed.inject(BooksService);

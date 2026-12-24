@@ -458,7 +458,7 @@ export class ExploreSagaService {
         continue;
       }
 
-      const totalPages = volume.totalPages ?? 0;
+      const totalPages = Math.max(1, Math.round(volume.totalPages ?? 0));
       booksToAdd.push({
         id: crypto.randomUUID(),
         title: volume.title,

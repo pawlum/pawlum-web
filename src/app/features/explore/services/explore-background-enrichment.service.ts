@@ -33,7 +33,7 @@ export class ExploreBackgroundEnrichmentService {
 
     const remoteCover = this.extractHttpsUrl(item.coverUrl);
     const needsMetadata =
-      Boolean(item.workKey) && (!item.synopsis?.trim() || !item.totalPages || item.totalPages <= 0);
+      Boolean(item.workKey) && (!item.synopsis?.trim() || !item.totalPages || item.totalPages <= 1);
 
     if (!remoteCover && !needsMetadata) {
       return;
@@ -108,7 +108,7 @@ export class ExploreBackgroundEnrichmentService {
         patch.synopsis = enriched.synopsis.trim();
       }
       if (
-        (!latest.totalPages || latest.totalPages <= 0) &&
+        (!latest.totalPages || latest.totalPages <= 1) &&
         typeof enriched.totalPages === 'number' &&
         Number.isFinite(enriched.totalPages) &&
         enriched.totalPages > 0

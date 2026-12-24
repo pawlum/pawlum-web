@@ -242,6 +242,20 @@ describe('ExploreBookPreviewModal', () => {
     }
   );
 
+  it('clamps missing totalPages to at least 1 when quick-adding from Explore (regression)', async () => {
+    createModal({ ...BASE_BOOK, totalPages: undefined });
+    const btn = fixture.nativeElement.querySelector(
+      '[data-testid="explore-quick-add-pending"]'
+    ) as HTMLButtonElement;
+
+    btn.click();
+    await fixture.whenStable();
+
+    const added = addSpy.mock.calls[0][0] as Book;
+    expect(added.totalPages).toBe(1);
+    expect(added.currentPage).toBe(0);
+  });
+
   it('adds book without remote coverUrl when offline and lets background hydrator gate network', async () => {
     offlineModeSignal.set(true);
     createModal();

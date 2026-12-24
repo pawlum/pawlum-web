@@ -190,4 +190,15 @@ describe('ExploreBackgroundEnrichmentService', () => {
 
     expect(updateSpy).not.toHaveBeenCalled();
   });
+
+  it('hydrates real totalPages when book was added with placeholder totalPages: 1 (regression)', async () => {
+    booksSig.set([makeBook({ totalPages: 1, currentPage: 0 })]);
+    service.enqueueBookHydration('book-1', { ...BASE_ITEM, totalPages: 1 });
+    await flushMicrotasks();
+
+    expect(enrichSpy).toHaveBeenCalledTimes(1);
+    expect(updateSpy).toHaveBeenCalledWith('book-1', expect.objectContaining({ totalPages: 412 }), {
+      skipUndo: true,
+    });
+  });
 });

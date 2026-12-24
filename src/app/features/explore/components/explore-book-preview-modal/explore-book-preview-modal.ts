@@ -224,7 +224,7 @@ export class ExploreBookPreviewModal implements OnDestroy {
         rawCoverUrl && !rawCoverUrl.startsWith('https://') ? rawCoverUrl : undefined;
 
       const now = new Date().toISOString();
-      const totalPages = Math.max(0, Math.round(current.totalPages ?? 0));
+      const totalPages = Math.max(1, Math.round(current.totalPages ?? 0));
       const newBook: Book = {
         id: crypto.randomUUID(),
         title: current.title.trim(),
