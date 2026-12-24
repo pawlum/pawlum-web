@@ -57,6 +57,7 @@ Use Conventional Commits (`feat`, `fix`, `refactor`, `test`, `docs`, `style`, `c
 - **Architecture & CSS:** Enforce `@core/*`, `@shared/*`, `@domain/*`, `@features/*` boundaries (`core`/`shared` never import `domain`/`features`; `domain` never imports `features`). No undefined Tailwind tokens or `transition-all`. Keep source files modular (`< 400 lines`).
 - **Brand, Theme Defaults & Shell Deduplication:** Keep `feline` as the default Theme Pack, keep `<app-brand-logo>` permanently full-color across all themes (never auto-monochrome), allow the Reading Familiar in any theme pack (respecting `/settings` hide & `/reader/:id`), and keep `+ Add Book` exclusively in `<app-top-header>` (never duplicate it in the desktop or mobile dock).
 - **Symmetry, Clickable Entities & Cover Fallbacks:** Enforce full-width button/toolbar symmetry down to `320px–412px` (Pixel 10) with zero orphan wraps (see `responsive-mobile-design` skill), make book references clickable to open the book in lists/histories, and fall back to the first book's cover whenever a saga/collection lacks its own cover.
+- **Card Stacking & Touch-Safe Autofocus:** Add `isolate` to card cover containers so internal badges/layers never paint over `<app-reading-familiar>` or `<app-top-header>`, and gate modal text-input autofocus behind `shouldAutofocusTextInput()` (`src/app/core/utils/device-input.utils.ts`) to prevent unsolicited mobile virtual keyboards.
 
 ## 7. Key Scripts
 

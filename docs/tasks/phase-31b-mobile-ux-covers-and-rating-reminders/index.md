@@ -1,7 +1,7 @@
 # Phase 31B: Mobile UX Fixes, Cover CORS Resilience, Folder Sync Mobile Clarity & Completion Rating Reminders
 
-- **Status:** Planned (Ready for implementation)
-- **Version Target:** `3.5.2` (bump `package.json` + `package-lock.json` via `npm version patch --no-git-tag-version` in Task 31B.5)
+- **Status:** Completed (`v3.5.2`)
+- **Version Target:** `3.5.2` (bumped `package.json` + `package-lock.json` via `npm version patch --no-git-tag-version` in Task 31B.5)
 - **Branch:** `feat/phase-31b-mobile-ux-covers-and-rating-reminders` (from `develop`)
 - **Goal:** Ship a focused mobile & UX patch release (`v3.5.2`) fixing six real-world mobile issues discovered in PWA usage: isolate card stacking contexts so `ExploreSagaCard` badges never paint over `<app-reading-familiar>` or `<app-top-header>`, align `BookEditModal`'s linked eBook card to symmetric mobile ergonomics, prevent automatic virtual keyboard pop-ups on touch devices in book/session modals, preserve CORS-blocked remote covers (Apple Books / Google Books) across Explore quick-add and Cover Enrichment / Visual Assistant, clarify Local Folder Sync mobile/browser limitations with a native `Web Share API` `.ZIP` share fallback, and introduce a gentle completion rating prompt with configurable delayed reminders.
 
@@ -41,4 +41,4 @@
 - [x] **[Task 31B.2 — CORS-Resilient Cover Download & Fallback Across Explore, Background Hydration & Cover Enrichment](./task-31b.2-cors-resilient-cover-download-and-fallback.md)**
 - [x] **[Task 31B.3 — Local Folder Sync Mobile/Desktop Copy Clarity & `Web Share API` `.ZIP` Fallback](./task-31b.3-local-folder-sync-mobile-clarity-and-web-share.md)**
 - [x] **[Task 31B.4 — Book Completion Rating Prompt Modal, Delayed Reminder Scheduler & `/settings` Governance](./task-31b.4-completion-rating-prompt-and-reminders.md)**
-- [ ] **[Task 31B.5 — Multi-Viewport Playwright E2E Suite, `v3.5.2` Version Bump & Tier-2 Doc Sync](./task-31b.5-e2e-verification-and-v352-release-sync.md)**
+- [x] **[Task 31B.5 — Multi-Viewport Playwright E2E Suite, `v3.5.2` Version Bump & Tier-2 Doc Sync](./task-31b.5-e2e-verification-and-v352-release-sync.md)**

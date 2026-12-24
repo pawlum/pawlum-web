@@ -70,6 +70,11 @@ describe('RatingReminderService', () => {
     service.closePrompt();
     expect(service.activePromptBookId()).toBeNull();
 
+    // Rating 0 (default unrated value from BookEditModal form) is still eligible
+    service.notifyBookCompleted(makeBook({ id: 'b-zero', rating: 0 }), 'reading');
+    expect(service.activePromptBookId()).toBe('b-zero');
+    service.closePrompt();
+
     // Already completed -> should not re-open
     service.notifyBookCompleted(book, 'completed');
     expect(service.activePromptBookId()).toBeNull();

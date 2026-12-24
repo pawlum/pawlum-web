@@ -56,7 +56,7 @@ export function parseRatingReminders(raw: unknown): RatingReminderEntry[] {
 }
 
 export function isEligibleForRatingReminder(book: Book): boolean {
-  return book.status === 'completed' && book.rating == null;
+  return book.status === 'completed' && (book.rating == null || book.rating <= 0);
 }
 
 export function pruneStaleReminders(

@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- [ ] **[Phase 31B: Mobile UX Fixes, Cover CORS Resilience, Folder Sync Mobile Clarity & Completion Rating Reminders](tasks/phase-31b-mobile-ux-covers-and-rating-reminders/index.md)** — _Planned (`v3.5.2`)_ (Isolate card `z-index` stacking contexts so `ExploreSagaCard` badges never overlap `<app-reading-familiar>` or `<app-top-header>`; align `BookEditModal` linked eBook card to mobile-symmetric `grid-cols-2` actions; guard text-input autofocus on touch/mobile devices in `BookCreateModal`, `BookEditModal`, and `ReadingLogEditor`; preserve CORS-blocked remote `https://` covers as PWA-cacheable fallback across Explore quick-add, background hydration, and Cover Enrichment / Visual Assistant; differentiate mobile vs desktop unsupported copy in `<app-local-folder-sync-panel>` and add a `Web Share API` `.ZIP` share fallback; add an immediate `@defer` completion rating prompt modal with configurable delayed reminders [`off`/`1d`/`3d`/`7d`] governed in `/settings?tab=catalog`; verify multi-viewport Playwright E2E and bump to `v3.5.2`).
+_No active phase — Phase 31B (`v3.5.2`) completed. Next phase pending planning from [`docs/ROADMAP.md`](ROADMAP.md)._
 
 ---
 
@@ -16,7 +16,7 @@
 
 > Full architectural and product specifications for upcoming phases live in [`docs/ROADMAP.md`](ROADMAP.md).
 
-_See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.5.1` phases._
+_See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.5.2` phases._
 
 - [ ] **[Phase 32: Saga Visual Showcase & Detail Modal Overhaul](tasks/phase-32-saga-visual-showcase-overhaul/index.md)** — _Future Roadmap Concept (Deferred)_ (Visual redesign of `/series` gallery and `SagaDetailModal` elevating cover storytelling, volume progression, and spatial ergonomics).
 - [ ] **[Phase 33: Audiobook Engine, Smart Background Player & Media Session Controls](tasks/phase-33-audiobook-engine-and-background-player/index.md)** — _Future Roadmap Concept_ (Multi-format local audiobook storage in IndexedDB, persistent mini-player & `/listen/:id`, OS lock-screen/notification controls via `Media Session API`, sleep timer, automatic session logging, and optional eBook progress sync).
@@ -27,6 +27,8 @@ _See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.5.1` phases._
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 31B: Mobile UX Fixes, Cover CORS Resilience, Folder Sync Mobile Clarity & Completion Rating Reminders](tasks/phase-31b-mobile-ux-covers-and-rating-reminders/index.md)** — _Completed 2026-12 (`v3.5.2`)_ (Isolated card `z-index` stacking contexts with `isolate` across `ExploreSagaCard`, `ExploreBookCard`, `SagaBentoCard`, and `BookGridCard` so badges never paint above `<app-reading-familiar>` or `<app-top-header>`; symmetrized `BookEditModal` linked eBook actions with `grid-cols-2` `min-h-[44px]` buttons down to `320px`; added `shouldAutofocusTextInput()` in `src/app/core/utils/device-input.utils.ts` guarding autofocus in `BookCreateModal`, `BookEditModal`, and `ReadingLogEditor` on touch devices; added CORS-resilient remote `https://` cover fallback across `ImageOptimizerService`, `ExploreBookPreviewModal`, `ExploreBackgroundEnrichmentService`, `CoverEnrichmentService`, and Visual Cover Assistant; differentiated mobile vs desktop unsupported copy in `<app-local-folder-sync-panel>` and added a symmetric `Web Share API` `.ZIP` share fallback; added `@defer` `<app-book-rating-prompt-modal>` + `RatingReminderService` with configurable `ratingReminderInterval` [`off`/`1d`/`3d`/`7d`] in `/settings?tab=catalog` and due-reminder toast; bumped version to `3.5.2`; added multi-viewport Playwright E2E `phase-31b-mobile-ux-covers-and-rating-reminders.spec.ts`).
 
 - [x] **[Phase 31: Local Folder Auto-Backup Sync (File System Access API)](tasks/phase-31-local-folder-sync/index.md)** — _Completed 2026-12 (`v3.5.1`)_ (Upgraded `bookstackDB` to IndexedDB v9 with `settingsHandles` store for `FileSystemDirectoryHandle` persistence [excluded from backups, cleared on factory reset]; added `folderSync*` preferences & Zod v4 bounds plus `local-folder-sync.utils.ts`; built `LocalFolderSyncService` with rolling/dated/both strategies, automatic snapshot rotation, optional eBook inclusion, ephemeral AES-GCM encryption, direct restore handoff into `<app-import-workspace>`, and idle periodic auto-sync with permission-aware reauth banner; added `<app-local-folder-sync-panel>` in `/settings?tab=data` with unsupported-browser `.ZIP` download fallback, `es`/`en` i18n parity, and `SETTINGS_SEARCH_ENTRIES_DATA` registration; updated 24 E2E `bookstackDB` v8→v9 helpers and added multi-viewport Playwright E2E `phase-31-local-folder-sync.spec.ts`; kept version at `3.5.1`).
 
