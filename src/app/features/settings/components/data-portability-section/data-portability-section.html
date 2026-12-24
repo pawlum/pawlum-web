@@ -112,26 +112,38 @@
   </div>
 
   <!-- Full-Width Active Import Workspace (Decrypt Prompt & Validation Preview) -->
-  <app-import-workspace
-    [pendingEncryptedBackup]="importPanel.pendingEncryptedBackup()"
-    [decryptPassword]="importPanel.decryptPassword()"
-    [showDecryptPassword]="importPanel.showDecryptPassword()"
-    [isDecrypting]="importPanel.isDecrypting()"
-    [previewSummary]="importPanel.previewSummary()"
-    [conflictMode]="importPanel.conflictMode()"
-    [autoEnrichOnImport]="importPanel.autoEnrichOnImport()"
-    [restorePreferences]="importPanel.restorePreferences()"
-    [isImporting]="importPanel.isImporting()"
-    (decryptPasswordInput)="importPanel.onDecryptPasswordInput($event)"
-    (toggleShowDecryptPassword)="importPanel.toggleShowDecryptPassword()"
-    (unlockEncryptedBackup)="importPanel.unlockEncryptedBackup()"
-    (cancelEncryptedPrompt)="importPanel.cancelEncryptedPrompt()"
-    (conflictModeChange)="importPanel.setConflictMode($event)"
-    (autoEnrichChange)="importPanel.onAutoEnrichChange($event)"
-    (restorePreferencesChange)="importPanel.onRestorePreferencesChange($event)"
-    (confirmImport)="importPanel.confirmImport()"
-    (cancelImport)="importPanel.cancelImport()"
-  />
+  <div #importWorkspaceAnchor class="scroll-mt-24">
+    <app-import-workspace
+      [pendingEncryptedBackup]="importPanel.pendingEncryptedBackup()"
+      [decryptPassword]="importPanel.decryptPassword()"
+      [showDecryptPassword]="importPanel.showDecryptPassword()"
+      [isDecrypting]="importPanel.isDecrypting()"
+      [previewSummary]="importPanel.previewSummary()"
+      [conflictMode]="importPanel.conflictMode()"
+      [autoEnrichOnImport]="importPanel.autoEnrichOnImport()"
+      [restorePreferences]="importPanel.restorePreferences()"
+      [isImporting]="importPanel.isImporting()"
+      (decryptPasswordInput)="importPanel.onDecryptPasswordInput($event)"
+      (toggleShowDecryptPassword)="importPanel.toggleShowDecryptPassword()"
+      (unlockEncryptedBackup)="importPanel.unlockEncryptedBackup()"
+      (cancelEncryptedPrompt)="importPanel.cancelEncryptedPrompt()"
+      (conflictModeChange)="importPanel.setConflictMode($event)"
+      (autoEnrichChange)="importPanel.onAutoEnrichChange($event)"
+      (restorePreferencesChange)="importPanel.onRestorePreferencesChange($event)"
+      (confirmImport)="importPanel.confirmImport()"
+      (cancelImport)="importPanel.cancelImport()"
+    />
+  </div>
+
+  <!-- Local Folder Auto-Backup Sync (File System Access API) -->
+  <div data-setting-id="local-folder-sync" class="mt-5 scroll-mt-24">
+    <app-local-folder-sync-panel
+      (statusFeedback)="onPanelStatus($event)"
+      (errorFeedback)="onPanelError($event)"
+      (clearFeedback)="onClearFeedback()"
+      (restoreFileLoaded)="onFolderRestoreFile($event)"
+    />
+  </div>
 
   <!-- External Platforms & Migration (Goodreads / StoryGraph / Calibre / KOReader / Kobo) -->
   <app-external-migration-panel

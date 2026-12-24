@@ -152,6 +152,10 @@ export class BackupImportPanelComponent {
     await this.processFile(file);
   }
 
+  async loadExternalFile(file: File): Promise<void> {
+    await this.processFile(file);
+  }
+
   private async processFile(file: File): Promise<void> {
     this.clearFeedback.emit();
     this.pendingEncryptedBackup.set(null);

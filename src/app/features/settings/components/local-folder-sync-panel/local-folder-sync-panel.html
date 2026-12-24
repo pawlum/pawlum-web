@@ -1,0 +1,424 @@
+<div
+  class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/40 p-4 sm:p-5"
+  aria-labelledby="folder-sync-title"
+>
+  <!-- Header -->
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="flex min-w-0 flex-1 items-start gap-3">
+      <div
+        class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-accent-border bg-accent-soft/70 text-accent-soft-text"
+      >
+        <svg [lucideIcon]="folderSyncIcon" [size]="20" aria-hidden="true"></svg>
+      </div>
+      <div class="min-w-0">
+        <h3 id="folder-sync-title" class="font-editorial text-base font-bold text-ink">
+          {{ i18n.t().settings.folderSync.title }}
+        </h3>
+        <p class="mt-0.5 text-xs leading-relaxed text-ink-secondary">
+          {{ i18n.t().settings.folderSync.description }}
+        </p>
+      </div>
+    </div>
+
+    <span
+      data-testid="folder-sync-permission-badge"
+      class="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium"
+      [class]="permissionBadgeClasses()"
+    >
+      @if (folderSync.permissionState() === 'granted') {
+        <svg [lucideIcon]="checkCircleIcon" [size]="13" aria-hidden="true"></svg>
+      } @else if (
+        folderSync.permissionState() === 'prompt' || folderSync.permissionState() === 'denied'
+      ) {
+        <svg [lucideIcon]="alertTriangleIcon" [size]="13" aria-hidden="true"></svg>
+      }
+      <span>{{ permissionBadgeLabel() }}</span>
+    </span>
+  </div>
+
+  <!-- Unsupported Browser State -->
+  @if (!folderSync.isSupported()) {
+    <div
+      data-testid="folder-sync-unsupported-card"
+      class="space-y-3 rounded-xl border border-subtle bg-surface/80 p-4"
+    >
+      <div class="flex items-start gap-2.5">
+        <svg
+          [lucideIcon]="infoIcon"
+          [size]="16"
+          class="mt-0.5 shrink-0 text-ink-secondary"
+          aria-hidden="true"
+        ></svg>
+        <div class="min-w-0 space-y-1">
+          <p class="text-xs font-semibold text-ink">
+            {{ i18n.t().settings.folderSync.unsupportedTitle }}
+          </p>
+          <p class="text-xs leading-relaxed text-ink-secondary">
+            {{ i18n.t().settings.folderSync.unsupportedDescription }}
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        data-testid="folder-sync-fallback-download-btn"
+        [disabled]="isFallbackExporting()"
+        (click)="onFallbackDownload()"
+        class="folder-sync-motion inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-accent-border bg-accent-soft px-4 py-2.5 text-sm font-semibold text-accent-soft-text transition-colors hover:bg-accent-soft/80 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+      >
+        @if (isFallbackExporting()) {
+          <svg
+            [lucideIcon]="loaderIcon"
+            [size]="16"
+            class="folder-sync-spin animate-spin"
+            aria-hidden="true"
+          ></svg>
+        } @else {
+          <svg [lucideIcon]="downloadIcon" [size]="16" aria-hidden="true"></svg>
+        }
+        <span>{{ i18n.t().settings.folderSync.fallbackDownloadBtn }}</span>
+      </button>
+    </div>
+  } @else if (!folderSync.isLinked()) {
+    <!-- Supported — Unlinked State -->
+    <div class="rounded-xl border border-dashed border-strong/50 bg-surface/60 p-4">
+      <button
+        type="button"
+        data-testid="folder-sync-link-btn"
+        (click)="onLinkOrChangeFolder()"
+        class="folder-sync-motion inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:opacity-90 sm:w-auto"
+      >
+        <svg [lucideIcon]="linkIcon" [size]="16" aria-hidden="true"></svg>
+        <span>{{ i18n.t().settings.folderSync.linkFolderBtn }}</span>
+      </button>
+    </div>
+  } @else {
+    <!-- Supported — Linked State -->
+    @if (folderSync.needsReauthForAutoSync()) {
+      <div
+        role="status"
+        data-testid="folder-sync-reauth-banner"
+        class="flex flex-col gap-3 rounded-xl border border-amber-500/35 bg-amber-500/12 p-3.5 text-amber-950 sm:flex-row sm:items-center sm:justify-between dark:text-amber-100"
+      >
+        <div class="flex min-w-0 items-start gap-2.5">
+          <svg
+            [lucideIcon]="shieldAlertIcon"
+            [size]="16"
+            class="mt-0.5 shrink-0 text-amber-700 dark:text-amber-300"
+            aria-hidden="true"
+          ></svg>
+          <div class="min-w-0 space-y-0.5">
+            <p class="text-xs font-semibold">
+              {{ i18n.t().settings.folderSync.reauthBannerTitle }}
+            </p>
+            <p class="text-xs text-amber-900/90 dark:text-amber-200">
+              {{ i18n.t().settings.folderSync.reauthBannerDescription }}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          data-testid="folder-sync-reauth-btn"
+          [disabled]="folderSync.isSyncing()"
+          (click)="onReauthorizeAndSync()"
+          class="folder-sync-motion inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-amber-700 disabled:opacity-60 sm:w-auto dark:bg-amber-500 dark:text-stone-950 dark:hover:bg-amber-400"
+        >
+          <svg [lucideIcon]="shieldCheckIcon" [size]="15" aria-hidden="true"></svg>
+          <span>{{ i18n.t().settings.folderSync.reauthActionBtn }}</span>
+        </button>
+      </div>
+    }
+
+    <!-- Linked Metadata Row -->
+    <div
+      class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-subtle bg-surface/80 px-3.5 py-2.5 text-xs"
+    >
+      <div class="flex min-w-0 items-center gap-2">
+        <svg
+          [lucideIcon]="folderOpenIcon"
+          [size]="15"
+          class="shrink-0 text-accent"
+          aria-hidden="true"
+        ></svg>
+        <span class="text-ink-secondary">{{ i18n.t().settings.folderSync.folderLabel }}:</span>
+        <span
+          data-testid="folder-sync-folder-name"
+          class="truncate font-semibold text-ink"
+          [title]="folderSync.linkedFolderName() ?? ''"
+        >
+          {{ folderSync.linkedFolderName() }}
+        </span>
+      </div>
+      <div class="flex items-center gap-1.5 text-ink-secondary tabular-nums">
+        <svg [lucideIcon]="clockIcon" [size]="13" aria-hidden="true"></svg>
+        <span> {{ i18n.t().settings.folderSync.lastSyncLabel }}: {{ formattedLastSync() }} </span>
+      </div>
+    </div>
+
+    <!-- Primary Actions (Symmetric) -->
+    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <button
+        type="button"
+        data-testid="folder-sync-now-btn"
+        [disabled]="folderSync.isSyncing() || folderSync.isRestoring()"
+        (click)="onSyncNowClick()"
+        class="folder-sync-motion inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        @if (folderSync.isSyncing()) {
+          <svg
+            [lucideIcon]="loaderIcon"
+            [size]="16"
+            class="folder-sync-spin animate-spin"
+            aria-hidden="true"
+          ></svg>
+          <span>{{ i18n.t().settings.folderSync.syncingBtn }}</span>
+        } @else {
+          <svg [lucideIcon]="refreshIcon" [size]="16" aria-hidden="true"></svg>
+          <span>{{ i18n.t().settings.folderSync.syncNowBtn }}</span>
+        }
+      </button>
+
+      <button
+        type="button"
+        data-testid="folder-sync-restore-btn"
+        [disabled]="folderSync.isSyncing() || folderSync.isRestoring()"
+        (click)="onRestoreFromFolder()"
+        class="folder-sync-motion inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-subtle bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        @if (folderSync.isRestoring()) {
+          <svg
+            [lucideIcon]="loaderIcon"
+            [size]="16"
+            class="folder-sync-spin animate-spin"
+            aria-hidden="true"
+          ></svg>
+          <span>{{ i18n.t().settings.folderSync.restoringBtn }}</span>
+        } @else {
+          <svg [lucideIcon]="uploadIcon" [size]="16" aria-hidden="true"></svg>
+          <span>{{ i18n.t().settings.folderSync.restoreFromFolderBtn }}</span>
+        }
+      </button>
+    </div>
+
+    <!-- Inline Passphrase Prompt (Ephemeral, never persisted) -->
+    @if (showPassphrasePrompt()) {
+      <div
+        data-testid="folder-sync-passphrase-prompt"
+        class="space-y-3 rounded-xl border border-accent-border bg-accent-soft/30 p-3.5"
+      >
+        <div class="space-y-1">
+          <label
+            for="folder-sync-passphrase"
+            class="flex items-center gap-1.5 text-xs font-semibold text-ink"
+          >
+            <svg [lucideIcon]="lockIcon" [size]="13" aria-hidden="true"></svg>
+            <span>{{ i18n.t().settings.folderSync.passphraseLabel }}</span>
+          </label>
+          <p class="text-[11px] text-ink-secondary">
+            {{ i18n.t().settings.folderSync.passphraseHint }}
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input
+            id="folder-sync-passphrase"
+            name="folderSyncPassphrase"
+            data-testid="folder-sync-passphrase-input"
+            [type]="showPassphraseText() ? 'text' : 'password'"
+            autocomplete="new-password"
+            [value]="passphrase()"
+            [placeholder]="i18n.t().settings.folderSync.passphrasePlaceholder"
+            (input)="onPassphraseInput($event)"
+            (keydown.enter)="onConfirmEncryptedSync()"
+            class="min-h-[44px] min-w-0 flex-1 rounded-lg border border-subtle bg-surface px-3 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+          />
+          <button
+            type="button"
+            data-testid="folder-sync-toggle-passphrase-visibility-btn"
+            (click)="toggleShowPassphraseText()"
+            [attr.aria-label]="
+              showPassphraseText()
+                ? i18n.t().settings.folderSync.hidePassphraseAria
+                : i18n.t().settings.folderSync.showPassphraseAria
+            "
+            class="folder-sync-motion inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-subtle bg-surface text-ink-secondary transition-colors hover:text-ink"
+          >
+            <svg
+              [lucideIcon]="showPassphraseText() ? eyeOffIcon : eyeIcon"
+              [size]="16"
+              aria-hidden="true"
+            ></svg>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            data-testid="folder-sync-confirm-encrypted-btn"
+            [disabled]="!passphrase().trim() || folderSync.isSyncing()"
+            (click)="onConfirmEncryptedSync()"
+            class="folder-sync-motion inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <svg [lucideIcon]="lockIcon" [size]="14" aria-hidden="true"></svg>
+            <span>{{ i18n.t().settings.folderSync.confirmEncryptedSyncBtn }}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="folder-sync-cancel-passphrase-btn"
+            (click)="cancelPassphrasePrompt()"
+            class="folder-sync-motion inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg border border-subtle bg-surface px-3 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle"
+          >
+            {{ i18n.t().settings.folderSync.cancelBtn }}
+          </button>
+        </div>
+      </div>
+    }
+
+    <!-- Secondary Actions (Symmetric) -->
+    <div class="grid grid-cols-2 gap-2">
+      <button
+        type="button"
+        data-testid="folder-sync-change-btn"
+        [disabled]="folderSync.isSyncing() || folderSync.isRestoring()"
+        (click)="onLinkOrChangeFolder()"
+        class="folder-sync-motion inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface/80 px-3 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle disabled:opacity-60"
+      >
+        <svg [lucideIcon]="folderOpenIcon" [size]="14" aria-hidden="true"></svg>
+        <span class="truncate">{{ i18n.t().settings.folderSync.changeFolderBtn }}</span>
+      </button>
+
+      <button
+        type="button"
+        data-testid="folder-sync-unlink-btn"
+        [disabled]="folderSync.isSyncing() || folderSync.isRestoring()"
+        (click)="onUnlinkFolder()"
+        class="folder-sync-motion inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/8 px-3 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-500/15 disabled:opacity-60 dark:text-rose-300"
+      >
+        <svg [lucideIcon]="unlinkIcon" [size]="14" aria-hidden="true"></svg>
+        <span class="truncate">{{ i18n.t().settings.folderSync.unlinkFolderBtn }}</span>
+      </button>
+    </div>
+
+    <!-- Configuration Controls -->
+    <div class="space-y-3 rounded-xl border border-subtle bg-surface/80 p-3.5">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div class="space-y-1.5">
+          <label for="folder-sync-frequency" class="block text-xs font-semibold text-ink">
+            {{ i18n.t().settings.folderSync.frequencyLabel }}
+          </label>
+          <app-ui-select
+            class="block w-full"
+            id="folder-sync-frequency"
+            name="folderSyncFrequency"
+            testId="folder-sync-frequency-select"
+            [options]="frequencyOptions()"
+            [value]="appPreferences.folderSyncFrequency()"
+            [ariaLabel]="i18n.t().settings.folderSync.frequencyLabel"
+            (valueChange)="onFrequencyChange($event)"
+          />
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="folder-sync-strategy" class="block text-xs font-semibold text-ink">
+            {{ i18n.t().settings.folderSync.strategyLabel }}
+          </label>
+          <app-ui-select
+            class="block w-full"
+            id="folder-sync-strategy"
+            name="folderSyncFileStrategy"
+            testId="folder-sync-strategy-select"
+            [options]="strategyOptions()"
+            [value]="appPreferences.folderSyncFileStrategy()"
+            [ariaLabel]="i18n.t().settings.folderSync.strategyLabel"
+            (valueChange)="onStrategyChange($event)"
+          />
+        </div>
+
+        @if (showMaxSnapshots()) {
+          <div class="space-y-1.5 sm:col-span-2">
+            <label for="folder-sync-max-snapshots" class="block text-xs font-semibold text-ink">
+              {{ i18n.t().settings.folderSync.maxSnapshotsLabel }}
+            </label>
+            <app-ui-select
+              class="block w-full sm:max-w-xs"
+              id="folder-sync-max-snapshots"
+              name="folderSyncMaxSnapshots"
+              testId="folder-sync-max-snapshots-select"
+              [options]="maxSnapshotOptions()"
+              [value]="maxSnapshotsValue()"
+              [ariaLabel]="i18n.t().settings.folderSync.maxSnapshotsLabel"
+              (valueChange)="onMaxSnapshotsChange($event)"
+            />
+          </div>
+        }
+      </div>
+
+      <!-- Toggles -->
+      <div class="space-y-2.5 border-t border-subtle pt-3">
+        <div class="flex min-h-[44px] items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-ink">
+              {{ i18n.t().settings.folderSync.includeEbooksLabel }}
+            </p>
+            <p class="mt-0.5 text-[11px] leading-snug text-ink-secondary">
+              {{ i18n.t().settings.folderSync.includeEbooksDescription }}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            data-testid="folder-sync-include-ebooks-toggle"
+            [attr.aria-checked]="appPreferences.folderSyncIncludeEbooks()"
+            [attr.aria-label]="i18n.t().settings.folderSync.includeEbooksLabel"
+            (click)="toggleIncludeEbooks()"
+            [class]="
+              appPreferences.folderSyncIncludeEbooks()
+                ? 'folder-sync-motion relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full bg-accent p-1 transition-colors'
+                : 'folder-sync-motion relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full bg-surface-elevated p-1 ring-1 ring-strong transition-colors'
+            "
+          >
+            <span
+              aria-hidden="true"
+              class="folder-sync-motion h-5 w-5 rounded-full bg-white shadow transition-transform"
+              [class]="appPreferences.folderSyncIncludeEbooks() ? 'translate-x-5' : 'translate-x-0'"
+            ></span>
+          </button>
+        </div>
+
+        <div
+          class="flex min-h-[44px] items-center justify-between gap-3 border-t border-subtle pt-2.5"
+        >
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-ink">
+              {{ i18n.t().settings.folderSync.encryptLabel }}
+            </p>
+            <p class="mt-0.5 text-[11px] leading-snug text-ink-secondary">
+              {{ i18n.t().settings.folderSync.encryptDescription }}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            data-testid="folder-sync-encrypt-toggle"
+            [attr.aria-checked]="appPreferences.folderSyncEncryptBackups()"
+            [attr.aria-label]="i18n.t().settings.folderSync.encryptLabel"
+            (click)="toggleEncryptBackups()"
+            [class]="
+              appPreferences.folderSyncEncryptBackups()
+                ? 'folder-sync-motion relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full bg-accent p-1 transition-colors'
+                : 'folder-sync-motion relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full bg-surface-elevated p-1 ring-1 ring-strong transition-colors'
+            "
+          >
+            <span
+              aria-hidden="true"
+              class="folder-sync-motion h-5 w-5 rounded-full bg-white shadow transition-transform"
+              [class]="
+                appPreferences.folderSyncEncryptBackups() ? 'translate-x-5' : 'translate-x-0'
+              "
+            ></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
