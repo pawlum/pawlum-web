@@ -5,9 +5,14 @@ import {
   mimeTypeToCoverExtension,
   readCoverBlobBytes,
 } from '@core/utils/cover-blob.utils';
+import {
+  AudiobookMetadataRecord,
+  AudiobookTrackRecord,
+} from '@domain/books/models/audiobook.model';
 import { Book } from '@domain/books/models/book.model';
 import { EbookFileInfo, EbookFileRecord } from '@domain/books/models/ebook.model';
 import {
+  BackupAudiobookManifestEntry,
   BackupEbookManifestEntry,
   BookstackBackupEnvelope,
 } from '../models/data-portability.model';
@@ -59,6 +64,43 @@ export async function packZipEbooks(
   }
 
   return { ebookEntries, ebookManifest };
+}
+
+export async function packZipAudiobooks(
+  metadatas: readonly AudiobookMetadataRecord[],
+  getTracks: (bookId: string) => Promise<AudiobookTrackRecord[]>
+): Promise<{
+  audiobookEntries: ZipEntryInput[];
+  audiobookManifest: BackupAudiobookManifestEntry[];
+}> {
+  const audiobookEntries: ZipEntryInput[] = [];
+  const audiobookManifest: BackupAudiobookManifestEntry[] = [];
+
+  for (const meta of metadatas) {
+    const tracks = await getTracks(meta.bookId);
+    const sorted = [...tracks].sort((a, b) => a.trackIndex - b.trackIndex);
+    for (const track of sorted) {
+      if (!track.blob) continue;
+      const bytes = new Uint8Array(await track.blob.arrayBuffer());
+      const relativePath = `audiobooks/${track.bookId}/${track.trackIndex}.${track.format}`;
+      audiobookEntries.push({ path: relativePath, data: bytes });
+      audiobookManifest.push({
+        bookId: track.bookId,
+        trackId: track.id,
+        trackIndex: track.trackIndex,
+        path: relativePath,
+        title: track.title,
+        fileName: track.fileName,
+        mimeType: track.mimeType,
+        format: track.format,
+        durationSeconds: track.durationSeconds,
+        sizeBytes: bytes.byteLength,
+        uploadedAt: track.uploadedAt,
+      });
+    }
+  }
+
+  return { audiobookEntries, audiobookManifest };
 }
 
 export async function buildStructuredEbookZipEntries(
@@ -146,7 +188,12 @@ export async function buildZipBackupArchive(
   },
   zipCreator: (
     entries: readonly ZipEntryInput[]
-  ) => Promise<Uint8Array> | Uint8Array = createZipArchive
+  ) => Promise<Uint8Array> | Uint8Array = createZipArchive,
+  audiobookStorage?: {
+    ensureInitialized: () => Promise<void>;
+    metadatas: () => AudiobookMetadataRecord[];
+    getTracks: (bookId: string) => Promise<AudiobookTrackRecord[]>;
+  }
 ): Promise<Uint8Array> {
   const { booksForZip, coverEntries } = await packZipCoversAsync(
     envelope.books,
@@ -160,16 +207,29 @@ export async function buildZipBackupArchive(
     ebookEntries = packed.ebookEntries;
     ebookManifest = packed.ebookManifest;
   }
+  let audiobookEntries: ZipEntryInput[] = [];
+  let audiobookManifest: BackupAudiobookManifestEntry[] = [];
+  if (audiobookStorage) {
+    await audiobookStorage.ensureInitialized();
+    const packedAudio = await packZipAudiobooks(
+      audiobookStorage.metadatas(),
+      audiobookStorage.getTracks
+    );
+    audiobookEntries = packedAudio.audiobookEntries;
+    audiobookManifest = packedAudio.audiobookManifest;
+  }
   const zipEnvelope: BookstackBackupEnvelope = {
     ...envelope,
     books: booksForZip,
     ...(ebookManifest.length > 0 ? { ebooks: ebookManifest } : {}),
+    ...(audiobookManifest.length > 0 ? { audiobooks: audiobookManifest } : {}),
   };
   const archiveEntries: ZipEntryInput[] = [
     { path: 'backup.json', data: JSON.stringify(zipEnvelope, null, 2) },
     { path: 'catalog.csv', data: csvCatalog },
     ...coverEntries,
     ...ebookEntries,
+    ...audiobookEntries,
   ];
   const integrityManifest = await buildZipIntegrityManifest(archiveEntries);
   if (integrityManifest) {

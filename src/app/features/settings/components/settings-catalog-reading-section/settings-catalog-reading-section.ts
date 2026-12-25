@@ -58,11 +58,18 @@ import {
 import { CatalogFilterService } from '../../../books/services/catalog-filter.service';
 import { ReadingSpeedTestModalComponent } from '@shared/components/reading-speed-test-modal/reading-speed-test-modal';
 import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
+import { SettingsAudiobookSectionComponent } from '../settings-audiobook-section/settings-audiobook-section';
 
 @Component({
   selector: 'app-settings-catalog-reading-section',
   standalone: true,
-  imports: [LucideDynamicIcon, ReadingSpeedTestModalComponent, RouterLink, UiSelectComponent],
+  imports: [
+    LucideDynamicIcon,
+    ReadingSpeedTestModalComponent,
+    RouterLink,
+    SettingsAudiobookSectionComponent,
+    UiSelectComponent,
+  ],
   templateUrl: './settings-catalog-reading-section.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

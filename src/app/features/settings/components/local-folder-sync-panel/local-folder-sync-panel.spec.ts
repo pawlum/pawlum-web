@@ -45,6 +45,7 @@ function createMockFolderSyncService() {
       syncedAt: '2026-12-24T10:00:00.000Z',
       encrypted: false,
       includeEbooks: false,
+      includeAudiobooks: false,
     }),
     readLatestBackupFile: vi.fn().mockResolvedValue(
       new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], 'pawlum-backup.zip', {
@@ -122,6 +123,7 @@ describe('LocalFolderSyncPanelComponent', () => {
     appPreferences.setFolderSyncFileStrategy('rolling');
     appPreferences.setFolderSyncMaxSnapshots(5);
     appPreferences.setFolderSyncIncludeEbooks(false);
+    appPreferences.setFolderSyncIncludeAudiobooks(false);
     appPreferences.setFolderSyncEncryptBackups(false);
 
     i18n = TestBed.inject(I18nService);
@@ -460,6 +462,14 @@ describe('LocalFolderSyncPanelComponent', () => {
     ebooksToggle.click();
     fixture.detectChanges();
     expect(appPreferences.folderSyncIncludeEbooks()).toBe(true);
+
+    const audiobooksToggle = fixture.nativeElement.querySelector(
+      '[data-testid="folder-sync-include-audiobooks-toggle"]'
+    ) as HTMLButtonElement;
+    expect(audiobooksToggle.getAttribute('aria-checked')).toBe('false');
+    audiobooksToggle.click();
+    fixture.detectChanges();
+    expect(appPreferences.folderSyncIncludeAudiobooks()).toBe(true);
 
     const encryptToggle = fixture.nativeElement.querySelector(
       '[data-testid="folder-sync-encrypt-toggle"]'

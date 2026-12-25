@@ -23,7 +23,7 @@ flowchart LR
 
 ### Phase 33: Audiobook Engine, Smart Background Player & Media Session Controls (`v3.6.0`)
 
-- **Status:** Active (`Phase 33A` Ready for Implementation → `Phase 33B` Planned)
+- **Status:** Active (`Phase 33A` Completed → `Phase 33B` Active)
 - **[Phase 33A: Storage (IndexedDB v10), Metadata Extractor, Attach UI, Portability & Settings](tasks/phase-33/phase-33a-audiobook-storage-metadata-and-portability/index.md)** — Multi-format local audiobook storage (`MP3`, `M4B`, `M4A`, `OGG`, `OPUS`, `WAV`, `FLAC`) in IndexedDB v10, lazy client-side ID3v2/MP4 tag & chapter extraction, attach modal with quota pre-flight & track reordering, opt-in `.ZIP` portability, and `/settings` governance.
 - **[Phase 33B: Smart Background Player, Media Session API, Mini-Player, `/listen/:id` & Session Sync](tasks/phase-33/phase-33b-background-player-media-session-and-listen-ui/index.md)** — Persistent floating mini-player & immersive `/listen/:id` view, lock-screen / OS notification controls via `Media Session API`, sleep timer, audio bookmarks, automatic session logging, and optional eBook-to-Audiobook progress sync.
 

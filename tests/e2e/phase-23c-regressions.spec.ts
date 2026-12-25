@@ -35,13 +35,15 @@ test.describe('Phase 23C Regressions: IndexedDB v5 bookCovers, Multi-Tab Sync, S
     };
 
     // Seed an explicit IndexedDB v4 database (without bookCovers store) before Angular boots
-    await page.goto('/about');
+    await page.route('**/__e2e_seed__', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body></body></html>' })
+    );
+    await page.goto('/__e2e_seed__');
     await page.evaluate(async (book) => {
       await new Promise<void>((resolve, reject) => {
         const deleteReq = indexedDB.deleteDatabase('bookstackDB');
         deleteReq.onsuccess = () => resolve();
         deleteReq.onerror = () => reject(deleteReq.error);
-        deleteReq.onblocked = () => resolve();
       });
 
       await new Promise<void>((resolve, reject) => {
@@ -123,7 +125,7 @@ test.describe('Phase 23C Regressions: IndexedDB v5 bookCovers, Multi-Tab Sync, S
       });
     });
 
-    expect(dbSnapshot.version).toBe(9);
+    expect(dbSnapshot.version).toBe(10);
     expect(dbSnapshot.hasBookCoversStore).toBe(true);
     expect(dbSnapshot.bookCoverUrl).toBe('idb-cover://v4-migrated-book');
     expect(dbSnapshot.blobSize).toBeGreaterThan(0);

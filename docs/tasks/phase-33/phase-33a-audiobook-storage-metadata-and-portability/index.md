@@ -1,6 +1,6 @@
 # Phase 33A: Audiobook Storage (IndexedDB v10), Metadata Extractor, Attach UI, Portability & Settings
 
-- **Status:** Ready for Implementation (Approved Plan)
+- **Status:** Completed (v3.6.0)
 - **Version Target:** `3.6.0` (bundled into the major `v3.6.0` release alongside Phase 32 & Phase 33B; do NOT bump `package.json` version)
 - **Branch:** `feat/phase-33a-audiobook-storage-metadata-and-portability` (from `develop`)
 - **Target Scope:** 100% Open-Source Local-First Web (`AGPL-3.0`)
@@ -30,4 +30,4 @@
 
 - [x] **[Task 33A.1 — IndexedDB v10 Audiobook Binary Storage, Domain Models, Zod Schemas & Storage Lifecycle](./task-33a.1-idb-v10-audiobook-storage-and-models.md)**
 - [x] **[Task 33A.2 — Lazy Audio Metadata & Chapter Extractor, Attach Modal & Catalog/Detail Integration](./task-33a.2-audio-metadata-extractor-and-attach-ui.md)**
-- [ ] **[Task 33A.3 — `.ZIP`/JSON Portability, `/settings` Governance, Phase 33A E2E & Tier-2 Sync](./task-33a.3-portability-settings-and-33a-e2e.md)**
+- [x] **[Task 33A.3 — `.ZIP`/JSON Portability, `/settings` Governance, Phase 33A E2E & Tier-2 Sync](./task-33a.3-portability-settings-and-33a-e2e.md)**

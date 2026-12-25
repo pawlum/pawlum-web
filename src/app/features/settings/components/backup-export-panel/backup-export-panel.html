@@ -63,6 +63,51 @@
       </div>
 
       <div class="border-t border-subtle pt-2.5">
+        <!-- Include Audiobook Binaries in .ZIP (off by default) -->
+        <div class="flex min-h-[44px] items-center justify-between gap-3">
+          <div class="flex min-w-0 items-start gap-2">
+            <svg
+              [lucideIcon]="headphonesIcon"
+              [size]="14"
+              class="mt-0.5 shrink-0 text-ink-secondary"
+              aria-hidden="true"
+            ></svg>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-ink">
+                {{ includeAudiobooksLabel() }}
+              </p>
+              <p class="mt-0.5 text-[11px] leading-snug text-ink-secondary">
+                {{
+                  audiobookCount() > 0
+                    ? i18n.t().settings.portability.includeAudiobooksInZipDescription
+                    : i18n.t().settings.portability.includeAudiobooksInZipEmptyHint
+                }}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            data-testid="include-audiobooks-in-zip-toggle"
+            [attr.aria-checked]="includeAudiobooksInZip()"
+            [attr.aria-label]="includeAudiobooksLabel()"
+            (click)="toggleIncludeAudiobooksInZip()"
+            [class]="
+              includeAudiobooksInZip()
+                ? 'relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full bg-accent p-1 transition-colors motion-reduce:transition-none'
+                : 'relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full bg-surface-elevated p-1 ring-1 ring-strong transition-colors motion-reduce:transition-none'
+            "
+          >
+            <span
+              aria-hidden="true"
+              class="h-5 w-5 rounded-full bg-white shadow transition-transform motion-reduce:transition-none"
+              [class]="includeAudiobooksInZip() ? 'translate-x-5' : 'translate-x-0'"
+            ></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="border-t border-subtle pt-2.5">
         <!-- Password Encryption Toggle -->
         <div class="flex min-h-[44px] items-center justify-between gap-3">
           <div class="flex min-w-0 items-start gap-2">

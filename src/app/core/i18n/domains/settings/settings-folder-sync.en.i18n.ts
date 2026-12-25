@@ -56,6 +56,9 @@ export const EN_SETTINGS_FOLDER_SYNC: SettingsFolderSyncI18n = {
     maxSnapshotsOption: 'Keep {count}',
     includeEbooksLabel: 'Include eBook files',
     includeEbooksDescription: 'Bundle local EPUB/PDF files into each sync (larger and slower).',
+    includeAudiobooksLabel: 'Include audiobook files',
+    includeAudiobooksDescription:
+      'Off by default. Bundle local audiobook tracks into each sync (may reach several GB).',
     encryptLabel: 'Encrypt backups (AES-GCM)',
     encryptDescription:
       'Protect every backup with a passphrase (PBKDF2-SHA256). Never stored in the browser.',

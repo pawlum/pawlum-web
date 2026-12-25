@@ -184,6 +184,28 @@
             {{ preview.ebookFilesCount }} ({{ formatBytesLabel(preview.ebookTotalBytes ?? 0) }})
           </dd>
         }
+        @if (
+          preview.validAudiobookMetadata !== undefined && preview.validAudiobookMetadata.length > 0
+        ) {
+          <dd
+            data-testid="import-preview-audiobook-metadata-count"
+            class="mt-0.5 text-xs text-ink-secondary tabular-nums"
+          >
+            {{ i18n.t().settings.portability.previewAudiobookMetadataIncluded }}:
+            {{ preview.validAudiobookMetadata.length }}
+          </dd>
+        }
+        @if (preview.audiobookFilesCount !== undefined && preview.audiobookFilesCount > 0) {
+          <dd
+            data-testid="import-preview-audiobooks-count"
+            class="mt-0.5 text-xs text-ink-secondary tabular-nums"
+          >
+            {{ i18n.t().settings.portability.previewAudiobooksIncluded }}:
+            {{ preview.audiobookFilesCount }} ({{
+              formatBytesLabel(preview.audiobookTotalBytes ?? 0)
+            }})
+          </dd>
+        }
       </div>
 
       <div class="rounded-lg border border-subtle bg-surface-elevated p-3">

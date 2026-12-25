@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
+import { AudiobookStorageService } from '@domain/books/services/audiobook-storage.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { DataPortabilityService } from '../../services/data-portability.service';
 import { BackupExportPanelComponent } from './backup-export-panel';
@@ -39,6 +40,13 @@ describe('BackupExportPanelComponent', () => {
           useValue: {
             fileCount: signal(0),
             totalBytes: signal(0),
+          },
+        },
+        {
+          provide: AudiobookStorageService,
+          useValue: {
+            fileCount: signal(2),
+            totalBytes: signal(4096),
           },
         },
         {
@@ -148,5 +156,22 @@ describe('BackupExportPanelComponent', () => {
 
     await component.onExportZipWithEbooks();
     expect(dataPortabilitySpy.downloadZipBundle).toHaveBeenCalledTimes(1);
+  });
+
+  it('defaults includeAudiobooksInZip to false and includes audiobooks only when toggled on', async () => {
+    const toggleBtn = fixture.nativeElement.querySelector(
+      '[data-testid="include-audiobooks-in-zip-toggle"]'
+    ) as HTMLButtonElement;
+    expect(toggleBtn.getAttribute('aria-checked')).toBe('false');
+    expect(component.includeAudiobooksInZip()).toBe(false);
+
+    toggleBtn.click();
+    fixture.detectChanges();
+    expect(toggleBtn.getAttribute('aria-checked')).toBe('true');
+
+    await component.onExportZipWithoutEbooks();
+    expect(dataPortabilitySpy.downloadZipBundle).toHaveBeenCalledWith({
+      includeAudiobooks: true,
+    });
   });
 });

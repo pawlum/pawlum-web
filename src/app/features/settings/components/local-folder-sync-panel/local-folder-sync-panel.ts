@@ -371,6 +371,12 @@ export class LocalFolderSyncPanelComponent implements OnInit {
     this.appPreferences.setFolderSyncIncludeEbooks(!this.appPreferences.folderSyncIncludeEbooks());
   }
 
+  toggleIncludeAudiobooks(): void {
+    this.appPreferences.setFolderSyncIncludeAudiobooks(
+      !this.appPreferences.folderSyncIncludeAudiobooks()
+    );
+  }
+
   toggleEncryptBackups(): void {
     const next = !this.appPreferences.folderSyncEncryptBackups();
     this.appPreferences.setFolderSyncEncryptBackups(next);

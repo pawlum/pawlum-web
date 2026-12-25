@@ -312,14 +312,18 @@ export class LocalFolderSyncService {
 
       const encrypted = this.appPreferences.folderSyncEncryptBackups();
       const includeEbooks = this.appPreferences.folderSyncIncludeEbooks();
+      const includeAudiobooks = this.appPreferences.folderSyncIncludeAudiobooks();
       const trimmedPassword = options.password?.trim() ?? '';
       if (encrypted && !trimmedPassword) {
         throw new FolderSyncError('PASSPHRASE_REQUIRED');
       }
 
       const payload: string | Uint8Array = encrypted
-        ? await this.dataPortability.exportEncryptedZipBackup(trimmedPassword, { includeEbooks })
-        : await this.dataPortability.exportZipBundle({ includeEbooks });
+        ? await this.dataPortability.exportEncryptedZipBackup(trimmedPassword, {
+            includeEbooks,
+            includeAudiobooks,
+          })
+        : await this.dataPortability.exportZipBundle({ includeEbooks, includeAudiobooks });
 
       const strategy = this.appPreferences.folderSyncFileStrategy();
       const filesToWrite =
@@ -361,7 +365,7 @@ export class LocalFolderSyncService {
       this.appPreferences.markBackupExported(syncedAt);
       this.tabSync.notify('preferences');
 
-      return { filesWritten, prunedFiles, syncedAt, encrypted, includeEbooks };
+      return { filesWritten, prunedFiles, syncedAt, encrypted, includeEbooks, includeAudiobooks };
     } finally {
       this.isSyncing.set(false);
     }

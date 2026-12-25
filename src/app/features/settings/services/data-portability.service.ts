@@ -144,7 +144,8 @@ export class DataPortabilityService {
       options,
       this.ebookStorage,
       this.coverBlobService,
-      (entries) => this.portabilityWorker.createZip(entries)
+      (entries) => this.portabilityWorker.createZip(entries),
+      this.audiobookStorage
     );
   }
 
@@ -285,6 +286,7 @@ export class DataPortabilityService {
       coverBlobService: this.coverBlobService,
       coverColorService: this.coverColorService,
       ebookStorage: this.ebookStorage,
+      audiobookStorage: this.audiobookStorage,
       readingStatsService: this.readingStatsService,
       tabSync: this.tabSync,
       prefRefs,
@@ -362,6 +364,7 @@ export class DataPortabilityService {
     await Promise.all([
       this.seriesService.ensureInitialized(),
       this.readingAnnotationsService.ensureInitialized(),
+      this.audiobookStorage?.ensureInitialized() ?? Promise.resolve(),
     ]);
   }
 
@@ -371,6 +374,9 @@ export class DataPortabilityService {
       readingLogs: this.readingLogService.readingLogs(),
       annotations: this.readingAnnotationsService.annotations(),
       seriesMetadata: this.seriesService.metadata(),
+      audiobookMetadata: this.audiobookStorage
+        ? Array.from(this.audiobookStorage.audiobookIndex().values())
+        : undefined,
       readingGoals: this.readingStatsService.goals(),
       includeCovers,
       preferences: this.appPreferencesService.includePreferencesInBackup()

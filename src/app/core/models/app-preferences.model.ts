@@ -76,6 +76,16 @@ export type ExploreLanguageScope = 'app' | 'es' | 'en' | 'global';
 
 export type DefaultBookFormat = 'physical' | 'ebook' | 'audiobook';
 
+export type AudiobookSkipInterval = 10 | 15 | 30;
+
+export const AUDIOBOOK_SKIP_INTERVALS: readonly AudiobookSkipInterval[] = [10, 15, 30];
+export const DEFAULT_AUDIOBOOK_SPEED = 1.0;
+export const MIN_AUDIOBOOK_SPEED = 0.5;
+export const MAX_AUDIOBOOK_SPEED = 3.0;
+export const DEFAULT_AUDIOBOOK_AUTO_REWIND_SECONDS = 5;
+export const MIN_AUDIOBOOK_AUTO_REWIND_SECONDS = 0;
+export const MAX_AUDIOBOOK_AUTO_REWIND_SECONDS = 30;
+
 export type DefaultBookStatus = 'pending' | 'reading';
 
 export type RatingReminderInterval = 'off' | '1d' | '3d' | '7d';
@@ -121,6 +131,7 @@ export interface AppPreferences {
   folderSyncFileStrategy: FolderSyncFileStrategy;
   folderSyncMaxSnapshots: number;
   folderSyncIncludeEbooks: boolean;
+  folderSyncIncludeAudiobooks: boolean;
   folderSyncEncryptBackups: boolean;
   lastFolderSyncAt: string | null;
   analyticsLayout: AnalyticsLayoutPreferences;
@@ -128,6 +139,12 @@ export interface AppPreferences {
   ebookPreservePhysicalPages: boolean;
   ebookAutoLogSessions: boolean;
   readerPreferences: EbookReaderPreferences;
+  audiobookDefaultSpeed: number;
+  audiobookSkipBackwardSeconds: AudiobookSkipInterval;
+  audiobookSkipForwardSeconds: AudiobookSkipInterval;
+  audiobookAutoRewindSeconds: number;
+  audiobookAutoLogSessions: boolean;
+  audiobookSyncWithEbook: boolean;
   exploreRefreshFrequency: ExploreRefreshFrequency;
   exploreLanguageScope: ExploreLanguageScope;
   exploreRecommendationsEnabled: boolean;
@@ -171,6 +188,7 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   folderSyncFileStrategy: 'rolling',
   folderSyncMaxSnapshots: DEFAULT_FOLDER_SYNC_MAX_SNAPSHOTS,
   folderSyncIncludeEbooks: false,
+  folderSyncIncludeAudiobooks: false,
   folderSyncEncryptBackups: false,
   lastFolderSyncAt: null,
   analyticsLayout: getAnalyticsLayoutPreset('editorial'),
@@ -178,6 +196,12 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   ebookPreservePhysicalPages: true,
   ebookAutoLogSessions: true,
   readerPreferences: { ...DEFAULT_EBOOK_READER_PREFERENCES },
+  audiobookDefaultSpeed: DEFAULT_AUDIOBOOK_SPEED,
+  audiobookSkipBackwardSeconds: 15,
+  audiobookSkipForwardSeconds: 30,
+  audiobookAutoRewindSeconds: DEFAULT_AUDIOBOOK_AUTO_REWIND_SECONDS,
+  audiobookAutoLogSessions: true,
+  audiobookSyncWithEbook: true,
   exploreRefreshFrequency: 'daily',
   exploreLanguageScope: 'app',
   exploreRecommendationsEnabled: true,

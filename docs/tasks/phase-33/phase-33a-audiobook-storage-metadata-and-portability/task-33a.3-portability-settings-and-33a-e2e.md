@@ -1,7 +1,7 @@
 # Task 33A.3 — `.ZIP`/JSON Portability, `/settings` Governance, Phase 33A E2E & Tier-2 Sync
 
 - **Phase:** 33A (Audiobook Storage, Metadata Extractor, Attach UI, Portability & Settings)
-- **Status:** Pending
+- **Status:** Completed (v3.6.0)
 - **Recommended Model:** Gemini 4 Neon (Medium) — `.ZIP`/worker portability, `/settings` + Zod + i18n governance, Playwright E2E, and Phase 33A Tier-2 sync.
 
 ---

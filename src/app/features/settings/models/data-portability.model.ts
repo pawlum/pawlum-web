@@ -3,6 +3,7 @@ import { AppPreferences } from '../../../core/models/app-preferences.model';
 import { ConfirmSuppressionKey } from '../../../core/models/confirm-dialog.model';
 import { AccentPalette, ThemeMode, ThemePackId } from '../../../core/services/theme.service';
 import { DockPosition, MobileDockPosition } from '../../../core/utils/dock-snap.utils';
+import { AudiobookFormat, AudiobookMetadataRecord } from '@domain/books/models/audiobook.model';
 import { Book, ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { EbookFormat } from '@domain/books/models/ebook.model';
@@ -47,6 +48,35 @@ export interface BackupPreferences {
 
 export interface ExportZipOptions {
   includeEbooks?: boolean;
+  includeAudiobooks?: boolean;
+}
+
+export interface BackupAudiobookManifestEntry {
+  bookId: string;
+  trackId: string;
+  trackIndex: number;
+  path: string;
+  title: string;
+  fileName: string;
+  mimeType: string;
+  format: AudiobookFormat;
+  durationSeconds: number;
+  sizeBytes: number;
+  uploadedAt: string;
+}
+
+export interface StagedZipAudiobookTrack {
+  bookId: string;
+  trackId: string;
+  trackIndex: number;
+  title: string;
+  fileName: string;
+  mimeType: string;
+  format: AudiobookFormat;
+  durationSeconds: number;
+  sizeBytes: number;
+  uploadedAt: string;
+  bytes: Uint8Array;
 }
 
 export interface BackupEbookManifestEntry {
@@ -80,6 +110,8 @@ export interface BookstackBackupEnvelope {
   readingGoals?: ReadingGoals | null;
   preferences?: BackupPreferences;
   ebooks?: BackupEbookManifestEntry[];
+  audiobookMetadata?: AudiobookMetadataRecord[];
+  audiobooks?: BackupAudiobookManifestEntry[];
 }
 
 export interface ImportPreviewSummary {
@@ -90,6 +122,7 @@ export interface ImportPreviewSummary {
   validReadingLogs: ReadingLog[];
   validAnnotations?: ReadingAnnotation[];
   validSeriesMetadata: SeriesMetadata[];
+  validAudiobookMetadata?: AudiobookMetadataRecord[];
   readingGoals: ReadingGoals | null;
   preferences: BackupPreferences | null;
   hasPreferences: boolean;
@@ -97,12 +130,16 @@ export interface ImportPreviewSummary {
   invalidLogsCount: number;
   invalidAnnotationsCount?: number;
   invalidSeriesMetadataCount: number;
+  invalidAudiobookMetadataCount?: number;
   duplicateBooksCount: number;
   newBooksCount: number;
   rehydratedCoversCount?: number;
   ebookFilesCount?: number;
   ebookTotalBytes?: number;
   stagedEbooks?: StagedZipEbook[];
+  audiobookFilesCount?: number;
+  audiobookTotalBytes?: number;
+  stagedAudiobooks?: StagedZipAudiobookTrack[];
   integrityStatus?: ZipIntegrityStatus;
   integrityMismatchPaths?: string[];
 }
@@ -114,6 +151,7 @@ export interface ImportExecutionResult {
   logsImported: number;
   annotationsImported?: number;
   seriesMetadataImported: number;
+  audiobookMetadataImported?: number;
   skippedRecords: number;
   goalsRestored: boolean;
   preferencesRestored: boolean;
@@ -121,6 +159,7 @@ export interface ImportExecutionResult {
   missingCoversWithIsbnCount: number;
   incompleteMetadataCount: number;
   ebooksImported?: number;
+  audiobooksImported?: number;
 }
 
 export interface StorageBreakdownSummary {

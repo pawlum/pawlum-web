@@ -160,6 +160,29 @@ describe('SettingsPage', () => {
             ).asReadonly(),
             ebookAutoLogSessions: signal(DEFAULT_APP_PREFERENCES.ebookAutoLogSessions).asReadonly(),
             readerPreferences: signal(DEFAULT_APP_PREFERENCES.readerPreferences).asReadonly(),
+            audiobookDefaultSpeed: signal(
+              DEFAULT_APP_PREFERENCES.audiobookDefaultSpeed
+            ).asReadonly(),
+            audiobookSkipBackwardSeconds: signal(
+              DEFAULT_APP_PREFERENCES.audiobookSkipBackwardSeconds
+            ).asReadonly(),
+            audiobookSkipForwardSeconds: signal(
+              DEFAULT_APP_PREFERENCES.audiobookSkipForwardSeconds
+            ).asReadonly(),
+            audiobookAutoRewindSeconds: signal(
+              DEFAULT_APP_PREFERENCES.audiobookAutoRewindSeconds
+            ).asReadonly(),
+            audiobookAutoLogSessions: signal(
+              DEFAULT_APP_PREFERENCES.audiobookAutoLogSessions
+            ).asReadonly(),
+            audiobookSyncWithEbook: signal(
+              DEFAULT_APP_PREFERENCES.audiobookSyncWithEbook
+            ).asReadonly(),
+            folderSyncIncludeAudiobooks: signal(
+              DEFAULT_APP_PREFERENCES.folderSyncIncludeAudiobooks
+            ).asReadonly(),
+            resetAudiobookPreferences: vi.fn(),
+            setFolderSyncIncludeAudiobooks: vi.fn(),
             exploreRefreshFrequency: signal(
               DEFAULT_APP_PREFERENCES.exploreRefreshFrequency
             ).asReadonly(),

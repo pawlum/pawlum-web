@@ -98,6 +98,24 @@ export const EN_SETTINGS_CATALOG: SettingsCatalogI18n = {
     readerAutoHideHudDescription:
       'Automatically hides the top and bottom reader toolbars when turning pages or scrolling.',
     readerResetDefaultsAction: 'Reset reader appearance',
+    audiobookCardTitle: 'Audiobooks & playback',
+    audiobookCardDescription:
+      'Configure default speed, quick skip intervals, auto-rewind after pause, and reading session sync.',
+    audiobookDefaultSpeedLabel: 'Default playback speed',
+    audiobookDefaultSpeedHint: 'Between 0.5× and 3.0×',
+    audiobookSkipBackwardLabel: 'Skip backward interval',
+    audiobookSkipForwardLabel: 'Skip forward interval',
+    audiobookSkipSecondsOption: '{seconds} s',
+    audiobookAutoRewindLabel: 'Auto-rewind after pause',
+    audiobookAutoRewindDescription:
+      'Rewinds a few seconds when resuming playback so you keep context (0 s disables).',
+    audiobookAutoLogSessionsLabel: 'Automatically log listening sessions',
+    audiobookAutoLogSessionsDescription:
+      'Saves listening duration to your history and streaks when pausing or closing the player.',
+    audiobookSyncWithEbookLabel: 'Sync progress with eBook',
+    audiobookSyncWithEbookDescription:
+      'Shares progress percentage between the eBook and audiobook editions of the same book.',
+    audiobookResetDefaultsAction: 'Reset audiobooks',
     annualGoalsCardTitle: 'Annual reading goals',
     annualGoalsCardDescription:
       'Set your yearly targets for completed books and pages read. Synced automatically with Dashboard and Analytics.',
