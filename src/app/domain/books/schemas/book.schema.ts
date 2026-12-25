@@ -5,6 +5,7 @@ import {
   MIN_HISTORICAL_PUBLICATION_YEAR,
   getMaxAllowedYear,
 } from '@core/utils/temporal-bounds.utils';
+import { AudiobookSummarySchema } from '@domain/books/schemas/audiobook-summary.schema';
 import { EbookSummarySchema } from '@domain/books/schemas/ebook.schema';
 
 export const BookStatusSchema = z.enum([
@@ -128,6 +129,7 @@ export const BookSchema = z
     synopsis: z.string().max(10_000).optional(),
     notes: z.string().max(20_000).optional(),
     ebook: EbookSummarySchema.optional(),
+    audiobook: AudiobookSummarySchema.optional(),
     readHistory: z.array(BookReadSessionSchema).max(50).optional(),
     createdAt: z.string().min(1).max(64),
     updatedAt: z.string().min(1).max(64),

@@ -61,6 +61,11 @@ describe('DataHealthService', () => {
     vi.fn<() => Promise<Array<{ bookId: string; sizeBytes: number }>>>();
   const listEbookFileInfosMock =
     vi.fn<() => Promise<Array<{ bookId: string; sizeBytes: number }>>>();
+  const listAudiobookFileSizesMock =
+    vi.fn<() => Promise<Array<{ bookId: string; sizeBytes: number }>>>();
+  const listAudiobookMetadataMock =
+    vi.fn<() => Promise<Array<{ bookId: string; totalSizeBytes: number }>>>();
+  const deleteManyAudiobooksMock = vi.fn<(bookIds: string[]) => Promise<void>>();
   const listBookCoverSizesMock =
     vi.fn<() => Promise<Array<{ bookId: string; sizeBytes: number }>>>();
   const deleteManyEbookFilesMock = vi.fn<(bookIds: string[]) => Promise<void>>();
@@ -84,6 +89,9 @@ describe('DataHealthService', () => {
     confirmMock.mockResolvedValue(true);
     listEbookFileSizesMock.mockResolvedValue([]);
     listEbookFileInfosMock.mockResolvedValue([]);
+    listAudiobookFileSizesMock.mockResolvedValue([]);
+    listAudiobookMetadataMock.mockResolvedValue([]);
+    deleteManyAudiobooksMock.mockResolvedValue(undefined);
     listBookCoverSizesMock.mockResolvedValue([]);
     deleteManyEbookFilesMock.mockResolvedValue(undefined);
     cleanupEbookOrphansMock.mockResolvedValue(0);
@@ -138,6 +146,9 @@ describe('DataHealthService', () => {
           useValue: {
             listEbookFileSizes: listEbookFileSizesMock,
             listEbookFileInfos: listEbookFileInfosMock,
+            listAudiobookFileSizes: listAudiobookFileSizesMock,
+            listAudiobookMetadata: listAudiobookMetadataMock,
+            deleteManyAudiobooks: deleteManyAudiobooksMock,
             listBookCoverSizes: listBookCoverSizesMock,
             deleteManyEbookFiles: deleteManyEbookFilesMock,
           },
@@ -444,6 +455,32 @@ describe('DataHealthService', () => {
     expect(fixed).toBe(true);
     expect(deleteManyAnnotationsMock).toHaveBeenCalledWith(['ann-orphan']);
     expect(annotationsSignal().map((item) => item.id)).toEqual(['ann-valid']);
+    expect(service.report().issuesByCategory['orphan-asset']).toHaveLength(0);
+  });
+
+  it('detects orphan multi-track audiobookFiles and audiobookMetadata and sums track bytes per book', async () => {
+    booksSignal.set([makeBook({ id: 'book-1' })]);
+    listAudiobookFileSizesMock.mockResolvedValue([
+      { bookId: 'book-1', sizeBytes: 1000 },
+      { bookId: 'orphan-audio', sizeBytes: 3000 },
+      { bookId: 'orphan-audio', sizeBytes: 5000 },
+    ]);
+    listAudiobookMetadataMock.mockResolvedValue([
+      { bookId: 'orphan-audio-meta', totalSizeBytes: 4096 },
+    ]);
+
+    await service.refreshOrphanAssets();
+    const orphanIssues = service.report().issuesByCategory['orphan-asset'];
+    expect(orphanIssues).toHaveLength(1);
+    expect(orphanIssues[0].reclaimedBytes).toBe(3000 + 5000 + 4096);
+    expect(orphanIssues[0].description).toContain('Audiolibros: 3');
+
+    listAudiobookFileSizesMock.mockResolvedValue([{ bookId: 'book-1', sizeBytes: 1000 }]);
+    listAudiobookMetadataMock.mockResolvedValue([]);
+
+    const fixed = await service.applyIssueFix(orphanIssues[0].id);
+    expect(fixed).toBe(true);
+    expect(deleteManyAudiobooksMock).toHaveBeenCalledWith(['orphan-audio', 'orphan-audio-meta']);
     expect(service.report().issuesByCategory['orphan-asset']).toHaveLength(0);
   });
 });

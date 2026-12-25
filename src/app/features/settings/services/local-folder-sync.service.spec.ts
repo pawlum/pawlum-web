@@ -128,6 +128,7 @@ describe('LocalFolderSyncService', () => {
     folderSyncFileStrategy: ReturnType<typeof vi.fn>;
     folderSyncMaxSnapshots: ReturnType<typeof vi.fn>;
     folderSyncIncludeEbooks: ReturnType<typeof vi.fn>;
+    folderSyncIncludeAudiobooks: ReturnType<typeof vi.fn>;
     folderSyncEncryptBackups: ReturnType<typeof vi.fn>;
     lastFolderSyncAt: ReturnType<typeof vi.fn>;
     offlineMode: ReturnType<typeof vi.fn>;
@@ -185,6 +186,7 @@ describe('LocalFolderSyncService', () => {
       folderSyncFileStrategy: vi.fn(() => 'rolling'),
       folderSyncMaxSnapshots: vi.fn(() => 2),
       folderSyncIncludeEbooks: vi.fn(() => false),
+      folderSyncIncludeAudiobooks: vi.fn(() => false),
       folderSyncEncryptBackups: vi.fn(() => false),
       lastFolderSyncAt: vi.fn(() => null),
       offlineMode: vi.fn(() => false),
@@ -278,7 +280,7 @@ describe('LocalFolderSyncService', () => {
     expect(result.filesWritten).toEqual(['pawlum-backup.enc.json']);
     expect(dataPortabilityMock.exportEncryptedZipBackup).toHaveBeenCalledWith(
       'correct horse battery staple',
-      { includeEbooks: false }
+      { includeEbooks: false, includeAudiobooks: false }
     );
     expect(dir.files.has('pawlum-backup.enc.json')).toBe(true);
   });
@@ -291,7 +293,10 @@ describe('LocalFolderSyncService', () => {
     const service = createService();
     const result = await service.syncNow();
     expect(result.filesWritten).toEqual(['pawlum-backup.zip']);
-    expect(dataPortabilityMock.exportZipBundle).toHaveBeenCalledWith({ includeEbooks: false });
+    expect(dataPortabilityMock.exportZipBundle).toHaveBeenCalledWith({
+      includeEbooks: false,
+      includeAudiobooks: false,
+    });
   });
 
   it('aborts writable stream and throws WRITE_FAILED when disk write fails', async () => {

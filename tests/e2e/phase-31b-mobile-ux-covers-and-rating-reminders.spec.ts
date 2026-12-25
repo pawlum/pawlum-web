@@ -52,7 +52,7 @@ async function assertNoHorizontalOverflow(page: Page, context: string): Promise<
 async function seedBooksInDb(page: Page, books: Book[]): Promise<void> {
   await page.evaluate(async (bookList) => {
     await new Promise<void>((resolve, reject) => {
-      const openReq = indexedDB.open('bookstackDB', 9);
+      const openReq = indexedDB.open('bookstackDB', 10);
       openReq.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
         for (const storeName of [
@@ -98,7 +98,7 @@ async function seedBooksInDb(page: Page, books: Book[]): Promise<void> {
 async function readBookFromDb(page: Page, bookId: string): Promise<Book | null> {
   return page.evaluate(async (id) => {
     return new Promise<Book | null>((resolve, reject) => {
-      const openReq = indexedDB.open('bookstackDB', 9);
+      const openReq = indexedDB.open('bookstackDB', 10);
       openReq.onerror = () => reject(openReq.error);
       openReq.onsuccess = () => {
         const db = openReq.result;
@@ -483,7 +483,7 @@ test.describe('Phase 31B: Mobile UX Fixes, CORS Covers, Folder Sync & Rating Rem
 
     const saved = await page.evaluate(async () => {
       return new Promise<Book | null>((resolve, reject) => {
-        const openReq = indexedDB.open('bookstackDB', 9);
+        const openReq = indexedDB.open('bookstackDB', 10);
         openReq.onerror = () => reject(openReq.error);
         openReq.onsuccess = () => {
           const db = openReq.result;

@@ -13,6 +13,8 @@ import {
   ConfigurableMetadataProvider,
   ContentWidthPreference,
   DEFAULT_APP_PREFERENCES,
+  DEFAULT_AUDIOBOOK_AUTO_REWIND_SECONDS,
+  DEFAULT_AUDIOBOOK_SPEED,
   DEFAULT_EBOOK_READER_PREFERENCES,
   DEFAULT_READING_SPEED_WPM,
   EbookReaderPreferences,
@@ -108,6 +110,9 @@ export class AppPreferencesService {
   readonly folderSyncFileStrategy = computed(() => this._preferences().folderSyncFileStrategy);
   readonly folderSyncMaxSnapshots = computed(() => this._preferences().folderSyncMaxSnapshots);
   readonly folderSyncIncludeEbooks = computed(() => this._preferences().folderSyncIncludeEbooks);
+  readonly folderSyncIncludeAudiobooks = computed(
+    () => this._preferences().folderSyncIncludeAudiobooks
+  );
   readonly folderSyncEncryptBackups = computed(() => this._preferences().folderSyncEncryptBackups);
   readonly lastFolderSyncAt = computed(() => this._preferences().lastFolderSyncAt);
   readonly analyticsLayout = computed(() => this._preferences().analyticsLayout);
@@ -117,6 +122,18 @@ export class AppPreferencesService {
   );
   readonly ebookAutoLogSessions = computed(() => this._preferences().ebookAutoLogSessions);
   readonly readerPreferences = computed(() => this._preferences().readerPreferences);
+  readonly audiobookDefaultSpeed = computed(() => this._preferences().audiobookDefaultSpeed);
+  readonly audiobookSkipBackwardSeconds = computed(
+    () => this._preferences().audiobookSkipBackwardSeconds
+  );
+  readonly audiobookSkipForwardSeconds = computed(
+    () => this._preferences().audiobookSkipForwardSeconds
+  );
+  readonly audiobookAutoRewindSeconds = computed(
+    () => this._preferences().audiobookAutoRewindSeconds
+  );
+  readonly audiobookAutoLogSessions = computed(() => this._preferences().audiobookAutoLogSessions);
+  readonly audiobookSyncWithEbook = computed(() => this._preferences().audiobookSyncWithEbook);
   readonly exploreRefreshFrequency = computed(() => this._preferences().exploreRefreshFrequency);
   readonly exploreLanguageScope = computed(() => this._preferences().exploreLanguageScope);
   readonly exploreRecommendationsEnabled = computed(
@@ -223,6 +240,10 @@ export class AppPreferencesService {
 
   setFolderSyncIncludeEbooks(include: boolean): void {
     this.updatePreferences({ folderSyncIncludeEbooks: include });
+  }
+
+  setFolderSyncIncludeAudiobooks(include: boolean): void {
+    this.updatePreferences({ folderSyncIncludeAudiobooks: include });
   }
 
   setFolderSyncEncryptBackups(encrypt: boolean): void {
@@ -340,6 +361,17 @@ export class AppPreferencesService {
   resetReaderPreferences(): void {
     this.updatePreferences({
       readerPreferences: { ...DEFAULT_EBOOK_READER_PREFERENCES },
+    });
+  }
+
+  resetAudiobookPreferences(): void {
+    this.updatePreferences({
+      audiobookDefaultSpeed: DEFAULT_AUDIOBOOK_SPEED,
+      audiobookSkipBackwardSeconds: 15,
+      audiobookSkipForwardSeconds: 30,
+      audiobookAutoRewindSeconds: DEFAULT_AUDIOBOOK_AUTO_REWIND_SECONDS,
+      audiobookAutoLogSessions: true,
+      audiobookSyncWithEbook: true,
     });
   }
 

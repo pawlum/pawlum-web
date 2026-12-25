@@ -11,6 +11,7 @@ import { TabSyncService } from '@core/services/tab-sync.service';
 import { ThemeService } from '@core/services/theme.service';
 import { UiStateService } from '@core/services/ui-state.service';
 import { Book } from '@domain/books/models/book.model';
+import { AudiobookStorageService } from '@domain/books/services/audiobook-storage.service';
 import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { RatingReminderService } from '@domain/books/services/rating-reminder.service';
@@ -75,6 +76,7 @@ export class DataPortabilityService {
   private readonly injector = inject(Injector);
   private readonly booksService = inject(BooksService);
   private readonly ebookStorage = inject(EbookStorageService);
+  private readonly audiobookStorage = inject(AudiobookStorageService, { optional: true });
   private readonly readingAnnotationsService = inject(ReadingAnnotationsService);
   private readonly readingLogService = inject(ReadingLogService);
   private readonly readingStatsService = inject(ReadingStatsService);
@@ -142,7 +144,8 @@ export class DataPortabilityService {
       options,
       this.ebookStorage,
       this.coverBlobService,
-      (entries) => this.portabilityWorker.createZip(entries)
+      (entries) => this.portabilityWorker.createZip(entries),
+      this.audiobookStorage
     );
   }
 
@@ -283,6 +286,7 @@ export class DataPortabilityService {
       coverBlobService: this.coverBlobService,
       coverColorService: this.coverColorService,
       ebookStorage: this.ebookStorage,
+      audiobookStorage: this.audiobookStorage,
       readingStatsService: this.readingStatsService,
       tabSync: this.tabSync,
       prefRefs,
@@ -318,6 +322,7 @@ export class DataPortabilityService {
       ...this.prefRefs(),
       document: this.document,
       booksService: this.booksService,
+      audiobookStorageService: this.audiobookStorage ?? undefined,
       readingLogService: this.readingLogService,
       readingAnnotationsService: this.readingAnnotationsService,
       seriesService: this.seriesService,
@@ -344,6 +349,7 @@ export class DataPortabilityService {
     return computeLibraryStorageBreakdown(this.document, this.prefRefs(), {
       ensureStoresReady: () => this.ensureStoresReady(),
       ebookStorage: this.ebookStorage,
+      audiobookStorage: this.audiobookStorage ?? undefined,
       storageAdapter: this.storageAdapter,
       coverBlobService: this.coverBlobService,
       booksService: this.booksService,
@@ -358,6 +364,7 @@ export class DataPortabilityService {
     await Promise.all([
       this.seriesService.ensureInitialized(),
       this.readingAnnotationsService.ensureInitialized(),
+      this.audiobookStorage?.ensureInitialized() ?? Promise.resolve(),
     ]);
   }
 
@@ -367,6 +374,9 @@ export class DataPortabilityService {
       readingLogs: this.readingLogService.readingLogs(),
       annotations: this.readingAnnotationsService.annotations(),
       seriesMetadata: this.seriesService.metadata(),
+      audiobookMetadata: this.audiobookStorage
+        ? Array.from(this.audiobookStorage.audiobookIndex().values())
+        : undefined,
       readingGoals: this.readingStatsService.goals(),
       includeCovers,
       preferences: this.appPreferencesService.includePreferencesInBackup()

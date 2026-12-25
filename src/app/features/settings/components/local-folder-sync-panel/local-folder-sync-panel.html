@@ -445,6 +445,40 @@
         >
           <div class="min-w-0">
             <p class="text-xs font-semibold text-ink">
+              {{ i18n.t().settings.folderSync.includeAudiobooksLabel }}
+            </p>
+            <p class="mt-0.5 text-[11px] leading-snug text-ink-secondary">
+              {{ i18n.t().settings.folderSync.includeAudiobooksDescription }}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            data-testid="folder-sync-include-audiobooks-toggle"
+            [attr.aria-checked]="appPreferences.folderSyncIncludeAudiobooks()"
+            [attr.aria-label]="i18n.t().settings.folderSync.includeAudiobooksLabel"
+            (click)="toggleIncludeAudiobooks()"
+            [class]="
+              appPreferences.folderSyncIncludeAudiobooks()
+                ? 'folder-sync-motion relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full bg-accent p-1 transition-colors'
+                : 'folder-sync-motion relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full bg-surface-elevated p-1 ring-1 ring-strong transition-colors'
+            "
+          >
+            <span
+              aria-hidden="true"
+              class="folder-sync-motion h-5 w-5 rounded-full bg-white shadow transition-transform"
+              [class]="
+                appPreferences.folderSyncIncludeAudiobooks() ? 'translate-x-5' : 'translate-x-0'
+              "
+            ></span>
+          </button>
+        </div>
+
+        <div
+          class="flex min-h-[44px] items-center justify-between gap-3 border-t border-subtle pt-2.5"
+        >
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-ink">
               {{ i18n.t().settings.folderSync.encryptLabel }}
             </p>
             <p class="mt-0.5 text-[11px] leading-snug text-ink-secondary">

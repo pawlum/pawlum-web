@@ -1,5 +1,13 @@
 import '../../../core/zod-config';
 import * as z from 'zod';
+import { AudiobookMetadataRecord } from '@domain/books/models/audiobook.model';
+import {
+  AUDIOBOOK_MAX_DURATION_SECONDS,
+  AUDIOBOOK_MAX_SIZE_BYTES,
+  AUDIOBOOK_MAX_TRACKS,
+  AudiobookFormatSchema,
+  AudiobookMetadataRecordSchema,
+} from '@domain/books/schemas/audiobook.schema';
 import { Book, BookStatus, ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { BookSchema, ReadingLogSchema } from '@domain/books/schemas/book.schema';
@@ -19,7 +27,11 @@ import { ReadingGoalsSchema } from '@domain/books/schemas/reading-goals.schema';
 import { AppPreferencesSchema } from '../../../core/schemas/app-preferences.schema';
 import { SeriesMetadata } from '@domain/series/models/series.model';
 import { SeriesMetadataSchema } from '@domain/series/schemas/series.schema';
-import { BackupEbookManifestEntry, BackupPreferences } from '../models/data-portability.model';
+import {
+  BackupAudiobookManifestEntry,
+  BackupEbookManifestEntry,
+  BackupPreferences,
+} from '../models/data-portability.model';
 
 export const BackupPreferencesSchema = z.object({
   locale: z.enum(['es', 'en']).optional(),
@@ -86,6 +98,24 @@ export const BackupEbookManifestEntrySchema = z.object({
   uploadedAt: z.string().min(1).max(64),
 });
 
+export const BackupAudiobookManifestEntrySchema = z.object({
+  bookId: z.string().min(1).max(128),
+  trackId: z.string().min(1).max(256),
+  trackIndex: z
+    .number()
+    .int()
+    .min(0)
+    .max(AUDIOBOOK_MAX_TRACKS - 1),
+  path: z.string().min(1).max(400),
+  title: z.string().min(1).max(500),
+  fileName: z.string().min(1).max(500),
+  mimeType: z.string().min(1).max(128),
+  format: AudiobookFormatSchema,
+  durationSeconds: z.number().min(0).max(AUDIOBOOK_MAX_DURATION_SECONDS),
+  sizeBytes: z.number().int().nonnegative().max(AUDIOBOOK_MAX_SIZE_BYTES),
+  uploadedAt: z.string().min(1).max(64),
+});
+
 export const BackupEnvelopeSchema = z.object({
   schemaVersion: z.literal(1),
   app: z.literal('BookStack'),
@@ -100,6 +130,8 @@ export const BackupEnvelopeSchema = z.object({
   readingGoals: ReadingGoalsSchema.nullable().optional(),
   preferences: BackupPreferencesSchema.optional(),
   ebooks: z.array(BackupEbookManifestEntrySchema).max(MAX_BACKUP_RECORDS).optional(),
+  audiobookMetadata: z.array(z.unknown()).max(MAX_BACKUP_RECORDS).optional(),
+  audiobooks: z.array(BackupAudiobookManifestEntrySchema).max(100_000).optional(),
 });
 
 export interface ParsedBackupPayload {
@@ -107,13 +139,16 @@ export interface ParsedBackupPayload {
   validReadingLogs: ReadingLog[];
   validAnnotations?: ReadingAnnotation[];
   validSeriesMetadata: SeriesMetadata[];
+  validAudiobookMetadata?: AudiobookMetadataRecord[];
   readingGoals: ReadingGoals | null;
   preferences: BackupPreferences | null;
   ebooksManifest?: BackupEbookManifestEntry[];
+  audiobooksManifest?: BackupAudiobookManifestEntry[];
   invalidBooksCount: number;
   invalidLogsCount: number;
   invalidAnnotationsCount?: number;
   invalidSeriesMetadataCount: number;
+  invalidAudiobookMetadataCount?: number;
 }
 
 export type BackupParseResult =
@@ -556,6 +591,28 @@ function filterSeriesMetadata(rawSeriesMetadata: unknown[]): {
   return { validSeriesMetadata, invalidSeriesMetadataCount };
 }
 
+function filterAudiobookMetadata(rawAudiobookMetadata: unknown[] | undefined): {
+  validAudiobookMetadata: AudiobookMetadataRecord[];
+  invalidAudiobookMetadataCount: number;
+} {
+  if (!rawAudiobookMetadata || rawAudiobookMetadata.length === 0) {
+    return { validAudiobookMetadata: [], invalidAudiobookMetadataCount: 0 };
+  }
+  const validAudiobookMetadata: AudiobookMetadataRecord[] = [];
+  let invalidAudiobookMetadataCount = 0;
+
+  for (const item of rawAudiobookMetadata) {
+    const parsed = AudiobookMetadataRecordSchema.safeParse(item);
+    if (parsed.success) {
+      validAudiobookMetadata.push(parsed.data);
+    } else {
+      invalidAudiobookMetadataCount += 1;
+    }
+  }
+
+  return { validAudiobookMetadata, invalidAudiobookMetadataCount };
+}
+
 /**
  * Parses either a full BookStack versioned backup envelope or a legacy raw Book[] array,
  * validating individual book, reading log, and series metadata records without rejecting
@@ -603,6 +660,9 @@ export function parseBackupJson(raw: unknown): BackupParseResult {
   const { validSeriesMetadata, invalidSeriesMetadataCount } = filterSeriesMetadata(
     envelope.data.seriesMetadata
   );
+  const { validAudiobookMetadata, invalidAudiobookMetadataCount } = filterAudiobookMetadata(
+    envelope.data.audiobookMetadata
+  );
 
   return {
     success: true,
@@ -611,13 +671,16 @@ export function parseBackupJson(raw: unknown): BackupParseResult {
       validReadingLogs,
       validAnnotations,
       validSeriesMetadata,
+      validAudiobookMetadata,
       readingGoals: envelope.data.readingGoals ?? null,
       preferences: envelope.data.preferences ?? null,
       ebooksManifest: envelope.data.ebooks ?? [],
+      audiobooksManifest: envelope.data.audiobooks ?? [],
       invalidBooksCount,
       invalidLogsCount,
       invalidAnnotationsCount,
       invalidSeriesMetadataCount,
+      invalidAudiobookMetadataCount,
     },
   };
 }

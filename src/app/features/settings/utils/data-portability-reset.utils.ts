@@ -40,6 +40,7 @@ export interface PreferenceStoreRefs {
 export interface FactoryResetRefs extends PreferenceStoreRefs {
   document: Document;
   booksService: BooksService;
+  audiobookStorageService?: { clearAll(): Promise<void> };
   readingLogService: ReadingLogService;
   readingAnnotationsService: ReadingAnnotationsService;
   seriesService: SeriesService;
@@ -117,6 +118,7 @@ export function notifyLibraryTabSync(tabSync: TabSyncService, includePreferences
 
 export async function executeFactoryReset(refs: FactoryResetRefs): Promise<void> {
   await refs.booksService.clearAll();
+  await refs.audiobookStorageService?.clearAll();
   await refs.readingLogService.clearAll();
   await refs.readingAnnotationsService.clearAll();
   await refs.seriesService.clearAllMetadata();

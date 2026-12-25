@@ -83,6 +83,20 @@ export interface SettingsCatalogI18n {
     readerAutoHideHudLabel: string;
     readerAutoHideHudDescription: string;
     readerResetDefaultsAction: string;
+    audiobookCardTitle: string;
+    audiobookCardDescription: string;
+    audiobookDefaultSpeedLabel: string;
+    audiobookDefaultSpeedHint: string;
+    audiobookSkipBackwardLabel: string;
+    audiobookSkipForwardLabel: string;
+    audiobookSkipSecondsOption: string;
+    audiobookAutoRewindLabel: string;
+    audiobookAutoRewindDescription: string;
+    audiobookAutoLogSessionsLabel: string;
+    audiobookAutoLogSessionsDescription: string;
+    audiobookSyncWithEbookLabel: string;
+    audiobookSyncWithEbookDescription: string;
+    audiobookResetDefaultsAction: string;
     annualGoalsCardTitle: string;
     annualGoalsCardDescription: string;
     annualGoalsBooksLabel: string;
@@ -211,6 +225,24 @@ export const ES_SETTINGS_CATALOG: SettingsCatalogI18n = {
     readerAutoHideHudDescription:
       'Oculta automáticamente las barras superior e inferior al pasar de página o hacer scroll.',
     readerResetDefaultsAction: 'Restablecer apariencia del lector',
+    audiobookCardTitle: 'Audiolibros y reproducción',
+    audiobookCardDescription:
+      'Configura velocidad predeterminada, saltos rápidos, rebobinado tras pausa y sincronización con tus sesiones de lectura.',
+    audiobookDefaultSpeedLabel: 'Velocidad de reproducción predeterminada',
+    audiobookDefaultSpeedHint: 'Entre 0.5× y 3.0×',
+    audiobookSkipBackwardLabel: 'Salto hacia atrás',
+    audiobookSkipForwardLabel: 'Salto hacia adelante',
+    audiobookSkipSecondsOption: '{seconds} s',
+    audiobookAutoRewindLabel: 'Rebobinado automático tras pausa',
+    audiobookAutoRewindDescription:
+      'Retrocede unos segundos al reanudar para no perder el hilo (0 s desactiva).',
+    audiobookAutoLogSessionsLabel: 'Registrar sesiones de escucha automáticamente',
+    audiobookAutoLogSessionsDescription:
+      'Guarda el tiempo de escucha en tu historial y rachas al pausar o cerrar el reproductor.',
+    audiobookSyncWithEbookLabel: 'Sincronizar progreso con el eBook',
+    audiobookSyncWithEbookDescription:
+      'Comparte el porcentaje de avance entre la edición digital y el audiolibro del mismo título.',
+    audiobookResetDefaultsAction: 'Restablecer audiolibros',
     annualGoalsCardTitle: 'Metas anuales de lectura',
     annualGoalsCardDescription:
       'Define tus objetivos anuales de libros completados y páginas leídas. Se sincronizan con el panel principal y las estadísticas.',

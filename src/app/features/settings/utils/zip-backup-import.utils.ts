@@ -1,8 +1,16 @@
+import {
+  AUDIOBOOK_MIME_TYPES,
+  AudiobookFormat,
+  AudiobookMetadataRecord,
+} from '@domain/books/models/audiobook.model';
+import { AUDIOBOOK_MAX_SIZE_BYTES } from '@domain/books/schemas/audiobook.schema';
 import { Book } from '@domain/books/models/book.model';
 import { EBOOK_MIME_TYPES, EbookFormat } from '@domain/books/models/ebook.model';
 import {
+  BackupAudiobookManifestEntry,
   BackupEbookManifestEntry,
   ImportPreviewSummary,
+  StagedZipAudiobookTrack,
   StagedZipEbook,
 } from '../models/data-portability.model';
 import { parseBackupJson } from '../schemas/backup.schema';
@@ -17,6 +25,16 @@ import {
 
 const MAX_REHYDRATED_COVER_BYTES = 10 * 1024 * 1024;
 const ALLOWED_EBOOK_MIME_TYPES = new Set<string>(Object.values(EBOOK_MIME_TYPES));
+const ALLOWED_AUDIOBOOK_MIME_TYPES = new Set<string>(Object.values(AUDIOBOOK_MIME_TYPES));
+const SUPPORTED_AUDIOBOOK_FORMATS = new Set<AudiobookFormat>([
+  'mp3',
+  'm4b',
+  'm4a',
+  'ogg',
+  'opus',
+  'wav',
+  'flac',
+]);
 
 export function findZipEntry(
   entries: ReadonlyMap<string, Uint8Array>,
@@ -187,6 +205,85 @@ export function extractZipEbooks(
   return staged;
 }
 
+export function extractZipAudiobooks(
+  entries: Map<string, Uint8Array>,
+  manifest: readonly BackupAudiobookManifestEntry[],
+  validAudiobookMetadata: readonly AudiobookMetadataRecord[]
+): StagedZipAudiobookTrack[] {
+  const staged: StagedZipAudiobookTrack[] = [];
+  const seenKeys = new Set<string>();
+  const entryLookup = new Map<string, Uint8Array>();
+  for (const [path, bytes] of entries.entries()) entryLookup.set(path.toLowerCase(), bytes);
+
+  for (const item of manifest) {
+    if (!isSafeRelativeZipPath(item.path)) {
+      throw new Error(
+        `Invalid audiobook manifest path "${item.path}": path traversal is forbidden.`
+      );
+    }
+    const normalizedMime = item.mimeType.trim().toLowerCase();
+    if (!ALLOWED_AUDIOBOOK_MIME_TYPES.has(normalizedMime)) {
+      continue;
+    }
+    const bytes = entries.get(item.path) ?? entryLookup.get(item.path.toLowerCase());
+    if (!bytes || bytes.byteLength > AUDIOBOOK_MAX_SIZE_BYTES) continue;
+    const key = `${item.bookId}:${item.trackIndex}`;
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    staged.push({
+      bookId: item.bookId,
+      trackId: item.trackId,
+      trackIndex: item.trackIndex,
+      title: item.title,
+      fileName: item.fileName,
+      mimeType: normalizedMime,
+      format: item.format,
+      durationSeconds: item.durationSeconds,
+      sizeBytes: bytes.byteLength,
+      uploadedAt: item.uploadedAt,
+      bytes,
+    });
+  }
+
+  const metaByBookId = new Map(validAudiobookMetadata.map((meta) => [meta.bookId, meta]));
+  const fallbackTimestamp = new Date().toISOString();
+
+  for (const [path, bytes] of entries.entries()) {
+    const match = /^audiobooks\/([^/]+)\/(\d+)\.(mp3|m4b|m4a|ogg|opus|wav|flac)$/i.exec(path);
+    if (!match) continue;
+    const bookId = match[1];
+    const trackIndex = Number.parseInt(match[2], 10);
+    const format = match[3].toLowerCase() as AudiobookFormat;
+    if (
+      !Number.isInteger(trackIndex) ||
+      trackIndex < 0 ||
+      !SUPPORTED_AUDIOBOOK_FORMATS.has(format) ||
+      bytes.byteLength > AUDIOBOOK_MAX_SIZE_BYTES
+    ) {
+      continue;
+    }
+    const key = `${bookId}:${trackIndex}`;
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    const trackMeta = metaByBookId.get(bookId)?.tracks.find((t) => t.trackIndex === trackIndex);
+    staged.push({
+      bookId,
+      trackId: trackMeta?.id ?? `${bookId}-track-${trackIndex}`,
+      trackIndex,
+      title: trackMeta?.title ?? `Track ${trackIndex + 1}`,
+      fileName: trackMeta?.fileName ?? `${trackIndex}.${format}`,
+      mimeType: AUDIOBOOK_MIME_TYPES[format],
+      format,
+      durationSeconds: trackMeta?.durationSeconds ?? 0,
+      sizeBytes: bytes.byteLength,
+      uploadedAt: trackMeta?.uploadedAt ?? fallbackTimestamp,
+      bytes,
+    });
+  }
+
+  return staged;
+}
+
 export async function analyzeZipBackupArchive(
   fileName: string,
   zipBytes: Uint8Array,
@@ -218,6 +315,12 @@ export async function analyzeZipBackupArchive(
       validation.data.ebooksManifest ?? [],
       validation.data.validBooks
     );
+    const validAudiobookMetadata = validation.data.validAudiobookMetadata ?? [];
+    const stagedAudiobooks = extractZipAudiobooks(
+      entries,
+      validation.data.audiobooksManifest ?? [],
+      validAudiobookMetadata
+    );
 
     return {
       format: 'zip',
@@ -226,6 +329,7 @@ export async function analyzeZipBackupArchive(
       validReadingLogs: validation.data.validReadingLogs,
       validAnnotations: validation.data.validAnnotations ?? [],
       validSeriesMetadata: validation.data.validSeriesMetadata,
+      validAudiobookMetadata,
       readingGoals: validation.data.readingGoals,
       preferences: validation.data.preferences,
       hasPreferences: validation.data.preferences !== null,
@@ -233,12 +337,16 @@ export async function analyzeZipBackupArchive(
       invalidLogsCount: validation.data.invalidLogsCount,
       invalidAnnotationsCount: validation.data.invalidAnnotationsCount ?? 0,
       invalidSeriesMetadataCount: validation.data.invalidSeriesMetadataCount,
+      invalidAudiobookMetadataCount: validation.data.invalidAudiobookMetadataCount ?? 0,
       duplicateBooksCount,
       newBooksCount,
       rehydratedCoversCount,
       ebookFilesCount: stagedEbooks.length,
       ebookTotalBytes: stagedEbooks.reduce((sum, item) => sum + item.bytes.byteLength, 0),
       stagedEbooks,
+      audiobookFilesCount: stagedAudiobooks.length,
+      audiobookTotalBytes: stagedAudiobooks.reduce((sum, item) => sum + item.bytes.byteLength, 0),
+      stagedAudiobooks,
       integrityStatus: integrity.status,
       integrityMismatchPaths: integrity.mismatchPaths,
     };

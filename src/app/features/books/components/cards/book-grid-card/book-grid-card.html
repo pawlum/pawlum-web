@@ -154,6 +154,18 @@
               {{ ebook.format }}
             </span>
           }
+          @if (book().audiobook; as audiobook) {
+            <span
+              data-testid="grid-audiobook-badge"
+              class="inline-flex shrink-0 items-center rounded border border-accent/30 bg-accent-soft px-1 py-0.5 text-accent-soft-text"
+              [attr.aria-label]="
+                i18n.t().audiobookAttach.catalogBadgeAria + ' ' + audiobook.format.toUpperCase()
+              "
+              [title]="i18n.t().audiobookAttach.catalogBadgeAria"
+            >
+              <svg [lucideIcon]="Headphones" [size]="11" aria-hidden="true"></svg>
+            </span>
+          }
           @if (book().loan; as loan) {
             <span
               data-testid="grid-lent-pill"

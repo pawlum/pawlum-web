@@ -18,13 +18,15 @@ import {
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { EbookFormat } from '@domain/books/models/ebook.model';
+import { AudiobookStorageService } from '@domain/books/services/audiobook-storage.service';
 import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { StorageBreakdownSummary } from '../../models/data-portability.model';
 import { DataPortabilityService } from '../../services/data-portability.service';
+import { StorageAudiobookManagerComponent } from '../storage-audiobook-manager/storage-audiobook-manager';
 
 export interface StorageCategoryItem {
-  id: 'metadata' | 'covers' | 'ebooks' | 'logs' | 'annotations' | 'preferences';
+  id: 'metadata' | 'covers' | 'ebooks' | 'audiobooks' | 'logs' | 'annotations' | 'preferences';
   label: string;
   bytes: number;
   formattedBytes: string;
@@ -47,7 +49,7 @@ export interface StorageEbookEntry {
 @Component({
   selector: 'app-storage-quota-inspector',
   standalone: true,
-  imports: [LucideDynamicIcon, RouterLink],
+  imports: [LucideDynamicIcon, RouterLink, StorageAudiobookManagerComponent],
   templateUrl: './storage-quota-inspector.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -58,6 +60,7 @@ export class StorageQuotaInspectorComponent {
   protected readonly i18n = inject(I18nService);
   private readonly dataPortabilityService = inject(DataPortabilityService);
   private readonly ebookStorage = inject(EbookStorageService);
+  private readonly audiobookStorage = inject(AudiobookStorageService);
   private readonly booksService = inject(BooksService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
 
@@ -77,6 +80,7 @@ export class StorageQuotaInspectorComponent {
 
   constructor() {
     void this.ebookStorage.ensureInitialized();
+    void this.audiobookStorage.ensureInitialized();
   }
 
   protected readonly persistenceLabel = computed(() => {
@@ -184,10 +188,15 @@ export class StorageQuotaInspectorComponent {
       this.ebookStorage.fileCount() > 0
         ? this.ebookStorage.totalBytes()
         : (summary.ebookFilesBytes ?? 0);
+    const audiobookFilesBytes =
+      this.audiobookStorage.fileCount() > 0
+        ? this.audiobookStorage.totalBytes()
+        : (summary.audiobookFilesBytes ?? 0);
     return (
       summary.booksMetadataBytes +
       summary.coversBase64Bytes +
       ebookFilesBytes +
+      audiobookFilesBytes +
       summary.readingLogsBytes +
       (summary.annotationsBytes ?? 0) +
       summary.preferencesBytes
@@ -255,6 +264,13 @@ export class StorageQuotaInspectorComponent {
     const ebookFilesBytes =
       liveEbookCount > 0 ? this.ebookStorage.totalBytes() : (summary.ebookFilesBytes ?? 0);
     const ebookFilesCount = liveEbookCount > 0 ? liveEbookCount : (summary.ebookFilesCount ?? 0);
+    const liveAudiobookCount = this.audiobookStorage.fileCount();
+    const audiobookFilesBytes =
+      liveAudiobookCount > 0
+        ? this.audiobookStorage.totalBytes()
+        : (summary.audiobookFilesBytes ?? 0);
+    const audiobookFilesCount =
+      liveAudiobookCount > 0 ? liveAudiobookCount : (summary.audiobookFilesCount ?? 0);
     const total = this.totalUsedBytes();
 
     const toPct = (bytes: number): number =>
@@ -290,6 +306,16 @@ export class StorageQuotaInspectorComponent {
         dotClass: 'bg-sky-500',
         barClass: 'bg-sky-500',
         countText: `${ebookFilesCount} ${t.ebookFilesCountLabel.toLowerCase()}`,
+      },
+      {
+        id: 'audiobooks',
+        label: t.categoryAudiobookFiles,
+        bytes: audiobookFilesBytes,
+        formattedBytes: this.formatBytes(audiobookFilesBytes),
+        percentage: toPct(audiobookFilesBytes),
+        dotClass: 'bg-teal-500',
+        barClass: 'bg-teal-500',
+        countText: `${audiobookFilesCount} ${t.audiobookFilesCountLabel.toLowerCase()}`,
       },
       {
         id: 'logs',

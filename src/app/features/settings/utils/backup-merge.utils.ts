@@ -1,3 +1,4 @@
+import { AudiobookMetadataRecord } from '@domain/books/models/audiobook.model';
 import { isIdbCoverUrl } from '../../../core/utils/cover-blob.utils';
 import { Book, ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
@@ -446,6 +447,7 @@ export function analyzeImportFileContent(
       validReadingLogs: validation.data.validReadingLogs,
       validAnnotations: validation.data.validAnnotations ?? [],
       validSeriesMetadata: validation.data.validSeriesMetadata,
+      validAudiobookMetadata: validation.data.validAudiobookMetadata ?? [],
       readingGoals: validation.data.readingGoals,
       preferences: validation.data.preferences,
       hasPreferences: validation.data.preferences !== null,
@@ -453,6 +455,7 @@ export function analyzeImportFileContent(
       invalidLogsCount: validation.data.invalidLogsCount,
       invalidAnnotationsCount: validation.data.invalidAnnotationsCount ?? 0,
       invalidSeriesMetadataCount: validation.data.invalidSeriesMetadataCount,
+      invalidAudiobookMetadataCount: validation.data.invalidAudiobookMetadataCount ?? 0,
       duplicateBooksCount,
       newBooksCount,
     };
@@ -491,6 +494,7 @@ export function buildBookstackBackupEnvelope(input: {
   readingLogs: readonly ReadingLog[];
   annotations?: readonly ReadingAnnotation[];
   seriesMetadata: readonly SeriesMetadata[];
+  audiobookMetadata?: readonly AudiobookMetadataRecord[];
   readingGoals: ReadingGoals;
   includeCovers: boolean;
   preferences?: BackupPreferences;
@@ -511,6 +515,9 @@ export function buildBookstackBackupEnvelope(input: {
     readingLogs: [...input.readingLogs],
     ...(input.annotations !== undefined ? { annotations: [...input.annotations] } : {}),
     seriesMetadata: [...input.seriesMetadata],
+    ...(input.audiobookMetadata && input.audiobookMetadata.length > 0
+      ? { audiobookMetadata: [...input.audiobookMetadata] }
+      : {}),
     readingGoals: { ...input.readingGoals },
     ...(input.preferences ? { preferences: input.preferences } : {}),
   };

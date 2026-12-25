@@ -50,6 +50,8 @@ export interface SettingsFolderSyncI18n {
     maxSnapshotsOption: string;
     includeEbooksLabel: string;
     includeEbooksDescription: string;
+    includeAudiobooksLabel: string;
+    includeAudiobooksDescription: string;
     encryptLabel: string;
     encryptDescription: string;
     linkSuccess: string;
@@ -122,6 +124,9 @@ export const ES_SETTINGS_FOLDER_SYNC: SettingsFolderSyncI18n = {
     maxSnapshotsOption: 'Conservar {count}',
     includeEbooksLabel: 'Incluir archivos eBook',
     includeEbooksDescription: 'Añade EPUB/PDF locales a cada copia (más pesada y lenta).',
+    includeAudiobooksLabel: 'Incluir archivos de audio',
+    includeAudiobooksDescription:
+      'Desactivado por defecto. Añade pistas de audiolibro locales a cada copia (puede ocupar varios GB).',
     encryptLabel: 'Cifrar copias (AES-GCM)',
     encryptDescription:
       'Protege cada copia con contraseña (PBKDF2-SHA256). Nunca se almacena en el navegador.',

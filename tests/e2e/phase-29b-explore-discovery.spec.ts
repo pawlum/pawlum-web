@@ -313,7 +313,7 @@ async function installExploreApiMocks(page: Page): Promise<void> {
 async function seedLibraryBooks(page: Page, books: Book[]): Promise<void> {
   await page.evaluate(async (bookList) => {
     await new Promise<void>((resolve, reject) => {
-      const openReq = indexedDB.open('bookstackDB', 9);
+      const openReq = indexedDB.open('bookstackDB', 10);
       openReq.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
         for (const storeName of ['books', 'readingLogs', 'seriesMetadata']) {

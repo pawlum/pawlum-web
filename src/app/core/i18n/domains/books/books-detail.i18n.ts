@@ -202,6 +202,51 @@ export interface BooksDetailI18n {
     confirmReplaceAction: string;
     catalogBadgeAria: string;
   };
+  audiobookAttach: {
+    badge: string;
+    attachTitle: string;
+    replaceTitle: string;
+    closeModalAria: string;
+    dropzoneTitle: string;
+    dropzoneSubtitle: string;
+    dropzoneFormats: string;
+    selectFilesAction: string;
+    extractingLabel: string;
+    errorUnsupportedFormat: string;
+    errorTooManyTracks: string;
+    errorExtractionFailed: string;
+    attachedSectionTitle: string;
+    noFileAttached: string;
+    attachAction: string;
+    replaceAction: string;
+    removeAction: string;
+    confirmReplaceTitle: string;
+    confirmReplaceMessage: string;
+    confirmRemoveTitle: string;
+    confirmRemoveMessage: string;
+    narratorLabel: string;
+    narratorPlaceholder: string;
+    tracksLabel: string;
+    chaptersLabel: string;
+    durationLabel: string;
+    sizeLabel: string;
+    moveUpAria: string;
+    moveDownAria: string;
+    removeTrackAria: string;
+    quotaTitle: string;
+    quotaAvailable: string;
+    quotaWarning: string;
+    quotaExceeded: string;
+    mergeSectionTitle: string;
+    mergeNotePhysical: string;
+    fieldCover: string;
+    fieldTitle: string;
+    fieldAuthor: string;
+    fieldYear: string;
+    confirmAttachAction: string;
+    confirmReplaceAction: string;
+    catalogBadgeAria: string;
+  };
   quoteCard: {
     title: string;
     subtitle: string;
@@ -458,6 +503,51 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     confirmAttachAction: 'Adjuntar eBook',
     confirmReplaceAction: 'Reemplazar eBook',
     catalogBadgeAria: 'Tiene archivo eBook adjunto:',
+  },
+  audiobookAttach: {
+    badge: 'Audiolibro',
+    attachTitle: 'Adjuntar audiolibro',
+    replaceTitle: 'Reemplazar audiolibro',
+    closeModalAria: 'Cerrar modal de audiolibro',
+    dropzoneTitle: 'Arrastra tus archivos de audio',
+    dropzoneSubtitle: 'Uno o varios archivos (capítulos)',
+    dropzoneFormats: 'MP3, M4B, M4A, OGG, OPUS, WAV, FLAC',
+    selectFilesAction: 'Seleccionar archivos',
+    extractingLabel: 'Analizando audio y capítulos...',
+    errorUnsupportedFormat: 'Formato no compatible.',
+    errorTooManyTracks: 'Demasiadas pistas seleccionadas.',
+    errorExtractionFailed: 'No se pudo leer el archivo de audio.',
+    attachedSectionTitle: 'Audiolibro vinculado',
+    noFileAttached: 'Sin audiolibro vinculado.',
+    attachAction: 'Adjuntar audio',
+    replaceAction: 'Reemplazar',
+    removeAction: 'Quitar audio',
+    confirmReplaceTitle: '¿Reemplazar audiolibro?',
+    confirmReplaceMessage: 'Se sustituirá el audio guardado.',
+    confirmRemoveTitle: '¿Quitar audiolibro?',
+    confirmRemoveMessage: 'Se borrarán los archivos de audio; la ficha y progreso se conservan.',
+    narratorLabel: 'Narrador',
+    narratorPlaceholder: 'Nombre del narrador...',
+    tracksLabel: 'Pistas',
+    chaptersLabel: 'Capítulos',
+    durationLabel: 'Duración',
+    sizeLabel: 'Tamaño',
+    moveUpAria: 'Subir pista',
+    moveDownAria: 'Bajar pista',
+    removeTrackAria: 'Quitar pista',
+    quotaTitle: 'Almacenamiento local',
+    quotaAvailable: 'Disponible:',
+    quotaWarning: 'Espacio local ajustado tras guardar este audio.',
+    quotaExceeded: 'Espacio insuficiente en el navegador para este audio.',
+    mergeSectionTitle: 'Metadatos detectados',
+    mergeNotePhysical: 'Las páginas físicas del libro no se modifican.',
+    fieldCover: 'Portada',
+    fieldTitle: 'Título',
+    fieldAuthor: 'Autor',
+    fieldYear: 'Año',
+    confirmAttachAction: 'Adjuntar audio',
+    confirmReplaceAction: 'Reemplazar audio',
+    catalogBadgeAria: 'Tiene audiolibro adjunto',
   },
   quoteCard: {
     title: 'Exportar tarjeta de cita',

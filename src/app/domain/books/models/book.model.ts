@@ -1,4 +1,5 @@
 import { BookStatus } from '@core/models/book-status.model';
+import { AudiobookSummary } from '@domain/books/models/audiobook.model';
 import { EbookSummary } from '@domain/books/models/ebook.model';
 
 export {
@@ -106,6 +107,7 @@ export interface Book {
   synopsis?: string;
   notes?: string;
   ebook?: EbookSummary;
+  audiobook?: AudiobookSummary;
   readHistory?: BookReadSession[];
 
   createdAt: string;
@@ -146,6 +148,7 @@ export interface BookCreateDto {
   synopsis?: string;
   notes?: string;
   ebook?: EbookSummary;
+  audiobook?: AudiobookSummary;
   readHistory?: BookReadSession[];
 }
 

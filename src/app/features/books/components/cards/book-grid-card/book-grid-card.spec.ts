@@ -198,6 +198,26 @@ describe('BookGridCardComponent', () => {
     expect((pill.nativeElement as HTMLElement).textContent?.trim().toLowerCase()).toBe('epub');
   });
 
+  it('should render an audiobook badge when book.audiobook is attached', () => {
+    expect(fixture.debugElement.query(By.css('[data-testid="grid-audiobook-badge"]'))).toBeNull();
+
+    fixture.componentInstance.book.set({
+      ...fixture.componentInstance.book(),
+      audiobook: {
+        format: 'm4b',
+        totalDurationSeconds: 3600,
+        totalSizeBytes: 50000000,
+        trackCount: 1,
+        uploadedAt: '2026-12-04T00:00:00.000Z',
+      },
+    });
+    fixture.detectChanges();
+
+    expect(
+      fixture.debugElement.query(By.css('[data-testid="grid-audiobook-badge"]'))
+    ).not.toBeNull();
+  });
+
   it('should not render per-card backdrop-blur compositor classes', () => {
     const root = fixture.nativeElement as HTMLElement;
     expect(root.innerHTML).not.toMatch(/backdrop-blur-/);

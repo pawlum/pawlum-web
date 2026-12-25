@@ -66,6 +66,11 @@ export class BooksService {
     coverBlob: this.coverBlob,
     coverColor: this.coverColor,
     getEbookStorage: () => this.injector.get(EbookStorageService),
+    getAudiobookStorage: async () => {
+      const { AudiobookStorageService } =
+        await import('@domain/books/services/audiobook-storage.service');
+      return this.injector.get(AudiobookStorageService);
+    },
     getReadingLogService: () => this.injector.get(ReadingLogService),
     getAnnotationsService: () => this.injector.get(ReadingAnnotationsService),
   };
@@ -429,6 +434,9 @@ export class BooksService {
     await this.storage.clearStore(this.storeName);
     await this.coverBlob.clearAll();
     await this.injector.get(EbookStorageService).clearAll();
+    if (this.cascadeDeps.getAudiobookStorage) {
+      await (await this.cascadeDeps.getAudiobookStorage()).clearAll();
+    }
     this.books.set([]);
     this.undoHistory.clear();
     this.tabSync.notify('books');

@@ -1,0 +1,367 @@
+<div
+  class="modal-backdrop fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-3 backdrop-blur-sm sm:p-4"
+  [class.modal-backdrop--closing]="isClosing()"
+  tabindex="-1"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="audiobook-attach-modal-title"
+  (click)="onBackdropClick($event)"
+  (keydown.escape)="handleEscape()"
+>
+  <div
+    class="modal-panel relative flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl"
+  >
+    <div
+      class="flex items-center justify-between gap-3 border-b border-subtle bg-surface-subtle/60 px-4 py-3.5 sm:px-6 sm:py-4"
+    >
+      <div class="min-w-0">
+        <p class="text-[10px] font-extrabold tracking-[0.2em] text-ink-muted uppercase">
+          {{ i18n.t().audiobookAttach.badge }}
+        </p>
+        <h2
+          id="audiobook-attach-modal-title"
+          class="truncate font-editorial text-lg font-bold text-ink sm:text-xl"
+        >
+          {{ modalTitle() }}
+        </h2>
+      </div>
+
+      <button
+        type="button"
+        (click)="cancel()"
+        class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+        [attr.aria-label]="i18n.t().audiobookAttach.closeModalAria"
+        [title]="i18n.t().common.close"
+      >
+        <svg [lucideIcon]="CloseIcon" [size]="20" aria-hidden="true"></svg>
+      </button>
+    </div>
+
+    <div class="modal-scroll-area no-scrollbar flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
+      <input
+        #fileInput
+        id="audiobook-attach-file-input"
+        name="audiobookFiles"
+        type="file"
+        multiple
+        accept=".mp3,.m4b,.m4a,.ogg,.opus,.wav,.flac,audio/*"
+        class="sr-only"
+        (change)="onFileInputChange($event)"
+      />
+
+      <!-- Drag & Drop / Multi-File Picker -->
+      <div
+        data-testid="audiobook-dropzone"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+        [class]="
+          'rounded-2xl border-2 border-dashed p-5 text-center transition-colors motion-reduce:transition-none ' +
+          (isDragOver() ? 'border-accent bg-accent-soft/50' : 'border-strong bg-surface-subtle/45')
+        "
+      >
+        <div class="mx-auto flex max-w-md flex-col items-center gap-2.5">
+          <div
+            class="flex h-11 w-11 items-center justify-center rounded-xl border border-subtle bg-surface text-accent shadow-xs"
+            aria-hidden="true"
+          >
+            <svg [lucideIcon]="Upload" [size]="20"></svg>
+          </div>
+
+          <div class="min-w-0 space-y-1">
+            <p class="text-sm font-bold text-ink">
+              {{ i18n.t().audiobookAttach.dropzoneTitle }}
+            </p>
+            <p class="text-xs text-ink-secondary">
+              {{ i18n.t().audiobookAttach.dropzoneSubtitle }}
+            </p>
+            <p class="text-[11px] font-medium text-ink-muted">
+              {{ i18n.t().audiobookAttach.dropzoneFormats }}
+            </p>
+          </div>
+
+          <button
+            #selectFilesButton
+            type="button"
+            (click)="openFilePicker()"
+            [disabled]="isExtracting()"
+            class="mt-1 inline-flex min-h-[44px] items-center justify-center rounded-full border border-strong bg-surface-elevated px-5 py-2 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
+          >
+            {{ i18n.t().audiobookAttach.selectFilesAction }}
+          </button>
+        </div>
+      </div>
+
+      @if (isExtracting()) {
+        <div
+          data-testid="audiobook-extracting-state"
+          class="flex items-center justify-center gap-2.5 rounded-xl border border-subtle bg-surface-subtle/60 px-4 py-3 text-xs font-semibold text-ink-secondary"
+        >
+          <span class="h-2.5 w-2.5 rounded-full bg-accent"></span>
+          <span>{{ i18n.t().audiobookAttach.extractingLabel }}</span>
+        </div>
+      }
+
+      @if (errorMessage(); as err) {
+        <div
+          role="alert"
+          data-testid="audiobook-error-banner"
+          class="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+        >
+          {{ err }}
+        </div>
+      }
+
+      @if (stagedTracks().length > 0 && extractedMetadata(); as extracted) {
+        <!-- Summary Metrics -->
+        <div
+          data-testid="audiobook-summary-card"
+          class="grid grid-cols-2 gap-2.5 rounded-2xl border border-subtle bg-surface-subtle/50 p-3.5 sm:grid-cols-4"
+        >
+          <div class="min-w-0">
+            <span class="block text-[10px] font-bold text-ink-muted uppercase">
+              {{ i18n.t().audiobookAttach.durationLabel }}
+            </span>
+            <span class="text-sm font-bold text-ink tabular-nums">
+              {{ formatDuration(totalDurationSeconds()) }}
+            </span>
+          </div>
+          <div class="min-w-0">
+            <span class="block text-[10px] font-bold text-ink-muted uppercase">
+              {{ i18n.t().audiobookAttach.sizeLabel }}
+            </span>
+            <span class="text-sm font-bold text-ink tabular-nums">
+              {{ formatSize(totalSizeBytes()) }}
+            </span>
+          </div>
+          <div class="min-w-0">
+            <span class="block text-[10px] font-bold text-ink-muted uppercase">
+              {{ i18n.t().audiobookAttach.tracksLabel }}
+            </span>
+            <span class="text-sm font-bold text-ink tabular-nums">
+              {{ stagedTracks().length }}
+            </span>
+          </div>
+          <div class="min-w-0">
+            <span class="block text-[10px] font-bold text-ink-muted uppercase">
+              {{ i18n.t().audiobookAttach.chaptersLabel }}
+            </span>
+            <span class="text-sm font-bold text-ink tabular-nums">
+              {{ chapterCount() }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Storage Quota Pre-flight Meter -->
+        @if (quotaTotalBytes() !== null && quotaCheck().remainingBytes !== null) {
+          <section
+            data-testid="audiobook-quota-meter"
+            class="space-y-2 rounded-xl border border-subtle bg-surface-subtle/45 p-3.5"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-ink-secondary">
+                {{ i18n.t().audiobookAttach.quotaTitle }}
+              </span>
+              <span class="font-medium text-ink-muted tabular-nums">
+                {{ i18n.t().audiobookAttach.quotaAvailable }}
+                {{ formatSize(quotaCheck().remainingBytes!) }}
+              </span>
+            </div>
+            <div class="h-2 w-full overflow-hidden rounded-full bg-surface-subtle">
+              <div
+                class="h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none"
+                [class]="
+                  quotaCheck().status === 'exceeded'
+                    ? 'bg-rose-500'
+                    : quotaCheck().status === 'warning'
+                      ? 'bg-amber-500'
+                      : 'bg-accent'
+                "
+                [style.width.%]="quotaPercent()"
+              ></div>
+            </div>
+            @if (quotaCheck().status === 'exceeded') {
+              <p
+                role="alert"
+                data-testid="audiobook-quota-exceeded"
+                class="text-xs font-semibold text-rose-700 dark:text-rose-300"
+              >
+                {{ i18n.t().audiobookAttach.quotaExceeded }}
+              </p>
+            } @else if (quotaCheck().status === 'warning') {
+              <p
+                data-testid="audiobook-quota-warning"
+                class="text-xs font-semibold text-amber-700 dark:text-amber-300"
+              >
+                {{ i18n.t().audiobookAttach.quotaWarning }}
+              </p>
+            }
+          </section>
+        }
+
+        <!-- Narrator Field -->
+        <div class="space-y-1.5">
+          <label for="audiobook-narrator-input" class="field-label">
+            {{ i18n.t().audiobookAttach.narratorLabel }}
+          </label>
+          <input
+            id="audiobook-narrator-input"
+            name="audiobookNarrator"
+            data-testid="audiobook-narrator-input"
+            type="text"
+            [value]="narratorDraft()"
+            (input)="onNarratorInput($event)"
+            [placeholder]="i18n.t().audiobookAttach.narratorPlaceholder"
+            class="field-input"
+          />
+        </div>
+
+        <!-- Reorderable Track List -->
+        <section class="space-y-2.5">
+          <div class="flex items-center gap-2">
+            <svg [lucideIcon]="Headphones" [size]="15" class="text-accent" aria-hidden="true"></svg>
+            <h3 class="text-xs font-bold tracking-[0.14em] text-ink-secondary uppercase">
+              {{ i18n.t().audiobookAttach.tracksLabel }} ({{ stagedTracks().length }})
+            </h3>
+          </div>
+
+          <ul data-testid="audiobook-track-list" class="space-y-2">
+            @for (track of stagedTracks(); track track.id; let i = $index) {
+              <li
+                [attr.data-testid]="'audiobook-track-row-' + i"
+                class="flex min-w-0 items-center gap-2 rounded-xl border border-subtle bg-surface p-2.5"
+              >
+                <span
+                  class="shrink-0 rounded-md border border-accent/30 bg-accent-soft px-2 py-0.5 text-[10px] font-extrabold text-accent-soft-text uppercase"
+                >
+                  {{ track.format }}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-xs font-bold text-ink" [title]="track.title">
+                    {{ i + 1 }}. {{ track.title }}
+                  </p>
+                  <p class="truncate text-[11px] text-ink-muted tabular-nums">
+                    {{ formatDuration(track.durationSeconds) }} · {{ formatSize(track.sizeBytes) }}
+                  </p>
+                </div>
+
+                <div class="flex shrink-0 items-center gap-1">
+                  @if (stagedTracks().length > 1) {
+                    <button
+                      type="button"
+                      [attr.data-testid]="'audiobook-track-up-' + i"
+                      [disabled]="i === 0"
+                      (click)="moveTrack(i, -1)"
+                      [attr.aria-label]="i18n.t().audiobookAttach.moveUpAria + ': ' + track.title"
+                      class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-subtle bg-surface-subtle/50 text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-35 motion-reduce:transition-none"
+                    >
+                      <svg [lucideIcon]="ArrowUp" [size]="16" aria-hidden="true"></svg>
+                    </button>
+                    <button
+                      type="button"
+                      [attr.data-testid]="'audiobook-track-down-' + i"
+                      [disabled]="i === stagedTracks().length - 1"
+                      (click)="moveTrack(i, 1)"
+                      [attr.aria-label]="i18n.t().audiobookAttach.moveDownAria + ': ' + track.title"
+                      class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-subtle bg-surface-subtle/50 text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-35 motion-reduce:transition-none"
+                    >
+                      <svg [lucideIcon]="ArrowDown" [size]="16" aria-hidden="true"></svg>
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    [attr.data-testid]="'audiobook-track-remove-' + i"
+                    (click)="removeTrack(i)"
+                    [attr.aria-label]="
+                      i18n.t().audiobookAttach.removeTrackAria + ': ' + track.title
+                    "
+                    class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-rose-600 transition-colors hover:bg-rose-50 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none motion-reduce:transition-none dark:text-rose-400 dark:hover:bg-rose-950/30"
+                  >
+                    <svg [lucideIcon]="Trash2" [size]="16" aria-hidden="true"></svg>
+                  </button>
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+
+        <!-- Optional Metadata Merge Checkboxes -->
+        @if (mergeCandidates().length > 0) {
+          <section
+            data-testid="audiobook-merge-section"
+            class="space-y-2.5 rounded-2xl border border-subtle bg-surface-subtle/45 p-4"
+          >
+            <div class="space-y-0.5">
+              <h3 class="text-xs font-bold tracking-[0.14em] text-ink-secondary uppercase">
+                {{ i18n.t().audiobookAttach.mergeSectionTitle }}
+              </h3>
+              <p class="text-[11px] text-ink-muted">
+                {{ i18n.t().audiobookAttach.mergeNotePhysical }}
+              </p>
+            </div>
+
+            <div class="space-y-2">
+              @for (candidate of mergeCandidates(); track candidate.key) {
+                <label
+                  [attr.data-testid]="'audiobook-merge-' + candidate.key"
+                  class="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-subtle bg-surface p-2.5 transition-colors hover:bg-surface-subtle/50 motion-reduce:transition-none"
+                >
+                  <input
+                    [id]="'audiobook-merge-field-' + candidate.key"
+                    [name]="'audiobookMerge-' + candidate.key"
+                    type="checkbox"
+                    [checked]="isMergeFieldSelected(candidate.key)"
+                    (change)="toggleMergeField(candidate.key)"
+                    class="h-4 w-4 shrink-0 rounded border-strong text-accent focus:ring-accent"
+                  />
+                  @if (candidate.isCover) {
+                    <img
+                      [src]="candidate.value"
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      class="h-12 w-9 shrink-0 rounded border border-subtle object-cover"
+                    />
+                    <span class="text-xs font-bold text-ink">
+                      {{ getMergeFieldLabel(candidate.key) }}
+                    </span>
+                  } @else {
+                    <div class="min-w-0 flex-1">
+                      <span class="block text-[10px] font-bold text-ink-muted uppercase">
+                        {{ getMergeFieldLabel(candidate.key) }}
+                      </span>
+                      <span class="block truncate text-xs font-semibold text-ink">
+                        {{ candidate.value }}
+                      </span>
+                    </div>
+                  }
+                </label>
+              }
+            </div>
+          </section>
+        }
+      }
+    </div>
+
+    <div
+      class="grid grid-cols-2 items-center gap-2.5 border-t border-subtle bg-surface px-4 py-3.5 sm:flex sm:justify-end sm:px-6 sm:py-4"
+    >
+      <button
+        type="button"
+        (click)="cancel()"
+        class="min-h-[44px] w-full rounded-full border border-strong bg-surface-elevated px-4 py-2 text-xs font-bold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none sm:w-auto"
+      >
+        {{ i18n.t().common.cancel }}
+      </button>
+      <button
+        type="button"
+        data-testid="audiobook-attach-confirm"
+        [disabled]="!canConfirm()"
+        (click)="confirmSelection()"
+        class="min-h-[44px] w-full rounded-full bg-accent px-5 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none sm:w-auto"
+      >
+        {{ confirmButtonLabel() }}
+      </button>
+    </div>
+  </div>
+</div>

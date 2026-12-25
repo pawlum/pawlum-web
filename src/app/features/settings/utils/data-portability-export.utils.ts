@@ -1,5 +1,6 @@
 import { CoverBlobService } from '@core/services/cover-blob.service';
 import { Book } from '@domain/books/models/book.model';
+import { AudiobookStorageService } from '@domain/books/services/audiobook-storage.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { BookstackBackupEnvelope, ExportZipOptions } from '../models/data-portability.model';
 import { triggerBrowserFileDownload } from './storage-breakdown.utils';
@@ -29,7 +30,8 @@ export async function exportZipBundleArchive(
   options: ExportZipOptions,
   ebookStorage: EbookStorageService,
   coverBlobService: CoverBlobService,
-  createZip: (entries: readonly ZipEntryInput[]) => Promise<Uint8Array>
+  createZip: (entries: readonly ZipEntryInput[]) => Promise<Uint8Array>,
+  audiobookStorage?: AudiobookStorageService | null
 ): Promise<Uint8Array> {
   return buildZipBackupArchive(
     envelope,
@@ -42,7 +44,14 @@ export async function exportZipBundleArchive(
         }
       : undefined,
     { getCover: (bookId) => coverBlobService.getCoverRecord(bookId) },
-    createZip
+    createZip,
+    options.includeAudiobooks && audiobookStorage
+      ? {
+          ensureInitialized: () => audiobookStorage.ensureInitialized(),
+          metadatas: () => Array.from(audiobookStorage.audiobookIndex().values()),
+          getTracks: (bookId) => audiobookStorage.getTracks(bookId),
+        }
+      : undefined
   );
 }
 

@@ -35,7 +35,7 @@ test.describe('Phase 23G Regressions: CoverBlob LRU Stability & /stats idb-cover
         const blob = new Blob([bytes], { type: 'image/png' });
 
         await new Promise<void>((resolve, reject) => {
-          const req = indexedDB.open('bookstackDB', 9);
+          const req = indexedDB.open('bookstackDB', 10);
           req.onupgradeneeded = (event) => {
             const db = (event.target as IDBOpenDBRequest).result;
             for (const storeName of ['books', 'readingLogs', 'seriesMetadata']) {
@@ -140,7 +140,7 @@ test.describe('Phase 23G Regressions: CoverBlob LRU Stability & /stats idb-cover
         const blob = new Blob([bytes], { type: 'image/png' });
 
         await new Promise<void>((resolve, reject) => {
-          const req = indexedDB.open('bookstackDB', 9);
+          const req = indexedDB.open('bookstackDB', 10);
           req.onupgradeneeded = (event) => {
             const db = (event.target as IDBOpenDBRequest).result;
             for (const storeName of ['books', 'readingLogs', 'seriesMetadata']) {

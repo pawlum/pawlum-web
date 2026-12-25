@@ -62,8 +62,8 @@ const INITIAL_STORAGE_BREAKDOWN: StorageBreakdownSummary = {
   persistenceStatus: 'unsupported',
   indexedDbInfo: {
     dbName: 'bookstackDB',
-    version: 9,
-    objectStoresCount: 9,
+    version: 10,
+    objectStoresCount: 11,
   },
   totalBookstackBytes: 0,
   booksMetadataBytes: 0,

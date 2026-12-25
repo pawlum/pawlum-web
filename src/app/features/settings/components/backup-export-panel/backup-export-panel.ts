@@ -14,10 +14,12 @@ import {
   LucideEye,
   LucideEyeOff,
   LucideFileArchive,
+  LucideHeadphones,
   LucideLock,
   LucideSlidersHorizontal,
 } from '@core/icons/lucide-icons';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
+import { AudiobookStorageService } from '@domain/books/services/audiobook-storage.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { DataPortabilityService } from '../../services/data-portability.service';
 import { BACKUP_MIN_PASSWORD_LENGTH, isWebCryptoAvailable } from '../../utils/backup-crypto.utils';
@@ -62,11 +64,13 @@ import { evaluatePassphraseStrength } from '../../utils/passphrase-strength.util
 export class BackupExportPanelComponent {
   private readonly dataPortabilityService = inject(DataPortabilityService);
   private readonly ebookStorage = inject(EbookStorageService);
+  private readonly audiobookStorage = inject(AudiobookStorageService, { optional: true });
   protected readonly appPreferences = inject(AppPreferencesService);
   protected readonly i18n = inject(I18nService);
 
   protected readonly downloadIcon = LucideDownload;
   protected readonly fileArchiveIcon = LucideFileArchive;
+  protected readonly headphonesIcon = LucideHeadphones;
   protected readonly chevronDownIcon = LucideChevronDown;
   protected readonly eyeIcon = LucideEye;
   protected readonly eyeOffIcon = LucideEyeOff;
@@ -84,10 +88,23 @@ export class BackupExportPanelComponent {
   readonly showExportConfirmPassword = signal<boolean>(false);
   readonly isExporting = signal<boolean>(false);
   readonly includeEbooksInZip = signal<boolean>(false);
+  readonly includeAudiobooksInZip = signal<boolean>(false);
   readonly showMoreExportOptions = signal<boolean>(false);
 
   readonly ebookCount = this.ebookStorage.fileCount;
   readonly ebookTotalBytes = this.ebookStorage.totalBytes;
+  readonly audiobookCount = computed(() => this.audiobookStorage?.fileCount() ?? 0);
+  readonly audiobookTotalBytes = computed(() => this.audiobookStorage?.totalBytes() ?? 0);
+  readonly formattedAudiobookSize = computed(() => formatBytesLabel(this.audiobookTotalBytes()));
+  readonly includeAudiobooksLabel = computed(() =>
+    this.i18n
+      .t()
+      .settings.portability.includeAudiobooksInZipLabel.replace(
+        '{count}',
+        String(this.audiobookCount())
+      )
+      .replace('{size}', this.formattedAudiobookSize())
+  );
   readonly formattedEbookSize = computed(() => formatBytesLabel(this.ebookTotalBytes()));
   readonly zipWithEbooksDescription = computed(() => {
     const portability = this.i18n.t().settings.portability;
@@ -179,6 +196,10 @@ export class BackupExportPanelComponent {
     this.includeEbooksInZip.update((v) => !v);
   }
 
+  toggleIncludeAudiobooksInZip(): void {
+    this.includeAudiobooksInZip.update((v) => !v);
+  }
+
   toggleMoreExportOptions(): void {
     this.showMoreExportOptions.update((v) => !v);
   }
@@ -200,18 +221,23 @@ export class BackupExportPanelComponent {
   }
 
   private async runZipExport(includeEbooks: boolean): Promise<void> {
+    const includeAudiobooks = this.includeAudiobooksInZip() && this.audiobookCount() > 0;
     await this.runExport({
       encryptedSuccessMessage: this.i18n.t().settings.portability.exportSuccessEncryptedZip,
       plainSuccessMessage: this.i18n.t().settings.portability.exportSuccessZip,
       encryptedExport: (password) =>
-        includeEbooks
+        includeEbooks || includeAudiobooks
           ? this.dataPortabilityService.downloadEncryptedZipBackup(password, {
-              includeEbooks: true,
+              ...(includeEbooks ? { includeEbooks: true } : {}),
+              ...(includeAudiobooks ? { includeAudiobooks: true } : {}),
             })
           : this.dataPortabilityService.downloadEncryptedZipBackup(password),
       plainExport: () =>
-        includeEbooks
-          ? this.dataPortabilityService.downloadZipBundle({ includeEbooks: true })
+        includeEbooks || includeAudiobooks
+          ? this.dataPortabilityService.downloadZipBundle({
+              ...(includeEbooks ? { includeEbooks: true } : {}),
+              ...(includeAudiobooks ? { includeAudiobooks: true } : {}),
+            })
           : this.dataPortabilityService.downloadZipBundle(),
     });
   }

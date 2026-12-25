@@ -142,6 +142,92 @@
                 </button>
               }
             </section>
+
+            <section
+              bookFormBeforeNotes
+              data-testid="edit-audiobook-section"
+              class="space-y-3 rounded-2xl border border-subtle bg-surface-subtle/55 p-4"
+            >
+              <div class="flex items-center gap-2">
+                <svg
+                  [lucideIcon]="Headphones"
+                  [size]="15"
+                  class="text-accent"
+                  aria-hidden="true"
+                ></svg>
+                <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
+                  {{ i18n.t().audiobookAttach.attachedSectionTitle }}
+                </h3>
+              </div>
+
+              @if (currentBook.audiobook; as audiobook) {
+                <div
+                  data-testid="edit-audiobook-card"
+                  class="flex flex-col gap-3 rounded-xl border border-subtle bg-surface p-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div class="flex min-w-0 flex-1 items-center gap-2.5">
+                    <span
+                      data-testid="edit-audiobook-format-badge"
+                      class="shrink-0 rounded-md border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] font-extrabold text-accent-soft-text uppercase"
+                    >
+                      {{ audiobook.format }}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      @if (audiobook.narrator) {
+                        <p class="truncate text-xs font-bold text-ink" [title]="audiobook.narrator">
+                          {{ audiobook.narrator }}
+                        </p>
+                      }
+                      <p class="truncate text-[11px] text-ink-muted tabular-nums">
+                        {{ formatAudioDuration(audiobook.totalDurationSeconds) }} ·
+                        {{ formatAudioSize(audiobook.totalSizeBytes) }} ·
+                        {{ audiobook.trackCount }}
+                        {{ i18n.t().audiobookAttach.tracksLabel.toLowerCase() }}
+                      </p>
+                    </div>
+                  </div>
+                  <div
+                    data-testid="edit-audiobook-actions"
+                    class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0"
+                  >
+                    <button
+                      type="button"
+                      data-testid="edit-replace-audiobook-btn"
+                      [disabled]="isAudiobookBusy()"
+                      (click)="requestReplaceAudiobook()"
+                      class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-strong bg-surface-elevated px-3.5 py-1.5 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 sm:w-auto"
+                    >
+                      {{ i18n.t().audiobookAttach.replaceAction }}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="edit-remove-audiobook-btn"
+                      [disabled]="isAudiobookBusy()"
+                      (click)="requestRemoveAudiobook()"
+                      class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-rose-300 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50 sm:w-auto dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/50"
+                    >
+                      {{ i18n.t().audiobookAttach.removeAction }}
+                    </button>
+                  </div>
+                </div>
+              } @else {
+                <button
+                  type="button"
+                  data-testid="edit-attach-audiobook-btn"
+                  [disabled]="isAudiobookBusy()"
+                  (click)="openAudiobookAttach()"
+                  class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-strong bg-surface px-4 py-2.5 text-xs font-bold text-ink transition-colors hover:border-accent hover:bg-accent-soft/30 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+                >
+                  <svg
+                    [lucideIcon]="Headphones"
+                    [size]="16"
+                    class="shrink-0 text-accent"
+                    aria-hidden="true"
+                  ></svg>
+                  <span>{{ i18n.t().audiobookAttach.attachAction }}</span>
+                </button>
+              }
+            </section>
           </app-book-form-fields>
         </div>
 
@@ -183,6 +269,17 @@
       [existingBook]="currentBook"
       (confirmed)="onEbookAttachConfirmed($event)"
       (closed)="closeEbookAttachModal()"
+    />
+  }
+}
+
+@defer (when isAudiobookAttachOpen()) {
+  @if (isAudiobookAttachOpen() && book(); as currentBook) {
+    <app-audiobook-attach-modal
+      [mode]="audiobookAttachMode()"
+      [existingBook]="currentBook"
+      (confirmed)="onAudiobookAttachConfirmed($event)"
+      (closed)="closeAudiobookAttachModal()"
     />
   }
 }

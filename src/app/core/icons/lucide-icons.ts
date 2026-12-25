@@ -152,6 +152,20 @@ export const LucideBookmarkCheck: LucideIconData = {
     ['path', { d: 'm9 10 2 2 4-4' }],
   ],
 };
+export const LucideBookmarkPlus: LucideIconData = {
+  name: 'bookmark-plus',
+  size: 24,
+  node: [
+    [
+      'path',
+      {
+        d: 'M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z',
+      },
+    ],
+    ['line', { x1: '12', x2: '12', y1: '7', y2: '13' }],
+    ['line', { x1: '15', x2: '9', y1: '10', y2: '10' }],
+  ],
+};
 export const LucideCamera: LucideIconData = {
   name: 'camera',
   size: 24,
@@ -1081,6 +1095,107 @@ export const LucideUser: LucideIconData = {
   node: [
     ['path', { d: 'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2' }],
     ['circle', { cx: '12', cy: '7', r: '4' }],
+  ],
+};
+export const LucideGauge: LucideIconData = {
+  name: 'gauge',
+  size: 24,
+  node: [
+    ['path', { d: 'm12 14 4-4' }],
+    ['path', { d: 'M3.34 19a10 10 0 1 1 17.32 0' }],
+  ],
+};
+export const LucideHeadphones: LucideIconData = {
+  name: 'headphones',
+  size: 24,
+  node: [
+    [
+      'path',
+      {
+        d: 'M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3',
+      },
+    ],
+  ],
+};
+export const LucideListMusic: LucideIconData = {
+  name: 'list-music',
+  size: 24,
+  node: [
+    ['path', { d: 'M16 5H3' }],
+    ['path', { d: 'M11 12H3' }],
+    ['path', { d: 'M11 19H3' }],
+    ['path', { d: 'M21 16V5' }],
+    ['circle', { cx: '18', cy: '16', r: '3' }],
+  ],
+};
+export const LucidePause: LucideIconData = {
+  name: 'pause',
+  size: 24,
+  node: [
+    ['rect', { x: '14', y: '3', width: '5', height: '18', rx: '1' }],
+    ['rect', { x: '5', y: '3', width: '5', height: '18', rx: '1' }],
+  ],
+};
+export const LucideRotateCw: LucideIconData = {
+  name: 'rotate-cw',
+  size: 24,
+  node: [
+    ['path', { d: 'M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8' }],
+    ['path', { d: 'M21 3v5h-5' }],
+  ],
+};
+export const LucideSkipBack: LucideIconData = {
+  name: 'skip-back',
+  size: 24,
+  node: [
+    [
+      'path',
+      {
+        d: 'M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z',
+      },
+    ],
+    ['path', { d: 'M3 20V4' }],
+  ],
+};
+export const LucideSkipForward: LucideIconData = {
+  name: 'skip-forward',
+  size: 24,
+  node: [
+    ['path', { d: 'M21 4v16' }],
+    [
+      'path',
+      {
+        d: 'M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z',
+      },
+    ],
+  ],
+};
+export const LucideVolume2: LucideIconData = {
+  name: 'volume-2',
+  size: 24,
+  node: [
+    [
+      'path',
+      {
+        d: 'M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z',
+      },
+    ],
+    ['path', { d: 'M16 9a5 5 0 0 1 0 6' }],
+    ['path', { d: 'M19.364 18.364a9 9 0 0 0 0-12.728' }],
+  ],
+};
+export const LucideVolumeX: LucideIconData = {
+  name: 'volume-x',
+  size: 24,
+  node: [
+    [
+      'path',
+      {
+        d: 'M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z',
+      },
+    ],
+    ['line', { x1: '22', x2: '16', y1: '9', y2: '15' }],
+    ['line', { x1: '16', x2: '22', y1: '9', y2: '15' }],
   ],
 };
 export const LucideX: LucideIconData = {
