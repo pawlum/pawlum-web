@@ -2,7 +2,7 @@
 
 > **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming Open-Source Local-First web phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases are pruned from this roadmap upon completion and archived in [`docs/TASKS.md`](TASKS.md).
 >
-> **Pre-Phase Protocol:** Before implementing planned or draft-concept phases (`Phases 33–37`), run a focused `/grill-me` alignment pass with the user to finalize design details and priorities.
+> **Pre-Phase Protocol:** Before implementing planned or draft-concept phases (`Phases 33–37`), run a focused `/grill-me` alignment pass with the user to finalize design details and priorities. If a phase's scope or complexity warrants splitting into cohesive sub-phases (`XXA`/`XXB`, ~2–4 atomic tasks each under `docs/tasks/phase-XX/`), do so autonomously without asking to optimize reasoning quality, isolation, and token efficiency.
 
 ---
 
@@ -21,10 +21,11 @@ flowchart LR
 
 ## 2. Upcoming Major Feature Phases (Phases 33–37)
 
-### [Phase 33: Audiobook Engine, Smart Background Player & Media Session Controls](tasks/phase-33-audiobook-engine-and-background-player/index.md)
+### Phase 33: Audiobook Engine, Smart Background Player & Media Session Controls (`v3.6.0`)
 
-- **Status:** Future Roadmap Concept
-- **Summary:** Multi-format local audiobook storage (`MP3`, `M4B`, `M4A`, `OGG`, `OPUS`, `WAV`, `FLAC`) in IndexedDB, persistent mini-player & full-screen `/listen/:id` player, lock-screen / OS notification controls via `Media Session API`, sleep timer, automatic session logging, and optional eBook-to-Audiobook progress sync.
+- **Status:** Active (`Phase 33A` Ready for Implementation → `Phase 33B` Planned)
+- **[Phase 33A: Storage (IndexedDB v10), Metadata Extractor, Attach UI, Portability & Settings](tasks/phase-33/phase-33a-audiobook-storage-metadata-and-portability/index.md)** — Multi-format local audiobook storage (`MP3`, `M4B`, `M4A`, `OGG`, `OPUS`, `WAV`, `FLAC`) in IndexedDB v10, lazy client-side ID3v2/MP4 tag & chapter extraction, attach modal with quota pre-flight & track reordering, opt-in `.ZIP` portability, and `/settings` governance.
+- **[Phase 33B: Smart Background Player, Media Session API, Mini-Player, `/listen/:id` & Session Sync](tasks/phase-33/phase-33b-background-player-media-session-and-listen-ui/index.md)** — Persistent floating mini-player & immersive `/listen/:id` view, lock-screen / OS notification controls via `Media Session API`, sleep timer, audio bookmarks, automatic session logging, and optional eBook-to-Audiobook progress sync.
 
 ### [Phase 34: Extended eBook Formats & Local Client-Side Format Converter](tasks/phase-34-extended-ebook-formats-and-converter/index.md)
 

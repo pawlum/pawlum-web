@@ -22,6 +22,7 @@ Build and maintain **Pawlum**, a minimalist, visual, private, **Local-First** re
 10. **Semantic Versioning:** Every completed phase, feature, or user-facing fix MUST bump `package.json` + `package-lock.json` (`npm version <patch|minor|major> --no-git-tag-version`) so `/about` stays accurate.
 11. **Settings & Reduced-Motion Governance:** Before adding user-facing features/effects, evaluate whether `/settings` needs a toggle/control (persist via `AppPreferencesService` + Zod, expose in right tab, register in `SETTINGS_SEARCH_ENTRIES`, translate `es`/`en`). Every animation, transition, hover transform, or tint effect MUST honor `html[data-reduced-motion='reduce']`, `@media (prefers-reduced-motion: reduce)`, `adaptiveCoverTint`, and `offlineMode` where applicable.
 12. **Living Guardrails:** When fixing easily regressed DevTools, CSP, IndexedDB, portability, bundle, or runtime issues, add a 1-line rule to Section 6 (and update `periodic-project-hardening` if relevant) plus a regression test.
+13. **Autonomous Phase Splitting:** When planning or documenting a complex phase where splitting it into cohesive sub-phases (`XXA`/`XXB`, ~2–4 atomic tasks each under `docs/tasks/phase-XX/`) improves reasoning quality, architectural isolation, and token efficiency, perform the split autonomously without asking first (sharing the same target version when appropriate).
 
 ## 3. Dynamic Model Routing & Quota Optimization
 

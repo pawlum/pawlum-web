@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_No active phase — ready to begin Phase 33 after `/grill-me` alignment._
+- [ ] **[Phase 33A: Audiobook Storage (IndexedDB v10), Metadata Extractor, Attach UI, Portability & Settings](tasks/phase-33/phase-33a-audiobook-storage-metadata-and-portability/index.md)** — _Ready for Implementation (Target `v3.6.0`, bundled with Phase 32 & 33B)_ (IndexedDB v10 `audiobookFiles`/`audiobookMetadata` multi-track storage, cascade delete/Undo, `StorageQuotaInspector` & `"Delete audio files only"`, lazy client-side ID3v2/MP4 tag & chapter extractor, `@defer` `<app-audiobook-attach-modal>` with quota pre-flight & track reordering, opt-in `.ZIP` portability, and `/settings?tab=catalog` governance).
 
 ---
 
@@ -16,9 +16,10 @@ _No active phase — ready to begin Phase 33 after `/grill-me` alignment._
 
 > Full architectural and product specifications for upcoming phases live in [`docs/ROADMAP.md`](ROADMAP.md).
 
-_See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.6.0` phases._
+_See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming phases._
 
-- [ ] **[Phase 33: Audiobook Engine, Smart Background Player & Media Session Controls](tasks/phase-33-audiobook-engine-and-background-player/index.md)** — _Future Roadmap Concept_ (Multi-format local audiobook storage in IndexedDB, persistent mini-player & `/listen/:id`, OS lock-screen/notification controls via `Media Session API`, sleep timer, automatic session logging, and optional eBook progress sync).
+- [ ] **[Phase 33B: Smart Background Player, Media Session API, Mini-Player, `/listen/:id` & Session Sync](tasks/phase-33/phase-33b-background-player-media-session-and-listen-ui/index.md)** — _Planned (Target `v3.6.0`, follows Phase 33A)_ (Root `AudiobookPlayerService` with pitch-preserved `0.5×–3.0×` speed, auto-rewind, Sleep Timer with end-of-chapter & fade-out, audio bookmarks & `Media Session API`; persistent `@defer` `<app-audiobook-mini-player>` & immersive `/listen/:id` view with Feline motif parity; automatic `ReadingLog` tracking & optional eBook↔Audiobook progress sync).
+
 - [ ] **[Phase 34: Extended eBook Formats & Local Client-Side Format Converter](tasks/phase-34-extended-ebook-formats-and-converter/index.md)** — _Future Roadmap Concept_ (Expand supported DRM-free formats [`.PDF`, `.TXT`, `.MD`, `.HTML`, `.KF8`/`.AZW`, evaluating `.CBR`] and lazy Web Worker client-side format converter including reflowable/comic $\to$ `.PDF`).
 - [ ] **[Phase 35: In-Progress Operation Notifications & Background Task Center](tasks/phase-35-in-progress-operation-notifications/index.md)** — _Future Roadmap Concept_ (Non-blocking, accessible status and progress notifications for long-running Local-First operations such as bulk imports, `.ZIP` backups/restores, local folder sync snapshots, audiobook processing, and format conversions).
 - [ ] **[Phase 36: Reading Companion — Character, Place & Entity Relationship Graph](tasks/phase-36-reading-companion-entity-graph/index.md)** — _Future Roadmap Concept_ (Interactive Local-First relationship graph for characters, places, and proper nouns with spoiler-safe progress filtering, `.ZIP` portability, and unified presentation via the active Reading Familiar).
