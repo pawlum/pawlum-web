@@ -29,5 +29,5 @@
 ## Atomic Tasks
 
 - [x] **[Task 33A.1 — IndexedDB v10 Audiobook Binary Storage, Domain Models, Zod Schemas & Storage Lifecycle](./task-33a.1-idb-v10-audiobook-storage-and-models.md)**
-- [ ] **[Task 33A.2 — Lazy Audio Metadata & Chapter Extractor, Attach Modal & Catalog/Detail Integration](./task-33a.2-audio-metadata-extractor-and-attach-ui.md)**
+- [x] **[Task 33A.2 — Lazy Audio Metadata & Chapter Extractor, Attach Modal & Catalog/Detail Integration](./task-33a.2-audio-metadata-extractor-and-attach-ui.md)**
 - [ ] **[Task 33A.3 — `.ZIP`/JSON Portability, `/settings` Governance, Phase 33A E2E & Tier-2 Sync](./task-33a.3-portability-settings-and-33a-e2e.md)**

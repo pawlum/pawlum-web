@@ -589,4 +589,40 @@ describe('BookDetailModalComponent', () => {
     expect(root.querySelector('[data-testid="detail-series-link"]')).toBeNull();
     expect(root.querySelector('[data-testid="detail-series-link-mobile"]')).toBeNull();
   });
+
+  it('should render audiobook attachment section with summary and actions when attached', () => {
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: ReturnType<typeof signal<Book[]>>;
+    };
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[data-testid="detail-audiobook-section"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="detail-attach-audiobook-btn"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="detail-audiobook-card"]')).toBeNull();
+
+    booksService.books.set([
+      {
+        ...sampleBook,
+        audiobook: {
+          format: 'm4b',
+          totalDurationSeconds: 7320,
+          totalSizeBytes: 120 * 1024 * 1024,
+          trackCount: 1,
+          narrator: 'Scott Brick',
+          uploadedAt: '2026-12-01T00:00:00.000Z',
+        },
+      },
+    ]);
+    fixture.detectChanges();
+
+    const card = root.querySelector('[data-testid="detail-audiobook-card"]');
+    expect(card?.textContent).toContain('m4b');
+    expect(card?.textContent).toContain('Scott Brick');
+    expect(card?.textContent).toContain('2:02:00');
+    expect(root.querySelector('[data-testid="detail-replace-audiobook-btn"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="detail-remove-audiobook-btn"]')).not.toBeNull();
+  });
 });

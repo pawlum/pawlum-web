@@ -5,6 +5,7 @@ import {
   LucideDynamicIcon,
   LucideEdit2,
   LucideEye,
+  LucideHeadphones,
   LucidePlus,
   LucideTrash2,
 } from '../../../../../core/icons/lucide-icons';
@@ -56,6 +57,7 @@ export class BookGridCardComponent {
   protected readonly BookOpen = LucideBookOpen;
   protected readonly Plus = LucidePlus;
   protected readonly Eye = LucideEye;
+  protected readonly Headphones = LucideHeadphones;
   protected readonly Edit2 = LucideEdit2;
   protected readonly Trash2 = LucideTrash2;
   protected readonly BOOK_STATUS_CONFIG = BOOK_STATUS_CONFIG;
