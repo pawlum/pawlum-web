@@ -1,5 +1,6 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { AppPreferences } from '../models/app-preferences.model';
+import { AudiobookMetadataRecord, AudiobookTrackRecord } from '../models/audiobook-storage.model';
 import { CatalogSortOption, CatalogViewMode } from '../models/catalog-preferences.model';
 import { ConfirmSuppressionKey } from '../models/confirm-dialog.model';
 import { BookCoverRecord, BookCoverStorageStats } from '../models/cover-blob.model';
@@ -63,7 +64,7 @@ import {
 @Injectable({ providedIn: 'root' })
 export class StorageAdapterService implements OnDestroy {
   private readonly dbName = 'bookstackDB';
-  private readonly dbVersion = 9;
+  private readonly dbVersion = 10;
   private dbPromise: Promise<IDBDatabase> | null = null;
   private readonly legacyLocalStorageStores = new Map<string, boolean>();
   readonly ebookFilesStoreName = 'ebookFiles';
@@ -72,6 +73,8 @@ export class StorageAdapterService implements OnDestroy {
   readonly readingAnnotationsStoreName = 'readingAnnotations';
   readonly metadataCacheStoreName = 'metadataCache';
   readonly settingsHandlesStoreName = 'settingsHandles';
+  readonly audiobookFilesStoreName = 'audiobookFiles';
+  readonly audiobookMetadataStoreName = 'audiobookMetadata';
   readonly goalsStorageKey = 'bookstack_reading_goals';
   readonly catalogViewModeKey = 'bookstack_catalog_view_mode';
   readonly catalogSortKey = 'bookstack_catalog_sort';
@@ -87,7 +90,7 @@ export class StorageAdapterService implements OnDestroy {
   };
 
   getDatabaseDiagnostics(): { dbName: string; version: number; objectStoresCount: number } {
-    return { dbName: this.dbName, version: this.dbVersion, objectStoresCount: 9 };
+    return { dbName: this.dbName, version: this.dbVersion, objectStoresCount: 11 };
   }
 
   ngOnDestroy(): void {
@@ -111,7 +114,9 @@ export class StorageAdapterService implements OnDestroy {
       this.bookCoversStoreName,
       this.readingAnnotationsStoreName,
       this.metadataCacheStoreName,
-      this.settingsHandlesStoreName
+      this.settingsHandlesStoreName,
+      this.audiobookFilesStoreName,
+      this.audiobookMetadataStoreName
     ).catch((error: unknown) => {
       this.dbPromise = null;
       throw error;
@@ -214,6 +219,75 @@ export class StorageAdapterService implements OnDestroy {
       this.getDbBound,
       this.ebookFilesStoreName,
       this.ebookMetadataStoreName
+    );
+  }
+
+  private audiobookUtilsPromise: Promise<
+    typeof import('../utils/storage-adapter-audiobook.utils')
+  > | null = null;
+
+  private loadAudiobookUtils() {
+    this.audiobookUtilsPromise ??= import('../utils/storage-adapter-audiobook.utils');
+    return this.audiobookUtilsPromise;
+  }
+
+  getAudiobookTracksByBookId(bookId: string): Promise<AudiobookTrackRecord[]> {
+    return this.loadAudiobookUtils().then((u) =>
+      u.getAudiobookTracksByBookIdFromIdb(this.getDbBound, this.audiobookFilesStoreName, bookId)
+    );
+  }
+  getAudiobookTrackBlob(trackId: string): Promise<AudiobookTrackRecord | null> {
+    return this.loadAudiobookUtils().then((u) =>
+      u.getAudiobookTrackBlobFromIdb(this.getDbBound, this.audiobookFilesStoreName, trackId)
+    );
+  }
+  putAudiobookBundle(
+    tracks: AudiobookTrackRecord[],
+    metadata: AudiobookMetadataRecord
+  ): Promise<void> {
+    return this.loadAudiobookUtils().then((u) =>
+      u.putAudiobookBundleToIdb(
+        this.getDbBound,
+        this.audiobookFilesStoreName,
+        this.audiobookMetadataStoreName,
+        tracks,
+        metadata
+      )
+    );
+  }
+  putAudiobookMetadata(metadata: AudiobookMetadataRecord): Promise<void> {
+    return this.loadAudiobookUtils().then((u) =>
+      u.putAudiobookMetadataToIdb(this.getDbBound, this.audiobookMetadataStoreName, metadata)
+    );
+  }
+  deleteAudiobook(bookId: string): Promise<void> {
+    return this.deleteManyAudiobooks([bookId]);
+  }
+  deleteManyAudiobooks(bookIds: string[]): Promise<void> {
+    return this.loadAudiobookUtils().then((u) =>
+      u.deleteManyAudiobooksFromIdb(
+        this.getDbBound,
+        this.audiobookFilesStoreName,
+        this.audiobookMetadataStoreName,
+        bookIds
+      )
+    );
+  }
+  listAudiobookMetadata(): Promise<AudiobookMetadataRecord[]> {
+    return this.loadAudiobookUtils().then((u) =>
+      u.listAudiobookMetadataFromIdb(this.getDbBound, this.audiobookMetadataStoreName)
+    );
+  }
+  listAudiobookFileSizes(): Promise<Array<{ bookId: string; sizeBytes: number }>> {
+    return listBinaryAssetSizesFromIdb(this.getDbBound, this.audiobookFilesStoreName);
+  }
+  clearAudiobooks(): Promise<void> {
+    return this.loadAudiobookUtils().then((u) =>
+      u.clearAudiobooksFromIdb(
+        this.getDbBound,
+        this.audiobookFilesStoreName,
+        this.audiobookMetadataStoreName
+      )
     );
   }
 

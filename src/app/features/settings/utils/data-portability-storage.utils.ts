@@ -1,5 +1,6 @@
 import { CoverBlobService } from '@core/services/cover-blob.service';
 import { StorageAdapterService } from '@core/services/storage-adapter.service';
+import { AudiobookStorageService } from '@domain/books/services/audiobook-storage.service';
 import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
@@ -23,6 +24,7 @@ export async function computeLibraryStorageBreakdown(
   deps: {
     ensureStoresReady: () => Promise<void>;
     ebookStorage: EbookStorageService;
+    audiobookStorage?: AudiobookStorageService;
     storageAdapter: StorageAdapterService;
     coverBlobService: CoverBlobService;
     booksService: BooksService;
@@ -32,7 +34,11 @@ export async function computeLibraryStorageBreakdown(
     readingStatsService: ReadingStatsService;
   }
 ): Promise<StorageBreakdownSummary> {
-  await Promise.all([deps.ensureStoresReady(), deps.ebookStorage.ensureInitialized()]);
+  await Promise.all([
+    deps.ensureStoresReady(),
+    deps.ebookStorage.ensureInitialized(),
+    deps.audiobookStorage?.ensureInitialized() ?? Promise.resolve(),
+  ]);
   const [usingIndexedDb, quotaEstimate, persistenceStatus, coverStats] = await Promise.all([
     deps.storageAdapter.isUsingIndexedDb(),
     deps.storageAdapter.estimateBrowserQuota(),
@@ -51,6 +57,8 @@ export async function computeLibraryStorageBreakdown(
     storedCoverBlobsCount: coverStats.count,
     ebookFilesBytes: deps.ebookStorage.totalBytes(),
     ebookFilesCount: deps.ebookStorage.fileCount(),
+    audiobookFilesBytes: deps.audiobookStorage?.totalBytes() ?? 0,
+    audiobookFilesCount: deps.audiobookStorage?.fileCount() ?? 0,
     usingIndexedDb,
     quotaEstimate,
     persistenceStatus,

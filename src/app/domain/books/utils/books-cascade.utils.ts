@@ -4,9 +4,14 @@ import { StorageAdapterService } from '@core/services/storage-adapter.service';
 import { UiStateService } from '@core/services/ui-state.service';
 import { UndoHistoryService } from '@core/services/undo-history.service';
 import { isIdbCoverUrl } from '@core/utils/cover-blob.utils';
+import {
+  AudiobookMetadataRecord,
+  AudiobookTrackRecord,
+} from '@domain/books/models/audiobook.model';
 import { Book, ReadingLog } from '@domain/books/models/book.model';
 import { EbookFileRecord } from '@domain/books/models/ebook.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
+import type { AudiobookStorageService } from '@domain/books/services/audiobook-storage.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
@@ -17,8 +22,14 @@ export interface BooksCascadeDeps {
   readonly coverBlob: CoverBlobService;
   readonly coverColor: CoverColorService;
   readonly getEbookStorage: () => EbookStorageService;
+  readonly getAudiobookStorage?: () => Promise<AudiobookStorageService>;
   readonly getReadingLogService: () => ReadingLogService;
   readonly getAnnotationsService: () => ReadingAnnotationsService;
+}
+
+export interface AudiobookCascadeSnapshot {
+  readonly tracks: AudiobookTrackRecord[];
+  readonly metadata: AudiobookMetadataRecord;
 }
 
 export interface SingleBookCascadeSnapshot {
@@ -26,6 +37,7 @@ export interface SingleBookCascadeSnapshot {
   readonly annotations: ReadingAnnotation[];
   readonly coverBlob: Blob | null;
   readonly ebookRecord: EbookFileRecord | null;
+  readonly audiobookSnapshot?: AudiobookCascadeSnapshot | null;
 }
 
 export interface ManyBooksCascadeSnapshot {
@@ -33,6 +45,7 @@ export interface ManyBooksCascadeSnapshot {
   readonly logs: ReadingLog[];
   readonly annotations: ReadingAnnotation[];
   readonly coverBlobs: Map<string, Blob>;
+  readonly audiobookSnapshots?: Map<string, AudiobookCascadeSnapshot>;
 }
 
 export async function offloadBookCoverIfNeeded(
@@ -121,11 +134,17 @@ export async function snapshotSingleBookCascade(
       ? await ebookStorage.getFile(id)
       : null;
 
+  let audiobookSnapshot: AudiobookCascadeSnapshot | null = null;
+  if (bookSnapshot?.audiobook && deps.getAudiobookStorage) {
+    audiobookSnapshot = await (await deps.getAudiobookStorage()).snapshotBook(id);
+  }
+
   return {
     logs,
     annotations,
     coverBlob: coverRecord?.blob ?? null,
     ebookRecord: ebookRecord ?? null,
+    audiobookSnapshot,
   };
 }
 
@@ -133,6 +152,9 @@ export async function removeSingleBookCascade(id: string, deps: BooksCascadeDeps
   await deps.storage.remove(deps.storeName, id);
   await deps.coverBlob.deleteCover(id);
   await deps.getEbookStorage().deleteFile(id);
+  if (deps.getAudiobookStorage) {
+    await (await deps.getAudiobookStorage()).deleteAudiobook(id);
+  }
   await deps.getReadingLogService().removeByBookId(id);
   await deps.getAnnotationsService().deleteByBookId(id);
   deps.coverColor.evictBook(id);
@@ -144,7 +166,8 @@ export async function restoreSingleBookCascade(
   annotations: readonly ReadingAnnotation[],
   coverBlob: Blob | null,
   ebookRecord: EbookFileRecord | null,
-  deps: BooksCascadeDeps
+  deps: BooksCascadeDeps,
+  audiobookSnapshot: AudiobookCascadeSnapshot | null = null
 ): Promise<boolean> {
   if (coverBlob && typeof deps.coverBlob.saveCoverBlob === 'function') {
     await deps.coverBlob.saveCoverBlob(book.id, coverBlob);
@@ -152,6 +175,12 @@ export async function restoreSingleBookCascade(
   if (ebookRecord) {
     const ebookStorage = deps.getEbookStorage();
     if (typeof ebookStorage.saveFile === 'function') await ebookStorage.saveFile(ebookRecord);
+  }
+  if (audiobookSnapshot && deps.getAudiobookStorage) {
+    const audiobookStorage = await deps.getAudiobookStorage();
+    if (typeof audiobookStorage.saveBundle === 'function') {
+      await audiobookStorage.saveBundle(audiobookSnapshot.tracks, audiobookSnapshot.metadata);
+    }
   }
   if ((await deps.storage.set(deps.storeName, book)) === false) return false;
   if (logs.length > 0) await deps.getReadingLogService().restoreMany(logs);
@@ -170,7 +199,8 @@ export function restoreSingleBookSnapshot(
     snap.annotations,
     snap.coverBlob,
     snap.ebookRecord,
-    deps
+    deps,
+    snap.audiobookSnapshot ?? null
   );
 }
 
@@ -200,7 +230,13 @@ export async function snapshotManyBooksCascade(
     }
   }
 
-  return { books, logs, annotations, coverBlobs };
+  const audioBookIds = books.filter((b) => b.audiobook).map((b) => b.id);
+  const audiobookSnapshots =
+    audioBookIds.length > 0 && deps.getAudiobookStorage
+      ? await (await deps.getAudiobookStorage()).snapshotBooks(audioBookIds)
+      : undefined;
+
+  return { books, logs, annotations, coverBlobs, audiobookSnapshots };
 }
 
 export async function removeManyBooksCascade(ids: string[], deps: BooksCascadeDeps): Promise<void> {
@@ -211,6 +247,9 @@ export async function removeManyBooksCascade(ids: string[], deps: BooksCascadeDe
   }
   await deps.coverBlob.deleteManyCovers(ids);
   await deps.getEbookStorage().deleteManyFiles(ids);
+  if (deps.getAudiobookStorage) {
+    await (await deps.getAudiobookStorage()).deleteManyAudiobooks(ids);
+  }
   await deps.getReadingLogService().removeByBookIds(ids);
   await deps.getAnnotationsService().deleteByBookIds(ids);
   for (const id of ids) deps.coverColor.evictBook(id);
@@ -221,7 +260,8 @@ export async function restoreManyBooksCascade(
   logs: readonly ReadingLog[],
   annotations: readonly ReadingAnnotation[],
   coverBlobs: ReadonlyMap<string, Blob>,
-  deps: BooksCascadeDeps
+  deps: BooksCascadeDeps,
+  audiobookSnapshots?: ReadonlyMap<string, AudiobookCascadeSnapshot>
 ): Promise<boolean> {
   if (coverBlobs.size > 0 && typeof deps.coverBlob.saveCoverBlob === 'function') {
     await Promise.all(
@@ -229,6 +269,9 @@ export async function restoreManyBooksCascade(
         deps.coverBlob.saveCoverBlob(bookId, blob)
       )
     );
+  }
+  if (audiobookSnapshots && audiobookSnapshots.size > 0 && deps.getAudiobookStorage) {
+    await (await deps.getAudiobookStorage()).restoreSnapshots(audiobookSnapshots);
   }
   if ((await deps.storage.putMany(deps.storeName, [...books])) === false) return false;
   if (logs.length > 0) await deps.getReadingLogService().restoreMany(logs);
@@ -240,7 +283,14 @@ export function restoreManyBooksSnapshot(
   snap: ManyBooksCascadeSnapshot,
   deps: BooksCascadeDeps
 ): Promise<boolean> {
-  return restoreManyBooksCascade(snap.books, snap.logs, snap.annotations, snap.coverBlobs, deps);
+  return restoreManyBooksCascade(
+    snap.books,
+    snap.logs,
+    snap.annotations,
+    snap.coverBlobs,
+    deps,
+    snap.audiobookSnapshots
+  );
 }
 
 export function recordBookUndoToast(

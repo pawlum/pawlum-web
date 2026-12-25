@@ -215,7 +215,7 @@ test.describe('Phase 23C Regressions: IndexedDB v5 bookCovers, Multi-Tab Sync, S
 
     await page.evaluate(async () => {
       await new Promise<void>((resolve, reject) => {
-        const req = indexedDB.open('bookstackDB', 9);
+        const req = indexedDB.open('bookstackDB', 10);
         req.onerror = () => reject(req.error);
         req.onsuccess = () => {
           const db = req.result;

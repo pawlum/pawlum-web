@@ -5,6 +5,7 @@ import { CoverBlobService } from '../../../core/services/cover-blob.service';
 import { CoverColorService } from '../../../core/services/cover-color.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
 import { Book, ReadingLog } from '@domain/books/models/book.model';
+import { AudiobookStorageService } from '@domain/books/services/audiobook-storage.service';
 import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
@@ -43,6 +44,7 @@ export class DataHealthService {
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly storageAdapter = inject(StorageAdapterService);
   private readonly ebookStorage = inject(EbookStorageService);
+  private readonly audiobookStorage = inject(AudiobookStorageService, { optional: true });
   private readonly coverBlobService = inject(CoverBlobService);
   private readonly coverColorService = inject(CoverColorService);
   private readonly i18n = inject(I18nService);
@@ -111,21 +113,32 @@ export class DataHealthService {
   });
 
   async refreshOrphanAssets(): Promise<void> {
-    const [ebookFiles, ebookMetadata, bookCovers] = await Promise.all([
-      typeof this.storageAdapter.listEbookFileSizes === 'function'
-        ? this.storageAdapter.listEbookFileSizes()
-        : Promise.resolve([]),
-      typeof this.storageAdapter.listEbookFileInfos === 'function'
-        ? this.storageAdapter
-            .listEbookFileInfos()
-            .then((infos) =>
-              infos.map((info) => ({ bookId: info.bookId, sizeBytes: info.sizeBytes }))
-            )
-        : Promise.resolve([]),
-      typeof this.storageAdapter.listBookCoverSizes === 'function'
-        ? this.storageAdapter.listBookCoverSizes()
-        : Promise.resolve([]),
-    ]);
+    const [ebookFiles, ebookMetadata, audiobookFiles, audiobookMetadata, bookCovers] =
+      await Promise.all([
+        typeof this.storageAdapter.listEbookFileSizes === 'function'
+          ? this.storageAdapter.listEbookFileSizes()
+          : Promise.resolve([]),
+        typeof this.storageAdapter.listEbookFileInfos === 'function'
+          ? this.storageAdapter
+              .listEbookFileInfos()
+              .then((infos) =>
+                infos.map((info) => ({ bookId: info.bookId, sizeBytes: info.sizeBytes }))
+              )
+          : Promise.resolve([]),
+        typeof this.storageAdapter.listAudiobookFileSizes === 'function'
+          ? this.storageAdapter.listAudiobookFileSizes()
+          : Promise.resolve([]),
+        typeof this.storageAdapter.listAudiobookMetadata === 'function'
+          ? this.storageAdapter
+              .listAudiobookMetadata()
+              .then((items) =>
+                items.map((item) => ({ bookId: item.bookId, sizeBytes: item.totalSizeBytes }))
+              )
+          : Promise.resolve([]),
+        typeof this.storageAdapter.listBookCoverSizes === 'function'
+          ? this.storageAdapter.listBookCoverSizes()
+          : Promise.resolve([]),
+      ]);
     const tintCacheKeys =
       typeof this.coverColorService.getCachedKeys === 'function'
         ? this.coverColorService.getCachedKeys()
@@ -134,6 +147,8 @@ export class DataHealthService {
     this.orphanAssetsSnapshot.set({
       ebookFiles,
       ebookMetadata,
+      audiobookFiles,
+      audiobookMetadata,
       bookCovers,
       tintCacheKeys,
     });
@@ -276,6 +291,17 @@ export class DataHealthService {
       ])
     );
 
+    const orphanAudiobookIds = Array.from(
+      new Set<string>([
+        ...(snapshot.audiobookFiles ?? [])
+          .filter((entry) => !validBookIds.has(entry.bookId))
+          .map((entry) => entry.bookId),
+        ...(snapshot.audiobookMetadata ?? [])
+          .filter((entry) => !validBookIds.has(entry.bookId))
+          .map((entry) => entry.bookId),
+      ])
+    );
+
     const orphanCoverIds = Array.from(
       new Set<string>(
         snapshot.bookCovers
@@ -292,6 +318,15 @@ export class DataHealthService {
     }
     if (typeof this.ebookStorage.cleanupOrphans === 'function') {
       await this.ebookStorage.cleanupOrphans(validBookIds);
+    }
+    if (
+      orphanAudiobookIds.length > 0 &&
+      typeof this.storageAdapter.deleteManyAudiobooks === 'function'
+    ) {
+      await this.storageAdapter.deleteManyAudiobooks(orphanAudiobookIds);
+    }
+    if (typeof this.audiobookStorage?.cleanupOrphans === 'function') {
+      await this.audiobookStorage.cleanupOrphans(validBookIds);
     }
     if (orphanCoverIds.length > 0 && typeof this.coverBlobService.deleteManyCovers === 'function') {
       await this.coverBlobService.deleteManyCovers(orphanCoverIds);

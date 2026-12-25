@@ -173,7 +173,7 @@ export const EN_SETTINGS_MAINTENANCE: SettingsMaintenanceI18n = {
         '{count} book(s) in this saga do not have a volume number assigned.',
       orphanAssetsTitle: '{count} orphan binary or cache assets',
       orphanAssetsDescription:
-        'eBooks: {ebooks} · eBook metadata: {metadata} · Covers: {covers} · Tint cache: {tints} ({size} reclaimable).',
+        'eBooks: {ebooks} · eBook metadata: {metadata} · Audiobooks: {audiobooks} · Covers: {covers} · Tint cache: {tints} ({size} reclaimable).',
       orphanAssetsSuggestedAction: 'Reclaim {size}',
       orphanAnnotationsTitle: '{count} orphan annotations or quotes',
       orphanAnnotationsDescription:

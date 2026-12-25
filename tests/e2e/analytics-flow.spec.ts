@@ -112,7 +112,7 @@ async function seedAnalyticsStore(page: Page, books: Book[], logs: ReadingLog[])
   await page.evaluate(
     async ({ bookList, logList }) => {
       return new Promise<void>((resolve, reject) => {
-        const openReq = indexedDB.open('bookstackDB', 9);
+        const openReq = indexedDB.open('bookstackDB', 10);
         openReq.onupgradeneeded = (event) => {
           const db = (event.target as IDBOpenDBRequest).result;
           if (!db.objectStoreNames.contains('books')) {

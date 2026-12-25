@@ -337,7 +337,7 @@ export const ES_SETTINGS_MAINTENANCE: SettingsMaintenanceI18n = {
         '{count} libro(s) de esta saga no tienen número de volumen asignado.',
       orphanAssetsTitle: '{count} activos binarios o de caché huérfanos',
       orphanAssetsDescription:
-        'eBooks: {ebooks} · Metadatos eBook: {metadata} · Portadas: {covers} · Caché de tintes: {tints} ({size} recuperables).',
+        'eBooks: {ebooks} · Metadatos eBook: {metadata} · Audiolibros: {audiobooks} · Portadas: {covers} · Caché de tintes: {tints} ({size} recuperables).',
       orphanAssetsSuggestedAction: 'Liberar {size}',
       orphanAnnotationsTitle: '{count} anotaciones o citas huérfanas',
       orphanAnnotationsDescription:

@@ -419,6 +419,8 @@ export interface OrphanAssetEntry {
 export interface OrphanAssetsSnapshot {
   ebookFiles: OrphanAssetEntry[];
   ebookMetadata: OrphanAssetEntry[];
+  audiobookFiles?: OrphanAssetEntry[];
+  audiobookMetadata?: OrphanAssetEntry[];
   bookCovers: OrphanAssetEntry[];
   tintCacheKeys: string[];
 }
@@ -426,6 +428,8 @@ export interface OrphanAssetsSnapshot {
 export const EMPTY_ORPHAN_ASSETS_SNAPSHOT: OrphanAssetsSnapshot = {
   ebookFiles: [],
   ebookMetadata: [],
+  audiobookFiles: [],
+  audiobookMetadata: [],
   bookCovers: [],
   tintCacheKeys: [],
 };
@@ -460,14 +464,22 @@ export function collectOrphanAssetIssues(
   const orphanEbookMetadata = snapshot.ebookMetadata.filter(
     (entry) => !validBookIds.has(entry.bookId)
   );
+  const orphanAudiobookFiles = (snapshot.audiobookFiles ?? []).filter(
+    (entry) => !validBookIds.has(entry.bookId)
+  );
+  const orphanAudiobookMetadata = (snapshot.audiobookMetadata ?? []).filter(
+    (entry) => !validBookIds.has(entry.bookId)
+  );
   const orphanCovers = snapshot.bookCovers.filter((entry) => !validBookIds.has(entry.bookId));
   const staleTintKeys = snapshot.tintCacheKeys.filter(
     (key) => !validBookIds.has(extractBookIdFromTintCacheKey(key))
   );
 
+  const orphanAudiobookCount = orphanAudiobookFiles.length + orphanAudiobookMetadata.length;
   const totalOrphans =
     orphanEbookFiles.length +
     orphanEbookMetadata.length +
+    orphanAudiobookCount +
     orphanCovers.length +
     staleTintKeys.length;
   if (totalOrphans === 0) {
@@ -483,8 +495,27 @@ export function collectOrphanAssetIssues(
     ebookBytesByBookId.set(entry.bookId, Math.max(existing, Math.max(0, entry.sizeBytes)));
   }
 
+  const audiobookTrackBytesByBookId = new Map<string, number>();
+  for (const entry of orphanAudiobookFiles) {
+    audiobookTrackBytesByBookId.set(
+      entry.bookId,
+      (audiobookTrackBytesByBookId.get(entry.bookId) ?? 0) + Math.max(0, entry.sizeBytes)
+    );
+  }
+  const audiobookBytesByBookId = new Map<string, number>();
+  for (const entry of orphanAudiobookMetadata) {
+    audiobookBytesByBookId.set(entry.bookId, Math.max(0, entry.sizeBytes));
+  }
+  for (const [bookId, trackBytes] of audiobookTrackBytesByBookId.entries()) {
+    const existing = audiobookBytesByBookId.get(bookId) ?? 0;
+    audiobookBytesByBookId.set(bookId, Math.max(existing, trackBytes));
+  }
+
   let reclaimedBytes = 0;
   for (const bytes of ebookBytesByBookId.values()) {
+    reclaimedBytes += bytes;
+  }
+  for (const bytes of audiobookBytesByBookId.values()) {
     reclaimedBytes += bytes;
   }
   for (const entry of orphanCovers) {
@@ -496,6 +527,8 @@ export function collectOrphanAssetIssues(
     new Set<string>([
       ...orphanEbookFiles.map((e) => e.bookId),
       ...orphanEbookMetadata.map((e) => e.bookId),
+      ...orphanAudiobookFiles.map((e) => e.bookId),
+      ...orphanAudiobookMetadata.map((e) => e.bookId),
       ...orphanCovers.map((e) => e.bookId),
       ...staleTintKeys.map((key) => extractBookIdFromTintCacheKey(key)),
     ])
@@ -511,6 +544,7 @@ export function collectOrphanAssetIssues(
     description: interpolateHealthTemplate(t.issues.orphanAssetsDescription, {
       ebooks: orphanEbookFiles.length,
       metadata: orphanEbookMetadata.length,
+      audiobooks: orphanAudiobookCount,
       covers: orphanCovers.length,
       tints: staleTintKeys.length,
       size: formattedSize,

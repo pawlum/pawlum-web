@@ -309,10 +309,10 @@ describe('StorageAdapterService', () => {
       });
     });
 
-    it('should report version 9 with 9 object stores including settingsHandles', async () => {
+    it('should report version 10 with 11 object stores including audiobook stores', async () => {
       const diagnostics = service.getDatabaseDiagnostics();
-      expect(diagnostics.version).toBe(9);
-      expect(diagnostics.objectStoresCount).toBe(9);
+      expect(diagnostics.version).toBe(10);
+      expect(diagnostics.objectStoresCount).toBe(11);
     });
 
     it('should store, inspect stats via cursor, delete, and clear bookCovers in v5', async () => {
@@ -711,6 +711,148 @@ describe('StorageAdapterService', () => {
 
       await upgradedService.clearSettingsHandles();
       expect(await upgradedService.getSettingsHandle('secondary-handle')).toBeNull();
+
+      await new Promise<void>((resolve) => {
+        const delReq = indexedDB.deleteDatabase(seedDbName);
+        delReq.onsuccess = () => resolve();
+        delReq.onerror = () => resolve();
+        delReq.onblocked = () => resolve();
+      });
+    });
+
+    it('should upgrade v9 database to v10 creating audiobookFiles (by_bookId) and audiobookMetadata and support ACID bundle CRUD', async () => {
+      const seedDbName = 'bookstackDB_v9_upgrade_test';
+      await new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open(seedDbName, 9);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          const books = db.createObjectStore('books', { keyPath: 'id' });
+          books.createIndex('by_status', 'status', { unique: false });
+          const logs = db.createObjectStore('readingLogs', { keyPath: 'id' });
+          logs.createIndex('by_bookId', 'bookId', { unique: false });
+          logs.createIndex('by_date', 'date', { unique: false });
+          db.createObjectStore('seriesMetadata', { keyPath: 'id' });
+          db.createObjectStore('ebookFiles', { keyPath: 'bookId' });
+          db.createObjectStore('ebookMetadata', { keyPath: 'bookId' });
+          db.createObjectStore('bookCovers', { keyPath: 'bookId' });
+          const annotations = db.createObjectStore('readingAnnotations', { keyPath: 'id' });
+          annotations.createIndex('by_bookId', 'bookId', { unique: false });
+          annotations.createIndex('by_type', 'type', { unique: false });
+          const cache = db.createObjectStore('metadataCache', { keyPath: 'key' });
+          cache.createIndex('by_expiresAt', 'expiresAt', { unique: false });
+          cache.createIndex('by_lastAccessedAt', 'lastAccessedAt', { unique: false });
+          db.createObjectStore('settingsHandles', { keyPath: 'id' });
+        };
+        req.onsuccess = () => {
+          req.result.close();
+          resolve();
+        };
+        req.onerror = () => reject(req.error);
+      });
+
+      const upgradedService = TestBed.resetTestingModule().inject(StorageAdapterService);
+      Object.defineProperty(upgradedService, 'dbName', { value: seedDbName });
+
+      const makeTrack = (bookId: string, id: string, trackIndex: number, payload: string) => {
+        const blob = new Blob([payload], { type: 'audio/mpeg' });
+        return {
+          id,
+          bookId,
+          trackIndex,
+          title: `Chapter ${trackIndex + 1}`,
+          fileName: `ch${trackIndex + 1}.mp3`,
+          mimeType: 'audio/mpeg',
+          format: 'mp3' as const,
+          durationSeconds: 120,
+          sizeBytes: blob.size,
+          uploadedAt: '2026-12-25T10:00:00.000Z',
+          blob,
+        };
+      };
+
+      const t1 = makeTrack('ab-1', 'ab-1::t1', 0, 'audio-track-1');
+      const t2 = makeTrack('ab-1', 'ab-1::t2', 1, 'audio-track-2-longer');
+      const tOther = makeTrack('ab-2', 'ab-2::t1', 0, 'other-book');
+      const toInfo = ({ blob: _blob, ...info }: typeof t1) => info;
+
+      const meta1 = {
+        bookId: 'ab-1',
+        format: 'mp3' as const,
+        narrator: 'Narrator A',
+        totalDurationSeconds: 240,
+        totalSizeBytes: t1.sizeBytes + t2.sizeBytes,
+        trackCount: 2,
+        tracks: [toInfo(t1), toInfo(t2)],
+        chapters: [{ id: 'ch-1', title: 'Opening', startSeconds: 0, trackIndex: 0 }],
+        positionSeconds: 15,
+        playbackRate: 1.25,
+        bookmarks: [],
+        uploadedAt: '2026-12-25T10:00:00.000Z',
+        updatedAt: '2026-12-25T10:00:00.000Z',
+      };
+      const meta2 = {
+        bookId: 'ab-2',
+        format: 'mp3' as const,
+        totalDurationSeconds: 120,
+        totalSizeBytes: tOther.sizeBytes,
+        trackCount: 1,
+        tracks: [toInfo(tOther)],
+        chapters: [],
+        positionSeconds: 0,
+        bookmarks: [],
+        uploadedAt: '2026-12-25T10:00:00.000Z',
+        updatedAt: '2026-12-25T10:00:00.000Z',
+      };
+
+      await upgradedService.putAudiobookBundle([t2, t1], meta1);
+      await upgradedService.putAudiobookBundle([tOther], meta2);
+
+      const loadedTracks = await upgradedService.getAudiobookTracksByBookId('ab-1');
+      expect(loadedTracks.map((t) => t.id)).toEqual(['ab-1::t1', 'ab-1::t2']);
+      expect((await upgradedService.getAudiobookTrackBlob('ab-1::t2'))?.sizeBytes).toBe(
+        t2.sizeBytes
+      );
+      expect((await upgradedService.listAudiobookMetadata()).map((m) => m.bookId).sort()).toEqual([
+        'ab-1',
+        'ab-2',
+      ]);
+
+      // Replace bundle with fewer tracks — stale track must be deleted atomically
+      const meta1Replaced = {
+        ...meta1,
+        trackCount: 1,
+        totalSizeBytes: t1.sizeBytes,
+        totalDurationSeconds: 120,
+        tracks: [toInfo(t1)],
+      };
+      await upgradedService.putAudiobookBundle([t1], meta1Replaced);
+      expect((await upgradedService.getAudiobookTracksByBookId('ab-1')).map((t) => t.id)).toEqual([
+        'ab-1::t1',
+      ]);
+      expect(await upgradedService.getAudiobookTrackBlob('ab-1::t2')).toBeNull();
+
+      // Update lightweight metadata only
+      await upgradedService.putAudiobookMetadata({ ...meta1Replaced, positionSeconds: 42 });
+      const refreshedMeta = (await upgradedService.listAudiobookMetadata()).find(
+        (m) => m.bookId === 'ab-1'
+      );
+      expect(refreshedMeta?.positionSeconds).toBe(42);
+
+      // List asset sizes
+      const sizes = await upgradedService.listAudiobookFileSizes();
+      expect(sizes).toHaveLength(2);
+
+      // Delete single audiobook leaves other book intact
+      await upgradedService.deleteAudiobook('ab-1');
+      expect(await upgradedService.getAudiobookTracksByBookId('ab-1')).toEqual([]);
+      expect((await upgradedService.listAudiobookMetadata()).map((m) => m.bookId)).toEqual([
+        'ab-2',
+      ]);
+
+      // Clear all audiobooks
+      await upgradedService.clearAudiobooks();
+      expect(await upgradedService.getAudiobookTracksByBookId('ab-2')).toEqual([]);
+      expect(await upgradedService.listAudiobookMetadata()).toEqual([]);
 
       await new Promise<void>((resolve) => {
         const delReq = indexedDB.deleteDatabase(seedDbName);
