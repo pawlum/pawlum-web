@@ -25,6 +25,6 @@
 
 ## Atomic Tasks
 
-- [ ] **[Task 33B.1 — Smart Background Player Engine, Media Session API, Sleep Timer & Audio Bookmarks](./task-33b.1-background-player-media-session-and-sleep-timer.md)**
+- [x] **[Task 33B.1 — Smart Background Player Engine, Media Session API, Sleep Timer & Audio Bookmarks](./task-33b.1-background-player-media-session-and-sleep-timer.md)**
 - [ ] **[Task 33B.2 — Persistent Floating Mini-Player, Immersive `/listen/:id` View & Listen CTAs](./task-33b.2-mini-player-and-listen-page-ui.md)**
 - [ ] **[Task 33B.3 — Automatic Session Logging, eBook↔Audiobook Sync, Phase 33B E2E & Final `v3.6.0` Doc Sync](./task-33b.3-session-logging-sync-33b-e2e-and-doc-sync.md)**

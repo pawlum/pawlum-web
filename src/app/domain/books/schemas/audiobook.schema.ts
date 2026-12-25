@@ -43,6 +43,7 @@ export const AudiobookBookmarkSchema = z.object({
     .max(AUDIOBOOK_MAX_TRACKS - 1)
     .optional(),
   label: z.string().min(1).max(300),
+  note: z.string().min(1).max(1000).optional(),
   createdAt: z.string().min(1).max(64),
 });
 
