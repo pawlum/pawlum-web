@@ -75,6 +75,12 @@ export interface AudiobookPlayerI18n {
     sliderLabel: string;
     resetAction: string;
   };
+  sync: {
+    fromEbookPrompt: string;
+    fromPhysicalPrompt: string;
+    applyAction: string;
+    dismissAria: string;
+  };
 }
 
 export const ES_AUDIOBOOK_PLAYER: AudiobookPlayerI18n = {
@@ -153,5 +159,11 @@ export const ES_AUDIOBOOK_PLAYER: AudiobookPlayerI18n = {
     title: 'Velocidad',
     sliderLabel: 'Ajuste fino',
     resetAction: 'Restablecer 1.0×',
+  },
+  sync: {
+    fromEbookPrompt: 'Sincronizar desde el eBook ({percent}%)',
+    fromPhysicalPrompt: 'Sincronizar desde tu progreso ({percent}%)',
+    applyAction: 'Sincronizar',
+    dismissAria: 'Descartar sugerencia de sincronización',
   },
 };

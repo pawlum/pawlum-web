@@ -1,6 +1,6 @@
 # Phase 33B: Smart Background Player, Media Session API, Mini-Player, `/listen/:id` & Session Sync
 
-- **Status:** Planned (Follows Phase 33A)
+- **Status:** Completed (v3.6.0)
 - **Version Target:** `3.6.0` (final sub-phase bundled into the major `v3.6.0` release alongside Phase 32 & Phase 33A; do NOT bump `package.json` version)
 - **Branch:** `feat/phase-33b-background-player-media-session-and-listen-ui` (from `develop` after Phase 33A is merged)
 - **Target Scope:** 100% Open-Source Local-First Web (`AGPL-3.0`)
@@ -27,4 +27,4 @@
 
 - [x] **[Task 33B.1 — Smart Background Player Engine, Media Session API, Sleep Timer & Audio Bookmarks](./task-33b.1-background-player-media-session-and-sleep-timer.md)**
 - [x] **[Task 33B.2 — Persistent Floating Mini-Player, Immersive `/listen/:id` View & Listen CTAs](./task-33b.2-mini-player-and-listen-page-ui.md)**
-- [ ] **[Task 33B.3 — Automatic Session Logging, eBook↔Audiobook Sync, Phase 33B E2E & Final `v3.6.0` Doc Sync](./task-33b.3-session-logging-sync-33b-e2e-and-doc-sync.md)**
+- [x] **[Task 33B.3 — Automatic Session Logging, eBook↔Audiobook Sync, Phase 33B E2E & Final `v3.6.0` Doc Sync](./task-33b.3-session-logging-sync-33b-e2e-and-doc-sync.md)**

@@ -16,6 +16,7 @@ import type { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import {
   DEFAULT_SLEEP_TIMER_STATE,
+  type AudiobookFormatSyncPrompt,
   type AudiobookPlayerError,
   type SleepTimerState,
 } from '@features/audiobook/models/audiobook-player.model';
@@ -74,6 +75,7 @@ function createPlayerMock() {
     remainingBookSeconds: signal(2100),
     playbackRate: signal(1.25),
     sleepTimer: signal<SleepTimerState>({ ...DEFAULT_SLEEP_TIMER_STATE }),
+    formatSyncPrompt: signal<AudiobookFormatSyncPrompt | null>(null),
     hasPreviousChapter: signal(false),
     hasNextChapter: signal(true),
     hasPreviousTrack: signal(false),
@@ -96,6 +98,8 @@ function createPlayerMock() {
     startSleepTimer: vi.fn(),
     startEndOfChapterSleepTimer: vi.fn(),
     cancelSleepTimer: vi.fn(),
+    syncFromReferencePosition: vi.fn(async () => undefined),
+    dismissFormatSyncPrompt: vi.fn(),
   };
 }
 
@@ -227,6 +231,30 @@ describe('ListenPageComponent', () => {
     expect(
       fixture.nativeElement.querySelector('[data-testid="audiobook-chapters-drawer"]')
     ).toBeNull();
+  });
+
+  it('renders 1-click format sync prompt banner when delta > 2% and wires apply/dismiss actions', async () => {
+    playerMock.formatSyncPrompt.set({ source: 'ebook', fraction: 0.45, percent: 45 });
+
+    const fixture = TestBed.createComponent(ListenPageComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const banner = root.querySelector('[data-testid="listen-format-sync-banner"]');
+    expect(banner).not.toBeNull();
+    expect(banner?.textContent).toContain('45%');
+
+    (
+      root.querySelector('[data-testid="listen-format-sync-apply-btn"]') as HTMLButtonElement
+    ).click();
+    expect(playerMock.syncFromReferencePosition).toHaveBeenCalledTimes(1);
+
+    (
+      root.querySelector('[data-testid="listen-format-sync-dismiss-btn"]') as HTMLButtonElement
+    ).click();
+    expect(playerMock.dismissFormatSyncPrompt).toHaveBeenCalledTimes(1);
   });
 
   it('renders error state when audiobook cannot be loaded and navigates back to library', async () => {

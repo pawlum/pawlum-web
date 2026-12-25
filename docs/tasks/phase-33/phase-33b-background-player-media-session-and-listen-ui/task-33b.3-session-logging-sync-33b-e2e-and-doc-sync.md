@@ -1,7 +1,7 @@
 # Task 33B.3 — Automatic Session Logging, eBook↔Audiobook Sync, Phase 33B E2E & Final `v3.6.0` Doc Sync
 
 - **Phase:** 33B (Smart Background Player, Media Session API, Mini-Player, `/listen/:id` & Session Sync)
-- **Status:** Pending
+- **Status:** Completed (`v3.6.0`)
 - **Recommended Model:** Gemini 4 Neon (Medium) — `ReadingLog` integration, eBook/physical sync math, multi-viewport Playwright E2E, and final Tier-2 doc sync.
 
 ---

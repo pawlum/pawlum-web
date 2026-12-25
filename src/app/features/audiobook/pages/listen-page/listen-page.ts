@@ -28,6 +28,7 @@ import {
   LucideSkipForward,
   LucideVolume2,
   LucideVolumeX,
+  LucideX,
 } from '@core/icons/lucide-icons';
 import { BookstackTitleStrategy } from '@core/routing/bookstack-title.strategy';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
@@ -94,6 +95,7 @@ export class ListenPageComponent {
   protected readonly ListMusicIcon = LucideListMusic;
   protected readonly VolumeOnIcon = LucideVolume2;
   protected readonly VolumeOffIcon = LucideVolumeX;
+  protected readonly CloseIcon = LucideX;
 
   protected readonly routeBookId = signal<string | null>(null);
   protected readonly isInitializing = signal(true);
@@ -181,6 +183,17 @@ export class ListenPageComponent {
   protected readonly skipForwardAria = computed(() =>
     this.copy.t().listen.skipForwardAria.replace('{seconds}', String(this.skipForwardSeconds()))
   );
+  protected readonly formatSyncPromptText = computed(() => {
+    const prompt = this.player.formatSyncPrompt();
+    if (!prompt) {
+      return '';
+    }
+    const template =
+      prompt.source === 'ebook'
+        ? this.copy.t().sync.fromEbookPrompt
+        : this.copy.t().sync.fromPhysicalPrompt;
+    return template.replace('{percent}', String(prompt.percent));
+  });
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -222,7 +235,15 @@ export class ListenPageComponent {
     if (!id) {
       return;
     }
-    void this.router.navigate(['/books'], { queryParams: { book: id } });
+    void this.router.navigate(['/books'], { queryParams: { bookId: id } });
+  }
+
+  protected applyFormatSync(): void {
+    void this.player.syncFromReferencePosition();
+  }
+
+  protected dismissFormatSync(): void {
+    this.player.dismissFormatSyncPrompt();
   }
 
   protected toggleDrawer(drawer: Exclude<ListenDrawerId, null>): void {

@@ -77,4 +77,10 @@ export const EN_AUDIOBOOK_PLAYER: AudiobookPlayerI18n = {
     sliderLabel: 'Fine control',
     resetAction: 'Reset 1.0×',
   },
+  sync: {
+    fromEbookPrompt: 'Sync from eBook position ({percent}%)',
+    fromPhysicalPrompt: 'Sync from your progress ({percent}%)',
+    applyAction: 'Sync',
+    dismissAria: 'Dismiss sync suggestion',
+  },
 };

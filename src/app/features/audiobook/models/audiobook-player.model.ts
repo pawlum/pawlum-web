@@ -12,6 +12,12 @@ export interface AudiobookPlayerError {
   message: string;
 }
 
+export interface AudiobookFormatSyncPrompt {
+  source: 'ebook' | 'physical';
+  fraction: number;
+  percent: number;
+}
+
 export type SleepTimerMode = 'off' | 'minutes' | 'end-of-chapter';
 
 export type SleepTimerPresetMinutes = 15 | 30 | 45 | 60;

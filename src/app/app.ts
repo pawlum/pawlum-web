@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -72,6 +73,7 @@ import {
 export class App {
   private readonly destroyRef = inject(DestroyRef);
   private readonly environmentInjector = inject(EnvironmentInjector);
+  private readonly location = inject(Location);
   private readonly router = inject(Router);
   private readonly appPreferences = inject(AppPreferencesService);
   private readonly networkStatus = inject(NetworkStatusService);
@@ -88,9 +90,10 @@ export class App {
   protected readonly RefreshCwIcon = LucideRefreshCw;
   protected readonly CloseIcon = LucideX;
   protected readonly isFallbackTransitionActive = signal(false);
-  protected readonly isImmersiveRoute = signal(isImmersiveRoute(this.router.url));
+  private readonly initialRouteUrl = this.location.path() || this.router.url;
+  protected readonly isImmersiveRoute = signal(isImmersiveRoute(this.initialRouteUrl));
   protected readonly hasAudiobookSession = signal(hasPersistedAudiobookSession());
-  protected readonly currentUrl = signal(this.router.url);
+  protected readonly currentUrl = signal(this.initialRouteUrl);
   protected readonly showTopHeader = computed(
     () => this.appPreferences.showTopHeader() && isPrimaryHeaderRoute(this.currentUrl())
   );

@@ -2,8 +2,10 @@ import { AUDIOBOOK_SESSION_CHANGE_EVENT } from '@core/utils/audiobook-session.ut
 import { CoverBlobService } from '@core/services/cover-blob.service';
 import { extractIdbCoverBookId, isIdbCoverUrl } from '@core/utils/cover-blob.utils';
 import { AudiobookBookmark, AudiobookMetadataRecord } from '@domain/books/models/audiobook.model';
+import { Book, BookStatus } from '@domain/books/models/book.model';
 import { AudiobookStorageService } from '@domain/books/services/audiobook-storage.service';
 import { BooksService } from '@domain/books/services/books.service';
+import { applyAudiobookProgressToBook } from '@domain/books/utils/audiobook-sync.utils';
 import {
   PLAYER_STATE_STORAGE_KEY,
   PersistedAudiobookPlayerState,
@@ -113,6 +115,15 @@ export async function persistAudiobookPlaybackSnapshot(params: {
   bookmarks: AudiobookBookmark[];
   audiobookStorage: AudiobookStorageService;
   booksService: BooksService;
+  syncWithEbook?: boolean;
+  allowStatusTransition?: boolean;
+  hasStartedPlayback?: boolean;
+  markCompleted?: boolean;
+  onBookTransitioned?: (event: {
+    updatedBook: Book;
+    previousStatus: BookStatus;
+    transitionedToCompleted: boolean;
+  }) => void;
 }): Promise<AudiobookMetadataRecord> {
   const updatedMeta: AudiobookMetadataRecord = {
     ...params.metadata,
@@ -126,15 +137,34 @@ export async function persistAudiobookPlaybackSnapshot(params: {
     await params.audiobookStorage.updateMetadata(updatedMeta);
     const book = await params.booksService.getById(updatedMeta.bookId);
     if (book) {
-      await params.booksService.update(
-        updatedMeta.bookId,
+      const progressResult = applyAudiobookProgressToBook(
+        book,
+        updatedMeta.positionSeconds,
+        updatedMeta.totalDurationSeconds,
         {
-          ...book,
-          audiobook: buildAudiobookSummaryFromMetadata(updatedMeta),
-          updatedAt: updatedMeta.updatedAt,
-        },
-        { source: 'reader', skipUndo: true }
+          syncWithEbook: params.syncWithEbook === true,
+          allowStatusTransition: params.allowStatusTransition === true,
+          hasStartedPlayback: params.hasStartedPlayback === true,
+          markCompleted: params.markCompleted === true,
+          syncedAtIso: updatedMeta.updatedAt,
+        }
       );
+      const nextBook: Book = {
+        ...progressResult.updatedBook,
+        audiobook: buildAudiobookSummaryFromMetadata(updatedMeta),
+        updatedAt: updatedMeta.updatedAt,
+      };
+      await params.booksService.update(updatedMeta.bookId, nextBook, {
+        source: 'reader',
+        skipUndo: true,
+      });
+      if (progressResult.transitionedToCompleted && params.onBookTransitioned) {
+        params.onBookTransitioned({
+          updatedBook: nextBook,
+          previousStatus: book.status,
+          transitionedToCompleted: true,
+        });
+      }
     }
   } catch (err: unknown) {
     console.error('[AudiobookPlayerService] Failed to persist playback metadata:', err);

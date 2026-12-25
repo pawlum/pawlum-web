@@ -9,6 +9,8 @@ import {
 import { Book } from '@domain/books/models/book.model';
 import { AudiobookStorageService } from '@domain/books/services/audiobook-storage.service';
 import { BooksService } from '@domain/books/services/books.service';
+import { RatingReminderService } from '@domain/books/services/rating-reminder.service';
+import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { PLAYER_STATE_STORAGE_KEY } from '@features/audiobook/models/audiobook-player.model';
 import { AudiobookPlayerService } from './audiobook-player.service';
 
@@ -457,5 +459,70 @@ describe('AudiobookPlayerService', () => {
 
     mediaSessionHandlers.get('seekbackward')?.({ action: 'seekbackward' });
     await vi.waitFor(() => expect(player.currentGlobalSeconds()).toBe(60));
+  });
+
+  it('transitions pending -> reading on play, syncs eBook progress without altering totalPages, and triggers RatingReminderService on end', async () => {
+    const ratingReminder = TestBed.inject(RatingReminderService);
+    const notifySpy = vi.spyOn(ratingReminder, 'notifyBookCompleted');
+    const readingLogService = TestBed.inject(ReadingLogService);
+    await readingLogService.clearAll();
+
+    appPreferences.updatePreferences({
+      audiobookSyncWithEbook: true,
+      audiobookAutoLogSessions: true,
+      trackReadingTime: true,
+    });
+
+    await seedBookAndBundle({
+      status: 'pending',
+      totalPages: 500,
+      currentPage: 0,
+      ebook: {
+        format: 'epub',
+        fileName: 'mistborn.epub',
+        sizeBytes: 4096,
+        uploadedAt: '2026-12-25T10:00:00.000Z',
+        lastCfi: 'epubcfi(/6/4)',
+        progressFraction: 0.5,
+      },
+    });
+
+    await player.loadBook('book-1', false);
+    expect(player.formatSyncPrompt()).toEqual({ source: 'ebook', fraction: 0.5, percent: 50 });
+    expect((await booksService.getById('book-1'))?.status).toBe('pending');
+
+    await player.syncFromReferencePosition();
+    await vi.waitFor(() => expect(player.currentGlobalSeconds()).toBe(110));
+    expect(player.formatSyncPrompt()).toBeNull();
+
+    await player.play();
+    vi.advanceTimersByTime(120_000);
+    player.pause();
+
+    await vi.waitFor(async () => {
+      const updated = await booksService.getById('book-1');
+      expect(updated?.status).toBe('reading');
+      expect(updated?.totalPages).toBe(500);
+      expect(updated?.currentPage).toBe(250);
+      expect(updated?.ebook?.progressFraction).toBe(0.5);
+    });
+
+    const logs = await readingLogService.getByBookId('book-1');
+    expect(logs).toHaveLength(1);
+    expect(logs[0].timeSpentMinutes).toBe(2);
+    expect(logs[0].pagesRead).toBe(0);
+
+    // Seek to last track and complete playback
+    await player.seekToGlobalSeconds(200);
+    await player.play();
+    audioInstances[0].dispatch('ended');
+
+    await vi.waitFor(async () => {
+      const finished = await booksService.getById('book-1');
+      expect(finished?.status).toBe('completed');
+      expect(finished?.totalPages).toBe(500);
+      expect(finished?.currentPage).toBe(500);
+      expect(notifySpy).toHaveBeenCalledTimes(1);
+    });
   });
 });

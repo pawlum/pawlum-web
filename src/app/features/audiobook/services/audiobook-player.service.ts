@@ -11,8 +11,16 @@ import {
 import { AUDIOBOOK_MAX_BOOKMARKS } from '@domain/books/schemas/audiobook-summary.schema';
 import { AudiobookStorageService } from '@domain/books/services/audiobook-storage.service';
 import { BooksService } from '@domain/books/services/books.service';
+import { RatingReminderService } from '@domain/books/services/rating-reminder.service';
+import {
+  computeListeningFraction,
+  resolveAudiobookSecondsFromFraction,
+  resolveBookReferenceFraction,
+  shouldOfferFormatSync,
+} from '@domain/books/utils/audiobook-sync.utils';
 import {
   ActiveAudiobookState,
+  AudiobookFormatSyncPrompt,
   AudiobookPlayerError,
   POSITION_PERSIST_INTERVAL_MS,
   PREVIOUS_RESTART_THRESHOLD_SECONDS,
@@ -20,6 +28,7 @@ import {
   PlayerPlaybackState,
 } from '@features/audiobook/models/audiobook-player.model';
 import { AudiobookAudioDeck } from '@features/audiobook/services/audiobook-audio-deck';
+import { AudiobookSessionTrackerService } from '@features/audiobook/services/audiobook-session-tracker.service';
 import { AudiobookSleepTimerController } from '@features/audiobook/services/audiobook-sleep-timer';
 import {
   clearPersistedPlayerState,
@@ -59,12 +68,18 @@ export class AudiobookPlayerService {
   private readonly booksService = inject(BooksService);
   private readonly coverBlob = inject(CoverBlobService);
   private readonly appPreferences = inject(AppPreferencesService);
+  private readonly sessionTracker = inject(AudiobookSessionTrackerService);
+  private readonly ratingReminder = inject(RatingReminderService);
 
   private retainedCoverBookId: string | null = null;
   private loadGeneration = 0;
   private pausedAtMs: number | null = null;
   private lastPersistTimestampMs = 0;
-  private readonly pageHideListener = (): void => this.flushPersistence();
+  private hasPlayedActiveBook = false;
+  private readonly pageHideListener = (): void => {
+    void this.sessionTracker.flush();
+    this.flushPersistence();
+  };
 
   private readonly deck = new AudiobookAudioDeck(this.document, this.audiobookStorage, {
     onTimeUpdate: (offset) => this.handleTimeUpdate(offset),
@@ -74,6 +89,11 @@ export class AudiobookPlayerService {
       if (this.playbackState() !== 'idle') {
         this.playbackState.set('playing');
         setMediaSessionPlaybackState('playing');
+        const id = this.activeBookId();
+        if (id) {
+          this.hasPlayedActiveBook = true;
+          this.sessionTracker.startOrResume(id);
+        }
       }
     },
     onPause: () => {
@@ -81,6 +101,7 @@ export class AudiobookPlayerService {
         this.pausedAtMs = Date.now();
         this.playbackState.set('paused');
         setMediaSessionPlaybackState('paused');
+        void this.sessionTracker.pause();
         this.flushPersistence();
       }
     },
@@ -123,6 +144,7 @@ export class AudiobookPlayerService {
   readonly volume = signal(1);
   readonly isMuted = signal(false);
   readonly sleepTimer = this.sleepController.state.asReadonly();
+  readonly formatSyncPrompt = signal<AudiobookFormatSyncPrompt | null>(null);
   readonly error = signal<AudiobookPlayerError | null>(null);
 
   readonly hasActiveBook = computed(() => this.activeBookId() !== null);
@@ -207,6 +229,7 @@ export class AudiobookPlayerService {
       return false;
     }
     if (this.activeBookId() && this.activeBookId() !== bookId) {
+      void this.sessionTracker.stop();
       this.flushPersistence();
       this.sleepController.cancel();
     }
@@ -214,6 +237,8 @@ export class AudiobookPlayerService {
     const generation = ++this.loadGeneration;
     this.error.set(null);
     this.pausedAtMs = null;
+    this.hasPlayedActiveBook = false;
+    this.formatSyncPrompt.set(null);
     this.playbackState.set('loading');
 
     const totalDuration = resolveTotalDurationSeconds(
@@ -241,6 +266,12 @@ export class AudiobookPlayerService {
     this.currentTrackOffsetSeconds.set(loc.trackOffsetSeconds);
     this.currentGlobalSeconds.set(loc.clampedGlobalSeconds);
     this.playbackRate.set(rate);
+
+    const refProgress = resolveBookReferenceFraction(book);
+    const listeningFraction = computeListeningFraction(loc.clampedGlobalSeconds, totalDuration);
+    if (refProgress && shouldOfferFormatSync(listeningFraction, refProgress.fraction)) {
+      this.formatSyncPrompt.set(refProgress);
+    }
 
     this.releaseRetainedCover();
     const cover = await resolveAudiobookCoverArtwork({
@@ -308,8 +339,17 @@ export class AudiobookPlayerService {
     try {
       await this.deck.play();
       this.error.set(null);
+      this.hasPlayedActiveBook = true;
       this.playbackState.set('playing');
       setMediaSessionPlaybackState('playing');
+      const id = this.activeBookId();
+      if (id) {
+        this.sessionTracker.startOrResume(id);
+        const book = this.booksService.books().find((item) => item.id === id);
+        if (book?.status === 'pending') {
+          void this.persistMetadata(this.bookmarks());
+        }
+      }
       this.syncMediaSessionPosition();
     } catch (err: unknown) {
       this.setError(
@@ -327,6 +367,7 @@ export class AudiobookPlayerService {
       this.playbackState.set('paused');
       setMediaSessionPlaybackState('paused');
     }
+    void this.sessionTracker.pause();
     this.flushPersistence();
   }
 
@@ -494,8 +535,28 @@ export class AudiobookPlayerService {
     return true;
   }
 
+  async syncFromReferencePosition(): Promise<void> {
+    const prompt = this.formatSyncPrompt();
+    if (!prompt || !this.activeBookId()) {
+      return;
+    }
+    const targetSeconds = resolveAudiobookSecondsFromFraction(
+      prompt.fraction,
+      this.totalDurationSeconds()
+    );
+    this.formatSyncPrompt.set(null);
+    await this.seekToGlobalSeconds(targetSeconds);
+  }
+
+  dismissFormatSyncPrompt(): void {
+    this.formatSyncPrompt.set(null);
+  }
+
   closePlayer(): void {
-    if (this.hasActiveBook()) this.flushPersistence();
+    if (this.hasActiveBook()) {
+      void this.sessionTracker.stop();
+      this.flushPersistence();
+    }
     this.teardown();
     this.activeBookId.set(null);
     this.activeBookTitle.set('');
@@ -511,6 +572,8 @@ export class AudiobookPlayerService {
     this.currentGlobalSeconds.set(0);
     this.totalDurationSeconds.set(0);
     this.pausedAtMs = null;
+    this.hasPlayedActiveBook = false;
+    this.formatSyncPrompt.set(null);
     this.error.set(null);
     this.playbackState.set('idle');
     clearPersistedPlayerState();
@@ -579,8 +642,9 @@ export class AudiobookPlayerService {
     this.currentGlobalSeconds.set(this.totalDurationSeconds());
     this.playbackState.set('ended');
     setMediaSessionPlaybackState('paused');
+    void this.sessionTracker.pause();
     this.syncMediaSessionPosition();
-    this.flushPersistence();
+    this.flushPersistence({ markCompleted: true });
   }
 
   private getBaseVolume(): number {
@@ -640,15 +704,22 @@ export class AudiobookPlayerService {
     });
   }
 
-  private flushPersistence(): void {
+  private flushPersistence(options?: { markCompleted?: boolean }): void {
     this.lastPersistTimestampMs = Date.now();
     this.saveLocalSnapshot();
-    void this.persistMetadata(this.bookmarks());
+    void this.persistMetadata(this.bookmarks(), options);
   }
 
-  private async persistMetadata(bookmarks: AudiobookBookmark[]): Promise<void> {
+  private async persistMetadata(
+    bookmarks: AudiobookBookmark[],
+    options?: { markCompleted?: boolean }
+  ): Promise<void> {
     const meta = this.metadata();
     if (!meta || !this.activeBookId()) return;
+    const allowStatusTransition =
+      options?.markCompleted === true ||
+      this.hasPlayedActiveBook ||
+      this.currentGlobalSeconds() > 0;
     this.metadata.set(
       await persistAudiobookPlaybackSnapshot({
         metadata: meta,
@@ -657,6 +728,15 @@ export class AudiobookPlayerService {
         bookmarks,
         audiobookStorage: this.audiobookStorage,
         booksService: this.booksService,
+        syncWithEbook: this.appPreferences.audiobookSyncWithEbook(),
+        allowStatusTransition,
+        hasStartedPlayback: this.hasPlayedActiveBook,
+        markCompleted: options?.markCompleted === true,
+        onBookTransitioned: ({ updatedBook, previousStatus, transitionedToCompleted }) => {
+          if (transitionedToCompleted) {
+            this.ratingReminder.notifyBookCompleted(updatedBook, previousStatus);
+          }
+        },
       })
     );
   }
