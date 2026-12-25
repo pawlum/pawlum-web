@@ -218,6 +218,7 @@ export interface BooksDetailI18n {
     attachedSectionTitle: string;
     noFileAttached: string;
     attachAction: string;
+    listenAction: string;
     replaceAction: string;
     removeAction: string;
     confirmReplaceTitle: string;
@@ -520,6 +521,7 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     attachedSectionTitle: 'Audiolibro vinculado',
     noFileAttached: 'Sin audiolibro vinculado.',
     attachAction: 'Adjuntar audio',
+    listenAction: 'Escuchar',
     replaceAction: 'Reemplazar',
     removeAction: 'Quitar audio',
     confirmReplaceTitle: '¿Reemplazar audiolibro?',

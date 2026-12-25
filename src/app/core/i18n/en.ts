@@ -1,4 +1,3 @@
-import { EN_ABOUT } from './domains/about.en.i18n';
 import { EN_ANALYTICS } from './domains/analytics.en.i18n';
 import { EN_BOOKS } from './domains/books.en.i18n';
 import { EN_DASHBOARD } from './domains/dashboard.en.i18n';
@@ -17,7 +16,6 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
   ...EN_ANALYTICS,
   ...EN_SERIES,
   ...EN_SETTINGS,
-  ...EN_ABOUT,
   ...EN_READER,
   ...EN_ENTITY_SHARE,
   ...EN_EXPLORE,

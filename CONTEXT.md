@@ -27,7 +27,7 @@ src/
 ├── styles.css                                 # Tailwind v4 @theme entry importing modular styles/
 ├── styles/                                    # fonts.css, tokens.base.css, accents.css, themes/{editorial,minimal,feline}.theme.css
 └── app/
-    ├── app.config.ts / app.routes.ts          # Root config & lazy routes (/, /books, /series, /explore, /stats, /settings, /about, /reader/:id)
+    ├── app.config.ts / app.routes.ts          # Root config & lazy routes (/, /books, /series, /explore, /stats, /settings, /about, /reader/:id, /listen/:id)
     ├── app.ts / app.html                      # Shell (<app-sidebar>, <app-top-header>, <main>, <app-bottom-nav>, @defer modals)
     ├── core/                                  # @core/* — zero domain/feature imports
     │   ├── zod-config.ts                      # Global Zod jitless: true config
@@ -39,7 +39,7 @@ src/
     │   ├── routing/bookstack-title.strategy.ts
     │   ├── schemas/app-preferences.schema.ts
     │   ├── services/                          # app-preferences, confirm-dialog, cover-blob, cover-color, dock-position, keyboard-shortcuts, metadata-cache, network-status, pwa-install, storage-adapter (+ idb/binary/audiobook/prefs utils), tab-sync, theme, ui-state, undo-history
-    │   └── utils/                             # date-formatter.ts, device-input.utils.ts, dock-snap.utils.ts, header-route.utils.ts
+    │   └── utils/                             # audiobook-session.utils.ts, date-formatter.ts, device-input.utils.ts, dock-snap.utils.ts, header-route.utils.ts
     ├── shared/                                # @shared/* — zero feature imports
     │   ├── components/{annual-goal-editor-modal,day-activity-modal,entity-share-modal,reading-familiar,reading-sessions-history-modal,reading-speed-test-modal,reading-streak-modal,streak-flame-icon,top-header,ui-select}/
     │   ├── data/reading-speed-passages.ts     # Curated bilingual es/en passages + 3 MCQs each
@@ -47,7 +47,7 @@ src/
     │   ├── schemas/entity-share-snapshot.schema.ts  # Zod v4 portable book/saga share snapshots
     │   └── utils/{book-display,entity-share-card,reading-speed,streak-tier,web-share}.utils.ts
     ├── domain/                                # @domain/* — zero feature imports
-    │   ├── books/{models,schemas,services,utils}/   # book.model, ebook.model, audiobook.model, audiobook{,-summary}.schema, reading-goals.schema, books.service (+ addMany, books-mutation/books-cascade utils), audiobook-storage.service (lazy), ebook-storage.service, rating-reminder.service (+ rating-reminder.utils), reading-log.service, ebook-sync.utils, genre-taxonomy.{data,utils}, tag-normalization.utils, temporal-bounds.utils
+    │   ├── books/{models,schemas,services,utils}/   # book.model, ebook.model, audiobook.model, audiobook{,-summary}.schema, reading-goals.schema, books.service (+ addMany, books-mutation/books-cascade utils), audiobook-storage.service (lazy), audiobook-sync.utils, ebook-storage.service, rating-reminder.service (+ rating-reminder.utils), reading-log.service, ebook-sync.utils, genre-taxonomy.{data,utils}, tag-normalization.utils, temporal-bounds.utils
     │   └── series/{models,schemas,services,utils}/  # series.model, series.schema, series.service, series.utils
     └── features/                              # @features/*
         ├── dashboard/                         # (/) pages/dashboard-page, utils/{streak-tier,monthly-activity}.utils.ts, components/{currently-reading-hero (+ yarn-progress-bar),reading-streak-widget,annual-goal-card,monthly-activity-widget,discovery-shelf-widget,recent-activity-feed}
@@ -63,10 +63,11 @@ src/
         ├── explore/                           # (/explore) models/{explore,explore-recommendations,explore-saga}.model.ts, schemas/{explore,explore-author,explore-recommendations,explore-saga}.schema.ts, services/{author-profile,explore-background-enrichment,explore-discovery,explore-saga,local-recommendations.provider}.service.ts, utils/{author-bibliography,curated-sagas-by-genre.data,explore-fusion,explore-genre-normalization,explore-library-lookup,explore-providers,explore-saga-providers,reader-taste-profile}.utils.ts, components/{author-detail-modal,explore-search-bar,explore-book-card,explore-author-panel,explore-book-preview-modal,explore-saga-card,explore-saga-preview-modal}, pages/explore-page/
         ├── series/                            # (/series) styles/saga-showcase.css (lazy), models/series-metadata-lookup.model.ts, services/series-metadata-lookup.service.ts, components/{toolbar,advanced-filters-modal,saga-bento-card,saga-segmented-progress,saga-detail-modal}, pages/series-page/
         ├── settings/                          # (/settings) models/{backup-crypto,cover-enrichment,data-health,data-portability,ereader-import,local-folder-sync,portability-worker,settings-navigation (+ search-entries-core/data)}, schemas/{backup,ereader-import}.schema.ts, services/{cover-enrichment,data-health,data-portability,ereader-import,kobo-sqlite-parser,local-folder-sync,metadata-auto-sync,portability-worker}, workers/{kobo-sqlite,portability}.worker.ts, utils/{backup-crypto,passphrase-strength,backup-merge,cover-enrichment-merge,cover-visual-assistant,csv-catalog,csv-external-presets,csv-primitives,data-health-analyzers,data-portability-{covers,export,format,import,import-runner,reset,storage,stores},ebook-export-tree,ereader-matching,kobo-highlights-parser,kobo-sqlite-mapper,koreader-parser,local-folder-sync,metadata-audit,storage-breakdown,zip-archive,zip-backup-{export,import,integrity,restore},zip-backup}.utils.ts, components/{16 panels incl. settings-audiobook-section, storage-audiobook-manager + @defer ereader-import-modal}, pages/settings-page/
-        ├── about/pages/about-page/            # (/about)
+        ├── about/                             # (/about) i18n/about-i18n.service.ts (lazy), pages/about-page/
+        ├── audiobook/                         # (/listen/:id + @defer mini-player) i18n/, models/audiobook-player.model.ts, services/{audiobook-audio-deck,audiobook-player.service,audiobook-session-tracker.service,audiobook-sleep-timer}.ts, utils/{audiobook-audio-element,audiobook-playback,audiobook-player-persistence,media-session-bridge}.utils.ts, components/{audiobook-mini-player,audiobook-chapters-drawer,audiobook-bookmarks-drawer,audiobook-sleep-timer-sheet,audiobook-speed-sheet}/, pages/listen-page/
         └── reader/                            # (/reader/:id) models/reader.model.ts, services/{reader-calibration-sync,reader-loader,reader-persistence,reader-session-tracker,reader-ui,reader-undo-coordinator}.service.ts, utils/{foliate-mount,foliate-sanitizer,foliate-view-helpers,reader-bookmarks,reader-browser,reader-calibration,reader-iframe-gestures,reader-keyboard,reader-progress,reader-stylesheet,reader-tap-zone}.utils.ts, components/{viewport,hud,toc-drawer,search-drawer,bookmarks-drawer,appearance-panel,selection-popover}, pages/reader-page/
 
-tests/e2e/                                     # 44 Playwright specs (+ fixtures/sample-book.epub)
+tests/e2e/                                     # 45 Playwright specs (+ fixtures/sample-book.epub)
 assets/wasm/                                   # Copied at build: zxing_reader.wasm, sql-wasm.wasm (lazy sql.js worker)
 public/fonts/                                  # 5 vendored offline Latin .woff2 fonts (~166 KB, CSP font-src 'self')
 public/theme-init.js                           # Synchronous pre-paint theme/accent/reduced-motion/content-width IIFE

@@ -225,6 +225,34 @@ describe('ReadingStatsService', () => {
     expect(streak.weeklyActivity[6].active).toBe(false);
   });
 
+  it('should count audiobook time-only reading logs toward active streak days', () => {
+    const statsService = TestBed.inject(ReadingStatsService);
+    const refDate = new Date('2026-03-11T12:00:00');
+    const logs: ReadingLog[] = [
+      {
+        id: 'audio-b1-2026-03-10',
+        bookId: 'b-1',
+        date: '2026-03-10',
+        pagesRead: 0,
+        timeSpentMinutes: 25,
+        createdAt: '',
+      },
+      {
+        id: 'audio-b1-2026-03-11',
+        bookId: 'b-1',
+        date: '2026-03-11',
+        pagesRead: 0,
+        timeSpentMinutes: 15,
+        createdAt: '',
+      },
+    ];
+
+    const streak = statsService.calculateStreakInfo(logs, refDate);
+    expect(streak.hasReadToday).toBe(true);
+    expect(streak.currentStreak).toBe(2);
+    expect(streak.longestStreak).toBe(2);
+  });
+
   it('should compute annual progress accurately for books and pages in target year', () => {
     const statsService = TestBed.inject(ReadingStatsService);
     const refDate = new Date('2026-06-15T12:00:00');

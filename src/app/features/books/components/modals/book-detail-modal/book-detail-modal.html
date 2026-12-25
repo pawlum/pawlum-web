@@ -477,6 +477,19 @@
                   </div>
                 </div>
 
+                <button
+                  type="button"
+                  data-testid="detail-listen-audiobook-cta"
+                  (click)="openAudiobook(currentBook.id)"
+                  [attr.aria-label]="
+                    i18n.t().audiobookAttach.listenAction + ': ' + currentBook.title
+                  "
+                  class="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+                >
+                  <svg [lucideIcon]="Headphones" [size]="15" aria-hidden="true"></svg>
+                  <span>{{ i18n.t().audiobookAttach.listenAction }}</span>
+                </button>
+
                 <div data-testid="detail-audiobook-actions" class="grid grid-cols-2 gap-2">
                   <button
                     type="button"

@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -26,6 +27,13 @@ import { NetworkStatusService } from './core/services/network-status.service';
 import { PwaLifecycleService } from './core/services/pwa-lifecycle.service';
 import { UiStateService } from './core/services/ui-state.service';
 import { getSnapPreviewRect } from './core/utils/dock-snap.utils';
+import {
+  AUDIOBOOK_PLAYER_STATE_KEY,
+  AUDIOBOOK_SESSION_CHANGE_EVENT,
+  hasPersistedAudiobookSession,
+} from './core/utils/audiobook-session.utils';
+import { isImmersiveRoute } from './core/utils/header-route.utils';
+import { AudiobookMiniPlayerComponent } from '@features/audiobook/components/audiobook-mini-player/audiobook-mini-player';
 import { TopHeaderComponent, isPrimaryHeaderRoute } from '@shared/components/top-header/top-header';
 import { ReadingFamiliarComponent } from '@shared/components/reading-familiar/reading-familiar';
 import { ReadingStreakModalComponent } from '@shared/components/reading-streak-modal/reading-streak-modal';
@@ -55,6 +63,7 @@ import {
     AuthorDetailModal,
     CommandPaletteComponent,
     ConfirmDialogComponent,
+    AudiobookMiniPlayerComponent,
     LucideDynamicIcon,
   ],
   templateUrl: './app.html',
@@ -64,6 +73,7 @@ import {
 export class App {
   private readonly destroyRef = inject(DestroyRef);
   private readonly environmentInjector = inject(EnvironmentInjector);
+  private readonly location = inject(Location);
   private readonly router = inject(Router);
   private readonly appPreferences = inject(AppPreferencesService);
   private readonly networkStatus = inject(NetworkStatusService);
@@ -80,8 +90,10 @@ export class App {
   protected readonly RefreshCwIcon = LucideRefreshCw;
   protected readonly CloseIcon = LucideX;
   protected readonly isFallbackTransitionActive = signal(false);
-  protected readonly isReaderRoute = signal(this.isReaderUrl(this.router.url));
-  protected readonly currentUrl = signal(this.router.url);
+  private readonly initialRouteUrl = this.location.path() || this.router.url;
+  protected readonly isImmersiveRoute = signal(isImmersiveRoute(this.initialRouteUrl));
+  protected readonly hasAudiobookSession = signal(hasPersistedAudiobookSession());
+  protected readonly currentUrl = signal(this.initialRouteUrl);
   protected readonly showTopHeader = computed(
     () => this.appPreferences.showTopHeader() && isPrimaryHeaderRoute(this.currentUrl())
   );
@@ -91,7 +103,7 @@ export class App {
     isReadingFamiliarVisible(
       this.appPreferences.readingFamiliarMode(),
       this.appPreferences.themePack(),
-      this.isReaderRoute()
+      this.isImmersiveRoute()
     )
   );
   protected readonly hasFamiliarOverlayAbove = computed(
@@ -99,7 +111,8 @@ export class App {
       this.pwaLifecycle.isUpdateAvailable() ||
       Boolean(this.uiState.toastMessage()) ||
       this.isStreakModalOpen() ||
-      this.ratingReminder.activePromptBookId() !== null
+      this.ratingReminder.activePromptBookId() !== null ||
+      this.hasAudiobookSession()
   );
   protected readonly readingFamiliarSnapshot = computed<ReadingFamiliarSnapshot>(() => {
     const today = this.formatLocalToday();
@@ -127,6 +140,14 @@ export class App {
   private ratingReminderIdleHandle: number | null = null;
   private ratingReminderFallbackTimerId: ReturnType<typeof setTimeout> | null = null;
   private readonly surfacedReminderBookIds = new Set<string>();
+  private readonly onAudiobookSessionChange = (): void => {
+    this.hasAudiobookSession.set(hasPersistedAudiobookSession());
+  };
+  private readonly onWindowStorage = (event: StorageEvent): void => {
+    if (event.key === AUDIOBOOK_PLAYER_STATE_KEY || event.key === null) {
+      this.hasAudiobookSession.set(hasPersistedAudiobookSession());
+    }
+  };
 
   constructor() {
     effect(() => {
@@ -149,43 +170,42 @@ export class App {
       )
       .subscribe((event) => {
         this.currentUrl.set(event.urlAfterRedirects);
-        this.isReaderRoute.set(this.isReaderUrl(event.urlAfterRedirects));
+        this.isImmersiveRoute.set(isImmersiveRoute(event.urlAfterRedirects));
       });
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener(AUDIOBOOK_SESSION_CHANGE_EVENT, this.onAudiobookSessionChange);
+      window.addEventListener('storage', this.onWindowStorage);
+    }
 
     this.scheduleMetadataAutoSyncCheck();
     this.scheduleFolderSyncCheck();
     this.scheduleRatingReminderCheck();
 
     this.destroyRef.onDestroy(() => {
-      if (this.fallbackRafId !== null && typeof cancelAnimationFrame === 'function') {
+      if (this.fallbackRafId !== null && typeof cancelAnimationFrame === 'function')
         cancelAnimationFrame(this.fallbackRafId);
-      }
-      if (this.autoSyncIdleHandle !== null && typeof window !== 'undefined') {
-        const idleWin = window as unknown as { cancelIdleCallback?: (h: number) => void };
-        idleWin.cancelIdleCallback?.(this.autoSyncIdleHandle);
-      }
-      if (this.autoSyncFallbackTimerId !== null) {
-        clearTimeout(this.autoSyncFallbackTimerId);
-      }
-      if (this.folderSyncIdleHandle !== null && typeof window !== 'undefined') {
-        const idleWin = window as unknown as { cancelIdleCallback?: (h: number) => void };
-        idleWin.cancelIdleCallback?.(this.folderSyncIdleHandle);
-      }
-      if (this.folderSyncFallbackTimerId !== null) {
-        clearTimeout(this.folderSyncFallbackTimerId);
-      }
-      if (this.ratingReminderIdleHandle !== null && typeof window !== 'undefined') {
-        const idleWin = window as unknown as { cancelIdleCallback?: (h: number) => void };
-        idleWin.cancelIdleCallback?.(this.ratingReminderIdleHandle);
-      }
-      if (this.ratingReminderFallbackTimerId !== null) {
+      if (this.autoSyncIdleHandle !== null && typeof window !== 'undefined')
+        (window as unknown as { cancelIdleCallback?: (h: number) => void }).cancelIdleCallback?.(
+          this.autoSyncIdleHandle
+        );
+      if (this.autoSyncFallbackTimerId !== null) clearTimeout(this.autoSyncFallbackTimerId);
+      if (this.folderSyncIdleHandle !== null && typeof window !== 'undefined')
+        (window as unknown as { cancelIdleCallback?: (h: number) => void }).cancelIdleCallback?.(
+          this.folderSyncIdleHandle
+        );
+      if (this.folderSyncFallbackTimerId !== null) clearTimeout(this.folderSyncFallbackTimerId);
+      if (this.ratingReminderIdleHandle !== null && typeof window !== 'undefined')
+        (window as unknown as { cancelIdleCallback?: (h: number) => void }).cancelIdleCallback?.(
+          this.ratingReminderIdleHandle
+        );
+      if (this.ratingReminderFallbackTimerId !== null)
         clearTimeout(this.ratingReminderFallbackTimerId);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener(AUDIOBOOK_SESSION_CHANGE_EVENT, this.onAudiobookSessionChange);
+        window.removeEventListener('storage', this.onWindowStorage);
       }
     });
-  }
-
-  private isReaderUrl(url: string): boolean {
-    return url === '/reader' || url.startsWith('/reader/');
   }
 
   private formatLocalToday(): string {
@@ -290,7 +310,7 @@ export class App {
 
     const triggerReminderCheck = (): void => {
       if (
-        this.isReaderRoute() ||
+        this.isImmersiveRoute() ||
         this.booksService.isCreateModalOpen() ||
         this.uiState.selectedAuthorName() !== null ||
         this.isStreakModalOpen() ||
@@ -362,7 +382,7 @@ export class App {
 
   protected readonly mainOffsetClasses = computed(() => {
     const enterClass = this.isFallbackTransitionActive() ? ' page-enter' : '';
-    if (this.isReaderRoute()) {
+    if (this.isImmersiveRoute()) {
       return enterClass.trim();
     }
 

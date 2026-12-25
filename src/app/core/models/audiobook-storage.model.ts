@@ -49,6 +49,7 @@ export interface AudiobookMetadataBookmark {
   positionSeconds: number;
   trackIndex?: number;
   label: string;
+  note?: string;
   createdAt: string;
 }
 

@@ -632,6 +632,11 @@ export class BookDetailModalComponent implements OnDestroy {
     void this.router.navigate(['/reader', bookId]);
   }
 
+  protected openAudiobook(bookId: string): void {
+    this.closed.emit();
+    void this.router.navigate(['/listen', bookId]);
+  }
+
   protected openReaderAtCfi(bookId: string, cfi: string): void {
     this.closed.emit();
     void this.router.navigate(['/reader', bookId], { queryParams: { cfi } });

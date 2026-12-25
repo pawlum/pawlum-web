@@ -1,0 +1,123 @@
+<div
+  class="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="audiobook-sleep-title"
+  data-testid="audiobook-sleep-timer-sheet"
+  tabindex="-1"
+  (keydown.escape)="close()"
+  (click)="onBackdropClick($event)"
+>
+  <div class="w-full max-w-md rounded-2xl border border-subtle bg-surface p-5 shadow-2xl">
+    <header class="flex items-center justify-between gap-3">
+      <div class="flex min-w-0 items-center gap-2">
+        <svg
+          [lucideIcon]="MoonIcon"
+          [size]="18"
+          class="shrink-0 text-accent"
+          aria-hidden="true"
+        ></svg>
+        <h2 id="audiobook-sleep-title" class="truncate font-editorial text-lg font-bold text-ink">
+          {{ copy.t().sleepTimer.title }}
+        </h2>
+      </div>
+      <button
+        type="button"
+        data-testid="sleep-sheet-close-btn"
+        (click)="close()"
+        [attr.aria-label]="copy.t().listen.closeDrawerAria"
+        class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+      >
+        <svg [lucideIcon]="CloseIcon" [size]="20" aria-hidden="true"></svg>
+      </button>
+    </header>
+
+    @if (isActive()) {
+      <div
+        data-testid="sleep-timer-active-banner"
+        class="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-accent/35 bg-accent-soft px-4 py-3"
+      >
+        <div>
+          <p class="text-[11px] font-semibold text-accent-soft-text/80 uppercase">
+            {{ copy.t().sleepTimer.activeLabel }}
+          </p>
+          <p class="font-mono text-xl font-bold text-accent-soft-text tabular-nums">
+            {{ countdownLabel() }}
+          </p>
+        </div>
+        <button
+          type="button"
+          data-testid="sleep-timer-cancel-btn"
+          (click)="cancelTimer()"
+          class="inline-flex min-h-[44px] items-center rounded-xl border border-accent/40 bg-surface px-3.5 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+        >
+          {{ copy.t().sleepTimer.cancelAction }}
+        </button>
+      </div>
+    } @else {
+      <p class="mt-2 text-xs text-ink-secondary">{{ copy.t().sleepTimer.inactiveHint }}</p>
+    }
+
+    <div class="mt-4 grid grid-cols-2 gap-2">
+      @for (minutes of presets; track minutes) {
+        <button
+          type="button"
+          [attr.data-testid]="'sleep-preset-' + minutes"
+          (click)="selectPreset(minutes)"
+          class="inline-flex min-h-[44px] items-center justify-center rounded-2xl border border-subtle bg-surface-subtle/60 px-3 text-sm font-bold text-ink tabular-nums transition-colors hover:border-accent/50 hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        >
+          {{ minutes }} {{ copy.t().sleepTimer.minutesSuffix }}
+        </button>
+      }
+      <button
+        type="button"
+        data-testid="sleep-preset-end-of-chapter"
+        (click)="selectEndOfChapter()"
+        class="col-span-2 inline-flex min-h-[44px] items-center justify-center rounded-2xl border border-accent/35 bg-accent-soft/60 px-3 text-sm font-bold text-accent-soft-text transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      >
+        {{ copy.t().sleepTimer.endOfChapterLabel }}
+      </button>
+    </div>
+
+    <form (submit)="startCustomTimer($event)" class="mt-4 flex items-end gap-2">
+      <div class="min-w-0 flex-1">
+        <label for="sleep-timer-custom-minutes" class="field-label">
+          {{ copy.t().sleepTimer.customLabel }}
+        </label>
+        <input
+          id="sleep-timer-custom-minutes"
+          name="sleepTimerCustomMinutes"
+          type="number"
+          [min]="minMinutes"
+          [max]="maxMinutes"
+          [value]="customMinutesDraft()"
+          (input)="onCustomMinutesInput($event)"
+          [placeholder]="copy.t().sleepTimer.customPlaceholder"
+          class="field-input min-h-[44px] tabular-nums"
+        />
+      </div>
+      <button
+        type="submit"
+        data-testid="sleep-custom-start-btn"
+        class="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-accent px-4 text-xs font-bold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+      >
+        {{ copy.t().sleepTimer.customStartAction }}
+      </button>
+    </form>
+
+    <label
+      for="sleep-timer-fade-out"
+      class="mt-4 flex min-h-[44px] cursor-pointer items-center gap-2.5 text-xs font-medium text-ink-secondary"
+    >
+      <input
+        id="sleep-timer-fade-out"
+        name="sleepTimerFadeOut"
+        type="checkbox"
+        [checked]="fadeOutEnabled()"
+        (change)="onFadeOutChange($event)"
+        class="h-4 w-4 rounded border-strong text-accent focus:ring-accent"
+      />
+      <span>{{ copy.t().sleepTimer.fadeOutLabel }}</span>
+    </label>
+  </div>
+</div>

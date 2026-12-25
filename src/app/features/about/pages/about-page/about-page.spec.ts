@@ -39,9 +39,10 @@ describe('AboutPage', () => {
     expect(root.textContent).toContain('Web personal');
 
     await i18n.setLocale('en');
-    fixture.detectChanges();
-
-    expect(root.querySelector('h1')?.textContent?.trim()).toBe('About Pawlum');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(root.querySelector('h1')?.textContent?.trim()).toBe('About Pawlum');
+    });
     expect(root.textContent).toContain('Local-First Manifesto');
     expect(root.textContent).toContain('Privacy & Device Permissions');
     expect(root.textContent).toContain('Legal Notice, License & Attributions');
@@ -112,9 +113,10 @@ describe('AboutPage', () => {
     );
 
     await i18n.setLocale('en');
-    fixture.detectChanges();
-
-    expect(feedbackLink?.textContent?.trim()).toBe('Report a bug or suggest a feature');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(feedbackLink?.textContent?.trim()).toBe('Report a bug or suggest a feature');
+    });
     expect(feedbackLink?.getAttribute('aria-label')).toBe(
       'Open GitHub issue chooser in a new tab to report a bug or suggest a feature'
     );
@@ -169,8 +171,10 @@ describe('AboutPage', () => {
     expect(disclaimer?.textContent).toContain('Goodreads, The StoryGraph y Calibre');
 
     await i18n.setLocale('en');
-    fixture.detectChanges();
-    expect(disclaimer?.textContent).toContain('Goodreads, The StoryGraph, and Calibre');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(disclaimer?.textContent).toContain('Goodreads, The StoryGraph, and Calibre');
+    });
   });
 
   it('should render tech pills in a balanced full-width responsive grid', () => {

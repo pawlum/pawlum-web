@@ -1,0 +1,109 @@
+@if (player.hasActiveBook()) {
+  <aside
+    data-testid="audiobook-mini-player"
+    role="region"
+    [attr.aria-label]="copy.t().miniPlayer.regionAria"
+    class="pointer-events-none fixed z-40 flex justify-center transition-[left,top,bottom,right] duration-200"
+    [class]="hostPositionClass()"
+    [style.--sidebar-width]="sidebarCollapsed() ? '68px' : '240px'"
+  >
+    <div
+      class="pointer-events-auto relative flex w-full max-w-xl items-center gap-1 overflow-hidden rounded-2xl border border-subtle bg-surface/95 px-2 py-1.5 shadow-xl backdrop-blur-sm sm:gap-2 sm:px-3"
+    >
+      <!-- Hairline progress bar -->
+      <div
+        class="pointer-events-none absolute inset-x-0 top-0 h-1 bg-surface-subtle"
+        aria-hidden="true"
+      >
+        <div
+          data-testid="mini-player-progress-bar"
+          class="h-full"
+          [class]="
+            isFelineTheme()
+              ? 'feline-yarn-thread'
+              : 'bg-accent transition-[width] duration-200 motion-reduce:transition-none'
+          "
+          [style.width.%]="progressPercent()"
+        ></div>
+      </div>
+
+      <!-- Expand to /listen/:id (Cover + Title + Chapter/Remaining) -->
+      <button
+        type="button"
+        data-testid="mini-player-expand-btn"
+        (click)="openFullPlayer()"
+        [attr.aria-label]="copy.t().miniPlayer.expandAria + ' ' + player.activeBookTitle()"
+        class="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1 text-left transition-colors hover:bg-surface-subtle/70 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      >
+        <div
+          class="isolate flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-subtle bg-surface-subtle"
+        >
+          @if (player.activeCoverUrl(); as coverUrl) {
+            <img
+              [src]="coverUrl"
+              [alt]="player.activeBookTitle()"
+              loading="lazy"
+              decoding="async"
+              class="h-full w-full object-cover"
+            />
+          } @else {
+            <svg
+              [lucideIcon]="HeadphonesIcon"
+              [size]="18"
+              class="text-accent"
+              aria-hidden="true"
+            ></svg>
+          }
+        </div>
+
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-xs font-bold text-ink sm:text-sm">
+            {{ player.activeBookTitle() }}
+          </p>
+          <p class="truncate text-[11px] text-ink-secondary tabular-nums">
+            {{ subtitleText() }}
+          </p>
+        </div>
+      </button>
+
+      <!-- Transport Controls (all >= 44x44px) -->
+      <div class="flex shrink-0 items-center">
+        <button
+          type="button"
+          data-testid="mini-player-skip-back-btn"
+          (click)="skipBack()"
+          [attr.aria-label]="skipBackAria()"
+          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        >
+          <svg [lucideIcon]="SkipBackIcon" [size]="18" aria-hidden="true"></svg>
+        </button>
+
+        <button
+          type="button"
+          data-testid="mini-player-play-pause-btn"
+          (click)="togglePlay()"
+          [attr.aria-label]="
+            player.isPlaying() ? copy.t().miniPlayer.pauseAria : copy.t().miniPlayer.playAria
+          "
+          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        >
+          <svg
+            [lucideIcon]="player.isPlaying() ? PauseIcon : PlayIcon"
+            [size]="18"
+            aria-hidden="true"
+          ></svg>
+        </button>
+
+        <button
+          type="button"
+          data-testid="mini-player-close-btn"
+          (click)="close()"
+          [attr.aria-label]="copy.t().miniPlayer.closeAria"
+          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        >
+          <svg [lucideIcon]="CloseIcon" [size]="18" aria-hidden="true"></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+}

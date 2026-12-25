@@ -1,0 +1,482 @@
+<div
+  class="book-tint-hero relative flex min-h-[100dvh] w-full flex-col overflow-x-hidden bg-canvas text-ink"
+  [style.--book-tint]="bookTint()"
+  [attr.data-book-tint-active]="bookTint() ? 'true' : null"
+  data-testid="listen-page"
+>
+  <!-- Top Bar -->
+  <header
+    class="flex shrink-0 items-center justify-between gap-2 px-3 pt-[env(safe-area-inset-top)] pb-2 sm:px-6"
+  >
+    <button
+      type="button"
+      data-testid="listen-back-btn"
+      (click)="goBack()"
+      [attr.aria-label]="copy.t().listen.backAria"
+      class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+    >
+      <svg [lucideIcon]="ArrowLeftIcon" [size]="20" aria-hidden="true"></svg>
+    </button>
+
+    <div class="min-w-0 flex-1 text-center">
+      @if (player.activeBookSagaName(); as sagaName) {
+        <p class="truncate text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
+          {{ sagaName }}
+        </p>
+      } @else if (player.activeBookTitle()) {
+        <p class="truncate text-xs font-semibold text-ink-secondary">
+          {{ player.activeBookTitle() }}
+        </p>
+      }
+    </div>
+
+    <div class="flex shrink-0 items-center gap-1">
+      @if (sleepBadgeText(); as badge) {
+        <button
+          type="button"
+          data-testid="listen-sleep-badge"
+          (click)="toggleDrawer('sleep')"
+          [attr.aria-label]="copy.t().listen.sleepTimerAria"
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-full border border-accent/35 bg-accent-soft px-3 text-[11px] font-bold text-accent-soft-text tabular-nums transition-colors hover:bg-accent/20 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+        >
+          <svg [lucideIcon]="MoonIcon" [size]="13" aria-hidden="true"></svg>
+          <span>{{ badge }}</span>
+        </button>
+      }
+
+      <button
+        type="button"
+        data-testid="listen-book-detail-btn"
+        (click)="openBookDetail()"
+        [attr.aria-label]="copy.t().listen.bookDetailAria"
+        class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      >
+        <svg [lucideIcon]="InfoIcon" [size]="19" aria-hidden="true"></svg>
+      </button>
+
+      <button
+        type="button"
+        data-testid="listen-top-bookmarks-btn"
+        (click)="toggleDrawer('bookmarks')"
+        [attr.aria-label]="copy.t().listen.bookmarksAria"
+        class="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+      >
+        <svg [lucideIcon]="BookmarkIcon" [size]="19" aria-hidden="true"></svg>
+        @if (player.bookmarks().length > 0) {
+          <span
+            class="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-white tabular-nums"
+          >
+            {{ player.bookmarks().length }}
+          </span>
+        }
+      </button>
+    </div>
+  </header>
+
+  @if (isInitializing()) {
+    <main
+      data-testid="listen-loading-state"
+      class="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center"
+    >
+      <div
+        class="flex h-14 w-14 items-center justify-center rounded-2xl border border-accent/25 bg-accent-soft text-accent-soft-text"
+      >
+        <svg
+          [lucideIcon]="LoaderIcon"
+          [size]="24"
+          class="animate-spin motion-reduce:animate-none"
+          aria-hidden="true"
+        ></svg>
+      </div>
+      <p class="text-sm font-semibold text-ink-secondary">{{ copy.t().listen.loading }}</p>
+    </main>
+  } @else if (player.error(); as err) {
+    <main
+      data-testid="listen-error-state"
+      class="flex flex-1 flex-col items-center justify-center p-6 text-center"
+    >
+      <div
+        class="w-full max-w-md space-y-4 rounded-3xl border border-subtle bg-surface p-6 shadow-sm sm:p-8"
+      >
+        <div
+          class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-subtle bg-surface-subtle text-ink-secondary"
+        >
+          <svg [lucideIcon]="HeadphonesIcon" [size]="26" aria-hidden="true"></svg>
+        </div>
+
+        @switch (err.code) {
+          @case ('NOT_FOUND') {
+            <h1 class="font-editorial text-xl font-bold text-ink">
+              {{ copy.t().listen.errorNotFoundTitle }}
+            </h1>
+            <p class="text-sm text-ink-secondary">{{ copy.t().listen.errorNotFoundDesc }}</p>
+          }
+          @case ('NO_TRACKS') {
+            <h1 class="font-editorial text-xl font-bold text-ink">
+              {{ copy.t().listen.errorNoTracksTitle }}
+            </h1>
+            <p class="text-sm text-ink-secondary">{{ copy.t().listen.errorNoTracksDesc }}</p>
+          }
+          @default {
+            <h1 class="font-editorial text-xl font-bold text-ink">
+              {{ copy.t().listen.errorLoadFailedTitle }}
+            </h1>
+            <p class="text-sm text-ink-secondary">{{ copy.t().listen.errorLoadFailedDesc }}</p>
+          }
+        }
+
+        <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+          @if (err.code !== 'NOT_FOUND') {
+            <button
+              type="button"
+              data-testid="listen-retry-btn"
+              (click)="retryLoad()"
+              class="inline-flex min-h-[44px] items-center rounded-full bg-accent px-5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+            >
+              {{ copy.t().listen.retryAction }}
+            </button>
+          }
+          <button
+            type="button"
+            data-testid="listen-error-back-btn"
+            (click)="backToLibrary()"
+            class="inline-flex min-h-[44px] items-center rounded-full border border-strong bg-surface px-5 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+          >
+            {{ copy.t().listen.backToLibrary }}
+          </button>
+        </div>
+      </div>
+    </main>
+  } @else if (player.hasActiveBook()) {
+    @if (player.formatSyncPrompt()) {
+      <div
+        data-testid="listen-format-sync-banner"
+        role="status"
+        aria-live="polite"
+        class="mx-auto w-full max-w-lg px-4 pt-1 sm:px-6"
+      >
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-accent/35 bg-surface/95 px-3 py-1.5 text-xs shadow-sm"
+        >
+          <span class="min-w-0 flex-1 truncate font-medium text-ink">
+            {{ formatSyncPromptText() }}
+          </span>
+          <div class="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              data-testid="listen-format-sync-apply-btn"
+              (click)="applyFormatSync()"
+              class="inline-flex min-h-[44px] items-center justify-center rounded-full bg-accent px-3.5 text-xs font-bold text-white transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+            >
+              {{ copy.t().sync.applyAction }}
+            </button>
+            <button
+              type="button"
+              data-testid="listen-format-sync-dismiss-btn"
+              (click)="dismissFormatSync()"
+              [attr.aria-label]="copy.t().sync.dismissAria"
+              class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+            >
+              <svg [lucideIcon]="CloseIcon" [size]="16" aria-hidden="true"></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <main
+      class="mx-auto flex w-full max-w-lg flex-1 flex-col justify-between gap-6 px-4 pt-2 pb-[env(safe-area-inset-bottom)] sm:px-6"
+    >
+      <!-- Center Hero: Cover Art + Title + Author/Narrator + Active Chapter -->
+      <section class="flex flex-1 flex-col items-center justify-center gap-5 text-center">
+        <div
+          class="isolate aspect-[2/3] w-40 overflow-hidden rounded-2xl border border-subtle bg-surface-subtle shadow-2xl sm:w-52"
+        >
+          @if (player.activeCoverUrl(); as coverUrl) {
+            <img
+              [src]="coverUrl"
+              [alt]="player.activeBookTitle()"
+              loading="lazy"
+              decoding="async"
+              class="h-full w-full object-cover"
+            />
+          } @else {
+            <div
+              class="flex h-full w-full flex-col items-center justify-center gap-2 font-editorial text-4xl font-bold text-ink-muted"
+              [style.background]="'linear-gradient(145deg, color-mix(in srgb, var(--book-tint, var(--surface-subtle)) 28%, var(--surface-subtle)), var(--surface-card))'"
+            >
+              <svg
+                [lucideIcon]="HeadphonesIcon"
+                [size]="36"
+                class="text-accent"
+                aria-hidden="true"
+              ></svg>
+              <span>{{ player.activeBookTitle().slice(0, 1) }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="w-full min-w-0 space-y-1.5">
+          <h1
+            data-testid="listen-book-title"
+            class="line-clamp-2 font-editorial text-xl leading-tight font-bold text-ink sm:text-2xl"
+          >
+            {{ player.activeBookTitle() }}
+          </h1>
+          <p class="truncate text-sm font-medium text-ink-secondary">
+            {{ player.activeBookAuthor() }}
+            @if (player.activeNarrator(); as narrator) {
+              <span class="text-ink-muted">
+                · {{ copy.t().listen.narratedByPrefix }} {{ narrator }}
+              </span>
+            }
+          </p>
+          <div class="pt-1">
+            <button
+              type="button"
+              data-testid="listen-active-chapter"
+              (click)="toggleDrawer('chapters')"
+              class="inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-full border border-subtle bg-surface/85 px-3.5 py-1 text-xs font-semibold text-ink-secondary transition-colors hover:border-accent/40 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+            >
+              <svg
+                [lucideIcon]="ListMusicIcon"
+                [size]="13"
+                class="shrink-0 text-accent"
+                aria-hidden="true"
+              ></svg>
+              <span class="truncate">{{ activeChapterTitle() }}</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scrubber + Transport + Utility Action Strip -->
+      <section class="w-full shrink-0 space-y-5">
+        <!-- Scrubber -->
+        <div class="space-y-1.5">
+          <div class="relative flex h-8 items-center">
+            <div class="h-2.5 w-full overflow-hidden rounded-full bg-surface-subtle">
+              <div
+                data-testid="listen-scrubber-fill"
+                class="h-full rounded-full"
+                [class]="
+                  isFelineTheme()
+                    ? 'feline-yarn-thread'
+                    : 'bg-accent transition-[width] duration-150 motion-reduce:transition-none'
+                "
+                [style.width.%]="progressPercent()"
+              ></div>
+            </div>
+
+            @if (isFelineTheme()) {
+              <span
+                data-testid="listen-yarn-ball"
+                aria-hidden="true"
+                class="feline-yarn-ball pointer-events-none absolute top-1/2 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-subtle bg-accent shadow-sm"
+                [style.left]="yarnLeft()"
+              ></span>
+            }
+
+            <input
+              id="listen-scrubber"
+              name="listenScrubber"
+              type="range"
+              min="0"
+              [max]="player.totalDurationSeconds() || 1"
+              step="1"
+              [value]="displayedSeconds()"
+              [attr.aria-label]="copy.t().listen.scrubberLabel"
+              [attr.aria-valuetext]="scrubberValueText()"
+              (input)="onScrubberInput($event)"
+              (change)="onScrubberCommit($event)"
+              (focus)="isScrubberFocused.set(true)"
+              (blur)="isScrubberFocused.set(false)"
+              [style.opacity]="isScrubberFocused() ? 1 : 0"
+              class="absolute inset-0 h-full w-full cursor-pointer"
+            />
+          </div>
+
+          <div
+            class="flex items-center justify-between text-xs font-medium text-ink-secondary tabular-nums"
+          >
+            <span data-testid="listen-elapsed-time">{{ elapsedLabel() }}</span>
+            <span data-testid="listen-remaining-time">
+              {{ remainingLabel() }} {{ copy.t().listen.remainingBookSuffix }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Transport Controls -->
+        <div class="flex items-center justify-between gap-1 sm:justify-center sm:gap-4">
+          <button
+            type="button"
+            data-testid="listen-prev-chapter-btn"
+            [disabled]="!canPrevUnit()"
+            (click)="previousUnit()"
+            [attr.aria-label]="copy.t().listen.prevChapterAria"
+            class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40 motion-reduce:transition-none"
+          >
+            <svg [lucideIcon]="SkipBackIcon" [size]="22" aria-hidden="true"></svg>
+          </button>
+
+          <button
+            type="button"
+            data-testid="listen-skip-back-btn"
+            (click)="skipBackward()"
+            [attr.aria-label]="skipBackAria()"
+            class="relative inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+          >
+            <svg [lucideIcon]="RotateCcwIcon" [size]="24" aria-hidden="true"></svg>
+            <span class="pointer-events-none absolute text-[10px] font-extrabold tabular-nums">
+              {{ skipBackwardSeconds() }}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="listen-play-pause-btn"
+            (click)="togglePlay()"
+            [attr.aria-label]="
+              player.isPlaying() ? copy.t().listen.pauseAria : copy.t().listen.playAria
+            "
+            class="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-lg transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none"
+          >
+            <svg
+              [lucideIcon]="player.isPlaying() ? PauseIcon : PlayIcon"
+              [size]="28"
+              aria-hidden="true"
+            ></svg>
+          </button>
+
+          <button
+            type="button"
+            data-testid="listen-skip-forward-btn"
+            (click)="skipForward()"
+            [attr.aria-label]="skipForwardAria()"
+            class="relative inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+          >
+            <svg [lucideIcon]="RotateCwIcon" [size]="24" aria-hidden="true"></svg>
+            <span class="pointer-events-none absolute text-[10px] font-extrabold tabular-nums">
+              {{ skipForwardSeconds() }}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="listen-next-chapter-btn"
+            [disabled]="!canNextUnit()"
+            (click)="nextUnit()"
+            [attr.aria-label]="copy.t().listen.nextChapterAria"
+            class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40 motion-reduce:transition-none"
+          >
+            <svg [lucideIcon]="SkipForwardIcon" [size]="22" aria-hidden="true"></svg>
+          </button>
+        </div>
+
+        <!-- Symmetrical Utility Action Strip -->
+        <div
+          class="grid grid-cols-2 gap-2 rounded-2xl border border-subtle bg-surface/85 p-1.5 backdrop-blur-sm sm:grid-cols-4"
+        >
+          <button
+            type="button"
+            data-testid="listen-speed-btn"
+            (click)="toggleDrawer('speed')"
+            [attr.aria-label]="copy.t().listen.speedAria"
+            class="flex min-h-[44px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          >
+            <svg [lucideIcon]="GaugeIcon" [size]="18" aria-hidden="true"></svg>
+            <span class="truncate font-mono tabular-nums">{{ speedLabel() }}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="listen-sleep-btn"
+            (click)="toggleDrawer('sleep')"
+            [attr.aria-label]="copy.t().listen.sleepTimerAria"
+            class="flex min-h-[44px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            [class]="
+              sleepBadgeText()
+                ? 'bg-accent-soft text-accent-soft-text'
+                : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+            "
+          >
+            <svg [lucideIcon]="MoonIcon" [size]="18" aria-hidden="true"></svg>
+            <span class="truncate tabular-nums">
+              {{ sleepBadgeText() || copy.t().listen.sleepTimerAction }}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="listen-chapters-btn"
+            (click)="toggleDrawer('chapters')"
+            [attr.aria-label]="copy.t().listen.chaptersAria"
+            class="flex min-h-[44px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          >
+            <svg [lucideIcon]="ListMusicIcon" [size]="18" aria-hidden="true"></svg>
+            <span class="truncate tabular-nums">
+              {{ player.chapters().length }}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="listen-bookmarks-btn"
+            (click)="toggleDrawer('bookmarks')"
+            [attr.aria-label]="copy.t().listen.bookmarksAria"
+            class="flex min-h-[44px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          >
+            <svg [lucideIcon]="BookmarkPlusIcon" [size]="18" aria-hidden="true"></svg>
+            <span class="truncate tabular-nums">
+              {{ player.bookmarks().length }}
+            </span>
+          </button>
+        </div>
+
+        <!-- Discrete Volume Mute Row (Desktop/Tablet) -->
+        <div class="hidden justify-center sm:flex">
+          <button
+            type="button"
+            data-testid="listen-mute-btn"
+            (click)="toggleMute()"
+            [attr.aria-label]="copy.t().listen.toggleMuteAria"
+            [attr.aria-pressed]="player.isMuted()"
+            class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+          >
+            <svg
+              [lucideIcon]="player.isMuted() ? VolumeOffIcon : VolumeOnIcon"
+              [size]="16"
+              aria-hidden="true"
+            ></svg>
+            <span class="tabular-nums">{{ player.isMuted() ? '0%' : '100%' }}</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  }
+
+  <!-- @defer Drawers & Sheets -->
+  @defer (when activeDrawer() === 'chapters') {
+    @if (activeDrawer() === 'chapters') {
+      <app-audiobook-chapters-drawer (closed)="closeDrawer()" />
+    }
+  }
+
+  @defer (when activeDrawer() === 'bookmarks') {
+    @if (activeDrawer() === 'bookmarks') {
+      <app-audiobook-bookmarks-drawer (closed)="closeDrawer()" />
+    }
+  }
+
+  @defer (when activeDrawer() === 'sleep') {
+    @if (activeDrawer() === 'sleep') {
+      <app-audiobook-sleep-timer-sheet (closed)="closeDrawer()" />
+    }
+  }
+
+  @defer (when activeDrawer() === 'speed') {
+    @if (activeDrawer() === 'speed') {
+      <app-audiobook-speed-sheet (closed)="closeDrawer()" />
+    }
+  }
+</div>

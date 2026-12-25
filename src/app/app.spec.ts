@@ -22,6 +22,7 @@ describe('App', () => {
           { path: 'settings', component: DummyReaderRouteComponent },
           { path: 'about', component: DummyReaderRouteComponent },
           { path: 'reader/:id', component: DummyReaderRouteComponent },
+          { path: 'listen/:id', component: DummyReaderRouteComponent },
         ]),
       ],
       deferBlockBehavior: DeferBlockBehavior.Playthrough,
@@ -233,6 +234,23 @@ describe('App', () => {
     const main = root.querySelector('main') as HTMLElement;
     expect(root.querySelector('app-sidebar')).toBeNull();
     expect(root.querySelector('app-bottom-nav')).toBeNull();
+    expect(main.className).not.toContain('md:ml-[var(--sidebar-width)]');
+    expect(main.className).not.toContain('pb-24');
+  });
+
+  it('should hide desktop sidebar, mobile bottom nav, and shell offsets on /listen/:id routes', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    fixture.detectChanges();
+
+    await router.navigate(['/listen', 'book-1']);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const main = root.querySelector('main') as HTMLElement;
+    expect(root.querySelector('app-sidebar')).toBeNull();
+    expect(root.querySelector('app-bottom-nav')).toBeNull();
+    expect(root.querySelector('app-top-header')).toBeNull();
     expect(main.className).not.toContain('md:ml-[var(--sidebar-width)]');
     expect(main.className).not.toContain('pb-24');
   });

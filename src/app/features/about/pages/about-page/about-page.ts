@@ -15,7 +15,7 @@ import {
   LucideTag,
 } from '../../../../core/icons/lucide-icons';
 import { BrandLogoComponent } from '../../../../core/components/brand-logo/brand-logo';
-import { I18nService } from '../../../../core/i18n/i18n.service';
+import { AboutI18nService } from '../../i18n/about-i18n.service';
 import { PwaLifecycleService } from '../../../../core/services/pwa-lifecycle.service';
 import packageJson from '../../../../../../package.json';
 
@@ -24,10 +24,11 @@ import packageJson from '../../../../../../package.json';
   standalone: true,
   imports: [LucideDynamicIcon, BrandLogoComponent],
   templateUrl: './about-page.html',
+  providers: [AboutI18nService],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AboutPage {
-  protected readonly i18n = inject(I18nService);
+  protected readonly i18n = inject(AboutI18nService);
   protected readonly pwaLifecycle = inject(PwaLifecycleService);
 
   protected readonly Code2 = LucideCode2;

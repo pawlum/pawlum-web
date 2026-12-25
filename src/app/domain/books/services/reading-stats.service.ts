@@ -259,7 +259,7 @@ export class ReadingStatsService {
     const activeDatesSet = new Set<string>();
 
     for (const log of logs) {
-      if (log.pagesRead <= 0) {
+      if (log.pagesRead <= 0 && (log.timeSpentMinutes ?? 0) <= 0) {
         continue;
       }
       const dateStr = this.extractIsoDate(log.date);

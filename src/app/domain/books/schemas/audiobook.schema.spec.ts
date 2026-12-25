@@ -57,9 +57,20 @@ describe('audiobook.schema', () => {
         positionSeconds: 120.5,
         trackIndex: 2,
         label: 'Great quote',
+        note: 'Chapter opening reflection',
         createdAt: '2026-12-25T10:00:00.000Z',
       }).success
     ).toBe(true);
+
+    expect(
+      AudiobookBookmarkSchema.safeParse({
+        id: 'bm-long-note',
+        positionSeconds: 120.5,
+        label: 'Too long',
+        note: 'x'.repeat(1001),
+        createdAt: '2026-12-25T10:00:00.000Z',
+      }).success
+    ).toBe(false);
 
     expect(
       AudiobookBookmarkSchema.safeParse({
