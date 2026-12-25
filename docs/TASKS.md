@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_No active phase — Phase 31B (`v3.5.2`) completed. Next phase pending planning from [`docs/ROADMAP.md`](ROADMAP.md)._
+_No active phase — ready to begin Phase 33 after `/grill-me` alignment._
 
 ---
 
@@ -16,9 +16,8 @@ _No active phase — Phase 31B (`v3.5.2`) completed. Next phase pending planning
 
 > Full architectural and product specifications for upcoming phases live in [`docs/ROADMAP.md`](ROADMAP.md).
 
-_See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.5.2` phases._
+_See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.6.0` phases._
 
-- [ ] **[Phase 32: Saga Visual Showcase & Detail Modal Overhaul](tasks/phase-32-saga-visual-showcase-overhaul/index.md)** — _Future Roadmap Concept (Deferred)_ (Visual redesign of `/series` gallery and `SagaDetailModal` elevating cover storytelling, volume progression, and spatial ergonomics).
 - [ ] **[Phase 33: Audiobook Engine, Smart Background Player & Media Session Controls](tasks/phase-33-audiobook-engine-and-background-player/index.md)** — _Future Roadmap Concept_ (Multi-format local audiobook storage in IndexedDB, persistent mini-player & `/listen/:id`, OS lock-screen/notification controls via `Media Session API`, sleep timer, automatic session logging, and optional eBook progress sync).
 - [ ] **[Phase 34: Extended eBook Formats & Local Client-Side Format Converter](tasks/phase-34-extended-ebook-formats-and-converter/index.md)** — _Future Roadmap Concept_ (Expand supported DRM-free formats [`.PDF`, `.TXT`, `.MD`, `.HTML`, `.KF8`/`.AZW`, evaluating `.CBR`] and lazy Web Worker client-side format converter including reflowable/comic $\to$ `.PDF`).
 - [ ] **[Phase 35: Reading Companion — Character, Place & Entity Relationship Graph](tasks/phase-35-reading-companion-entity-graph/index.md)** — _Future Roadmap Concept_ (Interactive Local-First relationship graph for characters, places, and proper nouns with spoiler-safe progress filtering, `.ZIP` portability, and unified presentation via the active Reading Familiar).
@@ -27,6 +26,8 @@ _See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming post-`v3.5.2` phases._
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 32: Saga Visual Showcase, Detail Modal Overhaul & Mobile Dock Navigation](tasks/phase-32-saga-visual-showcase-overhaul/index.md)** — _Completed 2026-12 (`v3.6.0`)_ (Added dedicated `/series` icon [`mobile-dock-series-link`, `LucideLayers`, `>= 44×44px`] to mobile `BottomNavComponent` [6 items] with `<= 409px` stacked Undo/Redo fallback, removed duplicate `/series` from the overflow menu and removed the redundant mobile `Books | Sagas` header switcher on `/books` and `/series`; added persisted `SagaViewMode` [`'showcase' | 'compact'`] in `StorageAdapterService` (`bookstack_saga_view_mode`, cleared on factory reset) and `<app-saga-segmented-progress>` [max 24 slots, Feline yarn-thread & rolling yarn-ball SVG]; overhauled `/series` into a uniform `@container` Showcase/Compact gallery with fanned covers, physical shelf ledge, inline KPI strip, and Feline paw completion seals; redesigned `SagaDetailModal` to `max-w-5xl` with pinned utility header, subtle `feline-hero-ears`, atmospheric hero + primary Continue CTA, large `aspect-[2/3]` volume cards, integrated ghost missing-volume cards, toggleable **Organize** mode, and mini cover thumbnails in the bulk linker; extracted `/series` showcase CSS into lazy `src/app/features/series/styles/saga-showcase.css` to keep initial bundle under `975 kB`; bumped version to `3.6.0`; added multi-viewport Playwright E2E `phase-32-saga-showcase-and-detail-modal.spec.ts` and updated legacy dock/`series-flow` assertions).
 
 - [x] **[Phase 31B: Mobile UX Fixes, Cover CORS Resilience, Folder Sync Mobile Clarity & Completion Rating Reminders](tasks/phase-31b-mobile-ux-covers-and-rating-reminders/index.md)** — _Completed 2026-12 (`v3.5.2`)_ (Isolated card `z-index` stacking contexts with `isolate` across `ExploreSagaCard`, `ExploreBookCard`, `SagaBentoCard`, and `BookGridCard` so badges never paint above `<app-reading-familiar>` or `<app-top-header>`; symmetrized `BookEditModal` linked eBook actions with `grid-cols-2` `min-h-[44px]` buttons down to `320px`; added `shouldAutofocusTextInput()` in `src/app/core/utils/device-input.utils.ts` guarding autofocus in `BookCreateModal`, `BookEditModal`, and `ReadingLogEditor` on touch devices; added CORS-resilient remote `https://` cover fallback across `ImageOptimizerService`, `ExploreBookPreviewModal`, `ExploreBackgroundEnrichmentService`, `CoverEnrichmentService`, and Visual Cover Assistant; differentiated mobile vs desktop unsupported copy in `<app-local-folder-sync-panel>` and added a symmetric `Web Share API` `.ZIP` share fallback; added `@defer` `<app-book-rating-prompt-modal>` + `RatingReminderService` with configurable `ratingReminderInterval` [`off`/`1d`/`3d`/`7d`] in `/settings?tab=catalog` and due-reminder toast; bumped version to `3.5.2`; added multi-viewport Playwright E2E `phase-31b-mobile-ux-covers-and-rating-reminders.spec.ts`).
 

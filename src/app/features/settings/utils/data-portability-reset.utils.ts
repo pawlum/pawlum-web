@@ -1,4 +1,4 @@
-import { DEFAULT_SAGA_SORT } from '@core/models/series-preferences.model';
+import { DEFAULT_SAGA_SORT, DEFAULT_SAGA_VIEW_MODE } from '@core/models/series-preferences.model';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
 import { CoverColorService } from '@core/services/cover-color.service';
@@ -151,5 +151,7 @@ export async function executeFactoryReset(refs: FactoryResetRefs): Promise<void>
   refs.catalogFilterService.setSortOption(DEFAULT_CATALOG_SORT);
   refs.seriesService.setSortOption(DEFAULT_SAGA_SORT);
   refs.storageAdapter.clearSagaSort();
+  refs.seriesService.setViewMode(DEFAULT_SAGA_VIEW_MODE);
+  refs.storageAdapter.clearSagaViewMode();
   refs.tabSync.notify('factoryReset');
 }

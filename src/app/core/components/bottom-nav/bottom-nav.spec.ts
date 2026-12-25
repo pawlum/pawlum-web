@@ -46,12 +46,14 @@ describe('BottomNavComponent', () => {
     expect(nav?.getAttribute('style')).toContain('env(safe-area-inset-bottom)');
 
     const links = root.querySelectorAll('nav a[routerLink]');
-    expect(links.length).toBe(4);
+    expect(links.length).toBe(5);
 
     const homeLink = root.querySelector('a[href="/"]');
     const booksLink = root.querySelector('a[href="/books"]');
+    const seriesLink = root.querySelector('[data-testid="mobile-dock-series-link"]');
     expect(homeLink?.classList.contains('text-accent-soft-text')).toBe(false);
     expect(booksLink?.classList.contains('text-accent-soft-text')).toBe(true);
+    expect(seriesLink?.getAttribute('href')).toBe('/series');
   });
 
   it('should open directional popover, toggle mobile edge top/bottom, and omit add-book CTA from dock', async () => {
@@ -76,17 +78,18 @@ describe('BottomNavComponent', () => {
 
     const initialDark = themeService.isDark();
     const menuItems = root.querySelectorAll('[role="menuitem"]');
-    const themeBtn = menuItems[1] as HTMLButtonElement;
+    expect(menu?.querySelector('a[href="/series"]')).toBeNull();
+    const themeBtn = menuItems[0] as HTMLButtonElement;
     themeBtn.click();
     expect(themeService.isDark()).toBe(!initialDark);
 
-    // Settings is now inside the overflow popover menu (menuItems[2])
-    const settingsMenuItem = menuItems[2] as HTMLAnchorElement;
+    // Settings is now inside the overflow popover menu (menuItems[1])
+    const settingsMenuItem = menuItems[1] as HTMLAnchorElement;
     expect(settingsMenuItem.getAttribute('href')).toBe('/settings');
     expect(root.querySelector('button[aria-label="GitHub"]')).toBeNull();
     expect(Array.from(menuItems).some((item) => item.textContent?.includes('GitHub'))).toBe(false);
 
-    const moveBtn = menuItems[4] as HTMLButtonElement;
+    const moveBtn = menuItems[3] as HTMLButtonElement;
     moveBtn.click();
     fixture.detectChanges();
 
@@ -106,7 +109,7 @@ describe('BottomNavComponent', () => {
     expect(root.querySelector('[role="menu"]')).toBeNull();
   });
 
-  it('should render exterior grip tab and symmetric 5-control icon row without add-book CTA', () => {
+  it('should render exterior grip tab and symmetric 6-control icon row without add-book CTA', () => {
     const dockPosition = TestBed.inject(DockPositionService);
     const fixture = TestBed.createComponent(BottomNavComponent);
     fixture.detectChanges();
@@ -135,11 +138,14 @@ describe('BottomNavComponent', () => {
     expect(dragHandle.classList.contains('top-full')).toBe(false);
     expect(dragHandle.querySelector('svg')).not.toBeNull();
 
-    // Strictly 5 balanced interactive controls in the icon row (+ Add Book lives exclusively in TopHeader)
+    // Strictly 6 balanced interactive controls in the icon row (+ Add Book lives exclusively in TopHeader)
     const controls = Array.from(iconRow.children) as HTMLElement[];
-    expect(controls.length).toBe(5);
+    expect(controls.length).toBe(6);
     expect(controls[0].getAttribute('href')).toBe('/');
-    expect(controls[4].getAttribute('aria-label')).toBe('Más opciones de navegación');
+    expect(controls[1].getAttribute('href')).toBe('/books');
+    expect(controls[2].getAttribute('href')).toBe('/series');
+    expect(controls[2].getAttribute('data-testid')).toBe('mobile-dock-series-link');
+    expect(controls[5].getAttribute('aria-label')).toBe('Más opciones de navegación');
     for (const control of controls) {
       expect(control.classList.contains('min-h-[44px]')).toBe(true);
       expect(control.classList.contains('min-w-[44px]')).toBe(true);
@@ -164,7 +170,7 @@ describe('BottomNavComponent', () => {
     const moreBtn = root.querySelector(
       'button[aria-label="Más opciones de navegación"]'
     ) as HTMLButtonElement;
-    const routeHrefs = ['/', '/books', '/stats', '/explore'];
+    const routeHrefs = ['/', '/books', '/series', '/stats', '/explore'];
 
     for (const href of routeHrefs) {
       moreBtn.click();

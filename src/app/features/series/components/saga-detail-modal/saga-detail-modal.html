@@ -1,5 +1,5 @@
 <div
-  class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 backdrop-blur-sm sm:p-4"
+  class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2 sm:p-4"
   role="dialog"
   aria-modal="true"
   aria-labelledby="saga-detail-modal-title"
@@ -7,21 +7,42 @@
   (click)="onBackdropClick($event)"
   (keydown.escape)="handleEscape()"
 >
-  <div
-    class="modal-panel relative flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl"
-  >
-    <!-- Modal Header -->
-    <header
-      class="flex items-start justify-between gap-3 border-b border-subtle bg-surface-subtle/60 px-4 py-4 sm:px-6"
+  <div class="relative flex max-h-[92dvh] w-full max-w-5xl flex-col">
+    @if (isFeline()) {
+      <svg
+        class="pointer-events-none absolute -top-[10px] left-7 z-10 h-[12px] w-[72px]"
+        viewBox="0 0 72 12"
+        fill="none"
+        aria-hidden="true"
+        data-testid="feline-hero-ears"
+      >
+        <path
+          d="M2 12 L9 2.5 Q11 0.3 13 2.5 L20 12"
+          fill="var(--surface-card)"
+          stroke="var(--border-subtle)"
+          stroke-width="1"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M52 12 L59 2.5 Q61 0.3 63 2.5 L70 12"
+          fill="var(--surface-card)"
+          stroke="var(--border-subtle)"
+          stroke-width="1"
+          stroke-linejoin="round"
+        />
+        <rect x="2.6" y="10.2" width="16.8" height="2" fill="var(--surface-card)" />
+        <rect x="52.6" y="10.2" width="16.8" height="2" fill="var(--surface-card)" />
+      </svg>
+    }
+
+    <div
+      class="modal-panel relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl"
     >
-      <div class="min-w-0 flex-1">
-        <div class="flex flex-wrap items-center gap-2">
-          <h2
-            id="saga-detail-modal-title"
-            class="font-editorial text-lg leading-snug font-bold break-words text-ink sm:text-xl"
-          >
-            {{ saga().name }}
-          </h2>
+      <!-- Pinned Utility Header -->
+      <header
+        class="flex shrink-0 items-center justify-between gap-2 border-b border-subtle bg-surface px-4 py-2.5 sm:px-6 sm:py-3"
+      >
+        <div class="flex min-w-0 flex-wrap items-center gap-1.5">
           @if (saga().isDropped) {
             <span
               data-testid="saga-detail-discontinued-badge"
@@ -39,790 +60,1155 @@
             </span>
           }
         </div>
-        @if (saga().authors.length > 0) {
-          <div
-            class="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-snug break-words text-ink-secondary sm:text-sm"
+
+        <div class="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          <button
+            type="button"
+            data-testid="saga-detail-share-btn"
+            (click)="openShareModal()"
+            [attr.aria-label]="i18n.t().entityShare.triggerSagaAria"
+            [title]="i18n.t().entityShare.triggerAction"
+            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-strong bg-surface-elevated px-2.5 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none sm:px-3"
           >
-            @for (author of saga().authors; track author; let last = $last) {
-              <button
-                type="button"
-                class="cursor-pointer rounded text-left transition-colors hover:text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-                [attr.aria-label]="
-                  i18n.t().explore.authorModal.openAuthorAria.replace('{author}', author)
-                "
-                (click)="onAuthorClick(author)"
-              >
-                {{ author }}
-              </button>
-              @if (!last) {
-                <span aria-hidden="true">·</span>
-              }
+            <svg [lucideIcon]="Share2" size="15" stroke-width="2"></svg>
+            <span class="hidden sm:inline">{{ i18n.t().entityShare.triggerAction }}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="saga-lookup-btn"
+            [disabled]="appPreferences.offlineMode() || isLookingUpMetadata()"
+            [attr.aria-label]="i18n.t().series.detail.lookupButton"
+            [title]="
+              appPreferences.offlineMode()
+                ? i18n.t().series.detail.lookupOfflineNotice
+                : i18n.t().series.detail.lookupButton
+            "
+            (click)="searchSagaMetadata()"
+            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-strong bg-surface-elevated px-2.5 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-55 motion-reduce:transition-none sm:px-3"
+          >
+            @if (isLookingUpMetadata()) {
+              <svg
+                [lucideIcon]="Loader2"
+                size="15"
+                stroke-width="2"
+                class="motion-safe:animate-spin"
+              ></svg>
+              <span class="hidden md:inline">{{ i18n.t().series.detail.lookupSearching }}</span>
+            } @else if (appPreferences.offlineMode()) {
+              <svg [lucideIcon]="WifiOff" size="15" stroke-width="2"></svg>
+              <span class="hidden md:inline">{{ i18n.t().series.detail.lookupButton }}</span>
+            } @else {
+              <svg [lucideIcon]="Sparkles" size="15" stroke-width="2"></svg>
+              <span class="hidden md:inline">{{ i18n.t().series.detail.lookupButton }}</span>
             }
-          </div>
-        }
-      </div>
+          </button>
 
-      <div class="flex shrink-0 items-center gap-1.5">
-        <button
-          type="button"
-          data-testid="saga-detail-share-btn"
-          (click)="openShareModal()"
-          [attr.aria-label]="i18n.t().entityShare.triggerSagaAria"
-          [title]="i18n.t().entityShare.triggerAction"
-          class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-strong bg-surface-elevated px-3 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
-        >
-          <svg [lucideIcon]="Share2" size="14" stroke-width="2"></svg>
-          <span class="hidden sm:inline">{{ i18n.t().entityShare.triggerAction }}</span>
-        </button>
+          <button
+            type="button"
+            data-testid="saga-metadata-toggle-btn"
+            (click)="toggleMetadataEditor()"
+            [attr.aria-expanded]="showMetadataEditor()"
+            [attr.aria-label]="i18n.t().series.detail.metadataTitle"
+            [title]="i18n.t().series.detail.metadataTitle"
+            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-strong bg-surface-elevated px-2.5 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none sm:px-3"
+          >
+            <svg [lucideIcon]="Pencil" size="15" stroke-width="2"></svg>
+            <span class="hidden sm:inline">{{ i18n.t().series.detail.metadataTitle }}</span>
+          </button>
 
-        <button
-          type="button"
-          data-testid="saga-lookup-btn"
-          [disabled]="appPreferences.offlineMode() || isLookingUpMetadata()"
-          [title]="
-            appPreferences.offlineMode()
-              ? i18n.t().series.detail.lookupOfflineNotice
-              : i18n.t().series.detail.lookupButton
-          "
-          (click)="searchSagaMetadata()"
-          class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-strong bg-surface-elevated px-3 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-55"
-        >
-          @if (isLookingUpMetadata()) {
-            <svg
-              [lucideIcon]="Loader2"
-              size="14"
-              stroke-width="2"
-              class="motion-safe:animate-spin"
-            ></svg>
-            <span class="hidden md:inline">{{ i18n.t().series.detail.lookupSearching }}</span>
-          } @else if (appPreferences.offlineMode()) {
-            <svg [lucideIcon]="WifiOff" size="14" stroke-width="2"></svg>
-            <span class="hidden md:inline">{{ i18n.t().series.detail.lookupButton }}</span>
-          } @else {
-            <svg [lucideIcon]="Sparkles" size="14" stroke-width="2"></svg>
-            <span class="hidden md:inline">{{ i18n.t().series.detail.lookupButton }}</span>
-          }
-        </button>
+          <button
+            #closeButton
+            type="button"
+            (click)="closed.emit()"
+            [attr.aria-label]="i18n.t().common.close"
+            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+          >
+            <svg [lucideIcon]="X" size="20" stroke-width="2.2"></svg>
+          </button>
+        </div>
+      </header>
 
-        <button
-          type="button"
-          (click)="toggleMetadataEditor()"
-          [attr.aria-expanded]="showMetadataEditor()"
-          class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-strong bg-surface-elevated px-3 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-        >
-          <svg [lucideIcon]="Pencil" size="14" stroke-width="2"></svg>
-          <span class="hidden sm:inline">{{ i18n.t().series.detail.metadataTitle }}</span>
-        </button>
-
-        <button
-          #closeButton
-          type="button"
-          (click)="closed.emit()"
-          [attr.aria-label]="i18n.t().common.close"
-          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-        >
-          <svg [lucideIcon]="X" size="20" stroke-width="2.2"></svg>
-        </button>
-      </div>
-    </header>
-
-    <!-- Scrollable Body -->
-    <div
-      class="modal-scroll-area no-scrollbar flex-1 space-y-5 overflow-x-hidden overflow-y-auto px-4 py-4 sm:px-6 sm:py-5"
-    >
-      <!-- Discontinued Saga Banner & Resume Flow -->
-      @if (saga().isDropped) {
+      <!-- Scrollable Body -->
+      <div
+        class="modal-scroll-area no-scrollbar flex-1 space-y-5 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5"
+      >
+        <!-- Atmospheric Editorial Hero -->
         <section
-          data-testid="discontinued-saga-banner"
-          class="flex flex-col gap-3 rounded-2xl border border-subtle bg-surface-subtle/80 p-4"
+          data-testid="saga-detail-hero"
+          [style.--book-tint]="sagaTint()"
+          [attr.data-book-tint-active]="sagaTint() ? 'true' : null"
+          class="group saga-showcase-stage relative isolate overflow-hidden rounded-2xl border border-subtle"
         >
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div class="min-w-0 flex-1">
-              <p class="text-sm font-bold text-ink">
-                {{ i18n.t().series.detail.discontinuedBadge }}
-              </p>
-              <p class="mt-0.5 text-xs text-ink-secondary">
-                {{ i18n.t().series.detail.resumeSagaMessage }}
-              </p>
-            </div>
-            @if (!showResumePanel()) {
-              <button
-                type="button"
-                data-testid="resume-saga-btn"
-                (click)="openResumePanel()"
-                class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:gap-7 sm:px-6 sm:pt-6">
+            <!-- Left: Fanned Cover Stack + Shelf Ledge -->
+            <div
+              class="flex w-full shrink-0 flex-col justify-end px-4 pt-6 sm:w-[232px] sm:px-0 sm:pt-2"
+            >
+              <div
+                class="relative isolate flex h-[132px] w-full items-end justify-center sm:h-[148px]"
               >
-                <svg [lucideIcon]="RotateCcw" size="15" stroke-width="2.2"></svg>
-                <span>{{ i18n.t().series.detail.resumeSagaAction }}</span>
-              </button>
-            }
-          </div>
-
-          @if (showResumePanel()) {
-            <div data-testid="resume-saga-panel" class="space-y-3 border-t border-subtle pt-3">
-              <p class="text-sm font-bold text-ink">
-                {{ i18n.t().series.detail.resumeSagaTitle.replace('{name}', saga().name) }}
-              </p>
-
-              @if (saga().discardedCount > 0) {
-                <label
-                  for="saga-cascade-restore-discarded"
-                  class="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl border border-subtle bg-surface px-3 py-2 text-xs font-medium text-ink"
-                >
-                  <input
-                    id="saga-cascade-restore-discarded"
-                    name="cascadeRestoreDiscarded"
-                    type="checkbox"
-                    [checked]="cascadeRestoreDiscarded()"
-                    (change)="onCascadeRestoreChange($event)"
-                    class="h-4 w-4 rounded border-strong text-accent focus:ring-accent"
-                  />
-                  <span>{{
-                    i18n
-                      .t()
-                      .series.detail.resumeSagaCascadeCheckbox.replace(
-                        '{count}',
-                        '' + saga().discardedCount
-                      )
-                  }}</span>
-                </label>
-              }
-
-              <div class="flex flex-wrap items-center justify-end gap-2">
-                <button
-                  type="button"
-                  (click)="cancelResumePanel()"
-                  class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-strong bg-surface px-3.5 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-                >
-                  {{ i18n.t().confirmDialog.cancel }}
-                </button>
-                <button
-                  type="button"
-                  data-testid="confirm-resume-saga-btn"
-                  [disabled]="isUpdatingSagaStatus()"
-                  (click)="confirmResumeSaga()"
-                  class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-55"
-                >
-                  <svg [lucideIcon]="Play" size="14" stroke-width="2.2"></svg>
-                  <span>{{ i18n.t().series.detail.resumeSagaConfirm }}</span>
-                </button>
-              </div>
-            </div>
-          }
-        </section>
-      }
-
-      <!-- External Saga Metadata Lookup Panel -->
-      @if (lookupStatus() !== 'idle') {
-        <section
-          data-testid="saga-lookup-panel"
-          class="rounded-2xl border border-subtle bg-surface-subtle/75 p-4"
-        >
-          <div class="mb-2 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 text-xs font-bold tracking-wide text-ink uppercase">
-              <svg [lucideIcon]="Globe" size="14" stroke-width="2"></svg>
-              <span>{{ i18n.t().series.detail.lookupButton }}</span>
-            </div>
-            <button
-              type="button"
-              (click)="dismissLookupResults()"
-              [attr.aria-label]="i18n.t().series.detail.lookupDismissAria"
-              class="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-elevated hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-            >
-              <svg [lucideIcon]="X" size="16" stroke-width="2"></svg>
-            </button>
-          </div>
-
-          @if (lookupAppliedFeedback()) {
-            <p
-              data-testid="saga-lookup-applied-feedback"
-              class="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-200"
-            >
-              {{ i18n.t().series.detail.lookupApplied }}
-            </p>
-          }
-
-          @switch (lookupStatus()) {
-            @case ('offline') {
-              <p class="text-xs text-ink-secondary">
-                {{ i18n.t().series.detail.lookupOfflineNotice }}
-              </p>
-            }
-            @case ('empty') {
-              <p class="text-xs text-ink-secondary">
-                {{ i18n.t().series.detail.lookupEmpty }}
-              </p>
-            }
-            @case ('error') {
-              <p class="text-xs text-red-600 dark:text-red-400">
-                {{ i18n.t().series.detail.lookupError }}
-              </p>
-            }
-            @case ('success') {
-              <div class="space-y-2.5">
-                @for (candidate of lookupCandidates(); track candidate.id) {
-                  <article
-                    data-testid="saga-lookup-candidate"
-                    class="flex flex-col justify-between gap-3 rounded-xl border border-subtle bg-surface p-3 sm:flex-row sm:items-start"
+                @for (item of fannedCovers(); track item.book.id) {
+                  <button
+                    type="button"
+                    (click)="openBook.emit(item.book.id)"
+                    [attr.aria-label]="item.book.title"
+                    [title]="item.book.title"
+                    [style.z-index]="item.zIndex"
+                    [style.--fan-x]="item.fanX"
+                    [style.--fan-y]="item.fanY"
+                    [style.--fan-rot]="item.fanRot"
+                    [style.--fan-hover-x]="item.fanHoverX"
+                    [style.--fan-hover-y]="item.fanHoverY"
+                    [style.--fan-hover-rot]="item.fanHoverRot"
+                    class="saga-fan-cover book-cover-frame absolute bottom-0 h-[120px] w-[80px] overflow-hidden rounded-lg border border-white/60 bg-surface-elevated shadow-md focus-visible:z-30 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:h-[136px] sm:w-[92px] dark:border-white/15"
                   >
-                    <div class="min-w-0 flex-1 space-y-1">
-                      <div class="flex flex-wrap items-center gap-2">
-                        <span
-                          class="inline-flex items-center rounded-md border border-strong bg-surface-subtle px-2 py-0.5 text-[11px] font-semibold text-ink-secondary"
-                        >
-                          {{
-                            candidate.source === 'wikidata'
-                              ? i18n.t().series.detail.providerWikidata
-                              : i18n.t().series.detail.providerOpenLibrary
-                          }}
-                        </span>
-                        <h4 class="text-sm font-bold break-words text-ink">
-                          {{ candidate.title }}
-                        </h4>
-                        @if (candidate.publicationStatus; as candStatus) {
-                          <span
-                            class="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold"
-                            [class]="getPublicationStatusBadgeClass(candStatus)"
-                          >
-                            {{ getPublicationStatusLabel(candStatus) }}
-                          </span>
-                        }
-                      </div>
-
-                      @if (candidate.authors.length > 0) {
-                        <p class="text-xs text-ink-secondary">
-                          {{ candidate.authors.join(', ') }}
-                        </p>
-                      }
-
-                      @if (candidate.description) {
-                        <p class="line-clamp-2 text-xs leading-relaxed text-ink-secondary">
-                          {{ candidate.description }}
-                        </p>
-                      }
-
+                    @if (item.book.coverUrl | resolveCover: item.book.id; as resolvedCover) {
+                      <img
+                        [src]="resolvedCover"
+                        [alt]="item.book.title"
+                        loading="lazy"
+                        decoding="async"
+                        class="h-full w-full object-cover"
+                      />
+                    } @else {
                       <div
-                        class="flex flex-wrap items-center gap-3 pt-0.5 text-[11px] text-ink-muted"
+                        class="flex h-full w-full flex-col items-center justify-center bg-surface-subtle p-1.5 text-center"
                       >
-                        @if (candidate.expectedVolumes !== undefined) {
-                          <span>
-                            {{ i18n.t().series.detail.expectedVolumesLabel }}:
-                            <strong class="text-ink-secondary">{{
-                              candidate.expectedVolumes
-                            }}</strong>
-                          </span>
-                        }
-                        @if (candidate.volumes.length > 0) {
-                          <span>
-                            {{ candidate.volumes.length }}
-                            {{ i18n.t().series.detail.lookupVolumesPreview }}
-                          </span>
-                        }
+                        <svg [lucideIcon]="BookOpen" size="18" class="text-ink-muted"></svg>
+                        <span
+                          class="mt-1 line-clamp-3 text-[9px] leading-tight font-semibold text-ink-secondary"
+                        >
+                          {{ item.book.title }}
+                        </span>
                       </div>
-                    </div>
+                    }
+                  </button>
+                } @empty {
+                  <div
+                    class="flex h-[120px] w-[80px] items-center justify-center rounded-lg border border-dashed border-strong bg-surface/60 text-ink-muted sm:h-[136px] sm:w-[92px]"
+                  >
+                    <svg [lucideIcon]="Library" size="26"></svg>
+                  </div>
+                }
 
-                    <button
-                      type="button"
-                      data-testid="saga-lookup-apply-btn"
-                      (click)="applyMetadataCandidate(candidate)"
-                      class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-                    >
-                      <svg [lucideIcon]="Check" size="14" stroke-width="2.2"></svg>
-                      <span>{{ i18n.t().series.detail.lookupApply }}</span>
-                    </button>
-                  </article>
+                @if (extraCoversCount() > 0) {
+                  <span
+                    data-testid="saga-detail-more-covers-badge"
+                    class="pointer-events-none absolute right-0 bottom-2 z-10 inline-flex items-center rounded-full border border-subtle bg-surface px-2 py-0.5 text-[11px] font-bold text-ink tabular-nums shadow-xs"
+                  >
+                    {{ moreVolumesLabel() }}
+                  </span>
                 }
               </div>
+
+              <!-- Physical Shelf Ledge -->
+              <div
+                data-testid="saga-detail-shelf-ledge"
+                [attr.data-shelf-style]="isFeline() ? 'feline' : 'clean'"
+                [class]="
+                  isFeline()
+                    ? 'saga-shelf-ledge-feline -mx-4 h-3 rounded-t-[2px] sm:mx-0 sm:rounded-full'
+                    : 'saga-shelf-ledge-clean -mx-4 h-1.5 sm:mx-0 sm:rounded-full'
+                "
+                aria-hidden="true"
+              ></div>
+            </div>
+
+            <!-- Right: Editorial Title, Authors & Primary CTA -->
+            <div class="flex min-w-0 flex-1 flex-col gap-3 px-4 pb-5 sm:px-0 sm:pb-6">
+              <div class="min-w-0 space-y-1.5">
+                <h2
+                  id="saga-detail-modal-title"
+                  class="font-editorial text-xl leading-tight font-bold break-words text-ink sm:text-2xl lg:text-3xl"
+                >
+                  {{ saga().name }}
+                </h2>
+
+                @if (saga().authors.length > 0) {
+                  <div
+                    class="flex flex-wrap items-center gap-1.5 text-xs leading-snug text-ink-secondary sm:text-sm"
+                  >
+                    @for (author of saga().authors; track author) {
+                      <button
+                        type="button"
+                        class="inline-flex min-h-[32px] cursor-pointer items-center rounded-full border border-subtle bg-surface/80 px-2.5 py-0.5 text-left font-medium text-ink transition-colors hover:border-accent-border hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+                        [attr.aria-label]="
+                          i18n.t().explore.authorModal.openAuthorAria.replace('{author}', author)
+                        "
+                        (click)="onAuthorClick(author)"
+                      >
+                        {{ author }}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                @if (saga().nextBookToRead; as nextBook) {
+                  <button
+                    type="button"
+                    data-testid="saga-hero-continue-cta"
+                    (click)="onContinueBook(nextBook)"
+                    class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none motion-reduce:transition-none sm:w-auto"
+                  >
+                    <svg [lucideIcon]="Play" size="16" stroke-width="2.4" class="shrink-0"></svg>
+                    <span class="truncate">{{ nextBookCtaLabel() }}</span>
+                  </button>
+                } @else if (saga().isDropped) {
+                  <span
+                    class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface px-4 py-2 text-xs font-semibold text-ink-muted"
+                  >
+                    {{ i18n.t().series.detail.discontinuedBadge }}
+                  </span>
+                } @else {
+                  <span
+                    data-testid="saga-hero-completed-badge"
+                    class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700 sm:text-sm dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300"
+                  >
+                    @if (isFeline()) {
+                      <svg
+                        data-testid="saga-detail-feline-paw"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        class="h-4 w-4 shrink-0"
+                        aria-hidden="true"
+                      >
+                        <ellipse
+                          cx="6.2"
+                          cy="10.2"
+                          rx="2.1"
+                          ry="2.7"
+                          transform="rotate(-18 6.2 10.2)"
+                        />
+                        <ellipse
+                          cx="10.1"
+                          cy="6.6"
+                          rx="2.0"
+                          ry="2.8"
+                          transform="rotate(-6 10.1 6.6)"
+                        />
+                        <ellipse
+                          cx="14.2"
+                          cy="6.6"
+                          rx="2.0"
+                          ry="2.8"
+                          transform="rotate(6 14.2 6.6)"
+                        />
+                        <ellipse
+                          cx="18.0"
+                          cy="10.2"
+                          rx="2.1"
+                          ry="2.7"
+                          transform="rotate(18 18.0 10.2)"
+                        />
+                        <path
+                          d="M12.1 11.4c-3.1 0-5.4 2.5-5.4 5.1 0 1.8 1.3 3 2.9 3 1 0 1.8-.5 2.5-.5s1.5.5 2.5.5c1.6 0 2.9-1.2 2.9-3 0-2.6-2.3-5.1-5.4-5.1Z"
+                        />
+                      </svg>
+                    } @else {
+                      <svg [lucideIcon]="CheckCircle2" size="16" stroke-width="2.2"></svg>
+                    }
+                    <span>{{ i18n.t().series.card.upToDate }}</span>
+                  </span>
+                }
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Discontinued Saga Banner & Resume Flow -->
+        @if (saga().isDropped) {
+          <section
+            data-testid="discontinued-saga-banner"
+            class="flex flex-col gap-3 rounded-2xl border border-subtle bg-surface-subtle/80 p-4"
+          >
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-bold text-ink">
+                  {{ i18n.t().series.detail.discontinuedBadge }}
+                </p>
+                <p class="mt-0.5 text-xs text-ink-secondary">
+                  {{ i18n.t().series.detail.resumeSagaMessage }}
+                </p>
+              </div>
+              @if (!showResumePanel()) {
+                <button
+                  type="button"
+                  data-testid="resume-saga-btn"
+                  (click)="openResumePanel()"
+                  class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+                >
+                  <svg [lucideIcon]="RotateCcw" size="15" stroke-width="2.2"></svg>
+                  <span>{{ i18n.t().series.detail.resumeSagaAction }}</span>
+                </button>
+              }
+            </div>
+
+            @if (showResumePanel()) {
+              <div data-testid="resume-saga-panel" class="space-y-3 border-t border-subtle pt-3">
+                <p class="text-sm font-bold text-ink">
+                  {{ i18n.t().series.detail.resumeSagaTitle.replace('{name}', saga().name) }}
+                </p>
+
+                @if (saga().discardedCount > 0) {
+                  <label
+                    for="saga-cascade-restore-discarded"
+                    class="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl border border-subtle bg-surface px-3 py-2 text-xs font-medium text-ink"
+                  >
+                    <input
+                      id="saga-cascade-restore-discarded"
+                      name="cascadeRestoreDiscarded"
+                      type="checkbox"
+                      [checked]="cascadeRestoreDiscarded()"
+                      (change)="onCascadeRestoreChange($event)"
+                      class="h-4 w-4 rounded border-strong text-accent focus:ring-accent"
+                    />
+                    <span>{{
+                      i18n
+                        .t()
+                        .series.detail.resumeSagaCascadeCheckbox.replace(
+                          '{count}',
+                          '' + saga().discardedCount
+                        )
+                    }}</span>
+                  </label>
+                }
+
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    (click)="cancelResumePanel()"
+                    class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-strong bg-surface px-3.5 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+                  >
+                    {{ i18n.t().confirmDialog.cancel }}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="confirm-resume-saga-btn"
+                    [disabled]="isUpdatingSagaStatus()"
+                    (click)="confirmResumeSaga()"
+                    class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-55 motion-reduce:transition-none"
+                  >
+                    <svg [lucideIcon]="Play" size="14" stroke-width="2.2"></svg>
+                    <span>{{ i18n.t().series.detail.resumeSagaConfirm }}</span>
+                  </button>
+                </div>
+              </div>
             }
-          }
-        </section>
-      }
+          </section>
+        }
 
-      <!-- Collapsible Metadata Editor -->
-      @if (showMetadataEditor()) {
-        <section class="rounded-2xl border border-accent-border bg-accent-soft p-4">
-          <h3 class="mb-3 text-sm font-bold text-ink">
-            {{ i18n.t().series.detail.metadataTitle }}
-          </h3>
-
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div class="sm:col-span-2">
-              <label for="saga-edit-name" class="field-label">
-                {{ i18n.t().series.detail.nameLabel }}
-              </label>
-              <input
-                id="saga-edit-name"
-                name="sagaName"
-                type="text"
-                class="field-input"
-                [ngModel]="editName()"
-                (ngModelChange)="editName.set($event)"
-              />
+        <!-- External Saga Metadata Lookup Panel -->
+        @if (lookupStatus() !== 'idle') {
+          <section
+            data-testid="saga-lookup-panel"
+            class="rounded-2xl border border-subtle bg-surface-subtle/75 p-4"
+          >
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <div
+                class="flex items-center gap-2 text-xs font-bold tracking-wide text-ink uppercase"
+              >
+                <svg [lucideIcon]="Globe" size="14" stroke-width="2"></svg>
+                <span>{{ i18n.t().series.detail.lookupButton }}</span>
+              </div>
+              <button
+                type="button"
+                (click)="dismissLookupResults()"
+                [attr.aria-label]="i18n.t().series.detail.lookupDismissAria"
+                class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-elevated hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+              >
+                <svg [lucideIcon]="X" size="16" stroke-width="2"></svg>
+              </button>
             </div>
 
-            <div>
-              <label for="saga-edit-expected" class="field-label">
-                {{ i18n.t().series.detail.expectedVolumesLabel }}
-              </label>
-              <input
-                id="saga-edit-expected"
-                name="sagaExpectedVolumes"
-                type="number"
-                min="1"
-                class="field-input"
-                [placeholder]="i18n.t().series.detail.expectedVolumesPlaceholder"
-                [ngModel]="editExpectedVolumes()"
-                (ngModelChange)="editExpectedVolumes.set($event)"
-              />
+            @if (lookupAppliedFeedback()) {
+              <p
+                data-testid="saga-lookup-applied-feedback"
+                class="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-200"
+              >
+                {{ i18n.t().series.detail.lookupApplied }}
+              </p>
+            }
+
+            @switch (lookupStatus()) {
+              @case ('offline') {
+                <p class="text-xs text-ink-secondary">
+                  {{ i18n.t().series.detail.lookupOfflineNotice }}
+                </p>
+              }
+              @case ('empty') {
+                <p class="text-xs text-ink-secondary">
+                  {{ i18n.t().series.detail.lookupEmpty }}
+                </p>
+              }
+              @case ('error') {
+                <p class="text-xs text-red-600 dark:text-red-400">
+                  {{ i18n.t().series.detail.lookupError }}
+                </p>
+              }
+              @case ('success') {
+                <div class="space-y-2.5">
+                  @for (candidate of lookupCandidates(); track candidate.id) {
+                    <article
+                      data-testid="saga-lookup-candidate"
+                      class="flex flex-col justify-between gap-3 rounded-xl border border-subtle bg-surface p-3 sm:flex-row sm:items-start"
+                    >
+                      <div class="min-w-0 flex-1 space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span
+                            class="inline-flex items-center rounded-md border border-strong bg-surface-subtle px-2 py-0.5 text-[11px] font-semibold text-ink-secondary"
+                          >
+                            {{
+                              candidate.source === 'wikidata'
+                                ? i18n.t().series.detail.providerWikidata
+                                : i18n.t().series.detail.providerOpenLibrary
+                            }}
+                          </span>
+                          <h4 class="text-sm font-bold break-words text-ink">
+                            {{ candidate.title }}
+                          </h4>
+                          @if (candidate.publicationStatus; as candStatus) {
+                            <span
+                              class="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold"
+                              [class]="getPublicationStatusBadgeClass(candStatus)"
+                            >
+                              {{ getPublicationStatusLabel(candStatus) }}
+                            </span>
+                          }
+                        </div>
+
+                        @if (candidate.authors.length > 0) {
+                          <p class="text-xs text-ink-secondary">
+                            {{ candidate.authors.join(', ') }}
+                          </p>
+                        }
+
+                        @if (candidate.description) {
+                          <p class="line-clamp-2 text-xs leading-relaxed text-ink-secondary">
+                            {{ candidate.description }}
+                          </p>
+                        }
+
+                        <div
+                          class="flex flex-wrap items-center gap-3 pt-0.5 text-[11px] text-ink-muted tabular-nums"
+                        >
+                          @if (candidate.expectedVolumes !== undefined) {
+                            <span>
+                              {{ i18n.t().series.detail.expectedVolumesLabel }}:
+                              <strong class="text-ink-secondary">{{
+                                candidate.expectedVolumes
+                              }}</strong>
+                            </span>
+                          }
+                          @if (candidate.volumes.length > 0) {
+                            <span>
+                              {{ candidate.volumes.length }}
+                              {{ i18n.t().series.detail.lookupVolumesPreview }}
+                            </span>
+                          }
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        data-testid="saga-lookup-apply-btn"
+                        (click)="applyMetadataCandidate(candidate)"
+                        class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+                      >
+                        <svg [lucideIcon]="Check" size="14" stroke-width="2.2"></svg>
+                        <span>{{ i18n.t().series.detail.lookupApply }}</span>
+                      </button>
+                    </article>
+                  }
+                </div>
+              }
+            }
+          </section>
+        }
+
+        <!-- Collapsible Metadata Editor -->
+        @if (showMetadataEditor()) {
+          <section class="rounded-2xl border border-accent-border bg-accent-soft p-4">
+            <h3 class="mb-3 text-sm font-bold text-ink">
+              {{ i18n.t().series.detail.metadataTitle }}
+            </h3>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div class="sm:col-span-2">
+                <label for="saga-edit-name" class="field-label">
+                  {{ i18n.t().series.detail.nameLabel }}
+                </label>
+                <input
+                  id="saga-edit-name"
+                  name="sagaName"
+                  type="text"
+                  class="field-input"
+                  [ngModel]="editName()"
+                  (ngModelChange)="editName.set($event)"
+                />
+              </div>
+
+              <div>
+                <label for="saga-edit-expected" class="field-label">
+                  {{ i18n.t().series.detail.expectedVolumesLabel }}
+                </label>
+                <input
+                  id="saga-edit-expected"
+                  name="sagaExpectedVolumes"
+                  type="number"
+                  min="1"
+                  class="field-input"
+                  [placeholder]="i18n.t().series.detail.expectedVolumesPlaceholder"
+                  [ngModel]="editExpectedVolumes()"
+                  (ngModelChange)="editExpectedVolumes.set($event)"
+                />
+              </div>
+
+              <div>
+                <span id="saga-edit-status-label" class="field-label">
+                  {{ i18n.t().series.detail.publicationStatusLabel }}
+                </span>
+                <app-ui-select
+                  id="saga-edit-status"
+                  name="sagaPublicationStatus"
+                  class="block w-full"
+                  [ariaLabelledBy]="'saga-edit-status-label'"
+                  [options]="publicationStatusOptions()"
+                  [value]="editPublicationStatus()"
+                  (valueChange)="editPublicationStatus.set($any($event))"
+                />
+              </div>
+
+              <div class="sm:col-span-2">
+                <label for="saga-edit-description" class="field-label">
+                  {{ i18n.t().series.detail.descriptionLabel }}
+                </label>
+                <textarea
+                  id="saga-edit-description"
+                  name="sagaDescription"
+                  rows="3"
+                  class="field-textarea min-h-[84px]"
+                  [placeholder]="i18n.t().series.detail.descriptionPlaceholder"
+                  [ngModel]="editDescription()"
+                  (ngModelChange)="editDescription.set($event)"
+                ></textarea>
+              </div>
+
+              <div class="sm:col-span-2">
+                <label for="saga-edit-notes" class="field-label">
+                  {{ i18n.t().series.detail.notesLabel }}
+                </label>
+                <textarea
+                  id="saga-edit-notes"
+                  name="sagaNotes"
+                  rows="2"
+                  class="field-textarea min-h-[72px]"
+                  [placeholder]="i18n.t().series.detail.notesPlaceholder"
+                  [ngModel]="editNotes()"
+                  (ngModelChange)="editNotes.set($event)"
+                ></textarea>
+              </div>
             </div>
 
-            <div>
-              <span id="saga-edit-status-label" class="field-label">
-                {{ i18n.t().series.detail.publicationStatusLabel }}
+            <div class="mt-3 flex justify-end gap-2">
+              <button
+                type="button"
+                (click)="toggleMetadataEditor()"
+                class="inline-flex min-h-[44px] items-center rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+              >
+                {{ i18n.t().common.cancel }}
+              </button>
+              <button
+                type="button"
+                [disabled]="!editName().trim() || isSavingMetadata()"
+                (click)="saveMetadata()"
+                class="inline-flex min-h-[44px] items-center rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
+              >
+                {{
+                  isSavingMetadata() ? i18n.t().common.saving : i18n.t().series.detail.saveMetadata
+                }}
+              </button>
+            </div>
+          </section>
+        }
+
+        <!-- Aggregated KPI Strip, Segmented Progress & Descriptions -->
+        <section class="rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div class="min-w-0 rounded-xl border border-subtle/70 bg-surface px-3 py-2.5">
+              <div class="flex items-center gap-1.5 text-[11px] font-medium text-ink-muted">
+                <svg [lucideIcon]="Layers" size="13" stroke-width="2"></svg>
+                <span class="truncate">{{ i18n.t().series.card.ownedVolumes }}</span>
+              </div>
+              <p class="mt-1 text-base font-bold text-ink tabular-nums">
+                {{ saga().ownedCount }}
+                @if (saga().expectedVolumes; as expected) {
+                  <span class="text-xs font-normal text-ink-muted">
+                    {{ i18n.t().series.card.volumesOf }} {{ expected }}
+                  </span>
+                }
+              </p>
+            </div>
+
+            <div class="min-w-0 rounded-xl border border-subtle/70 bg-surface px-3 py-2.5">
+              <div class="flex items-center gap-1.5 text-[11px] font-medium text-ink-muted">
+                <svg [lucideIcon]="BookOpen" size="13" stroke-width="2"></svg>
+                <span class="truncate">{{ i18n.t().series.card.pagesProgress }}</span>
+              </div>
+              <p class="mt-1 text-base font-bold text-ink tabular-nums">
+                {{ saga().readPages }}
+                <span class="text-xs font-normal text-ink-muted">/ {{ saga().totalPages }}</span>
+              </p>
+            </div>
+
+            <div class="min-w-0 rounded-xl border border-subtle/70 bg-surface px-3 py-2.5">
+              <div class="flex items-center gap-1.5 text-[11px] font-medium text-ink-muted">
+                <svg [lucideIcon]="Clock" size="13" stroke-width="2"></svg>
+                <span class="truncate">{{ i18n.t().series.card.readingTime }}</span>
+              </div>
+              <p class="mt-1 text-base font-bold text-ink tabular-nums">
+                {{ formattedHours() }}
+              </p>
+            </div>
+
+            <div class="min-w-0 rounded-xl border border-subtle/70 bg-surface px-3 py-2.5">
+              <div class="flex items-center gap-1.5 text-[11px] font-medium text-ink-muted">
+                <svg [lucideIcon]="Star" size="13" stroke-width="2"></svg>
+                <span class="truncate">{{ i18n.t().series.card.averageRating }}</span>
+              </div>
+              <p class="mt-1 text-base font-bold text-ink tabular-nums">
+                {{ saga().averageRating !== undefined ? saga().averageRating!.toFixed(1) : '—' }}
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-4 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-ink-secondary tabular-nums">
+                {{ saga().completedCount }}/{{ saga().ownedCount }}
+                {{ i18n.t().series.card.ownedVolumes }} · {{ saga().progressPercent }}%
               </span>
-              <app-ui-select
-                id="saga-edit-status"
-                name="sagaPublicationStatus"
-                class="block w-full"
-                [ariaLabelledBy]="'saga-edit-status-label'"
-                [options]="publicationStatusOptions()"
-                [value]="editPublicationStatus()"
-                (valueChange)="editPublicationStatus.set($any($event))"
-              />
-            </div>
-
-            <div class="sm:col-span-2">
-              <label for="saga-edit-description" class="field-label">
-                {{ i18n.t().series.detail.descriptionLabel }}
-              </label>
-              <textarea
-                id="saga-edit-description"
-                name="sagaDescription"
-                rows="3"
-                class="field-textarea min-h-[84px]"
-                [placeholder]="i18n.t().series.detail.descriptionPlaceholder"
-                [ngModel]="editDescription()"
-                (ngModelChange)="editDescription.set($event)"
-              ></textarea>
-            </div>
-
-            <div class="sm:col-span-2">
-              <label for="saga-edit-notes" class="field-label">
-                {{ i18n.t().series.detail.notesLabel }}
-              </label>
-              <textarea
-                id="saga-edit-notes"
-                name="sagaNotes"
-                rows="2"
-                class="field-textarea min-h-[72px]"
-                [placeholder]="i18n.t().series.detail.notesPlaceholder"
-                [ngModel]="editNotes()"
-                (ngModelChange)="editNotes.set($event)"
-              ></textarea>
-            </div>
-          </div>
-
-          <div class="mt-3 flex justify-end gap-2">
-            <button
-              type="button"
-              (click)="toggleMetadataEditor()"
-              class="inline-flex min-h-[44px] items-center rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-            >
-              {{ i18n.t().common.cancel }}
-            </button>
-            <button
-              type="button"
-              [disabled]="!editName().trim() || isSavingMetadata()"
-              (click)="saveMetadata()"
-              class="inline-flex min-h-[44px] items-center rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
-            >
-              {{
-                isSavingMetadata() ? i18n.t().common.saving : i18n.t().series.detail.saveMetadata
-              }}
-            </button>
-          </div>
-        </section>
-      }
-
-      <!-- Aggregated Metrics Strip -->
-      <section class="rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
-              <svg [lucideIcon]="Layers" size="14" stroke-width="2"></svg>
-              <span>{{ i18n.t().series.card.ownedVolumes }}</span>
-            </div>
-            <p class="mt-1 text-base font-bold text-ink">
-              {{ saga().ownedCount }}
-              @if (saga().expectedVolumes; as expected) {
-                <span class="text-xs font-normal text-ink-muted">
-                  {{ i18n.t().series.card.volumesOf }} {{ expected }}
+              @if (saga().missingVolumes.length > 0) {
+                <span class="font-semibold text-amber-600 tabular-nums dark:text-amber-400">
+                  {{ saga().missingVolumes.length }}
+                  {{
+                    saga().missingVolumes.length === 1
+                      ? i18n.t().series.card.missingSingle
+                      : i18n.t().series.card.missingPlural
+                  }}
                 </span>
               }
-            </p>
-          </div>
-
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
-              <svg [lucideIcon]="BookOpen" size="14" stroke-width="2"></svg>
-              <span>{{ i18n.t().series.card.pagesProgress }}</span>
             </div>
-            <p class="mt-1 text-base font-bold text-ink">
-              {{ saga().readPages }}
-              <span class="text-xs font-normal text-ink-muted"> / {{ saga().totalPages }} </span>
-            </p>
+
+            <app-saga-segmented-progress
+              size="md"
+              [slots]="saga().timelineSlots"
+              [progressPercent]="saga().progressPercent"
+              [isFeline]="isFeline()"
+              [ariaLabel]="segmentedProgressAriaLabel()"
+            />
           </div>
 
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
-              <svg [lucideIcon]="Clock" size="14" stroke-width="2"></svg>
-              <span>{{ i18n.t().series.card.readingTime }}</span>
-            </div>
-            <p class="mt-1 text-base font-bold text-ink">
-              {{ formattedHours() }}
-            </p>
-          </div>
-
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
-              <svg [lucideIcon]="Star" size="14" stroke-width="2"></svg>
-              <span>{{ i18n.t().series.card.averageRating }}</span>
-            </div>
-            <p class="mt-1 text-base font-bold text-ink">
-              {{ saga().averageRating !== undefined ? saga().averageRating!.toFixed(1) : '—' }}
-            </p>
-          </div>
-        </div>
-
-        <div class="mt-3">
-          <div
-            class="mb-1 flex items-center justify-between text-xs font-semibold text-ink-secondary"
-          >
-            <span>{{ saga().progressPercent }}%</span>
-            @if (saga().missingVolumes.length > 0) {
-              <span class="text-amber-600 dark:text-amber-400">
-                {{ saga().missingVolumes.length }}
-                {{
-                  saga().missingVolumes.length === 1
-                    ? i18n.t().series.card.missingSingle
-                    : i18n.t().series.card.missingPlural
-                }}
-              </span>
-            }
-          </div>
-          <div class="h-2 w-full overflow-hidden rounded-full bg-surface-elevated">
+          @if (saga().metadata?.description; as description) {
             <div
-              class="h-full rounded-full bg-accent transition-[width] duration-300"
-              [style.width.%]="saga().progressPercent"
-            ></div>
-          </div>
-        </div>
-
-        @if (saga().metadata?.description; as description) {
-          <div
-            data-testid="saga-editorial-description"
-            class="mt-3 border-t border-subtle pt-2.5 text-xs leading-relaxed text-ink-secondary"
-          >
-            <p class="mb-1 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
-              {{ i18n.t().series.detail.descriptionLabel }}
-            </p>
-            <p class="whitespace-pre-line">{{ description }}</p>
-          </div>
-        }
-
-        @if (saga().metadata?.notes; as notes) {
-          <div class="mt-3 border-t border-subtle pt-2.5 text-xs text-ink-secondary">
-            <p class="mb-1 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
-              {{ i18n.t().series.detail.notesLabel }}
-            </p>
-            <p>{{ notes }}</p>
-          </div>
-        }
-      </section>
-
-      <!-- Chronological Volume Timeline -->
-      <section>
-        <div class="mb-3 flex items-center justify-between gap-2">
-          <h3 class="text-sm font-bold text-ink">
-            {{ i18n.t().series.detail.timelineTitle }}
-          </h3>
-          <span class="text-xs font-medium text-ink-muted">
-            {{ saga().ownedCount }} {{ i18n.t().series.detail.linkedBooksCount }}
-          </span>
-        </div>
-
-        <div class="space-y-2.5">
-          @for (
-            slot of saga().timelineSlots;
-            track slot.kind === 'owned' && slot.book ? slot.book.id : 'missing-' + slot.volumeNumber
-          ) {
-            @if (slot.kind === 'owned' && slot.book; as book) {
-              <div
-                class="flex flex-col gap-3 rounded-2xl border border-subtle bg-surface-elevated p-3 transition-colors hover:border-strong sm:flex-row sm:items-center"
+              data-testid="saga-editorial-description"
+              class="mt-4 border-t border-subtle pt-3 text-xs leading-relaxed text-ink-secondary sm:text-sm"
+            >
+              <p class="mb-1 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
+                {{ i18n.t().series.detail.descriptionLabel }}
+              </p>
+              <p
+                class="whitespace-pre-line"
+                [class.line-clamp-4]="isLongDescription() && !showFullDescription()"
               >
-                <div class="flex min-w-0 flex-1 items-center gap-3">
-                  <!-- Inline Volume Number Input -->
-                  <div class="flex shrink-0 flex-col items-center">
-                    <label
-                      [for]="'vol-input-' + book.id"
-                      class="text-[10px] font-bold tracking-wider text-ink-muted uppercase"
-                    >
-                      {{ i18n.t().series.detail.volumeNumberLabel }}
-                    </label>
-                    <input
-                      #volInput
-                      [id]="'vol-input-' + book.id"
-                      type="number"
-                      min="1"
-                      [value]="book.series?.volumeNumber ?? ''"
-                      [attr.aria-label]="
-                        i18n.t().series.detail.volumeNumberLabel + ' ' + book.title
-                      "
-                      (blur)="onVolumeNumberCommit(book.id, volInput.value)"
-                      (keydown.enter)="onVolumeNumberCommit(book.id, volInput.value)"
-                      class="mt-0.5 min-h-[38px] w-14 rounded-lg border border-strong bg-surface-subtle px-1.5 text-center text-xs font-bold text-ink focus:border-accent focus:outline-none"
-                    />
-                  </div>
+                {{ description }}
+              </p>
+              @if (isLongDescription()) {
+                <button
+                  type="button"
+                  (click)="toggleDescription()"
+                  class="mt-1.5 inline-flex min-h-[36px] items-center text-xs font-semibold text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                >
+                  {{
+                    showFullDescription()
+                      ? i18n.t().bookDetail.readLessSynopsis
+                      : i18n.t().bookDetail.readMoreSynopsis
+                  }}
+                </button>
+              }
+            </div>
+          }
 
-                  <!-- Cover Thumbnail -->
-                  @if (book.coverUrl | resolveCover: book.id; as resolvedCover) {
-                    <img
-                      [src]="resolvedCover"
-                      [alt]="book.title"
-                      loading="lazy"
-                      decoding="async"
-                      class="h-14 w-10 shrink-0 rounded-lg border border-subtle object-cover"
-                    />
-                  } @else {
-                    <div
-                      class="flex h-14 w-10 shrink-0 items-center justify-center rounded-lg border border-subtle bg-surface-subtle text-ink-muted"
-                    >
-                      <svg [lucideIcon]="BookOpen" size="16" stroke-width="2"></svg>
-                    </div>
-                  }
+          @if (saga().metadata?.notes; as notes) {
+            <div
+              class="mt-3 border-t border-subtle pt-3 text-xs leading-relaxed text-ink-secondary"
+            >
+              <p class="mb-1 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
+                {{ i18n.t().series.detail.notesLabel }}
+              </p>
+              <p class="whitespace-pre-line">{{ notes }}</p>
+            </div>
+          }
+        </section>
 
-                  <!-- Book Info -->
-                  <div class="min-w-0 flex-1">
-                    <button
-                      type="button"
-                      (click)="openBook.emit(book.id)"
-                      class="block max-w-full truncate text-left text-sm font-bold text-ink transition-colors hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-                    >
-                      {{ book.title }}
-                    </button>
-                    <div class="mt-1 flex flex-wrap items-center gap-2">
-                      <span
-                        class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                        [class]="getBookStatusClass(book.status)"
-                      >
-                        {{ getBookStatusLabel(book.status) }}
-                      </span>
-                      <span class="text-xs text-ink-muted">
-                        {{ book.currentPage }} / {{ book.totalPages }} p.
-                      </span>
-                    </div>
-                  </div>
-                </div>
+        <!-- Large-Cover Volume Showcase + Toggleable Organize Mode -->
+        <section>
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h3 class="font-editorial text-base font-bold text-ink sm:text-lg">
+                {{ i18n.t().series.detail.timelineTitle }}
+              </h3>
+              <p class="text-xs font-medium text-ink-muted tabular-nums">
+                {{ saga().ownedCount }} {{ i18n.t().series.detail.linkedBooksCount }}
+              </p>
+            </div>
 
-                <!-- Actions -->
-                <div class="flex shrink-0 items-center justify-end gap-1.5">
+            <button
+              type="button"
+              data-testid="saga-organize-toggle-btn"
+              [attr.aria-pressed]="isOrganizeMode()"
+              [attr.aria-label]="i18n.t().series.detail.organizeAria"
+              (click)="toggleOrganizeMode()"
+              [class]="
+                isOrganizeMode()
+                  ? 'border-accent bg-accent text-white hover:bg-accent-hover'
+                  : 'border-strong bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+              "
+              class="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+            >
+              <svg
+                [lucideIcon]="isOrganizeMode() ? Check : SlidersHorizontal"
+                size="14"
+                stroke-width="2.2"
+              ></svg>
+              <span>{{
+                isOrganizeMode()
+                  ? i18n.t().series.detail.organizeDone
+                  : i18n.t().series.detail.organizeAction
+              }}</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+            @for (
+              slot of saga().timelineSlots;
+              track slot.kind === 'owned' && slot.book
+                ? slot.book.id
+                : 'missing-' + slot.volumeNumber
+            ) {
+              @if (slot.kind === 'owned' && slot.book; as book) {
+                <article
+                  data-testid="saga-volume-card"
+                  class="group flex flex-col overflow-hidden rounded-2xl border border-subtle bg-surface-elevated transition-colors hover:border-strong"
+                >
                   <button
                     type="button"
                     (click)="openBook.emit(book.id)"
-                    class="inline-flex min-h-[44px] items-center rounded-xl border border-strong bg-surface-subtle px-3 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                    class="flex w-full flex-1 items-start gap-3.5 p-3 text-left transition-colors hover:bg-surface-subtle/40 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none focus-visible:ring-inset motion-reduce:transition-none sm:gap-4 sm:p-3.5"
                   >
-                    {{ i18n.t().series.detail.openBookDetails }}
-                  </button>
-                  <button
-                    type="button"
-                    (click)="unlinkBook(book.id)"
-                    [attr.aria-label]="i18n.t().series.detail.unlinkBookAria"
-                    class="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-rose-200 bg-rose-50/70 px-3 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300 dark:hover:bg-rose-950/60"
-                  >
-                    <svg [lucideIcon]="Unlink" size="14" stroke-width="2"></svg>
-                    <span>{{ i18n.t().series.detail.unlinkBook }}</span>
-                  </button>
-                </div>
-              </div>
-            } @else if (slot.kind === 'missing' && slot.volumeNumber !== null) {
-              <!-- Ghost Missing-Volume Slot -->
-              <div
-                class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-amber-300 bg-amber-50/40 px-4 py-3 dark:border-amber-800/70 dark:bg-amber-950/20"
-              >
-                <div class="flex items-center gap-2.5">
-                  <span
-                    class="inline-flex items-center rounded-lg bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 dark:bg-amber-900/60 dark:text-amber-200"
-                  >
-                    {{ i18n.t().series.card.volumeShort }} {{ slot.volumeNumber }}
-                  </span>
-                  <span class="text-xs font-medium text-amber-700 dark:text-amber-300">
-                    {{ i18n.t().series.detail.missingSlotLabel }}
-                  </span>
-                </div>
+                    <!-- Large aspect-[2/3] Cover -->
+                    <div
+                      class="book-cover-frame relative isolate h-[120px] w-20 shrink-0 overflow-hidden rounded-xl border border-subtle bg-surface-subtle shadow-sm sm:h-36 sm:w-24"
+                    >
+                      @if (book.coverUrl | resolveCover: book.id; as resolvedCover) {
+                        <img
+                          [src]="resolvedCover"
+                          [alt]="book.title"
+                          loading="lazy"
+                          decoding="async"
+                          class="h-full w-full object-cover"
+                        />
+                      } @else {
+                        <div
+                          class="flex h-full w-full flex-col items-center justify-center bg-surface-subtle p-1.5 text-center text-ink-muted"
+                        >
+                          <svg [lucideIcon]="BookOpen" size="20" stroke-width="1.8"></svg>
+                        </div>
+                      }
 
-                <button
-                  type="button"
-                  (click)="onAddMissingVolume(slot.volumeNumber)"
-                  class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-amber-700 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
+                      @if (
+                        book.series?.volumeNumber !== undefined &&
+                        book.series?.volumeNumber !== null
+                      ) {
+                        <span
+                          class="pointer-events-none absolute bottom-1.5 left-1.5 rounded-md bg-stone-950/80 px-1.5 py-0.5 text-[10px] leading-none font-bold text-white tabular-nums"
+                        >
+                          {{ i18n.t().series.card.volumeShort }} {{ book.series!.volumeNumber }}
+                        </span>
+                      }
+
+                      @if (book.status === 'completed') {
+                        <span
+                          class="pointer-events-none absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white shadow-xs"
+                          aria-hidden="true"
+                        >
+                          @if (isFeline()) {
+                            <svg
+                              data-testid="saga-volume-feline-paw"
+                              viewBox="0 0 24 24"
+                              fill="currentColor"
+                              class="h-3 w-3"
+                            >
+                              <ellipse
+                                cx="6.2"
+                                cy="10.2"
+                                rx="2.1"
+                                ry="2.7"
+                                transform="rotate(-18 6.2 10.2)"
+                              />
+                              <ellipse
+                                cx="10.1"
+                                cy="6.6"
+                                rx="2.0"
+                                ry="2.8"
+                                transform="rotate(-6 10.1 6.6)"
+                              />
+                              <ellipse
+                                cx="14.2"
+                                cy="6.6"
+                                rx="2.0"
+                                ry="2.8"
+                                transform="rotate(6 14.2 6.6)"
+                              />
+                              <ellipse
+                                cx="18.0"
+                                cy="10.2"
+                                rx="2.1"
+                                ry="2.7"
+                                transform="rotate(18 18.0 10.2)"
+                              />
+                              <path
+                                d="M12.1 11.4c-3.1 0-5.4 2.5-5.4 5.1 0 1.8 1.3 3 2.9 3 1 0 1.8-.5 2.5-.5s1.5.5 2.5.5c1.6 0 2.9-1.2 2.9-3 0-2.6-2.3-5.1-5.4-5.1Z"
+                              />
+                            </svg>
+                          } @else {
+                            <svg [lucideIcon]="Check" size="11" stroke-width="3"></svg>
+                          }
+                        </span>
+                      }
+                    </div>
+
+                    <!-- Right Content Column -->
+                    <div class="flex min-w-0 flex-1 flex-col justify-between self-stretch py-0.5">
+                      <div class="space-y-2">
+                        <h4
+                          class="line-clamp-2 font-editorial text-sm leading-snug font-bold break-words text-ink transition-colors group-hover:text-accent motion-reduce:transition-none sm:text-base"
+                        >
+                          {{ book.title }}
+                        </h4>
+
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span
+                            class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                            [class]="getBookStatusClass(book.status)"
+                          >
+                            {{ getBookStatusLabel(book.status) }}
+                          </span>
+
+                          @if (
+                            book.rating !== undefined && book.rating !== null && book.rating > 0
+                          ) {
+                            <span
+                              class="inline-flex items-center gap-1 rounded-full bg-surface-subtle px-2 py-0.5 text-[11px] font-semibold text-ink-secondary tabular-nums"
+                            >
+                              <svg [lucideIcon]="Star" size="10" class="text-amber-500"></svg>
+                              <span>{{ book.rating }}/10</span>
+                            </span>
+                          }
+
+                          @if (book.ebook) {
+                            <span
+                              class="inline-flex items-center gap-1 rounded-full border border-accent-border bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-soft-text"
+                            >
+                              <svg [lucideIcon]="FileText" size="10" stroke-width="2.2"></svg>
+                              <span>eBook</span>
+                            </span>
+                          }
+                        </div>
+                      </div>
+
+                      <!-- Per-Book Mini Progress Bar -->
+                      <div class="mt-3 space-y-1">
+                        <div
+                          class="flex items-center justify-between gap-2 text-[11px] text-ink-muted tabular-nums"
+                        >
+                          <span>{{ book.currentPage }} / {{ book.totalPages }} p.</span>
+                          <span class="font-semibold text-ink-secondary">
+                            {{ getBookProgressPercent(book) }}%
+                          </span>
+                        </div>
+                        <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-subtle">
+                          <div
+                            class="h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none"
+                            [class]="book.status === 'completed' ? 'bg-emerald-500' : 'bg-accent'"
+                            [style.width.%]="getBookProgressPercent(book)"
+                          ></div>
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+
+                  <!-- Organize Mode Control Strip -->
+                  @if (isOrganizeMode()) {
+                    <div
+                      data-testid="saga-volume-organize-strip"
+                      class="flex flex-wrap items-center justify-between gap-2 border-t border-subtle bg-surface-subtle/60 px-3 py-2.5"
+                    >
+                      <div class="flex items-center gap-2">
+                        <label
+                          [for]="'vol-input-' + book.id"
+                          class="text-xs font-semibold text-ink-secondary"
+                        >
+                          {{ i18n.t().series.detail.volumeNumberLabel }}
+                        </label>
+                        <input
+                          #volInput
+                          [id]="'vol-input-' + book.id"
+                          [name]="'volInput-' + book.id"
+                          type="number"
+                          min="1"
+                          [value]="book.series?.volumeNumber ?? ''"
+                          [attr.aria-label]="
+                            i18n.t().series.detail.volumeNumberLabel + ' ' + book.title
+                          "
+                          (blur)="onVolumeNumberCommit(book.id, volInput.value)"
+                          (keydown.enter)="onVolumeNumberCommit(book.id, volInput.value)"
+                          class="min-h-[44px] w-16 rounded-xl border border-strong bg-surface px-2 text-center text-xs font-bold text-ink tabular-nums focus:border-accent focus:outline-none"
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        (click)="unlinkBook(book.id)"
+                        [attr.aria-label]="i18n.t().series.detail.unlinkBookAria"
+                        class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/80 px-3 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none motion-reduce:transition-none dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
+                      >
+                        <svg [lucideIcon]="Unlink" size="14" stroke-width="2"></svg>
+                        <span>{{ i18n.t().series.detail.unlinkBook }}</span>
+                      </button>
+                    </div>
+                  }
+                </article>
+              } @else if (slot.kind === 'missing' && slot.volumeNumber !== null) {
+                <!-- Integrated Ghost Missing-Volume Card -->
+                <article
+                  data-testid="saga-missing-volume-card"
+                  class="flex items-center gap-3.5 rounded-2xl border border-dashed border-amber-300 bg-amber-50/35 p-3 sm:gap-4 sm:p-3.5 dark:border-amber-800/70 dark:bg-amber-950/20"
                 >
-                  <svg [lucideIcon]="Plus" size="14" stroke-width="2.4"></svg>
-                  <span>{{ i18n.t().series.detail.addMissingVolume }} {{ slot.volumeNumber }}</span>
-                </button>
-              </div>
-            }
-          }
-        </div>
-      </section>
-
-      <!-- Link Existing Standalone Books Picker -->
-      <section class="rounded-2xl border border-subtle">
-        <button
-          type="button"
-          (click)="toggleBulkLinker()"
-          [attr.aria-expanded]="showBulkLinker()"
-          class="flex min-h-[44px] w-full items-center justify-between px-4 py-3 text-left text-sm font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-        >
-          <span class="flex items-center gap-2">
-            <svg [lucideIcon]="Link2" size="16" stroke-width="2"></svg>
-            <span>{{ i18n.t().series.detail.bulkLinkerTitle }}</span>
-          </span>
-          <svg
-            [lucideIcon]="showBulkLinker() ? ChevronUp : ChevronDown"
-            size="16"
-            stroke-width="2"
-          ></svg>
-        </button>
-
-        @if (showBulkLinker()) {
-          <div class="border-t border-subtle p-4">
-            <div class="relative mb-3">
-              <svg
-                [lucideIcon]="Search"
-                size="16"
-                stroke-width="2"
-                class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-muted"
-              ></svg>
-              <input
-                id="saga-bulk-linker-search"
-                name="bulkLinkerQuery"
-                type="search"
-                class="field-input pl-10"
-                [placeholder]="i18n.t().series.detail.bulkLinkerPlaceholder"
-                [ngModel]="bulkLinkerQuery()"
-                (ngModelChange)="bulkLinkerQuery.set($event)"
-              />
-            </div>
-
-            @if (linkableBooks().length === 0) {
-              <p class="py-4 text-center text-xs text-ink-muted">
-                {{ i18n.t().series.detail.bulkLinkerEmpty }}
-              </p>
-            } @else {
-              <div class="max-h-56 space-y-2 overflow-y-auto pr-1">
-                @for (book of linkableBooks(); track book.id) {
                   <div
-                    class="flex items-center justify-between gap-3 rounded-xl border border-subtle bg-surface-subtle/60 px-3 py-2"
+                    class="flex h-[120px] w-20 shrink-0 flex-col items-center justify-center rounded-xl border border-dashed border-amber-400/80 bg-amber-100/50 text-center text-amber-800 sm:h-36 sm:w-24 dark:border-amber-700/80 dark:bg-amber-900/30 dark:text-amber-200"
+                    aria-hidden="true"
                   >
-                    <div class="min-w-0 flex-1">
-                      <p class="truncate text-xs font-bold text-ink">
-                        {{ book.title }}
-                      </p>
-                      <p class="truncate text-[11px] text-ink-muted">
-                        {{ book.author }}
+                    <svg [lucideIcon]="Plus" size="20" stroke-width="2.2"></svg>
+                    <span class="mt-1 text-xs font-bold tabular-nums">
+                      {{ i18n.t().series.card.volumeShort }} {{ slot.volumeNumber }}
+                    </span>
+                  </div>
+
+                  <div class="flex min-w-0 flex-1 flex-col items-start justify-between gap-3">
+                    <div class="space-y-1">
+                      <span
+                        class="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-900/60 dark:text-amber-200"
+                      >
+                        {{ i18n.t().series.detail.missingSlotLabel }}
+                      </span>
+                      <p class="font-editorial text-sm font-bold text-ink sm:text-base">
+                        {{ i18n.t().series.card.volumeShort }} {{ slot.volumeNumber }}
                       </p>
                     </div>
+
                     <button
                       type="button"
-                      (click)="linkStandaloneBook(book.id)"
-                      class="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl bg-accent px-3 text-xs font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                      (click)="onAddMissingVolume(slot.volumeNumber)"
+                      class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-amber-700 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none motion-reduce:transition-none"
                     >
-                      <svg [lucideIcon]="Plus" size="14" stroke-width="2.2"></svg>
-                      <span>{{ i18n.t().series.detail.linkBookAction }}</span>
+                      <svg [lucideIcon]="Plus" size="14" stroke-width="2.4"></svg>
+                      <span
+                        >{{ i18n.t().series.detail.addMissingVolume }} {{ slot.volumeNumber }}</span
+                      >
                     </button>
                   </div>
-                }
-              </div>
+                </article>
+              }
             }
           </div>
-        }
-      </section>
+        </section>
 
-      <!-- Discontinue Saga Section (active sagas only) -->
-      @if (!saga().isDropped) {
-        <section class="rounded-2xl border border-subtle bg-surface-subtle/50 p-4">
-          @if (!showDiscontinuePanel()) {
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div class="min-w-0 flex-1">
-                <p class="text-xs font-semibold text-ink-secondary">
-                  {{ i18n.t().series.detail.discontinueSagaMessage }}
-                </p>
-              </div>
-              <button
-                type="button"
-                data-testid="discontinue-saga-btn"
-                (click)="openDiscontinuePanel()"
-                class="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none dark:hover:border-red-800/70 dark:hover:bg-red-950/40 dark:hover:text-red-300"
-              >
-                {{ i18n.t().series.detail.discontinueSagaAction }}
-              </button>
-            </div>
-          } @else {
-            <div data-testid="discontinue-saga-panel" class="space-y-3">
-              <div>
-                <h3 class="text-sm font-bold text-ink">
-                  {{ i18n.t().series.detail.discontinueSagaTitle.replace('{name}', saga().name) }}
-                </h3>
-                <p class="mt-1 text-xs text-ink-secondary">
-                  {{ i18n.t().series.detail.discontinueSagaMessage }}
-                </p>
+        <!-- Link Existing Standalone Books Picker -->
+        <section class="rounded-2xl border border-subtle">
+          <button
+            type="button"
+            (click)="toggleBulkLinker()"
+            [attr.aria-expanded]="showBulkLinker()"
+            class="flex min-h-[44px] w-full items-center justify-between px-4 py-3 text-left text-sm font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+          >
+            <span class="flex items-center gap-2">
+              <svg [lucideIcon]="Link2" size="16" stroke-width="2"></svg>
+              <span>{{ i18n.t().series.detail.bulkLinkerTitle }}</span>
+            </span>
+            <svg
+              [lucideIcon]="showBulkLinker() ? ChevronUp : ChevronDown"
+              size="16"
+              stroke-width="2"
+            ></svg>
+          </button>
+
+          @if (showBulkLinker()) {
+            <div class="border-t border-subtle p-4">
+              <div class="relative mb-3">
+                <svg
+                  [lucideIcon]="Search"
+                  size="16"
+                  stroke-width="2"
+                  class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-muted"
+                ></svg>
+                <input
+                  id="saga-bulk-linker-search"
+                  name="bulkLinkerQuery"
+                  type="search"
+                  class="field-input pl-10"
+                  [placeholder]="i18n.t().series.detail.bulkLinkerPlaceholder"
+                  [ngModel]="bulkLinkerQuery()"
+                  (ngModelChange)="bulkLinkerQuery.set($event)"
+                />
               </div>
 
-              @if (saga().pendingCount > 0) {
-                <label
-                  for="saga-cascade-discard-pending"
-                  class="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl border border-subtle bg-surface px-3 py-2 text-xs font-medium text-ink"
-                >
-                  <input
-                    id="saga-cascade-discard-pending"
-                    name="cascadeDiscardPending"
-                    type="checkbox"
-                    [checked]="cascadeDiscardPending()"
-                    (change)="onCascadeDiscardChange($event)"
-                    class="h-4 w-4 rounded border-strong text-accent focus:ring-accent"
-                  />
-                  <span>{{
-                    i18n
-                      .t()
-                      .series.detail.discontinueSagaCascadeCheckbox.replace(
-                        '{count}',
-                        '' + saga().pendingCount
-                      )
-                  }}</span>
-                </label>
+              @if (linkableBooks().length === 0) {
+                <p class="py-4 text-center text-xs text-ink-muted">
+                  {{ i18n.t().series.detail.bulkLinkerEmpty }}
+                </p>
+              } @else {
+                <div class="max-h-64 space-y-2 overflow-y-auto pr-1">
+                  @for (book of linkableBooks(); track book.id) {
+                    <div
+                      class="flex items-center justify-between gap-3 rounded-xl border border-subtle bg-surface-subtle/60 px-3 py-2"
+                    >
+                      <div class="flex min-w-0 flex-1 items-center gap-3">
+                        <div
+                          class="relative isolate h-[52px] w-9 shrink-0 overflow-hidden rounded-md border border-subtle bg-surface"
+                        >
+                          @if (book.coverUrl | resolveCover: book.id; as resolvedCover) {
+                            <img
+                              [src]="resolvedCover"
+                              [alt]="book.title"
+                              loading="lazy"
+                              decoding="async"
+                              class="h-full w-full object-cover"
+                            />
+                          } @else {
+                            <div
+                              class="flex h-full w-full items-center justify-center text-ink-muted"
+                            >
+                              <svg [lucideIcon]="BookOpen" size="14" stroke-width="1.8"></svg>
+                            </div>
+                          }
+                        </div>
+
+                        <div class="min-w-0 flex-1">
+                          <p class="truncate text-xs font-bold text-ink">
+                            {{ book.title }}
+                          </p>
+                          <p class="truncate text-[11px] text-ink-muted">
+                            {{ book.author }}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        (click)="linkStandaloneBook(book.id)"
+                        class="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl bg-accent px-3 text-xs font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+                      >
+                        <svg [lucideIcon]="Plus" size="14" stroke-width="2.2"></svg>
+                        <span>{{ i18n.t().series.detail.linkBookAction }}</span>
+                      </button>
+                    </div>
+                  }
+                </div>
               }
-
-              <div class="flex flex-wrap items-center justify-end gap-2">
-                <button
-                  type="button"
-                  (click)="cancelDiscontinuePanel()"
-                  class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-strong bg-surface px-3.5 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-                >
-                  {{ i18n.t().confirmDialog.cancel }}
-                </button>
-                <button
-                  type="button"
-                  data-testid="confirm-discontinue-saga-btn"
-                  [disabled]="isUpdatingSagaStatus()"
-                  (click)="confirmDiscontinueSaga()"
-                  class="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none disabled:opacity-55"
-                >
-                  {{ i18n.t().series.detail.discontinueSagaConfirm }}
-                </button>
-              </div>
             </div>
           }
         </section>
-      }
+
+        <!-- Discontinue Saga Section (active sagas only) -->
+        @if (!saga().isDropped) {
+          <section class="rounded-2xl border border-subtle bg-surface-subtle/50 p-4">
+            @if (!showDiscontinuePanel()) {
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-semibold text-ink-secondary">
+                    {{ i18n.t().series.detail.discontinueSagaMessage }}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-testid="discontinue-saga-btn"
+                  (click)="openDiscontinuePanel()"
+                  class="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none dark:hover:border-red-800/70 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+                >
+                  {{ i18n.t().series.detail.discontinueSagaAction }}
+                </button>
+              </div>
+            } @else {
+              <div data-testid="discontinue-saga-panel" class="space-y-3">
+                <div>
+                  <h3 class="text-sm font-bold text-ink">
+                    {{ i18n.t().series.detail.discontinueSagaTitle.replace('{name}', saga().name) }}
+                  </h3>
+                  <p class="mt-1 text-xs text-ink-secondary">
+                    {{ i18n.t().series.detail.discontinueSagaMessage }}
+                  </p>
+                </div>
+
+                @if (saga().pendingCount > 0) {
+                  <label
+                    for="saga-cascade-discard-pending"
+                    class="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl border border-subtle bg-surface px-3 py-2 text-xs font-medium text-ink"
+                  >
+                    <input
+                      id="saga-cascade-discard-pending"
+                      name="cascadeDiscardPending"
+                      type="checkbox"
+                      [checked]="cascadeDiscardPending()"
+                      (change)="onCascadeDiscardChange($event)"
+                      class="h-4 w-4 rounded border-strong text-accent focus:ring-accent"
+                    />
+                    <span>{{
+                      i18n
+                        .t()
+                        .series.detail.discontinueSagaCascadeCheckbox.replace(
+                          '{count}',
+                          '' + saga().pendingCount
+                        )
+                    }}</span>
+                  </label>
+                }
+
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    (click)="cancelDiscontinuePanel()"
+                    class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-strong bg-surface px-3.5 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+                  >
+                    {{ i18n.t().confirmDialog.cancel }}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="confirm-discontinue-saga-btn"
+                    [disabled]="isUpdatingSagaStatus()"
+                    (click)="confirmDiscontinueSaga()"
+                    class="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none disabled:opacity-55 motion-reduce:transition-none"
+                  >
+                    {{ i18n.t().series.detail.discontinueSagaConfirm }}
+                  </button>
+                </div>
+              </div>
+            }
+          </section>
+        }
+      </div>
     </div>
   </div>
 </div>

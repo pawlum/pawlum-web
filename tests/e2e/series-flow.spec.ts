@@ -132,7 +132,7 @@ test.describe('Sagas, Series & Collections (/series)', () => {
     await expect(page.getByText('2 volúmenes', { exact: true })).toBeVisible();
   });
 
-  test('Scenario 2: renders variable-scale Bento gallery on desktop and zero-overflow segmented switcher on 375px mobile', async ({
+  test('Scenario 2: renders uniform showcase gallery on desktop and dedicated mobile dock navigation on 375px mobile', async ({
     page,
   }) => {
     const books: Book[] = [
@@ -174,27 +174,28 @@ test.describe('Sagas, Series & Collections (/series)', () => {
 
     const cards = page.locator('app-saga-bento-card');
     await expect(cards).toHaveCount(3);
+    await expect(page.getByTestId('saga-showcase-stage')).toHaveCount(3);
 
-    const cardClasses = await cards.evaluateAll((els) => els.map((el) => el.className));
-    expect(cardClasses.filter((c) => c.includes('md:col-span-6')).length).toBe(1);
-    expect(cardClasses.filter((c) => c.includes('col-span-full')).length).toBe(2);
+    // Uniform showcase cards share identical column widths
+    const widths = await cards.evaluateAll((els) =>
+      els.map((el) => el.getBoundingClientRect().width)
+    );
+    expect(Math.abs(widths[0] - widths[1])).toBeLessThanOrEqual(2);
+    expect(Math.abs(widths[1] - widths[2])).toBeLessThanOrEqual(2);
 
-    // Switch to 375px mobile viewport and test segmented switcher + overflow safety
+    // Switch to 375px mobile viewport and test dedicated mobile dock /series link + overflow safety
     await page.setViewportSize({ width: 375, height: 812 });
     const hasHorizontalOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth
     );
     expect(hasHorizontalOverflow).toBe(false);
 
-    const mobileSwitcher = page.getByRole('navigation', { name: 'Menú principal' });
-    await expect(mobileSwitcher).toBeVisible();
-    await mobileSwitcher.getByRole('link', { name: 'Libros' }).click();
+    await expect(page.getByRole('navigation', { name: 'Menú principal' })).toHaveCount(0);
+    await page.locator('app-bottom-nav a[href="/books"]').click();
     await expect(page).toHaveURL(/\/books$/);
+    await expect(page.getByRole('navigation', { name: 'Menú principal' })).toHaveCount(0);
 
-    await page
-      .getByRole('navigation', { name: 'Menú principal' })
-      .getByRole('link', { name: 'Sagas' })
-      .click();
+    await page.getByTestId('mobile-dock-series-link').click();
     await expect(page).toHaveURL(/\/series$/);
   });
 
@@ -307,7 +308,9 @@ test.describe('Sagas, Series & Collections (/series)', () => {
     await expect(page.locator('#create-modal-title')).toBeHidden();
 
     // Ghost slot Vol. 2 should be resolved into owned book
-    await expect(modal.getByText('El pozo de la ascensión')).toBeVisible();
+    await expect(
+      modal.getByTestId('saga-volume-card').getByText('El pozo de la ascensión')
+    ).toBeVisible();
     await expect(modal.getByRole('button', { name: '+ Añadir Vol. 2' })).toHaveCount(0);
 
     // Link standalone book via Bulk Linker

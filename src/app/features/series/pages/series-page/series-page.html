@@ -10,24 +10,6 @@
         {{ i18n.t().series.subtitle }}
       </p>
     </div>
-
-    <nav
-      [attr.aria-label]="i18n.t().nav.mainMenuAria"
-      class="inline-flex w-full items-center rounded-xl border border-subtle bg-surface p-1 shadow-xs md:hidden"
-    >
-      <a
-        routerLink="/books"
-        class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg px-4 text-sm font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-      >
-        {{ i18n.t().nav.books }}
-      </a>
-      <span
-        aria-current="page"
-        class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-white shadow-xs"
-      >
-        {{ i18n.t().nav.series }}
-      </span>
-    </nav>
   </header>
 
   <app-series-toolbar
@@ -38,9 +20,11 @@
     [hasActiveFilters]="seriesService.hasActiveFilters()"
     [filterState]="seriesService.filterState()"
     [activeAdvancedFilterCount]="seriesService.activeAdvancedFilterCount()"
+    [viewMode]="seriesService.viewMode()"
     (searchChange)="seriesService.setSearchQuery($event)"
     (statusChange)="seriesService.setStatusFilter($event)"
     (sortChange)="seriesService.setSortOption($event)"
+    (viewModeChange)="seriesService.setViewMode($event)"
     (resetFilters)="seriesService.resetFilters()"
     (openAdvancedFilters)="openAdvancedFiltersModal()"
     (patchFilters)="seriesService.patchFilterState($event)"
@@ -112,14 +96,21 @@
       </button>
     </div>
   } @else {
-    <!-- 12-Column Responsive Bento Grid -->
+    <!-- Uniform Responsive Gallery Grid -->
     <section
-      class="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-12"
+      class="grid min-w-0"
+      [class]="
+        seriesService.viewMode() === 'showcase'
+          ? 'grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 @[1500px]:grid-cols-4'
+          : 'grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+      "
+      [attr.data-view-mode]="seriesService.viewMode()"
       [attr.aria-label]="i18n.t().series.galleryAria"
     >
       @for (saga of visibleSagas(); track saga.id) {
         <app-saga-bento-card
           [saga]="saga"
+          [viewMode]="seriesService.viewMode()"
           (openSaga)="openSagaModal($event)"
           (openBook)="openDetailModal($event)"
           (continueBook)="openReadingLogForBook($event)"
@@ -145,6 +136,7 @@
         [saga]="activeSaga"
         (closed)="closeSagaModal()"
         (openBook)="openDetailModal($event)"
+        (continueBook)="openReadingLogForBook($event)"
         (addMissingVolume)="handleAddMissingVolume($event)"
       />
     }

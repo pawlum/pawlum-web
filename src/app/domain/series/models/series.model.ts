@@ -3,10 +3,13 @@ import { SagaSortOption } from '@core/models/series-preferences.model';
 
 export {
   DEFAULT_SAGA_SORT,
+  DEFAULT_SAGA_VIEW_MODE,
   SAGA_SORT_OPTIONS,
+  SAGA_VIEW_MODES,
   isSagaSortOption,
+  isSagaViewMode,
 } from '@core/models/series-preferences.model';
-export type { SagaSortOption } from '@core/models/series-preferences.model';
+export type { SagaSortOption, SagaViewMode } from '@core/models/series-preferences.model';
 
 export type SeriesPublicationStatus = 'ongoing' | 'completed' | 'hiatus';
 

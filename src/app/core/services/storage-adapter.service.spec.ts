@@ -142,6 +142,23 @@ describe('StorageAdapterService', () => {
       expect(localStorage.getItem(service.sagaSortKey)).toBeNull();
       expect(service.getSagaSort()).toBe('recent');
     });
+
+    it('should default sagaViewMode to "showcase" on missing or invalid value, persist valid mode, and clear cleanly', () => {
+      expect(service.getSagaViewMode()).toBe('showcase');
+
+      localStorage.setItem(service.sagaViewModeKey, JSON.stringify('invalid-saga-mode'));
+      expect(service.getSagaViewMode()).toBe('showcase');
+
+      expect(service.setSagaViewMode('compact')).toBe(true);
+      expect(service.getSagaViewMode()).toBe('compact');
+
+      expect(service.setSagaViewMode('showcase')).toBe(true);
+      expect(service.getSagaViewMode()).toBe('showcase');
+
+      service.clearSagaViewMode();
+      expect(localStorage.getItem(service.sagaViewModeKey)).toBeNull();
+      expect(service.getSagaViewMode()).toBe('showcase');
+    });
   });
 
   describe('Batch store primitives & quota estimation', () => {

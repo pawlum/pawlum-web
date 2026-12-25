@@ -453,4 +453,18 @@ describe('SeriesService', () => {
     seriesService.resetFilters();
     expect(seriesService.sortOption()).toBe('volumes-asc');
   });
+
+  it('persists viewMode to StorageAdapterService independently of resetFilters', () => {
+    const storage = TestBed.inject(StorageAdapterService);
+    seriesService.setViewMode('compact');
+    expect(seriesService.viewMode()).toBe('compact');
+    expect(storage.getSagaViewMode()).toBe('compact');
+
+    seriesService.resetFilters();
+    expect(seriesService.viewMode()).toBe('compact');
+
+    seriesService.setViewMode('showcase');
+    expect(seriesService.viewMode()).toBe('showcase');
+    expect(storage.getSagaViewMode()).toBe('showcase');
+  });
 });

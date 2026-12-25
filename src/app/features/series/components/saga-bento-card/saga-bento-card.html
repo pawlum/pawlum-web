@@ -3,17 +3,239 @@
   tabindex="0"
   [style.--book-tint]="sagaTint()"
   [attr.data-book-tint-active]="sagaTint() ? 'true' : null"
+  [attr.data-view-mode]="viewMode()"
   (click)="onCardClick()"
   (keydown)="onCardKeydown($event)"
   [attr.aria-label]="i18n.t().series.card.openDetailsAria + ': ' + saga().name"
-  class="group book-tint-card card-lift flex h-full min-w-0 cursor-pointer flex-col justify-between gap-4 rounded-2xl border p-4 shadow-xs hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:p-5"
+  class="group book-tint-card card-lift flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-xs hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:hover:translate-y-0"
 >
-  @switch (saga().bentoScale) {
-    <!-- COMPACT (1-2 volumes) -->
-    @case ('compact') {
-      <div class="flex min-w-0 items-start gap-3.5">
-        <!-- Layered / Stacked Dual Covers -->
-        <div class="relative isolate flex h-24 w-20 shrink-0 items-center justify-start">
+  @if (viewMode() === 'showcase') {
+    <!-- SHOWCASE: Atmospheric Cover Stage + Fanned Stack + Physical Shelf Ledge -->
+    <div
+      data-testid="saga-showcase-stage"
+      [attr.data-book-tint-active]="sagaTint() ? 'true' : null"
+      class="saga-showcase-stage relative isolate flex flex-col justify-end overflow-hidden border-b border-subtle/80 px-4 pt-9 pb-0"
+    >
+      <!-- Top-right Status Ribbon / Pills -->
+      <div
+        class="pointer-events-none absolute top-2.5 right-2.5 z-10 flex max-w-[calc(100%-1.25rem)] flex-wrap justify-end gap-1.5"
+      >
+        @if (saga().isDropped) {
+          <span
+            data-testid="saga-card-discontinued-badge"
+            class="inline-flex items-center rounded-full border border-subtle bg-surface/90 px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted shadow-2xs backdrop-blur-xs"
+          >
+            {{ i18n.t().series.detail.discontinuedBadge }}
+          </span>
+        } @else {
+          @if (saga().missingVolumes.length > 0) {
+            <span
+              class="inline-flex items-center gap-1 rounded-full border border-amber-300/80 bg-amber-50/95 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 tabular-nums shadow-2xs dark:border-amber-700/70 dark:bg-amber-950/90 dark:text-amber-300"
+            >
+              <svg [lucideIcon]="AlertTriangle" size="11" stroke-width="2.2"></svg>
+              <span>{{ missingPillLabel() }}</span>
+            </span>
+          }
+          @if (getPublicationStatusLabel(saga().metadata?.publicationStatus); as pubStatus) {
+            <span
+              class="inline-flex items-center rounded-full border border-accent-border bg-accent-soft/95 px-2.5 py-0.5 text-[11px] font-semibold text-accent-soft-text shadow-2xs"
+            >
+              {{ pubStatus }}
+            </span>
+          }
+        }
+      </div>
+
+      <!-- Fanned Cover Stack -->
+      <div class="relative flex h-[126px] w-full items-end justify-center sm:h-[136px]">
+        @for (item of fannedCovers(); track item.book.id) {
+          <button
+            type="button"
+            (click)="onBookClick($event, item.book.id)"
+            [attr.aria-label]="item.book.title"
+            [title]="item.book.title"
+            [style.z-index]="item.zIndex"
+            [style.--fan-x]="item.fanX"
+            [style.--fan-y]="item.fanY"
+            [style.--fan-rot]="item.fanRot"
+            [style.--fan-hover-x]="item.fanHoverX"
+            [style.--fan-hover-y]="item.fanHoverY"
+            [style.--fan-hover-rot]="item.fanHoverRot"
+            class="saga-fan-cover book-cover-frame absolute bottom-0 h-[112px] w-[76px] overflow-hidden rounded-lg border border-white/60 bg-surface-elevated shadow-md focus-visible:z-30 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:h-[122px] sm:w-[82px] dark:border-white/15"
+          >
+            @if (item.book.coverUrl | resolveCover: item.book.id; as resolvedCover) {
+              <img
+                [src]="resolvedCover"
+                [alt]="item.book.title"
+                loading="lazy"
+                decoding="async"
+                class="h-full w-full object-cover"
+              />
+            } @else {
+              <div
+                class="flex h-full w-full flex-col items-center justify-center bg-surface-subtle p-1.5 text-center"
+              >
+                <svg [lucideIcon]="BookOpen" size="18" class="text-ink-muted"></svg>
+                <span
+                  class="mt-1 line-clamp-3 text-[9px] leading-tight font-semibold text-ink-secondary"
+                >
+                  {{ item.book.title }}
+                </span>
+              </div>
+            }
+          </button>
+        } @empty {
+          <div
+            class="flex h-[108px] w-[76px] items-center justify-center rounded-lg border border-dashed border-strong bg-surface/60 text-ink-muted"
+          >
+            <svg [lucideIcon]="Library" size="24"></svg>
+          </div>
+        }
+
+        @if (extraCoversCount() > 0) {
+          <span
+            data-testid="saga-more-covers-badge"
+            class="pointer-events-none absolute right-1 bottom-2 z-10 inline-flex items-center rounded-full border border-subtle bg-surface/95 px-2 py-0.5 text-[11px] font-bold text-ink tabular-nums shadow-xs"
+          >
+            {{ moreVolumesLabel() }}
+          </span>
+        }
+      </div>
+
+      <!-- Physical Shelf Ledge -->
+      <div
+        data-testid="saga-shelf-ledge"
+        [attr.data-shelf-style]="isFeline() ? 'feline' : 'clean'"
+        [class]="
+          isFeline()
+            ? 'saga-shelf-ledge-feline -mx-4 h-3 rounded-t-[2px]'
+            : 'saga-shelf-ledge-clean -mx-4 h-1.5'
+        "
+        aria-hidden="true"
+      ></div>
+    </div>
+
+    <!-- Editorial Body -->
+    <div class="flex min-w-0 flex-1 flex-col justify-between gap-4 p-4 sm:p-5">
+      <div class="min-w-0">
+        <h2
+          class="line-clamp-2 font-editorial text-lg leading-snug font-bold break-words text-ink transition-colors group-hover:text-accent"
+        >
+          {{ saga().name }}
+        </h2>
+        @if (authorLabel()) {
+          <p class="mt-0.5 line-clamp-1 text-xs leading-snug break-words text-ink-secondary">
+            {{ authorLabel() }}
+          </p>
+        }
+
+        <!-- Compact Inline KPI Strip -->
+        <div class="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+          <span
+            class="inline-flex items-center gap-1 rounded-full bg-surface-subtle px-2.5 py-0.5 text-ink-secondary tabular-nums"
+          >
+            <svg [lucideIcon]="Library" size="11" stroke-width="2.2"></svg>
+            <span>{{ volumePillLabel() }}</span>
+          </span>
+
+          @if (saga().totalPages > 0) {
+            <span
+              class="inline-flex items-center rounded-full bg-surface-subtle px-2.5 py-0.5 text-ink-secondary tabular-nums"
+            >
+              {{ saga().readPages }}/{{ saga().totalPages }}
+            </span>
+          }
+
+          @if (saga().averageRating !== undefined) {
+            <span
+              class="inline-flex items-center gap-1 rounded-full bg-surface-subtle px-2.5 py-0.5 text-ink-secondary tabular-nums"
+            >
+              <svg [lucideIcon]="Star" size="11" class="text-amber-500"></svg>
+              <span>{{ saga().averageRating }}/10</span>
+            </span>
+          }
+
+          @if (saga().totalReadingMinutes > 0) {
+            <span
+              class="inline-flex items-center gap-1 rounded-full bg-surface-subtle px-2.5 py-0.5 text-ink-secondary tabular-nums"
+            >
+              <svg [lucideIcon]="Clock" size="11" class="text-accent"></svg>
+              <span>{{ formattedReadingTime() }}</span>
+            </span>
+          }
+        </div>
+      </div>
+
+      <!-- Footer: Segmented Progress + Smart CTA -->
+      <div class="flex flex-col gap-2.5 border-t border-subtle pt-3">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span class="font-medium text-ink-secondary tabular-nums">
+            {{ saga().completedCount }}/{{ saga().ownedCount }}
+            {{ i18n.t().series.card.ownedVolumes }}
+          </span>
+          <span class="font-bold text-ink tabular-nums">{{ saga().progressPercent }}%</span>
+        </div>
+
+        <app-saga-segmented-progress
+          [slots]="saga().timelineSlots"
+          [progressPercent]="saga().progressPercent"
+          [isFeline]="isFeline()"
+          size="md"
+          [ariaLabel]="segmentedProgressAriaLabel()"
+        />
+
+        @if (saga().nextBookToRead; as nextBook) {
+          <button
+            type="button"
+            (click)="onContinueClick($event, nextBook)"
+            class="mt-1 inline-flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl bg-accent px-3.5 py-2 text-left text-xs font-semibold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none sm:text-sm"
+          >
+            <span class="min-w-0 truncate">{{ nextBookCtaLabel() }}</span>
+            <svg [lucideIcon]="Play" size="15" stroke-width="2.4" class="shrink-0"></svg>
+          </button>
+        } @else if (saga().isDropped) {
+          <div
+            class="mt-1 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface-subtle px-3 py-2 text-xs font-semibold text-ink-muted"
+          >
+            <span>{{ i18n.t().series.detail.discontinuedBadge }}</span>
+          </div>
+        } @else {
+          <div
+            class="mt-1 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+          >
+            @if (isFeline()) {
+              <svg
+                data-testid="saga-card-feline-paw"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                class="h-4 w-4 shrink-0"
+                aria-hidden="true"
+              >
+                <ellipse cx="6.2" cy="10.2" rx="2.1" ry="2.7" transform="rotate(-18 6.2 10.2)" />
+                <ellipse cx="10.1" cy="6.6" rx="2.0" ry="2.8" transform="rotate(-6 10.1 6.6)" />
+                <ellipse cx="14.2" cy="6.6" rx="2.0" ry="2.8" transform="rotate(6 14.2 6.6)" />
+                <ellipse cx="18.0" cy="10.2" rx="2.1" ry="2.7" transform="rotate(18 18.0 10.2)" />
+                <path
+                  d="M12.1 11.4c-3.1 0-5.4 2.5-5.4 5.1 0 1.8 1.3 3 2.9 3 1 0 1.8-.5 2.5-.5s1.5.5 2.5.5c1.6 0 2.9-1.2 2.9-3 0-2.6-2.3-5.1-5.4-5.1Z"
+                />
+              </svg>
+            } @else {
+              <svg [lucideIcon]="CheckCircle2" size="15" stroke-width="2.2"></svg>
+            }
+            <span>{{ i18n.t().series.card.upToDate }}</span>
+          </div>
+        }
+      </div>
+    </div>
+  } @else {
+    <!-- COMPACT MODE: Horizontal Thumbnail + Segmented Progress + Quick CTA -->
+    <div class="flex h-full min-w-0 flex-col justify-between gap-3 p-3.5 sm:p-4">
+      <div class="flex min-w-0 items-start gap-3">
+        <!-- Isolated 2-cover stacked thumbnail -->
+        <div
+          data-testid="saga-compact-covers"
+          class="relative isolate flex h-24 w-[76px] shrink-0 items-center justify-start"
+        >
           @for (book of compactCovers(); track book.id; let i = $index) {
             <button
               type="button"
@@ -23,9 +245,9 @@
               [class]="
                 i === 0
                   ? 'z-10 translate-x-0 rotate-0'
-                  : 'z-0 translate-x-5 translate-y-1 rotate-3 opacity-90'
+                  : 'z-0 translate-x-3 translate-y-1 rotate-3 opacity-90'
               "
-              class="book-cover-frame absolute top-0 left-0 h-24 w-16 overflow-hidden rounded-lg border border-subtle bg-surface-subtle transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              class="book-cover-frame absolute top-0 left-0 h-24 w-16 overflow-hidden rounded-lg border border-subtle bg-surface-subtle transition-transform hover:scale-105 focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:hover:scale-100"
             >
               @if (book.coverUrl | resolveCover: book.id; as resolvedCover) {
                 <img
@@ -39,7 +261,7 @@
                 <div
                   class="flex h-full w-full flex-col items-center justify-center bg-surface-subtle p-1.5 text-center"
                 >
-                  <svg [lucideIcon]="BookOpen" size="18" class="text-ink-muted"></svg>
+                  <svg [lucideIcon]="BookOpen" size="16" class="text-ink-muted"></svg>
                   <span
                     class="mt-1 line-clamp-2 text-[9px] leading-tight font-semibold text-ink-secondary"
                   >
@@ -48,25 +270,31 @@
                 </div>
               }
             </button>
+          } @empty {
+            <div
+              class="flex h-24 w-16 items-center justify-center rounded-lg border border-dashed border-strong bg-surface-subtle text-ink-muted"
+            >
+              <svg [lucideIcon]="Library" size="18"></svg>
+            </div>
           }
         </div>
 
-        <!-- Saga Info -->
+        <!-- Title, Author & Volume/Missing Pills -->
         <div class="min-w-0 flex-1">
           <h2
-            class="font-editorial text-base leading-snug font-bold break-words text-ink transition-colors group-hover:text-accent"
+            class="line-clamp-2 font-editorial text-base leading-snug font-bold break-words text-ink transition-colors group-hover:text-accent"
           >
             {{ saga().name }}
           </h2>
           @if (authorLabel()) {
-            <p class="mt-0.5 text-xs leading-snug break-words text-ink-secondary">
+            <p class="mt-0.5 line-clamp-1 text-xs leading-snug break-words text-ink-secondary">
               {{ authorLabel() }}
             </p>
           }
 
           <div class="mt-2 flex flex-wrap items-center gap-1.5">
             <span
-              class="inline-flex items-center rounded-full bg-surface-subtle px-2.5 py-0.5 text-[11px] font-semibold text-ink-secondary tabular-nums"
+              class="inline-flex items-center rounded-full bg-surface-subtle px-2 py-0.5 text-[11px] font-semibold text-ink-secondary tabular-nums"
             >
               {{ volumePillLabel() }}
             </span>
@@ -78,332 +306,78 @@
               >
                 {{ i18n.t().series.detail.discontinuedBadge }}
               </span>
-            }
-
-            @if (!saga().isDropped && saga().missingVolumes.length > 0) {
+            } @else if (saga().missingVolumes.length > 0) {
               <span
                 class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 tabular-nums dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300"
               >
-                <svg [lucideIcon]="AlertTriangle" size="11" stroke-width="2.2"></svg>
+                <svg [lucideIcon]="AlertTriangle" size="10" stroke-width="2.2"></svg>
                 <span>{{ missingPillLabel() }}</span>
               </span>
             }
           </div>
         </div>
       </div>
-    }
 
-    <!-- MEDIUM (3-5 volumes) -->
-    @case ('medium') {
-      <div class="flex min-w-0 flex-col gap-3">
-        <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-          <div class="min-w-0 flex-1">
-            <h2
-              class="font-editorial text-lg leading-snug font-bold break-words text-ink transition-colors group-hover:text-accent"
-            >
-              {{ saga().name }}
-            </h2>
-            @if (authorLabel()) {
-              <p class="mt-0.5 text-xs leading-snug break-words text-ink-secondary">
-                {{ authorLabel() }}
-              </p>
-            }
-          </div>
-
-          <div class="flex flex-wrap items-center gap-1.5">
-            <span
-              class="inline-flex items-center rounded-full bg-surface-subtle px-2.5 py-0.5 text-xs font-semibold text-ink-secondary tabular-nums"
-            >
-              {{ volumePillLabel() }}
-            </span>
-
-            @if (saga().isDropped) {
-              <span
-                data-testid="saga-card-discontinued-badge"
-                class="inline-flex items-center rounded-full border border-subtle bg-surface-subtle px-2.5 py-0.5 text-xs font-semibold text-ink-muted"
-              >
-                {{ i18n.t().series.detail.discontinuedBadge }}
-              </span>
-            }
-
-            @if (!saga().isDropped && saga().missingVolumes.length > 0) {
-              <span
-                class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 tabular-nums dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300"
-              >
-                <svg [lucideIcon]="AlertTriangle" size="12" stroke-width="2.2"></svg>
-                <span>{{ missingPillLabel() }}</span>
-              </span>
-            }
-          </div>
+      <!-- Compact Progress + Quick CTA -->
+      <div class="flex flex-col gap-2 border-t border-subtle pt-2.5">
+        <div class="flex items-center justify-between gap-2 text-[11px]">
+          <span class="font-medium text-ink-secondary tabular-nums">
+            {{ saga().completedCount }}/{{ saga().ownedCount }}
+            {{ i18n.t().series.card.ownedVolumes }}
+          </span>
+          <span class="font-bold text-ink tabular-nums">{{ saga().progressPercent }}%</span>
         </div>
 
-        <!-- Wrapping Cover Shelf -->
-        <div class="flex flex-wrap gap-2.5 pt-1">
-          @for (slot of saga().timelineSlots; track $index) {
-            @if (slot.kind === 'owned' && slot.book) {
-              <button
-                type="button"
-                (click)="onBookClick($event, slot.book.id)"
-                [attr.aria-label]="slot.book.title"
-                [title]="slot.book.title"
-                class="group/vol book-cover-frame relative flex h-[108px] w-[72px] shrink-0 flex-col overflow-hidden rounded-xl border border-subtle bg-surface-subtle transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:h-28 sm:w-20"
-              >
-                @if (slot.book.coverUrl | resolveCover: slot.book.id; as resolvedCover) {
-                  <img
-                    [src]="resolvedCover"
-                    [alt]="slot.book.title"
-                    loading="lazy"
-                    decoding="async"
-                    class="h-full w-full object-cover"
-                  />
-                } @else {
-                  <div
-                    class="flex h-full w-full flex-col items-center justify-center bg-surface-subtle p-1.5 text-center"
-                  >
-                    <svg [lucideIcon]="BookOpen" size="18" class="text-ink-muted"></svg>
-                    <span
-                      class="mt-1 line-clamp-2 text-[10px] leading-tight font-semibold text-ink-secondary"
-                    >
-                      {{ slot.book.title }}
-                    </span>
-                  </div>
-                }
+        <app-saga-segmented-progress
+          [slots]="saga().timelineSlots"
+          [progressPercent]="saga().progressPercent"
+          [isFeline]="isFeline()"
+          size="sm"
+          [ariaLabel]="segmentedProgressAriaLabel()"
+        />
 
-                @if (slot.volumeNumber !== null) {
-                  <span
-                    class="absolute bottom-1 left-1 rounded-md bg-stone-900/80 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums backdrop-blur-xs"
-                  >
-                    {{ i18n.t().series.card.volumeShort }} {{ slot.volumeNumber }}
-                  </span>
-                }
-
-                <span
-                  [class]="getStatusDotClass(slot.book)"
-                  class="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full ring-2 ring-surface"
-                  aria-hidden="true"
-                ></span>
-              </button>
-            } @else if (slot.volumeNumber !== null) {
-              <button
-                type="button"
-                (click)="onAddMissingClick($event, slot.volumeNumber)"
-                [attr.aria-label]="
-                  i18n.t().series.detail.addMissingVolume + ' ' + slot.volumeNumber
-                "
-                class="flex h-[108px] w-[72px] shrink-0 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-amber-300/90 bg-amber-50/50 p-2 text-center text-amber-700 transition-colors hover:border-amber-400 hover:bg-amber-100/70 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none sm:h-28 sm:w-20 dark:border-amber-700/70 dark:bg-amber-950/30 dark:text-amber-300 dark:hover:border-amber-600 dark:hover:bg-amber-900/40"
+        @if (saga().nextBookToRead; as nextBook) {
+          <button
+            type="button"
+            (click)="onContinueClick($event, nextBook)"
+            class="mt-0.5 inline-flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl bg-accent px-3 py-2 text-left text-xs font-semibold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          >
+            <span class="min-w-0 truncate">{{ nextBookCtaLabel() }}</span>
+            <svg [lucideIcon]="Play" size="14" stroke-width="2.4" class="shrink-0"></svg>
+          </button>
+        } @else if (saga().isDropped) {
+          <div
+            class="mt-0.5 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-subtle bg-surface-subtle px-3 py-1.5 text-xs font-semibold text-ink-muted"
+          >
+            <span>{{ i18n.t().series.detail.discontinuedBadge }}</span>
+          </div>
+        } @else {
+          <div
+            class="mt-0.5 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+          >
+            @if (isFeline()) {
+              <svg
+                data-testid="saga-card-feline-paw"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                class="h-3.5 w-3.5 shrink-0"
+                aria-hidden="true"
               >
-                <svg [lucideIcon]="Plus" size="18" stroke-width="2.5"></svg>
-                <span class="text-[11px] font-bold tabular-nums">
-                  {{ i18n.t().series.card.volumeShort }} {{ slot.volumeNumber }}
-                </span>
-              </button>
+                <ellipse cx="6.2" cy="10.2" rx="2.1" ry="2.7" transform="rotate(-18 6.2 10.2)" />
+                <ellipse cx="10.1" cy="6.6" rx="2.0" ry="2.8" transform="rotate(-6 10.1 6.6)" />
+                <ellipse cx="14.2" cy="6.6" rx="2.0" ry="2.8" transform="rotate(6 14.2 6.6)" />
+                <ellipse cx="18.0" cy="10.2" rx="2.1" ry="2.7" transform="rotate(18 18.0 10.2)" />
+                <path
+                  d="M12.1 11.4c-3.1 0-5.4 2.5-5.4 5.1 0 1.8 1.3 3 2.9 3 1 0 1.8-.5 2.5-.5s1.5.5 2.5.5c1.6 0 2.9-1.2 2.9-3 0-2.6-2.3-5.1-5.4-5.1Z"
+                />
+              </svg>
+            } @else {
+              <svg [lucideIcon]="CheckCircle2" size="14" stroke-width="2.2"></svg>
             }
-          }
-        </div>
+            <span>{{ i18n.t().series.card.upToDate }}</span>
+          </div>
+        }
       </div>
-    }
-
-    <!-- SHOWCASE (6+ volumes) -->
-    @case ('showcase') {
-      <div class="flex min-w-0 flex-col gap-4">
-        <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-          <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <h2
-                class="font-editorial text-xl leading-snug font-bold break-words text-ink transition-colors group-hover:text-accent"
-              >
-                {{ saga().name }}
-              </h2>
-              @if (getPublicationStatusLabel(saga().metadata?.publicationStatus); as pubStatus) {
-                <span
-                  class="inline-flex items-center rounded-full border border-accent-border bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent-soft-text"
-                >
-                  {{ pubStatus }}
-                </span>
-              }
-            </div>
-            @if (authorLabel()) {
-              <p class="mt-0.5 text-xs leading-snug break-words text-ink-secondary sm:text-sm">
-                {{ authorLabel() }}
-              </p>
-            }
-          </div>
-
-          <div class="flex flex-wrap items-center gap-1.5">
-            <span
-              class="inline-flex items-center gap-1 rounded-full bg-surface-subtle px-2.5 py-1 text-xs font-semibold text-ink-secondary tabular-nums"
-            >
-              <svg [lucideIcon]="Library" size="12" stroke-width="2.2"></svg>
-              <span>{{ volumePillLabel() }}</span>
-            </span>
-
-            @if (saga().isDropped) {
-              <span
-                data-testid="saga-card-discontinued-badge"
-                class="inline-flex items-center rounded-full border border-subtle bg-surface-subtle px-2.5 py-1 text-xs font-semibold text-ink-muted"
-              >
-                {{ i18n.t().series.detail.discontinuedBadge }}
-              </span>
-            }
-
-            @if (!saga().isDropped && saga().missingVolumes.length > 0) {
-              <span
-                class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 tabular-nums dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300"
-              >
-                <svg [lucideIcon]="AlertTriangle" size="12" stroke-width="2.2"></svg>
-                <span>{{ missingPillLabel() }}</span>
-              </span>
-            }
-          </div>
-        </div>
-
-        <!-- Wrapping Showcase Shelf -->
-        <div class="flex flex-wrap gap-2.5 pt-1">
-          @for (slot of saga().timelineSlots; track $index) {
-            @if (slot.kind === 'owned' && slot.book) {
-              <button
-                type="button"
-                (click)="onBookClick($event, slot.book.id)"
-                [attr.aria-label]="slot.book.title"
-                [title]="slot.book.title"
-                class="group/vol book-cover-frame relative flex h-[108px] w-[72px] shrink-0 flex-col overflow-hidden rounded-xl border border-subtle bg-surface-subtle transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:h-32 sm:w-22"
-              >
-                @if (slot.book.coverUrl | resolveCover: slot.book.id; as resolvedCover) {
-                  <img
-                    [src]="resolvedCover"
-                    [alt]="slot.book.title"
-                    loading="lazy"
-                    decoding="async"
-                    class="h-full w-full object-cover"
-                  />
-                } @else {
-                  <div
-                    class="flex h-full w-full flex-col items-center justify-center bg-surface-subtle p-2 text-center"
-                  >
-                    <svg [lucideIcon]="BookOpen" size="20" class="text-ink-muted"></svg>
-                    <span
-                      class="mt-1 line-clamp-3 text-[10px] leading-tight font-semibold text-ink-secondary"
-                    >
-                      {{ slot.book.title }}
-                    </span>
-                  </div>
-                }
-
-                @if (slot.volumeNumber !== null) {
-                  <span
-                    class="absolute bottom-1 left-1 rounded-md bg-stone-900/80 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums backdrop-blur-xs"
-                  >
-                    {{ i18n.t().series.card.volumeShort }} {{ slot.volumeNumber }}
-                  </span>
-                }
-
-                <span
-                  [class]="getStatusDotClass(slot.book)"
-                  class="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full ring-2 ring-surface"
-                  aria-hidden="true"
-                ></span>
-              </button>
-            } @else if (slot.volumeNumber !== null) {
-              <button
-                type="button"
-                (click)="onAddMissingClick($event, slot.volumeNumber)"
-                [attr.aria-label]="
-                  i18n.t().series.detail.addMissingVolume + ' ' + slot.volumeNumber
-                "
-                class="flex h-[108px] w-[72px] shrink-0 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-amber-300/90 bg-amber-50/50 p-2 text-center text-amber-700 transition-colors hover:border-amber-400 hover:bg-amber-100/70 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none sm:h-32 sm:w-22 dark:border-amber-700/70 dark:bg-amber-950/30 dark:text-amber-300 dark:hover:border-amber-600 dark:hover:bg-amber-900/40"
-              >
-                <svg [lucideIcon]="Plus" size="18" stroke-width="2.5"></svg>
-                <span class="text-[11px] font-bold tabular-nums">
-                  {{ i18n.t().series.card.volumeShort }} {{ slot.volumeNumber }}
-                </span>
-              </button>
-            }
-          }
-        </div>
-
-        <!-- Aggregated Metrics Strip -->
-        <div
-          class="grid grid-cols-2 gap-2 rounded-xl border border-subtle bg-surface-subtle/60 p-3 sm:grid-cols-3"
-        >
-          <div class="min-w-0">
-            <p class="text-[11px] font-medium text-ink-muted">
-              {{ i18n.t().series.card.pagesProgress }}
-            </p>
-            <p class="mt-0.5 truncate text-sm font-bold text-ink tabular-nums">
-              {{ saga().readPages }} / {{ saga().totalPages }}
-            </p>
-          </div>
-
-          <div class="min-w-0">
-            <p class="text-[11px] font-medium text-ink-muted">
-              {{ i18n.t().series.card.averageRating }}
-            </p>
-            <p class="mt-0.5 flex items-center gap-1 text-sm font-bold text-ink tabular-nums">
-              <svg [lucideIcon]="Star" size="13" class="text-amber-500"></svg>
-              <span>{{
-                saga().averageRating !== undefined ? saga().averageRating + '/10' : '—'
-              }}</span>
-            </p>
-          </div>
-
-          <div class="col-span-2 min-w-0 sm:col-span-1">
-            <p class="text-[11px] font-medium text-ink-muted">
-              {{ i18n.t().series.card.readingTime }}
-            </p>
-            <p class="mt-0.5 flex items-center gap-1 text-sm font-bold text-ink tabular-nums">
-              <svg [lucideIcon]="Clock" size="13" class="text-accent"></svg>
-              <span>{{ formattedReadingTime() }}</span>
-            </p>
-          </div>
-        </div>
-      </div>
-    }
+    </div>
   }
-
-  <!-- Shared Footer: Progress Bar + Smart CTA -->
-  <div class="flex flex-col gap-2.5 border-t border-subtle pt-3">
-    <div class="flex items-center justify-between gap-2 text-xs">
-      <span class="font-medium text-ink-secondary tabular-nums">
-        {{ saga().completedCount }}/{{ saga().ownedCount }} {{ i18n.t().series.card.ownedVolumes }}
-      </span>
-      <span class="font-bold text-ink tabular-nums"> {{ saga().progressPercent }}% </span>
-    </div>
-
-    <div
-      class="h-2 w-full overflow-hidden rounded-full bg-surface-subtle"
-      role="progressbar"
-      [attr.aria-valuenow]="saga().progressPercent"
-      aria-valuemin="0"
-      aria-valuemax="100"
-    >
-      <div
-        class="h-full rounded-full bg-accent transition-[width] duration-300"
-        [style.width.%]="saga().progressPercent"
-      ></div>
-    </div>
-
-    @if (saga().nextBookToRead; as nextBook) {
-      <button
-        type="button"
-        (click)="onContinueClick($event, nextBook)"
-        class="mt-1 inline-flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl bg-accent px-3.5 py-2 text-left text-xs font-semibold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none sm:text-sm"
-      >
-        <span class="min-w-0 truncate">{{ nextBookCtaLabel() }}</span>
-        <svg [lucideIcon]="Play" size="15" stroke-width="2.4" class="shrink-0"></svg>
-      </button>
-    } @else if (saga().isDropped) {
-      <div
-        class="mt-1 inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface-subtle px-3 py-1.5 text-xs font-semibold text-ink-muted"
-      >
-        <span>{{ i18n.t().series.detail.discontinuedBadge }}</span>
-      </div>
-    } @else {
-      <div
-        class="mt-1 inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
-      >
-        <svg [lucideIcon]="CheckCircle2" size="15" stroke-width="2.2"></svg>
-        <span>{{ i18n.t().series.card.upToDate }}</span>
-      </div>
-    }
-  </div>
 </article>

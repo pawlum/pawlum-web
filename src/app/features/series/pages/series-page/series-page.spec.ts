@@ -12,6 +12,7 @@ import {
   SagaFilterStatus,
   SagaSortOption,
   SagaStatusCounts,
+  SagaViewMode,
 } from '@domain/series/models/series.model';
 import { SeriesService } from '@domain/series/services/series.service';
 import { INITIAL_VISIBLE_SAGAS, SeriesPage, VISIBLE_SAGAS_STEP } from './series-page';
@@ -67,6 +68,7 @@ describe('SeriesPage', () => {
   const searchQuerySig = signal<string>('');
   const statusFilterSig = signal<SagaFilterStatus>('all');
   const sortOptionSig = signal<SagaSortOption>('recent');
+  const viewModeSig = signal<SagaViewMode>('showcase');
   const statusCountsSig = signal<SagaStatusCounts>({
     all: 0,
     reading: 0,
@@ -87,6 +89,7 @@ describe('SeriesPage', () => {
     searchQuery: searchQuerySig.asReadonly(),
     statusFilter: statusFilterSig.asReadonly(),
     sortOption: sortOptionSig.asReadonly(),
+    viewMode: viewModeSig.asReadonly(),
     statusCounts: statusCountsSig.asReadonly(),
     hasActiveFilters: hasActiveFiltersSig.asReadonly(),
     filterState: filterStateSig.asReadonly(),
@@ -98,6 +101,7 @@ describe('SeriesPage', () => {
     setSearchQuery: vi.fn((q: string) => searchQuerySig.set(q)),
     setStatusFilter: vi.fn((s: SagaFilterStatus) => statusFilterSig.set(s)),
     setSortOption: vi.fn((o: SagaSortOption) => sortOptionSig.set(o)),
+    setViewMode: vi.fn((mode: SagaViewMode) => viewModeSig.set(mode)),
     patchFilterState: vi.fn((patch: Partial<SagaFilterState>) =>
       filterStateSig.update((prev) => ({ ...prev, ...patch }))
     ),
@@ -130,6 +134,7 @@ describe('SeriesPage', () => {
     filteredSagasSig.set([]);
     searchQuerySig.set('');
     statusFilterSig.set('all');
+    viewModeSig.set('showcase');
     hasActiveFiltersSig.set(false);
     booksSig.set([]);
 
@@ -151,6 +156,8 @@ describe('SeriesPage', () => {
   it('should render empty library state and call openCreateModal when clicking add book to series', () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Todavía no tienes sagas registradas');
+    expect(fixture.nativeElement.querySelector('header h1')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('header nav a[href="/books"]')).toBeNull();
 
     const addBtn = Array.from(
       fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>
@@ -181,7 +188,7 @@ describe('SeriesPage', () => {
     expect(mockSeriesService.resetFilters).toHaveBeenCalledOnce();
   });
 
-  it('should render Bento grid cards when filteredSagas has items and handle addMissingVolume', () => {
+  it('should render uniform showcase grid cards, toggle to compact grid, and handle addMissingVolume', () => {
     const book = makeBook();
     const saga = makeSaga(book);
     booksSig.set([book]);
@@ -193,7 +200,22 @@ describe('SeriesPage', () => {
     expect(cards.length).toBe(1);
 
     const grid = fixture.nativeElement.querySelector('section.grid') as HTMLElement;
-    expect(grid.className).toContain('md:grid-cols-12');
+    expect(grid.getAttribute('data-view-mode')).toBe('showcase');
+    expect(grid.className).toContain('xl:grid-cols-3');
+    expect(grid.className).toContain('@[1500px]:grid-cols-4');
+    expect(grid.className).not.toContain('md:grid-cols-12');
+
+    const compactToggle = fixture.nativeElement.querySelector(
+      '[data-testid="series-view-mode-compact"]'
+    ) as HTMLButtonElement;
+    expect(compactToggle).toBeTruthy();
+    compactToggle.click();
+    fixture.detectChanges();
+
+    expect(mockSeriesService.setViewMode).toHaveBeenCalledWith('compact');
+    expect(grid.getAttribute('data-view-mode')).toBe('compact');
+    expect(grid.className).toContain('lg:grid-cols-3');
+    expect(grid.className).toContain('xl:grid-cols-4');
 
     // Trigger addMissingVolume via component method
     (
@@ -339,5 +361,30 @@ describe('SeriesPage', () => {
     await fixture.whenStable();
 
     expect(fixture.nativeElement.querySelector('app-saga-detail-modal')).not.toBeNull();
+  });
+
+  it('opens ReadingLogEditorComponent when hero continueBook CTA is clicked in SagaDetailModal', async () => {
+    const book = makeBook();
+    const saga = makeSaga(book);
+    booksSig.set([book]);
+    sagasSig.set([saga]);
+    filteredSagasSig.set([saga]);
+    fixture.detectChanges();
+
+    (
+      fixture.componentInstance as unknown as { openSagaModal: (s: SagaAggregation) => void }
+    ).openSagaModal(saga);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const heroCta = fixture.nativeElement.querySelector(
+      '[data-testid="saga-hero-continue-cta"]'
+    ) as HTMLButtonElement;
+    expect(heroCta).toBeTruthy();
+    heroCta.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('app-reading-log-editor')).toBeTruthy();
   });
 });

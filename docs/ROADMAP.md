@@ -1,8 +1,8 @@
-# Pawlum Product & Architecture Roadmap (Phases 30–36)
+# Pawlum Product & Architecture Roadmap (Phases 33–36)
 
 > **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming Open-Source Local-First web phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases are pruned from this roadmap upon completion and archived in [`docs/TASKS.md`](TASKS.md).
 >
-> **Pre-Phase Protocol:** Before implementing planned or draft-concept phases (`Phases 30–36`), run a focused `/grill-me` alignment pass with the user to finalize design details and priorities.
+> **Pre-Phase Protocol:** Before implementing planned or draft-concept phases (`Phases 33–36`), run a focused `/grill-me` alignment pass with the user to finalize design details and priorities.
 
 ---
 
@@ -10,8 +10,7 @@
 
 ```mermaid
 flowchart LR
-  P32["Phase 32: Saga Visual Showcase Overhaul"]
-  P32 --> P33["Phase 33: Audiobook Engine & Background Player"]
+  P33["Phase 33: Audiobook Engine & Background Player"]
   P33 --> P34["Phase 34: Extended eBook Formats & Local Converter"]
   P34 --> P35["Phase 35: Reading Companion (Local Entity Graph)"]
   P35 --> P36["Phase 36: Reading Gamification & Feline Evolution"]
@@ -19,12 +18,7 @@ flowchart LR
 
 ---
 
-## 2. Upcoming Major Feature Phases (Phases 32–36)
-
-### [Phase 32: Saga Visual Showcase & Detail Modal Overhaul](tasks/phase-32-saga-visual-showcase-overhaul/index.md)
-
-- **Status:** Future Roadmap Concept (Deferred by user)
-- **Summary:** Visual redesign of the `/series` gallery page and `SagaDetailModal` elevating cover presentation, chronological volume storytelling, progress clarity, and spatial ergonomics.
+## 2. Upcoming Major Feature Phases (Phases 33–36)
 
 ### [Phase 33: Audiobook Engine, Smart Background Player & Media Session Controls](tasks/phase-33-audiobook-engine-and-background-player/index.md)
 

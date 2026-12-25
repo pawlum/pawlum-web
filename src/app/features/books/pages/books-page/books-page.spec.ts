@@ -60,7 +60,7 @@ describe('BooksPage', () => {
     expect(root.querySelector('app-book-create-modal')).toBeNull();
     expect(root.textContent).toContain('No hay libros todavía.');
     const seriesSwitcherLink = root.querySelector('header nav a[href="/series"]');
-    expect(seriesSwitcherLink).not.toBeNull();
+    expect(seriesSwitcherLink).toBeNull();
   });
 
   it('should render book cards and open detail/edit modals on interaction', async () => {

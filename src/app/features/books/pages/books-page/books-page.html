@@ -8,24 +8,6 @@
       </h1>
       <p class="mt-1 text-sm text-ink-secondary">{{ i18n.t().books.subtitle }}</p>
     </div>
-
-    <nav
-      [attr.aria-label]="i18n.t().nav.mainMenuAria"
-      class="inline-flex w-full items-center rounded-xl border border-subtle bg-surface p-1 shadow-xs md:hidden"
-    >
-      <span
-        aria-current="page"
-        class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-white shadow-xs"
-      >
-        {{ i18n.t().nav.books }}
-      </span>
-      <a
-        routerLink="/series"
-        class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg px-4 text-sm font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-      >
-        {{ i18n.t().nav.series }}
-      </a>
-    </nav>
   </header>
 
   <!-- Catalog Toolbar -->

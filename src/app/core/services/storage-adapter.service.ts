@@ -4,7 +4,7 @@ import { CatalogSortOption, CatalogViewMode } from '../models/catalog-preference
 import { ConfirmSuppressionKey } from '../models/confirm-dialog.model';
 import { BookCoverRecord, BookCoverStorageStats } from '../models/cover-blob.model';
 import { EbookFileInfo, EbookFileRecord } from '../models/ebook-storage.model';
-import { SagaSortOption } from '../models/series-preferences.model';
+import { SagaSortOption, SagaViewMode } from '../models/series-preferences.model';
 import { parseAppPreferences } from '../schemas/app-preferences.schema';
 import {
   estimateBrowserStorageQuota,
@@ -56,6 +56,7 @@ import {
   resolveCatalogSort,
   resolveCatalogViewMode,
   resolveSagaSort,
+  resolveSagaViewMode,
   toggleSuppressedConfirmKey,
 } from '../utils/storage-adapter-prefs.utils';
 
@@ -75,6 +76,7 @@ export class StorageAdapterService implements OnDestroy {
   readonly catalogViewModeKey = 'bookstack_catalog_view_mode';
   readonly catalogSortKey = 'bookstack_catalog_sort';
   readonly sagaSortKey = 'bookstack_saga_sort';
+  readonly sagaViewModeKey = 'bookstack_saga_view_mode';
   readonly suppressedConfirmsKey = 'bookstack_suppressed_confirms_v1';
   readonly appPreferencesKey = 'bookstack_app_preferences_v1';
 
@@ -344,6 +346,18 @@ export class StorageAdapterService implements OnDestroy {
 
   clearSagaSort(): void {
     removeStorageKey(this.sagaSortKey, 'clear saga sort');
+  }
+
+  getSagaViewMode(): SagaViewMode {
+    return resolveSagaViewMode(this.getItem<unknown>(this.sagaViewModeKey));
+  }
+
+  setSagaViewMode(viewMode: SagaViewMode): boolean {
+    return this.setItem(this.sagaViewModeKey, viewMode);
+  }
+
+  clearSagaViewMode(): void {
+    removeStorageKey(this.sagaViewModeKey, 'clear saga view mode');
   }
 
   getSuppressedConfirms(): ConfirmSuppressionKey[] {

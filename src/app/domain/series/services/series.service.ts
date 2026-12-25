@@ -17,6 +17,7 @@ import {
   SagaRatingFilter,
   SagaSortOption,
   SagaStatusCounts,
+  SagaViewMode,
   SagaVolumeRangeFilter,
   SeriesMetadata,
   SeriesPublicationStatus,
@@ -69,6 +70,7 @@ export class SeriesService {
   readonly searchQuery = signal<string>('');
   readonly statusFilter = signal<SagaFilterStatus>('all');
   readonly sortOption = signal<SagaSortOption>(this.storage.getSagaSort());
+  readonly viewMode = signal<SagaViewMode>(this.storage.getSagaViewMode());
   readonly publicationStatus = signal<SagaPublicationStatusFilter>('all');
   readonly volumeRange = signal<SagaVolumeRangeFilter>('all');
   readonly ratingFilter = signal<SagaRatingFilter>('all');
@@ -258,6 +260,11 @@ export class SeriesService {
   setSortOption(sort: SagaSortOption): void {
     this.sortOption.set(sort);
     this.storage.setSagaSort(sort);
+  }
+
+  setViewMode(mode: SagaViewMode): void {
+    this.viewMode.set(mode);
+    this.storage.setSagaViewMode(mode);
   }
 
   setPublicationStatus(status: SagaPublicationStatusFilter): void {

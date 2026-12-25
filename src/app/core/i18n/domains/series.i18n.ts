@@ -27,6 +27,11 @@ export interface SeriesI18n {
       titleDesc: string;
     };
     sortAria: string;
+    viewMode: {
+      aria: string;
+      showcase: string;
+      compact: string;
+    };
     publicationStatus: {
       ongoing: string;
       completed: string;
@@ -39,8 +44,12 @@ export interface SeriesI18n {
       missingSingle: string;
       missingPlural: string;
       continueReading: string;
+      continueSaga: string;
+      startSaga: string;
       startVolume: string;
       upToDate: string;
+      moreVolumes: string;
+      segmentedProgressAria: string;
       pagesProgress: string;
       averageRating: string;
       readingTime: string;
@@ -103,6 +112,9 @@ export interface SeriesI18n {
       resumeSagaMessage: string;
       resumeSagaCascadeCheckbox: string;
       resumeSagaConfirm: string;
+      organizeAction: string;
+      organizeDone: string;
+      organizeAria: string;
     };
     advancedFilters: {
       triggerButton: string;
@@ -185,6 +197,11 @@ export const ES_SERIES: SeriesI18n = {
       titleDesc: 'Nombre (Z-A)',
     },
     sortAria: 'Ordenar sagas',
+    viewMode: {
+      aria: 'Modo de vista de sagas',
+      showcase: 'Escaparate',
+      compact: 'Compacta',
+    },
     publicationStatus: {
       ongoing: 'En publicación',
       completed: 'Finalizada',
@@ -197,8 +214,12 @@ export const ES_SERIES: SeriesI18n = {
       missingSingle: 'faltante',
       missingPlural: 'faltantes',
       continueReading: 'Continuar lectura',
+      continueSaga: 'Continuar saga',
+      startSaga: 'Empezar saga',
       startVolume: 'Empezar Vol.',
       upToDate: 'Saga al día',
+      moreVolumes: '+{count} más',
+      segmentedProgressAria: 'Progreso de la saga: {percent}%',
       pagesProgress: 'páginas leídas',
       averageRating: 'Nota media',
       readingTime: 'Tiempo leído',
@@ -266,6 +287,9 @@ export const ES_SERIES: SeriesI18n = {
       resumeSagaCascadeCheckbox:
         'Devolver los {count} libros descartados de esta saga a «Por leer»',
       resumeSagaConfirm: 'Retomar saga',
+      organizeAction: 'Organizar',
+      organizeDone: 'Listo',
+      organizeAria: 'Alternar modo de organización de volúmenes',
     },
     advancedFilters: {
       triggerButton: 'Filtros',

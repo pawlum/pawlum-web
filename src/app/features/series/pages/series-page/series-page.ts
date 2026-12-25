@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   LucideDynamicIcon,
   LucideLibrary,
@@ -39,7 +39,6 @@ export const VISIBLE_SAGAS_STEP = 24;
   selector: 'app-series-page',
   standalone: true,
   imports: [
-    RouterLink,
     LucideDynamicIcon,
     SeriesToolbarComponent,
     SeriesAdvancedFiltersModalComponent,

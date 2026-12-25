@@ -260,4 +260,33 @@ describe('SeriesToolbarComponent', () => {
     missingOpt!.click();
     expect(sortSpy).toHaveBeenCalledWith('missing-desc');
   });
+
+  it('should render Showcase/Compact view mode switcher and emit viewModeChange', () => {
+    const viewModeSpy = vi.fn();
+    component.viewModeChange.subscribe(viewModeSpy);
+
+    const showcaseBtn = fixture.nativeElement.querySelector(
+      '[data-testid="series-view-mode-showcase"]'
+    ) as HTMLButtonElement;
+    const compactBtn = fixture.nativeElement.querySelector(
+      '[data-testid="series-view-mode-compact"]'
+    ) as HTMLButtonElement;
+
+    expect(showcaseBtn).toBeTruthy();
+    expect(compactBtn).toBeTruthy();
+    expect(showcaseBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(compactBtn.getAttribute('aria-pressed')).toBe('false');
+
+    // Clicking the already active mode does not re-emit
+    showcaseBtn.click();
+    expect(viewModeSpy).not.toHaveBeenCalled();
+
+    compactBtn.click();
+    expect(viewModeSpy).toHaveBeenCalledWith('compact');
+
+    fixture.componentRef.setInput('viewMode', 'compact');
+    fixture.detectChanges();
+    expect(showcaseBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(compactBtn.getAttribute('aria-pressed')).toBe('true');
+  });
 });

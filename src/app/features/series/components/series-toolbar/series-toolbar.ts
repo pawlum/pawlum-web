@@ -12,6 +12,8 @@ import {
 } from '@angular/core';
 import {
   LucideDynamicIcon,
+  LucideLayoutGrid,
+  LucideList,
   LucideRotateCcw,
   LucideSearch,
   LucideSlidersHorizontal,
@@ -26,6 +28,7 @@ import {
   SagaFilterStatus,
   SagaSortOption,
   SagaStatusCounts,
+  SagaViewMode,
 } from '@domain/series/models/series.model';
 import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
 
@@ -87,10 +90,12 @@ export class SeriesToolbarComponent {
   readonly hasActiveFilters = input<boolean>(false);
   readonly filterState = input<SagaFilterState>(DEFAULT_SAGA_FILTER_STATE);
   readonly activeAdvancedFilterCount = input<number>(0);
+  readonly viewMode = input<SagaViewMode>('showcase');
 
   readonly searchChange = output<string>();
   readonly statusChange = output<SagaFilterStatus>();
   readonly sortChange = output<SagaSortOption>();
+  readonly viewModeChange = output<SagaViewMode>();
   readonly resetFilters = output<void>();
   readonly openAdvancedFilters = output<void>();
   readonly patchFilters = output<Partial<SagaFilterState>>();
@@ -99,6 +104,8 @@ export class SeriesToolbarComponent {
   protected readonly X = LucideX;
   protected readonly RotateCcw = LucideRotateCcw;
   protected readonly SlidersHorizontal = LucideSlidersHorizontal;
+  protected readonly LayoutGrid = LucideLayoutGrid;
+  protected readonly List = LucideList;
 
   protected readonly filterStatuses = SAGA_FILTER_STATUSES;
   protected readonly sortOptions = SAGA_SORT_OPTIONS;
@@ -261,6 +268,12 @@ export class SeriesToolbarComponent {
 
   protected onSortChange(value: string): void {
     this.sortChange.emit(value as SagaSortOption);
+  }
+
+  protected onViewModeSelect(mode: SagaViewMode): void {
+    if (this.viewMode() !== mode) {
+      this.viewModeChange.emit(mode);
+    }
   }
 
   protected onResetFilters(): void {

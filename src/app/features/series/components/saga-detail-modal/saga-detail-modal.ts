@@ -15,11 +15,15 @@ import { FormsModule } from '@angular/forms';
 import {
   LucideBookOpen,
   LucideCheck,
+  LucideCheckCircle2,
   LucideChevronDown,
   LucideChevronUp,
   LucideClock,
+  LucideDynamicIcon,
+  LucideFileText,
   LucideGlobe,
   LucideLayers,
+  LucideLibrary,
   LucideLink2,
   LucideLoader2,
   LucidePencil,
@@ -28,17 +32,21 @@ import {
   LucideRotateCcw,
   LucideSearch,
   LucideShare2,
+  LucideSlidersHorizontal,
   LucideSparkles,
   LucideStar,
   LucideUnlink,
   LucideWifiOff,
   LucideX,
-  LucideDynamicIcon,
 } from '../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
+import { CoverBlobService } from '../../../../core/services/cover-blob.service';
+import { CoverColorService } from '../../../../core/services/cover-color.service';
+import { ThemeService } from '../../../../core/services/theme.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
+import { extractIdbCoverBookId, isIdbCoverUrl } from '../../../../core/utils/cover-blob.utils';
 import { ResolveCoverPipe } from '../../../../shared/pipes/resolve-cover.pipe';
 import { getStatusBadgeClass } from '../../../../shared/utils/book-display.utils';
 import { Book, BookStatus } from '@domain/books/models/book.model';
@@ -53,6 +61,49 @@ import {
 import { SeriesMetadataLookupService } from '../../services/series-metadata-lookup.service';
 import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
 import { EntityShareModalComponent } from '@shared/components/entity-share-modal/entity-share-modal';
+import { SagaSegmentedProgressComponent } from '../saga-segmented-progress/saga-segmented-progress';
+
+interface HeroFannedCover {
+  readonly book: Book;
+  readonly zIndex: number;
+  readonly fanX: string;
+  readonly fanY: string;
+  readonly fanRot: string;
+  readonly fanHoverX: string;
+  readonly fanHoverY: string;
+  readonly fanHoverRot: string;
+}
+
+interface FanOffset {
+  readonly x: number;
+  readonly y: number;
+  readonly rot: number;
+  readonly hx: number;
+  readonly hy: number;
+  readonly hrot: number;
+  readonly z: number;
+}
+
+const HERO_FAN_LAYOUTS: Readonly<Record<number, readonly FanOffset[]>> = {
+  1: [{ x: 0, y: 0, rot: 0, hx: 0, hy: -4, hrot: 0, z: 4 }],
+  2: [
+    { x: -24, y: 2, rot: -5, hx: -32, hy: -3, hrot: -8, z: 4 },
+    { x: 24, y: 4, rot: 5, hx: 32, hy: -1, hrot: 8, z: 3 },
+  ],
+  3: [
+    { x: -38, y: 5, rot: -7, hx: -48, hy: -1, hrot: -10, z: 3 },
+    { x: 0, y: 0, rot: 0, hx: 0, hy: -6, hrot: 0, z: 5 },
+    { x: 38, y: 5, rot: 7, hx: 48, hy: -1, hrot: 10, z: 2 },
+  ],
+  4: [
+    { x: -48, y: 7, rot: -9, hx: -60, hy: 1, hrot: -11, z: 2 },
+    { x: -16, y: 1, rot: -3, hx: -21, hy: -5, hrot: -4, z: 5 },
+    { x: 18, y: 2, rot: 3, hx: 23, hy: -4, hrot: 4, z: 4 },
+    { x: 48, y: 8, rot: 9, hx: 60, hy: 2, hrot: 11, z: 1 },
+  ],
+};
+
+const LONG_DESCRIPTION_THRESHOLD = 240;
 
 @Component({
   selector: 'app-saga-detail-modal',
@@ -62,9 +113,11 @@ import { EntityShareModalComponent } from '@shared/components/entity-share-modal
     FormsModule,
     LucideDynamicIcon,
     ResolveCoverPipe,
+    SagaSegmentedProgressComponent,
     UiSelectComponent,
   ],
   templateUrl: './saga-detail-modal.html',
+  styleUrl: '../../styles/saga-showcase.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'handleEscape()',
@@ -73,6 +126,14 @@ import { EntityShareModalComponent } from '@shared/components/entity-share-modal
 export class SagaDetailModalComponent implements OnDestroy {
   private readonly uiState = inject(UiStateService);
   private readonly seriesService = inject(SeriesService);
+  private readonly booksService = inject(BooksService);
+  private readonly confirmDialogService = inject(ConfirmDialogService);
+  private readonly seriesMetadataLookup = inject(SeriesMetadataLookupService);
+  private readonly coverColorService = inject(CoverColorService);
+  private readonly coverBlobService = inject(CoverBlobService);
+  private readonly themeService = inject(ThemeService);
+  protected readonly appPreferences = inject(AppPreferencesService);
+  protected readonly i18n = inject(I18nService);
 
   protected readonly publicationStatusOptions = computed<readonly UiSelectOption[]>(() => [
     { value: '', label: '—' },
@@ -80,15 +141,11 @@ export class SagaDetailModalComponent implements OnDestroy {
     { value: 'completed', label: this.i18n.t().series.publicationStatus.completed },
     { value: 'hiatus', label: this.i18n.t().series.publicationStatus.hiatus },
   ]);
-  private readonly booksService = inject(BooksService);
-  private readonly confirmDialogService = inject(ConfirmDialogService);
-  private readonly seriesMetadataLookup = inject(SeriesMetadataLookupService);
-  protected readonly appPreferences = inject(AppPreferencesService);
-  protected readonly i18n = inject(I18nService);
 
   readonly saga = input.required<SagaAggregation>();
   readonly closed = output<void>();
   readonly openBook = output<string>();
+  readonly continueBook = output<Book>();
   readonly addMissingVolume = output<{ seriesName: string; volumeNumber: number }>();
 
   private readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
@@ -106,14 +163,19 @@ export class SagaDetailModalComponent implements OnDestroy {
   protected readonly Star = LucideStar;
   protected readonly Clock = LucideClock;
   protected readonly Layers = LucideLayers;
+  protected readonly Library = LucideLibrary;
   protected readonly ChevronDown = LucideChevronDown;
   protected readonly ChevronUp = LucideChevronUp;
   protected readonly Sparkles = LucideSparkles;
   protected readonly Globe = LucideGlobe;
   protected readonly Check = LucideCheck;
+  protected readonly CheckCircle2 = LucideCheckCircle2;
+  protected readonly FileText = LucideFileText;
   protected readonly Loader2 = LucideLoader2;
   protected readonly WifiOff = LucideWifiOff;
+  protected readonly SlidersHorizontal = LucideSlidersHorizontal;
 
+  protected readonly isFeline = computed<boolean>(() => this.themeService.themePack() === 'feline');
   protected readonly isShareModalOpen = signal<boolean>(false);
   protected readonly showMetadataEditor = signal<boolean>(false);
   protected readonly showBulkLinker = signal<boolean>(false);
@@ -124,6 +186,8 @@ export class SagaDetailModalComponent implements OnDestroy {
   protected readonly showResumePanel = signal<boolean>(false);
   protected readonly cascadeRestoreDiscarded = signal<boolean>(true);
   protected readonly isUpdatingSagaStatus = signal<boolean>(false);
+  protected readonly isOrganizeMode = signal<boolean>(false);
+  protected readonly showFullDescription = signal<boolean>(false);
 
   protected readonly editName = signal<string>('');
   protected readonly editExpectedVolumes = signal<string | number | null>('');
@@ -137,7 +201,105 @@ export class SagaDetailModalComponent implements OnDestroy {
   protected readonly lookupAppliedFeedback = signal<boolean>(false);
 
   private lastSyncedKey: string | null = null;
+  private lastSagaId: string | null = null;
   private lookupAbortController: AbortController | null = null;
+
+  protected readonly heroCovers = computed<readonly Book[]>(() => this.saga().books.slice(0, 4));
+
+  protected readonly fannedCovers = computed<readonly HeroFannedCover[]>(() => {
+    const books = this.heroCovers();
+    const layout = HERO_FAN_LAYOUTS[books.length] ?? HERO_FAN_LAYOUTS[4];
+    return books.map((book, index) => {
+      const offset = layout[index] ?? layout[layout.length - 1];
+      return {
+        book,
+        zIndex: offset.z,
+        fanX: `${offset.x}px`,
+        fanY: `${offset.y}px`,
+        fanRot: `${offset.rot}deg`,
+        fanHoverX: `${offset.hx}px`,
+        fanHoverY: `${offset.hy}px`,
+        fanHoverRot: `${offset.hrot}deg`,
+      };
+    });
+  });
+
+  protected readonly extraCoversCount = computed<number>(() =>
+    Math.max(0, this.saga().ownedCount - this.heroCovers().length)
+  );
+
+  protected readonly moreVolumesLabel = computed<string>(() =>
+    this.i18n.t().series.card.moreVolumes.replace('{count}', String(this.extraCoversCount()))
+  );
+
+  protected readonly segmentedProgressAriaLabel = computed<string>(() =>
+    this.i18n
+      .t()
+      .series.card.segmentedProgressAria.replace('{percent}', String(this.saga().progressPercent))
+  );
+
+  protected readonly sagaTint = computed<string | null>(() => {
+    if (!this.appPreferences.adaptiveCoverTint()) {
+      return null;
+    }
+    const firstBook = this.saga().books[0];
+    if (firstBook) {
+      return this.coverColorService.getTint(firstBook);
+    }
+    return this.coverColorService.getFallbackTint(this.saga().name, this.saga().authors[0] ?? '');
+  });
+
+  protected readonly isLongDescription = computed<boolean>(
+    () => (this.saga().metadata?.description?.length ?? 0) > LONG_DESCRIPTION_THRESHOLD
+  );
+
+  protected readonly nextBookCtaLabel = computed<string>(() => {
+    const next = this.saga().nextBookToRead;
+    if (!next) {
+      return this.i18n.t().series.card.upToDate;
+    }
+    const t = this.i18n.t().series.card;
+    const vol = next.series?.volumeNumber;
+    const volSuffix = vol != null ? ` · ${t.volumeShort} ${vol}` : '';
+
+    if (next.status === 'reading') {
+      const pct = this.getBookProgressPercent(next);
+      return pct > 0 ? `${t.continueSaga}${volSuffix} · ${pct}%` : `${t.continueSaga}${volSuffix}`;
+    }
+
+    return vol != null ? `${t.startSaga} · ${t.volumeShort} ${vol}` : t.startSaga;
+  });
+
+  protected readonly linkableBooks = computed<Book[]>(() => {
+    const query = this.bulkLinkerQuery().trim().toLowerCase();
+    const standalone = this.booksService.books().filter((book) => !book.series?.name?.trim());
+
+    if (!query) {
+      return standalone;
+    }
+
+    return standalone.filter(
+      (book) =>
+        book.title.toLowerCase().includes(query) || book.author.toLowerCase().includes(query)
+    );
+  });
+
+  private readonly retainedCoverIds = computed<readonly string[]>(() => {
+    const ids = new Set<string>();
+    for (const book of this.saga().books) {
+      if (isIdbCoverUrl(book.coverUrl)) {
+        ids.add(extractIdbCoverBookId(book.coverUrl) ?? book.id);
+      }
+    }
+    if (this.showBulkLinker()) {
+      for (const book of this.linkableBooks()) {
+        if (isIdbCoverUrl(book.coverUrl)) {
+          ids.add(extractIdbCoverBookId(book.coverUrl) ?? book.id);
+        }
+      }
+    }
+    return Array.from(ids);
+  });
 
   constructor() {
     this.uiState.acquireScrollLock();
@@ -146,8 +308,26 @@ export class SagaDetailModalComponent implements OnDestroy {
       this.closeButton()?.nativeElement.focus();
     });
 
+    effect((onCleanup) => {
+      const ids = this.retainedCoverIds();
+      for (const id of ids) {
+        this.coverBlobService.retainCover(id);
+      }
+      onCleanup(() => {
+        for (const id of ids) {
+          this.coverBlobService.releaseCover(id);
+        }
+      });
+    });
+
     effect(() => {
       const currentSaga = this.saga();
+      if (this.lastSagaId !== null && this.lastSagaId !== currentSaga.id) {
+        this.isOrganizeMode.set(false);
+        this.showFullDescription.set(false);
+      }
+      this.lastSagaId = currentSaga.id;
+
       const syncSignature = `${currentSaga.id}|${currentSaga.name}|${currentSaga.expectedVolumes ?? ''}|${currentSaga.metadata?.publicationStatus ?? ''}|${currentSaga.metadata?.description ?? ''}|${currentSaga.metadata?.notes ?? ''}`;
       if (this.lastSyncedKey !== syncSignature) {
         this.lastSyncedKey = syncSignature;
@@ -177,26 +357,30 @@ export class SagaDetailModalComponent implements OnDestroy {
     return hours >= 10 ? `${Math.round(hours)}h` : `${hours.toFixed(1)}h`;
   });
 
-  protected readonly linkableBooks = computed<Book[]>(() => {
-    const query = this.bulkLinkerQuery().trim().toLowerCase();
-    const standalone = this.booksService.books().filter((book) => !book.series?.name?.trim());
-
-    if (!query) {
-      return standalone;
+  protected getBookProgressPercent(book: Book): number {
+    if (book.status === 'completed') {
+      return 100;
     }
-
-    return standalone.filter(
-      (book) =>
-        book.title.toLowerCase().includes(query) || book.author.toLowerCase().includes(query)
-    );
-  });
+    if (!book.totalPages || book.totalPages <= 0) {
+      return 0;
+    }
+    return Math.min(100, Math.round((Math.max(0, book.currentPage) / book.totalPages) * 100));
+  }
 
   protected onAuthorClick(authorName: string): void {
     this.uiState.openAuthorModal(authorName);
   }
 
+  protected onContinueBook(book: Book): void {
+    this.continueBook.emit(book);
+  }
+
   protected handleEscape(): void {
-    if (this.confirmDialogService.activeDialog() !== null) {
+    if (
+      this.confirmDialogService.activeDialog() !== null ||
+      this.uiState.isCreateModalOpen() ||
+      this.isShareModalOpen()
+    ) {
       return;
     }
     this.closed.emit();
@@ -206,6 +390,14 @@ export class SagaDetailModalComponent implements OnDestroy {
     if (event.target === event.currentTarget) {
       this.closed.emit();
     }
+  }
+
+  protected toggleOrganizeMode(): void {
+    this.isOrganizeMode.update((v) => !v);
+  }
+
+  protected toggleDescription(): void {
+    this.showFullDescription.update((v) => !v);
   }
 
   protected toggleMetadataEditor(): void {

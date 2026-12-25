@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
+import { ThemeService } from '../../../../core/services/theme.service';
 import { Book } from '@domain/books/models/book.model';
 import { SagaAggregation } from '@domain/series/models/series.model';
 import { SagaBentoCardComponent } from './saga-bento-card';
@@ -70,76 +72,197 @@ function makeSaga(overrides: Partial<SagaAggregation> = {}): SagaAggregation {
 describe('SagaBentoCardComponent', () => {
   let fixture: ComponentFixture<SagaBentoCardComponent>;
   let component: SagaBentoCardComponent;
+  let themeService: ThemeService;
+  let appPreferences: AppPreferencesService;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [SagaBentoCardComponent],
     }).compileComponents();
 
+    themeService = TestBed.inject(ThemeService);
+    appPreferences = TestBed.inject(AppPreferencesService);
+    themeService.setThemePack('feline');
+    appPreferences.setPreference('adaptiveCoverTint', true);
+
     fixture = TestBed.createComponent(SagaBentoCardComponent);
     component = fixture.componentInstance;
   });
 
-  it('should apply compact, medium, and showcase bento grid host classes', () => {
-    fixture.componentRef.setInput('saga', makeSaga({ bentoScale: 'compact' }));
-    fixture.detectChanges();
-    expect(fixture.nativeElement.className).toContain('col-span-1');
-    expect(fixture.nativeElement.className).toContain('md:col-span-6');
-
-    fixture.componentRef.setInput('saga', makeSaga({ bentoScale: 'medium' }));
-    fixture.detectChanges();
-    expect(fixture.nativeElement.className).toContain('col-span-full');
-    expect(fixture.nativeElement.className).not.toContain('md:row-span-2');
-
-    fixture.componentRef.setInput('saga', makeSaga({ bentoScale: 'showcase' }));
-    fixture.detectChanges();
-    expect(fixture.nativeElement.className).toContain('col-span-full');
-    expect(fixture.nativeElement.className).not.toContain('md:row-span-2');
-  });
-
-  it('should wrap cover shelves without horizontal scroll and avoid truncating titles or authors', () => {
+  it('should use uniform host classes regardless of legacy bentoScale', () => {
     for (const scale of ['compact', 'medium', 'showcase'] as const) {
       fixture.componentRef.setInput('saga', makeSaga({ bentoScale: scale }));
       fixture.detectChanges();
 
-      const heading = fixture.nativeElement.querySelector('h2') as HTMLElement;
-      expect(heading.className).toContain('break-words');
-      expect(heading.className).not.toContain('truncate');
-      expect(heading.className).not.toContain('line-clamp-2');
-
-      const author = fixture.nativeElement.querySelector('p') as HTMLElement;
-      expect(author.className).toContain('break-words');
-      expect(author.className).not.toContain('truncate');
-
-      if (scale !== 'compact') {
-        expect(fixture.nativeElement.querySelector('.overflow-x-auto')).toBeNull();
-        expect(fixture.nativeElement.querySelector('.flex-wrap')).toBeTruthy();
-      }
+      expect(fixture.nativeElement.className).toContain('saga-card-contain');
+      expect(fixture.nativeElement.className).toContain('min-w-0');
+      expect(fixture.nativeElement.className).not.toContain('md:col-span-6');
+      expect(fixture.nativeElement.className).not.toContain('md:col-span-12');
+      expect(fixture.nativeElement.className).not.toContain('col-span-full');
     }
   });
 
-  it('should emit openBook without bubbling to openSaga when clicking a book thumbnail', () => {
-    const saga = makeSaga({ bentoScale: 'compact' });
+  it('should render showcase mode with isolated fanned covers, +N overflow pill, shelf ledge, and segmented progress', () => {
+    const books = Array.from({ length: 6 }, (_, i) =>
+      makeBook({
+        id: `b${i + 1}`,
+        title: `Tomo ${i + 1}`,
+        status: i < 2 ? 'completed' : 'pending',
+        series: { id: 'saga-big', name: 'Archivo de las tormentas', volumeNumber: i + 1 },
+      })
+    );
+    const saga = makeSaga({
+      name: 'Archivo de las tormentas',
+      books,
+      ownedCount: 6,
+      timelineSlots: books.map((book, i) => ({ volumeNumber: i + 1, kind: 'owned', book })),
+      averageRating: 9.2,
+      totalReadingMinutes: 135,
+      readPages: 800,
+      totalPages: 2400,
+      missingVolumes: [7],
+      metadata: {
+        id: 'm1',
+        normalizedKey: 'archivo de las tormentas',
+        name: 'Archivo de las tormentas',
+        publicationStatus: 'ongoing',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-02T00:00:00.000Z',
+      },
+    });
+
+    fixture.componentRef.setInput('viewMode', 'showcase');
     fixture.componentRef.setInput('saga', saga);
     fixture.detectChanges();
 
-    const openSagaSpy = vi.fn();
-    const openBookSpy = vi.fn();
-    component.openSaga.subscribe(openSagaSpy);
-    component.openBook.subscribe(openBookSpy);
+    const el = fixture.nativeElement as HTMLElement;
+    const stage = el.querySelector('[data-testid="saga-showcase-stage"]') as HTMLElement;
+    expect(stage).toBeTruthy();
+    expect(stage.className).toContain('isolate');
 
-    const bookBtn = fixture.nativeElement.querySelector(
-      'button[aria-label="Libro 1"]'
-    ) as HTMLButtonElement;
-    expect(bookBtn).toBeTruthy();
-    bookBtn.click();
+    const fanCovers = stage.querySelectorAll('.saga-fan-cover');
+    expect(fanCovers.length).toBe(4);
 
-    expect(openBookSpy).toHaveBeenCalledWith('b1');
-    expect(openSagaSpy).not.toHaveBeenCalled();
+    const moreBadge = el.querySelector('[data-testid="saga-more-covers-badge"]') as HTMLElement;
+    expect(moreBadge).toBeTruthy();
+    expect(moreBadge.textContent?.trim()).toBe('+2 más');
+
+    const ledge = el.querySelector('[data-testid="saga-shelf-ledge"]') as HTMLElement;
+    expect(ledge.getAttribute('data-shelf-style')).toBe('feline');
+    expect(ledge.className).toContain('saga-shelf-ledge-feline');
+
+    expect(el.querySelector('app-saga-segmented-progress')).toBeTruthy();
+    expect(el.querySelector('[data-testid="saga-yarn-ball-indicator"]')).toBeTruthy();
+
+    const text = el.textContent ?? '';
+    expect(text).toContain('800/2400');
+    expect(text).toContain('9.2/10');
+    expect(text).toContain('2h 15m');
+    expect(text).toContain('En publicación');
+    expect(text).toContain('1 faltante');
+  });
+
+  it('should render clean architectural ledge and CheckCircle2 in non-feline themes', () => {
+    themeService.setThemePack('editorial');
+    fixture.componentRef.setInput('viewMode', 'showcase');
+    fixture.componentRef.setInput('saga', makeSaga({ nextBookToRead: null, progressPercent: 100 }));
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const ledge = el.querySelector('[data-testid="saga-shelf-ledge"]') as HTMLElement;
+    expect(ledge.getAttribute('data-shelf-style')).toBe('clean');
+    expect(ledge.className).toContain('saga-shelf-ledge-clean');
+    expect(el.querySelector('[data-testid="saga-card-feline-paw"]')).toBeNull();
+    expect(el.querySelector('[data-testid="saga-yarn-ball-indicator"]')).toBeNull();
+    expect(el.textContent).toContain('Saga al día');
+  });
+
+  it('should render feline paw completion seal when completed in feline theme', () => {
+    themeService.setThemePack('feline');
+    fixture.componentRef.setInput('viewMode', 'showcase');
+    fixture.componentRef.setInput('saga', makeSaga({ nextBookToRead: null, progressPercent: 100 }));
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="saga-card-feline-paw"]')).toBeTruthy();
+    expect(el.textContent).toContain('Saga al día');
+  });
+
+  it('should disable --book-tint when adaptiveCoverTint preference is false', () => {
+    appPreferences.setPreference('adaptiveCoverTint', false);
+    fixture.componentRef.setInput('viewMode', 'showcase');
+    fixture.componentRef.setInput('saga', makeSaga());
+    fixture.detectChanges();
+
+    const article = fixture.nativeElement.querySelector('article') as HTMLElement;
+    const stage = fixture.nativeElement.querySelector(
+      '[data-testid="saga-showcase-stage"]'
+    ) as HTMLElement;
+    expect(article.getAttribute('data-book-tint-active')).toBeNull();
+    expect(stage.getAttribute('data-book-tint-active')).toBeNull();
+  });
+
+  it('should render compact mode with isolated 2-cover stack, sm segmented progress, and quick CTA', () => {
+    const b1 = makeBook({ id: 'b1', title: 'Libro 1', status: 'completed' });
+    const b2 = makeBook({ id: 'b2', title: 'Libro 2', status: 'reading' });
+    const b3 = makeBook({ id: 'b3', title: 'Libro 3', status: 'pending' });
+    const saga = makeSaga({
+      books: [b1, b2, b3],
+      ownedCount: 3,
+      timelineSlots: [
+        { volumeNumber: 1, kind: 'owned', book: b1 },
+        { volumeNumber: 2, kind: 'owned', book: b2 },
+        { volumeNumber: 3, kind: 'owned', book: b3 },
+      ],
+      nextBookToRead: b2,
+    });
+
+    fixture.componentRef.setInput('viewMode', 'compact');
+    fixture.componentRef.setInput('saga', saga);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="saga-showcase-stage"]')).toBeNull();
+
+    const compactCovers = el.querySelector('[data-testid="saga-compact-covers"]') as HTMLElement;
+    expect(compactCovers).toBeTruthy();
+    expect(compactCovers.className).toContain('isolate');
+    expect(compactCovers.querySelectorAll('button').length).toBe(2);
+
+    const progressHost = el.querySelector('app-saga-segmented-progress') as HTMLElement;
+    expect(progressHost).toBeTruthy();
+    expect(el.querySelector('[data-testid="saga-segmented-progress"]')?.className).toContain('h-4');
+  });
+
+  it('should emit openBook without bubbling to openSaga when clicking a cover in showcase or compact mode', () => {
+    for (const mode of ['showcase', 'compact'] as const) {
+      const saga = makeSaga();
+      fixture.componentRef.setInput('viewMode', mode);
+      fixture.componentRef.setInput('saga', saga);
+      fixture.detectChanges();
+
+      const openSagaSpy = vi.fn();
+      const openBookSpy = vi.fn();
+      const sub1 = component.openSaga.subscribe(openSagaSpy);
+      const sub2 = component.openBook.subscribe(openBookSpy);
+
+      const bookBtn = fixture.nativeElement.querySelector(
+        'button[aria-label="Libro 1"]'
+      ) as HTMLButtonElement;
+      expect(bookBtn).toBeTruthy();
+      bookBtn.click();
+
+      expect(openBookSpy).toHaveBeenCalledWith('b1');
+      expect(openSagaSpy).not.toHaveBeenCalled();
+
+      sub1.unsubscribe();
+      sub2.unsubscribe();
+    }
   });
 
   it('should emit continueBook without bubbling to openSaga when clicking smart CTA', () => {
-    const saga = makeSaga({ bentoScale: 'compact' });
+    const saga = makeSaga();
+    fixture.componentRef.setInput('viewMode', 'showcase');
     fixture.componentRef.setInput('saga', saga);
     fixture.detectChanges();
 
@@ -150,81 +273,12 @@ describe('SagaBentoCardComponent', () => {
 
     const ctaBtn = Array.from(
       fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>
-    ).find((btn) => btn.textContent?.includes('Continuar lectura'));
+    ).find((btn) => btn.textContent?.includes('Continuar saga'));
     expect(ctaBtn).toBeTruthy();
     ctaBtn!.click();
 
     expect(continueSpy).toHaveBeenCalledWith(saga.nextBookToRead);
     expect(openSagaSpy).not.toHaveBeenCalled();
-  });
-
-  it('should render dashed missing volume slot in medium scale and emit addMissingVolume', () => {
-    const b1 = makeBook({
-      id: 'b1',
-      title: 'Libro 1',
-      series: { id: 'saga-x', name: 'Saga X', volumeNumber: 1 },
-    });
-    const b3 = makeBook({
-      id: 'b3',
-      title: 'Libro 3',
-      series: { id: 'saga-x', name: 'Saga X', volumeNumber: 3 },
-    });
-    const saga = makeSaga({
-      name: 'Saga X',
-      bentoScale: 'medium',
-      books: [b1, b3],
-      missingVolumes: [2],
-      timelineSlots: [
-        { volumeNumber: 1, kind: 'owned', book: b1 },
-        { volumeNumber: 2, kind: 'missing' },
-        { volumeNumber: 3, kind: 'owned', book: b3 },
-      ],
-    });
-    fixture.componentRef.setInput('saga', saga);
-    fixture.detectChanges();
-
-    const openSagaSpy = vi.fn();
-    const addMissingSpy = vi.fn();
-    component.openSaga.subscribe(openSagaSpy);
-    component.addMissingVolume.subscribe(addMissingSpy);
-
-    const missingBtn = fixture.nativeElement.querySelector(
-      'button[aria-label="+ Añadir Vol. 2"]'
-    ) as HTMLButtonElement;
-    expect(missingBtn).toBeTruthy();
-    missingBtn.click();
-
-    expect(addMissingSpy).toHaveBeenCalledWith({ seriesName: 'Saga X', volumeNumber: 2 });
-    expect(openSagaSpy).not.toHaveBeenCalled();
-  });
-
-  it('should render aggregated metrics strip in showcase scale and up-to-date badge when nextBookToRead is null', () => {
-    const saga = makeSaga({
-      bentoScale: 'showcase',
-      averageRating: 9.2,
-      totalReadingMinutes: 135,
-      readPages: 2400,
-      totalPages: 2400,
-      progressPercent: 100,
-      nextBookToRead: null,
-      metadata: {
-        id: 'm1',
-        normalizedKey: 'nacidos de la bruma',
-        name: 'Nacidos de la bruma',
-        publicationStatus: 'completed',
-        createdAt: '2026-01-01T00:00:00.000Z',
-        updatedAt: '2026-01-02T00:00:00.000Z',
-      },
-    });
-    fixture.componentRef.setInput('saga', saga);
-    fixture.detectChanges();
-
-    const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('2400 / 2400');
-    expect(text).toContain('9.2/10');
-    expect(text).toContain('2h 15m');
-    expect(text).toContain('Finalizada');
-    expect(text).toContain('Saga al día');
   });
 
   it('should emit openSaga when clicking the card container', () => {
@@ -238,5 +292,18 @@ describe('SagaBentoCardComponent', () => {
     const article = fixture.nativeElement.querySelector('article') as HTMLElement;
     article.click();
     expect(openSagaSpy).toHaveBeenCalledWith(saga);
+  });
+
+  it('should render discontinued pill and footer status when saga is dropped', () => {
+    fixture.componentRef.setInput('viewMode', 'showcase');
+    fixture.componentRef.setInput(
+      'saga',
+      makeSaga({ isDropped: true, nextBookToRead: null, missingVolumes: [3] })
+    );
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="saga-card-discontinued-badge"]')).toBeTruthy();
+    expect(el.textContent).not.toContain('1 faltante');
   });
 });

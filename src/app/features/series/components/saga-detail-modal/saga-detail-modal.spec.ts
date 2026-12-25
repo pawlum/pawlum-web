@@ -3,6 +3,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
+import { CoverBlobService } from '../../../../core/services/cover-blob.service';
+import { CoverColorService } from '../../../../core/services/cover-color.service';
+import { ThemePackId, ThemeService } from '../../../../core/services/theme.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
@@ -29,6 +32,7 @@ function makeSaga(overrides: Partial<SagaAggregation> = {}): SagaAggregation {
   const book1 = makeBook({
     id: 'b1',
     title: 'El imperio final',
+    rating: 9,
     series: { id: 's1', name: 'Nacidos de la bruma', volumeNumber: 1 },
   });
   const book3 = makeBook({
@@ -89,11 +93,16 @@ describe('SagaDetailModalComponent', () => {
 
   const booksSig = signal<Book[]>([]);
   const offlineModeSig = signal<boolean>(false);
+  const adaptiveCoverTintSig = signal<boolean>(true);
+  const themePackSig = signal<ThemePackId>('feline');
+  const isCreateModalOpenSig = signal<boolean>(false);
 
   const mockUiState = {
     acquireScrollLock: vi.fn(),
     releaseScrollLock: vi.fn(),
     showToast: vi.fn(),
+    openAuthorModal: vi.fn(),
+    isCreateModalOpen: isCreateModalOpenSig.asReadonly(),
   };
 
   const mockSeriesService = {
@@ -106,6 +115,17 @@ describe('SagaDetailModalComponent', () => {
   const mockBooksService = {
     books: booksSig.asReadonly(),
     updateMany: vi.fn().mockResolvedValue(true),
+  };
+
+  const mockCoverColorService = {
+    getTint: vi.fn(() => 'rgb(120, 80, 60)'),
+    getFallbackTint: vi.fn(() => 'rgb(90, 90, 120)'),
+  };
+
+  const mockCoverBlobService = {
+    retainCover: vi.fn(),
+    releaseCover: vi.fn(),
+    getResolvedCover: vi.fn((url?: string) => url ?? ''),
   };
 
   const mockSeriesLookupService = {
@@ -130,10 +150,13 @@ describe('SagaDetailModalComponent', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     offlineModeSig.set(false);
+    adaptiveCoverTintSig.set(true);
+    themePackSig.set('feline');
     booksSig.set([
       makeBook({
         id: 'b1',
         title: 'El imperio final',
+        coverUrl: 'idb-cover://b1',
         series: { id: 's1', name: 'Nacidos de la bruma', volumeNumber: 1 },
       }),
       makeBook({
@@ -155,9 +178,18 @@ describe('SagaDetailModalComponent', () => {
         { provide: SeriesService, useValue: mockSeriesService },
         { provide: BooksService, useValue: mockBooksService },
         { provide: SeriesMetadataLookupService, useValue: mockSeriesLookupService },
+        { provide: CoverColorService, useValue: mockCoverColorService },
+        { provide: CoverBlobService, useValue: mockCoverBlobService },
+        {
+          provide: ThemeService,
+          useValue: { themePack: themePackSig.asReadonly() },
+        },
         {
           provide: AppPreferencesService,
-          useValue: { offlineMode: offlineModeSig.asReadonly() },
+          useValue: {
+            offlineMode: offlineModeSig.asReadonly(),
+            adaptiveCoverTint: adaptiveCoverTintSig.asReadonly(),
+          },
         },
       ],
     }).compileComponents();
@@ -190,8 +222,16 @@ describe('SagaDetailModalComponent', () => {
     expect(closedSpy).toHaveBeenCalledTimes(2);
   });
 
-  it('renders saga metadata, metrics strip, owned timeline rows, and ghost missing slots', () => {
-    const text = fixture.nativeElement.textContent as string;
+  it('renders max-w-5xl editorial hero, fanned covers, KPI strip, segmented progress, and hero continue CTA', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    const shell = root.querySelector('.max-w-5xl');
+    expect(shell).toBeTruthy();
+
+    const hero = root.querySelector('[data-testid="saga-detail-hero"]') as HTMLElement;
+    expect(hero).toBeTruthy();
+    expect(hero.getAttribute('data-book-tint-active')).toBe('true');
+
+    const text = root.textContent as string;
     expect(text).toContain('Nacidos de la bruma');
     expect(text).toContain('Brandon Sanderson');
     expect(text).toContain('150');
@@ -201,14 +241,86 @@ describe('SagaDetailModalComponent', () => {
     expect(text).toContain('El imperio final');
     expect(text).toContain('El héroe de las eras');
     expect(text).toContain('+ Añadir Vol. 2');
+    expect(text).toContain('9/10');
+    expect(text).not.toContain('Ver ficha del libro');
+
+    expect(root.querySelector('[data-testid="saga-segmented-progress"]')).toBeTruthy();
+
+    const continueSpy = vi.fn();
+    component.continueBook.subscribe(continueSpy);
+    const heroCta = root.querySelector(
+      '[data-testid="saga-hero-continue-cta"]'
+    ) as HTMLButtonElement;
+    expect(heroCta).toBeTruthy();
+    expect(heroCta.textContent).toContain('Continuar saga · Vol. 1 · 25%');
+    heroCta.click();
+    expect(continueSpy).toHaveBeenCalledWith(expect.objectContaining({ id: 'b1' }));
+  });
+
+  it('respects adaptiveCoverTint setting on the hero stage', () => {
+    adaptiveCoverTintSig.set(false);
+    fixture.detectChanges();
+
+    const hero = fixture.nativeElement.querySelector(
+      '[data-testid="saga-detail-hero"]'
+    ) as HTMLElement;
+    expect(hero.getAttribute('data-book-tint-active')).toBeNull();
+  });
+
+  it('renders feline motifs only under the feline theme pack', () => {
+    const completedBook = makeBook({
+      id: 'b-done',
+      title: 'El pozo de la ascensión',
+      status: 'completed',
+      currentPage: 500,
+      totalPages: 500,
+      series: { id: 's1', name: 'Nacidos de la bruma', volumeNumber: 2 },
+    });
+
+    fixture.componentRef.setInput(
+      'saga',
+      makeSaga({
+        books: [completedBook],
+        timelineSlots: [{ volumeNumber: 2, kind: 'owned', book: completedBook }],
+        ownedCount: 1,
+        completedCount: 1,
+        readingCount: 0,
+        pendingCount: 0,
+        missingVolumes: [],
+        progressPercent: 100,
+        nextBookToRead: null,
+      })
+    );
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[data-testid="feline-hero-ears"]')).toBeTruthy();
+    expect(
+      root
+        .querySelector('[data-testid="saga-detail-shelf-ledge"]')
+        ?.getAttribute('data-shelf-style')
+    ).toBe('feline');
+    expect(root.querySelector('[data-testid="saga-yarn-ball-indicator"]')).toBeTruthy();
+    expect(root.querySelector('[data-testid="saga-detail-feline-paw"]')).toBeTruthy();
+    expect(root.querySelector('[data-testid="saga-volume-feline-paw"]')).toBeTruthy();
+
+    themePackSig.set('editorial');
+    fixture.detectChanges();
+
+    expect(root.querySelector('[data-testid="feline-hero-ears"]')).toBeNull();
+    expect(
+      root
+        .querySelector('[data-testid="saga-detail-shelf-ledge"]')
+        ?.getAttribute('data-shelf-style')
+    ).toBe('clean');
+    expect(root.querySelector('[data-testid="saga-yarn-ball-indicator"]')).toBeNull();
+    expect(root.querySelector('[data-testid="saga-detail-feline-paw"]')).toBeNull();
+    expect(root.querySelector('[data-testid="saga-volume-feline-paw"]')).toBeNull();
   });
 
   it('saves updated saga metadata via SeriesService.upsertSeriesMetadata', async () => {
-    const buttons = Array.from(
-      fixture.nativeElement.querySelectorAll('button')
-    ) as HTMLButtonElement[];
-    const editToggle = buttons.find((b) =>
-      b.textContent?.includes('Metadatos de la colección')
+    const editToggle = fixture.nativeElement.querySelector(
+      '[data-testid="saga-metadata-toggle-btn"]'
     ) as HTMLButtonElement;
     editToggle.click();
     fixture.detectChanges();
@@ -258,32 +370,61 @@ describe('SagaDetailModalComponent', () => {
     });
   });
 
-  it('updates volume number inline, unlinks books, opens book detail, and emits addMissingVolume', async () => {
+  it('opens book detail from volume card click, hides organize controls by default, and toggles organize mode', async () => {
     const openBookSpy = vi.fn();
     const addMissingSpy = vi.fn();
     component.openBook.subscribe(openBookSpy);
     component.addMissingVolume.subscribe(addMissingSpy);
 
-    const volInput = fixture.nativeElement.querySelector('#vol-input-b1') as HTMLInputElement;
+    const root = fixture.nativeElement as HTMLElement;
+
+    // Organize controls hidden in default view mode
+    expect(root.querySelector('#vol-input-b1')).toBeNull();
+    expect(root.querySelector('[data-testid="saga-volume-organize-strip"]')).toBeNull();
+
+    // Clicking the volume card opens book detail directly
+    const volumeCardBtn = root.querySelector(
+      '[data-testid="saga-volume-card"] > button'
+    ) as HTMLButtonElement;
+    expect(volumeCardBtn).toBeTruthy();
+    volumeCardBtn.click();
+    expect(openBookSpy).toHaveBeenCalledWith('b1');
+
+    // Ghost missing-volume card emits addMissingVolume
+    const missingCard = root.querySelector(
+      '[data-testid="saga-missing-volume-card"]'
+    ) as HTMLElement;
+    expect(missingCard).toBeTruthy();
+    const addMissingBtn = missingCard.querySelector('button') as HTMLButtonElement;
+    addMissingBtn.click();
+    expect(addMissingSpy).toHaveBeenCalledWith({
+      seriesName: 'Nacidos de la bruma',
+      volumeNumber: 2,
+    });
+
+    // Toggle Organize mode ON
+    const organizeBtn = root.querySelector(
+      '[data-testid="saga-organize-toggle-btn"]'
+    ) as HTMLButtonElement;
+    expect(organizeBtn.getAttribute('aria-pressed')).toBe('false');
+    organizeBtn.click();
+    fixture.detectChanges();
+
+    expect(organizeBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(organizeBtn.textContent).toContain('Listo');
+
+    const volInput = root.querySelector('#vol-input-b1') as HTMLInputElement;
+    expect(volInput).toBeTruthy();
     volInput.value = '5';
     volInput.dispatchEvent(new Event('blur'));
     await fixture.whenStable();
     expect(mockSeriesService.updateBookVolumeNumber).toHaveBeenCalledWith('b1', 5);
 
-    const buttons = Array.from(
-      fixture.nativeElement.querySelectorAll('button')
-    ) as HTMLButtonElement[];
-
-    const detailBtn = buttons.find((b) =>
-      b.textContent?.includes('Ver ficha del libro')
-    ) as HTMLButtonElement;
-    detailBtn.click();
-    expect(openBookSpy).toHaveBeenCalledWith('b1');
-
     const confirmDialogService = TestBed.inject(ConfirmDialogService);
-    const unlinkBtn = buttons.find((b) =>
+    const unlinkBtn = Array.from(root.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Desvincular')
     ) as HTMLButtonElement;
+    expect(unlinkBtn).toBeTruthy();
     unlinkBtn.click();
     expect(confirmDialogService.activeDialog()?.suppressibleKey).toBe('unlinkSagaBook');
     expect(confirmDialogService.activeDialog()?.severity).toBe('warning');
@@ -291,17 +432,65 @@ describe('SagaDetailModalComponent', () => {
     await fixture.whenStable();
     expect(mockSeriesService.unlinkBookFromSeries).toHaveBeenCalledWith('b1');
 
-    const addMissingBtn = buttons.find((b) =>
-      b.textContent?.includes('+ Añadir Vol. 2')
-    ) as HTMLButtonElement;
-    addMissingBtn.click();
-    expect(addMissingSpy).toHaveBeenCalledWith({
-      seriesName: 'Nacidos de la bruma',
-      volumeNumber: 2,
-    });
+    // Toggle Organize mode OFF
+    organizeBtn.click();
+    fixture.detectChanges();
+    expect(root.querySelector('#vol-input-b1')).toBeNull();
   });
 
-  it('filters standalone books in bulk linker and links selected book in 1 click', async () => {
+  it('collapses long editorial descriptions and toggles expand state', () => {
+    const longDesc = 'A'.repeat(280);
+    fixture.componentRef.setInput(
+      'saga',
+      makeSaga({
+        metadata: {
+          id: 's1',
+          normalizedKey: 'nacidos de la bruma',
+          name: 'Nacidos de la bruma',
+          description: longDesc,
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-02T00:00:00.000Z',
+        },
+      })
+    );
+    fixture.detectChanges();
+
+    const descSection = fixture.nativeElement.querySelector(
+      '[data-testid="saga-editorial-description"]'
+    ) as HTMLElement;
+    expect(descSection).toBeTruthy();
+    const expandBtn = descSection.querySelector('button') as HTMLButtonElement;
+    expect(expandBtn).toBeTruthy();
+    expect(expandBtn.textContent).toContain('Leer más');
+
+    expandBtn.click();
+    fixture.detectChanges();
+    expect(expandBtn.textContent).toContain('Leer menos');
+  });
+
+  it('retains and releases CoverBlobService entries for idb-cover books', () => {
+    const idbBook = makeBook({
+      id: 'b-idb',
+      title: 'Portada IDB',
+      coverUrl: 'idb-cover://b-idb',
+      series: { id: 's1', name: 'Nacidos de la bruma', volumeNumber: 1 },
+    });
+    fixture.componentRef.setInput(
+      'saga',
+      makeSaga({
+        books: [idbBook],
+        timelineSlots: [{ volumeNumber: 1, kind: 'owned', book: idbBook }],
+        ownedCount: 1,
+      })
+    );
+    fixture.detectChanges();
+
+    expect(mockCoverBlobService.retainCover).toHaveBeenCalledWith('b-idb');
+    fixture.destroy();
+    expect(mockCoverBlobService.releaseCover).toHaveBeenCalledWith('b-idb');
+  });
+
+  it('filters standalone books in bulk linker with cover thumbnail slot and links selected book in 1 click', async () => {
     const buttons = Array.from(
       fixture.nativeElement.querySelectorAll('button')
     ) as HTMLButtonElement[];
@@ -619,5 +808,18 @@ describe('SagaDetailModalComponent', () => {
     expect(updatedBooks).toHaveLength(1);
     expect(updatedBooks[0].id).toBe('b-fill');
     expect(updatedBooks[0].series?.volumeNumber).toBe(2);
+  });
+
+  it('ignores Escape when BookCreateModal is open on top of SagaDetailModal', () => {
+    const closedSpy = vi.fn();
+    component.closed.subscribe(closedSpy);
+
+    isCreateModalOpenSig.set(true);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(closedSpy).not.toHaveBeenCalled();
+
+    isCreateModalOpenSig.set(false);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(closedSpy).toHaveBeenCalledTimes(1);
   });
 });

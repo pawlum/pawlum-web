@@ -254,6 +254,18 @@ test.describe('Phase 29A: Storage Inspector, Dock Undo/Redo & Symmetric Share Mo
     await expect(redoBtn).toBeVisible();
     await assertNoHorizontalOverflow(page);
 
+    // At 375px (<= 409px), Undo/Redo stack cleanly above the bottom dock
+    const undoBox375 = await undoBtn.boundingBox();
+    const dockBox375 = await dockShell.boundingBox();
+    const redoBox375 = await redoBtn.boundingBox();
+    expect(undoBox375).not.toBeNull();
+    expect(dockBox375).not.toBeNull();
+    expect(redoBox375).not.toBeNull();
+    expect(undoBox375!.y + undoBox375!.height).toBeLessThanOrEqual(dockBox375!.y + 1);
+    expect(redoBox375!.y + redoBox375!.height).toBeLessThanOrEqual(dockBox375!.y + 1);
+
+    // At 412px (>= 410px), Undo/Redo flank the dock horizontally
+    await page.setViewportSize({ width: 412, height: 812 });
     const undoBox = await undoBtn.boundingBox();
     const dockBox = await dockShell.boundingBox();
     const redoBox = await redoBtn.boundingBox();

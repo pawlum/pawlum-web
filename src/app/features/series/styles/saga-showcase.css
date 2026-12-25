@@ -1,0 +1,81 @@
+/* Saga Showcase atmospheric cover stage & physical shelf ledges (lazy-loaded with /series) */
+.saga-showcase-stage {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--surface-subtle) 65%, transparent) 0%,
+    color-mix(in srgb, var(--surface-subtle) 92%, var(--surface-card)) 100%
+  );
+}
+
+.saga-showcase-stage[data-book-tint-active='true'] {
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--book-tint) 18%, var(--surface-card)) 0%,
+    color-mix(in srgb, var(--book-tint) 8%, var(--surface-subtle)) 60%,
+    var(--surface-subtle) 100%
+  );
+}
+
+:host-context(.dark) .saga-showcase-stage[data-book-tint-active='true'] {
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--book-tint) 26%, var(--surface-card)) 0%,
+    color-mix(in srgb, var(--book-tint) 12%, var(--surface-subtle)) 60%,
+    var(--surface-subtle) 100%
+  );
+}
+
+.saga-shelf-ledge-feline {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 34px,
+      rgba(255, 255, 255, 0.06) 34px,
+      rgba(255, 255, 255, 0.06) 36px
+    ),
+    linear-gradient(
+      180deg,
+      var(--shelf-wood-lip, #f3dfc2) 0%,
+      var(--shelf-wood-top, #e3c49b) 24%,
+      var(--shelf-wood-front, #b58454) 68%,
+      var(--shelf-wood-edge, #9d7349) 100%
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 6px 14px -6px var(--shelf-wood-shadow, rgba(92, 64, 42, 0.28));
+}
+
+.saga-shelf-ledge-clean {
+  background: linear-gradient(180deg, var(--border-strong) 0%, var(--surface-subtle) 100%);
+  box-shadow: 0 3px 8px -4px rgba(0, 0, 0, 0.14);
+}
+
+/* Fanned cover stack discrete transitions (never transition-all) */
+.saga-fan-cover {
+  transform: translate3d(var(--fan-x, 0px), var(--fan-y, 0px), 0) rotate(var(--fan-rot, 0deg));
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :host-context(html:not([data-reduced-motion='reduce'])) .group:hover .saga-fan-cover {
+    transform: translate3d(var(--fan-hover-x, 0px), var(--fan-hover-y, -4px), 0)
+      rotate(var(--fan-hover-rot, 0deg));
+  }
+
+  :host-context(html:not([data-reduced-motion='reduce'])) .group:hover .saga-fan-cover:hover {
+    transform: translate3d(var(--fan-hover-x, 0px), calc(var(--fan-hover-y, -4px) - 5px), 0)
+      rotate(0deg) scale(1.04);
+    z-index: 20;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .saga-fan-cover {
+    transition: none;
+  }
+}
+
+:host-context(html[data-reduced-motion='reduce']) .saga-fan-cover {
+  transition: none;
+}
