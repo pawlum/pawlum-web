@@ -52,6 +52,14 @@ export const routes: Routes = [
       import('./features/reader/pages/reader-page/reader-page').then((m) => m.ReaderPageComponent),
   },
   {
+    path: 'listen/:id',
+    title: 'listen',
+    loadComponent: () =>
+      import('./features/audiobook/pages/listen-page/listen-page').then(
+        (m) => m.ListenPageComponent
+      ),
+  },
+  {
     path: '**',
     redirectTo: '',
   },

@@ -622,7 +622,19 @@ describe('BookDetailModalComponent', () => {
     expect(card?.textContent).toContain('m4b');
     expect(card?.textContent).toContain('Scott Brick');
     expect(card?.textContent).toContain('2:02:00');
+    expect(root.querySelector('[data-testid="detail-listen-audiobook-cta"]')).not.toBeNull();
     expect(root.querySelector('[data-testid="detail-replace-audiobook-btn"]')).not.toBeNull();
     expect(root.querySelector('[data-testid="detail-remove-audiobook-btn"]')).not.toBeNull();
+
+    const router = TestBed.inject(Router);
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const closedSpy = vi.fn();
+    fixture.componentInstance.closed.subscribe(closedSpy);
+
+    (
+      root.querySelector('[data-testid="detail-listen-audiobook-cta"]') as HTMLButtonElement
+    ).click();
+    expect(closedSpy).toHaveBeenCalledTimes(1);
+    expect(navSpy).toHaveBeenCalledWith(['/listen', sampleBook.id]);
   });
 });

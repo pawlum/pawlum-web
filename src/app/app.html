@@ -6,7 +6,7 @@
   >
     {{ i18n.t().skipToMain }}
   </a>
-  @if (!isReaderRoute()) {
+  @if (!isImmersiveRoute()) {
     <app-sidebar class="hidden md:flex"></app-sidebar>
 
     @if (dockPosition.isDragging() && snapPreviewRect(); as rect) {
@@ -42,8 +42,18 @@
     <router-outlet (activate)="onRouteActivate()"></router-outlet>
   </main>
 
-  @if (!isReaderRoute()) {
+  @if (!isImmersiveRoute()) {
     <app-bottom-nav class="md:hidden"></app-bottom-nav>
+  }
+
+  @defer (when hasAudiobookSession() && !isImmersiveRoute()) {
+    @if (hasAudiobookSession() && !isImmersiveRoute()) {
+      <app-audiobook-mini-player
+        [desktopDockPosition]="dockPosition.desktopPosition()"
+        [mobileDockPosition]="dockPosition.mobilePosition()"
+        [sidebarCollapsed]="uiState.isSidebarCollapsed()"
+      />
+    }
   }
 
   @defer (when showReadingFamiliar()) {

@@ -315,6 +315,18 @@ export function formatTimestampLabel(totalSeconds: number): string {
 }
 
 /**
+ * Formats a playback speed multiplier cleanly (e.g. `1.0×`, `1.25×`, `1.5×`).
+ */
+export function formatSpeedLabel(rate: number): string {
+  const safe = clampPlaybackRate(rate);
+  if (Number.isInteger(safe)) {
+    return `${safe.toFixed(1)}×`;
+  }
+  const twoDec = safe.toFixed(2).replace(/0$/, '');
+  return `${twoDec}×`;
+}
+
+/**
  * Builds an up-to-date `Book.audiobook` summary from a full `AudiobookMetadataRecord`.
  */
 export function buildAudiobookSummaryFromMetadata(

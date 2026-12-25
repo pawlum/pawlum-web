@@ -1,0 +1,134 @@
+<div
+  class="fixed inset-0 z-40 bg-ink/30 backdrop-blur-[2px]"
+  aria-hidden="true"
+  (click)="close()"
+></div>
+<aside
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="audiobook-bookmarks-title"
+  data-testid="audiobook-bookmarks-drawer"
+  class="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col border-l border-subtle bg-surface text-ink shadow-2xl"
+  style="
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-right: env(safe-area-inset-right);
+  "
+>
+  <header class="flex shrink-0 items-center justify-between gap-3 border-b border-subtle px-4 py-3">
+    <div class="flex min-w-0 items-center gap-2">
+      <svg
+        [lucideIcon]="BookmarkPlusIcon"
+        [size]="18"
+        class="shrink-0 text-accent"
+        aria-hidden="true"
+      ></svg>
+      <h2 id="audiobook-bookmarks-title" class="truncate font-editorial text-lg font-bold text-ink">
+        {{ copy.t().bookmarks.title }}
+      </h2>
+      <span
+        class="rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-ink-secondary tabular-nums"
+      >
+        {{ player.bookmarks().length }}
+      </span>
+    </div>
+    <button
+      type="button"
+      data-testid="bookmarks-drawer-close-btn"
+      (click)="close()"
+      [attr.aria-label]="copy.t().listen.closeDrawerAria"
+      class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+    >
+      <svg [lucideIcon]="CloseIcon" [size]="20" aria-hidden="true"></svg>
+    </button>
+  </header>
+
+  <form
+    (submit)="addBookmark($event)"
+    class="shrink-0 space-y-2.5 border-b border-subtle bg-surface-subtle/40 px-4 py-3.5"
+  >
+    <div class="flex items-center justify-between text-xs font-semibold text-ink-secondary">
+      <span>{{ copy.t().bookmarks.addHeading }}</span>
+      <span class="font-mono text-accent tabular-nums">
+        {{ formatTime(player.currentGlobalSeconds()) }}
+      </span>
+    </div>
+    <input
+      #labelInput
+      id="audiobook-bookmark-label"
+      name="bookmarkLabel"
+      type="text"
+      maxlength="300"
+      [value]="labelDraft()"
+      (input)="onLabelInput($event)"
+      [placeholder]="copy.t().bookmarks.labelPlaceholder"
+      class="field-input min-h-[44px]"
+    />
+    <textarea
+      id="audiobook-bookmark-note"
+      name="bookmarkNote"
+      rows="2"
+      maxlength="1000"
+      [value]="noteDraft()"
+      (input)="onNoteInput($event)"
+      [placeholder]="copy.t().bookmarks.notePlaceholder"
+      class="field-input resize-none"
+    ></textarea>
+    <button
+      type="submit"
+      data-testid="bookmark-add-submit-btn"
+      [disabled]="isSaving()"
+      class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
+    >
+      <svg [lucideIcon]="BookmarkPlusIcon" [size]="16" aria-hidden="true"></svg>
+      <span>{{ copy.t().bookmarks.addAction }}</span>
+    </button>
+  </form>
+
+  <div class="flex-1 overflow-y-auto px-3 py-3">
+    @if (player.bookmarks().length === 0) {
+      <p class="px-3 py-8 text-center text-sm text-ink-secondary">
+        {{ copy.t().bookmarks.empty }}
+      </p>
+    } @else {
+      <ul class="space-y-2">
+        @for (bookmark of player.bookmarks(); track bookmark.id) {
+          <li
+            [attr.data-testid]="'bookmark-item-' + bookmark.id"
+            class="flex items-start gap-1.5 rounded-2xl border border-subtle bg-surface-subtle/50 p-2"
+          >
+            <button
+              type="button"
+              [attr.data-testid]="'bookmark-jump-' + bookmark.id"
+              (click)="jumpToBookmark(bookmark.id)"
+              [attr.aria-label]="copy.t().bookmarks.jumpAria + ': ' + bookmark.label"
+              class="flex min-h-[44px] min-w-0 flex-1 flex-col items-start rounded-xl px-2 py-1 text-left transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+            >
+              <div class="flex w-full items-center justify-between gap-2">
+                <span class="truncate text-sm font-semibold text-ink">{{ bookmark.label }}</span>
+                <span
+                  class="shrink-0 rounded-md bg-accent-soft px-1.5 py-0.5 font-mono text-[11px] font-bold text-accent-soft-text tabular-nums"
+                >
+                  {{ formatTime(bookmark.positionSeconds) }}
+                </span>
+              </div>
+              @if (bookmark.note) {
+                <p class="mt-1 line-clamp-2 text-xs text-ink-secondary">{{ bookmark.note }}</p>
+              }
+            </button>
+
+            <button
+              type="button"
+              [attr.data-testid]="'bookmark-delete-' + bookmark.id"
+              (click)="deleteBookmark(bookmark.id)"
+              [attr.aria-label]="copy.t().bookmarks.deleteAria + ': ' + bookmark.label"
+              class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none dark:hover:bg-rose-950/40"
+            >
+              <svg [lucideIcon]="TrashIcon" [size]="16" aria-hidden="true"></svg>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</aside>

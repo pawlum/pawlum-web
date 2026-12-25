@@ -372,6 +372,31 @@ describe('CurrentlyReadingHeroComponent', () => {
     readBtn.click();
     expect(readBookSpy).toHaveBeenCalledWith(ebookBook);
 
+    expect(root.querySelector('[data-testid="hero-listen-audiobook-cta"]')).toBeNull();
+    const listenBookSpy = vi.fn();
+    component.listenBook.subscribe(listenBookSpy);
+    const audiobookBook: Book = {
+      ...ebookBook,
+      audiobook: {
+        format: 'm4b',
+        totalDurationSeconds: 3600,
+        totalSizeBytes: 50 * 1024 * 1024,
+        trackCount: 1,
+        uploadedAt: '2026-12-01T00:00:00.000Z',
+      },
+    };
+    fixture.componentRef.setInput('activeBook', audiobookBook);
+    fixture.detectChanges();
+    const listenBtn = root.querySelector(
+      '[data-testid="hero-listen-audiobook-cta"]'
+    ) as HTMLButtonElement;
+    expect(listenBtn).not.toBeNull();
+    listenBtn.click();
+    expect(listenBookSpy).toHaveBeenCalledWith(audiobookBook);
+
+    fixture.componentRef.setInput('activeBook', ebookBook);
+    fixture.detectChanges();
+
     const logBtn = Array.from(root.querySelectorAll('button')).find((btn) =>
       btn.textContent?.includes('Añadir lectura detallada')
     ) as HTMLButtonElement;

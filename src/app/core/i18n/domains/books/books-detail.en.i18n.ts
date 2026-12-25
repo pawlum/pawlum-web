@@ -225,6 +225,7 @@ export const EN_BOOKS_DETAIL: BooksDetailI18n = {
     attachedSectionTitle: 'Linked audiobook',
     noFileAttached: 'No audiobook linked.',
     attachAction: 'Attach audio',
+    listenAction: 'Listen',
     replaceAction: 'Replace',
     removeAction: 'Remove audio',
     confirmReplaceTitle: 'Replace audiobook?',

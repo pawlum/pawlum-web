@@ -75,6 +75,7 @@ export const EN_SHELL: ShellI18n = {
     settings: 'Settings',
     about: 'About',
     reader: 'Reader',
+    listen: 'Audiobook',
   },
   network: {
     browserOfflineTitle: 'No internet connection',

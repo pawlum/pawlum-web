@@ -227,6 +227,19 @@
               </button>
             }
 
+            @if (currentBook.audiobook) {
+              <button
+                type="button"
+                data-testid="hero-listen-audiobook-cta"
+                (click)="listenBook.emit(currentBook)"
+                class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-accent/35 bg-accent-soft px-3.5 py-1.5 text-xs font-semibold text-accent-soft-text shadow-xs transition-colors hover:bg-accent/20 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+                [attr.aria-label]="i18n.t().audiobookAttach.listenAction + ': ' + currentBook.title"
+              >
+                <svg [lucideIcon]="Headphones" [size]="16" aria-hidden="true"></svg>
+                <span>{{ i18n.t().audiobookAttach.listenAction }}</span>
+              </button>
+            }
+
             <button
               type="button"
               (click)="openFullLog.emit(currentBook)"

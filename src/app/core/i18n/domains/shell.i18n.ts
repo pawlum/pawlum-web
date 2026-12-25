@@ -73,6 +73,7 @@ export interface ShellI18n {
     settings: string;
     about: string;
     reader: string;
+    listen: string;
   };
   network: {
     browserOfflineTitle: string;
@@ -238,6 +239,7 @@ export const ES_SHELL: ShellI18n = {
     settings: 'Ajustes',
     about: 'Acerca de',
     reader: 'Lector',
+    listen: 'Audiolibro',
   },
   network: {
     browserOfflineTitle: 'Sin conexión a internet',

@@ -1,3 +1,4 @@
+import { AUDIOBOOK_SESSION_CHANGE_EVENT } from '@core/utils/audiobook-session.utils';
 import { CoverBlobService } from '@core/services/cover-blob.service';
 import { extractIdbCoverBookId, isIdbCoverUrl } from '@core/utils/cover-blob.utils';
 import { AudiobookBookmark, AudiobookMetadataRecord } from '@domain/books/models/audiobook.model';
@@ -24,6 +25,9 @@ export function savePersistedPlayerState(snapshot: PersistedAudiobookPlayerState
   }
   try {
     localStorage.setItem(PLAYER_STATE_STORAGE_KEY, JSON.stringify(parsed.data));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(AUDIOBOOK_SESSION_CHANGE_EVENT));
+    }
     return true;
   } catch {
     return false;
@@ -59,6 +63,9 @@ export function clearPersistedPlayerState(): void {
   }
   try {
     localStorage.removeItem(PLAYER_STATE_STORAGE_KEY);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(AUDIOBOOK_SESSION_CHANGE_EVENT));
+    }
   } catch {
     // Ignore storage access errors in restricted contexts.
   }
