@@ -1,8 +1,8 @@
-# Phase 35: Reading Companion (_Codex_ / _Atlas_) — Character, Place & Entity Relationship Graph
+# Phase 36: Reading Companion (_Codex_ / _Atlas_) — Character, Place & Entity Relationship Graph
 
 - **Status:** Future Roadmap Concept (Pending `/grill-me`)
 - **Primary Goal:** Design and implement the **Open-Source Local-First foundation (Tier 1)** of Pawlum's **"Reading Companion"** (naming candidates: _Codex / Códice_, _Atlas / Story Atlas_, _Lorebook_, _Chronicle_, _Oracle_)—inspired by the open-source Android eBook reader **Liseur**—mapping relationships between characters (people), places (cities/locations), factions, and key proper nouns in a book or saga.
-- **Architectural Forward-Compatibility:** Phase 35 remains 100% Local-First and account-free, while designing clean entity/relationship schemas (with chapter/progress anchors and alias support) so optional future on-device or external AI/NER pipelines can plug in later without breaking migrations.
+- **Architectural Forward-Compatibility:** Phase 36 remains 100% Local-First and account-free, while designing clean entity/relationship schemas (with chapter/progress anchors and alias support) so optional future on-device or external AI/NER pipelines can plug in later without breaking migrations.
 
 ---
 
@@ -23,7 +23,7 @@
 4. **Local-First Creation & Assisted Extraction:**
    - Fast manual creation/editing for physical, audio, and digital books, plus optional local/on-device entity extraction or assisted suggestions from attached eBooks or saved notes (strictly respecting `offlineMode` and Local-First privacy).
 5. **Unified Reading Familiar Presentation (Building on Phase 30B):**
-   - Instead of introducing a cold generic robot/sparkle icon, the user's active **Reading Familiar** (default: the discreet orange cat introduced in Phase 30B, or any future companion unlocked in Phase 36) serves as the friendly visual face & 1-click entry point for each book's Companion analysis, entity summaries, and spoiler-safe recaps.
+   - Instead of introducing a cold generic robot/sparkle icon, the user's active **Reading Familiar** (default: the discreet orange cat introduced in Phase 30B, or any future companion unlocked in Phase 37) serves as the friendly visual face & 1-click entry point for each book's Companion analysis, entity summaries, and spoiler-safe recaps.
    - When the user hides the Familiar in `/settings` (`readingFamiliarMode === 'hidden'`), fall back cleanly to a minimal editorial book-graph icon so zero functionality is lost.
 6. **Full Backup Portability & Settings Governance:**
    - Persist in IndexedDB with Zod validation and full `.ZIP`/JSON backup round-trip support, plus visibility/feature controls in `/settings` (Rule 11).

@@ -1,4 +1,4 @@
-# Phase 36: Reading Gamification — XP, Levels, Literary Ranks, Feline Evolution & Companions
+# Phase 37: Reading Gamification — XP, Levels, Literary Ranks, Feline Evolution & Companions
 
 - **Status:** Future Roadmap Concept (Deferred to Final Phase — Pending `/grill-me`)
 - **Primary Goal:** Introduce an engaging, opt-in reading progression system (points/XP, levels, literary ranks, evolutionary feline streak/goal milestones, and unlockable Reading Companions) that encourages consistent reading habits while preserving Pawlum's minimalist, editorial, Local-First identity and serious UI copy.
