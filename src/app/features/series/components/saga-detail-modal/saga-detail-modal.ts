@@ -44,6 +44,7 @@ import { AppPreferencesService } from '../../../../core/services/app-preferences
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
 import { CoverBlobService } from '../../../../core/services/cover-blob.service';
 import { CoverColorService } from '../../../../core/services/cover-color.service';
+import { SheetPresentationService } from '../../../../core/services/sheet-presentation.service';
 import { ThemeService } from '../../../../core/services/theme.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import { extractIdbCoverBookId, isIdbCoverUrl } from '../../../../core/utils/cover-blob.utils';
@@ -125,6 +126,7 @@ const LONG_DESCRIPTION_THRESHOLD = 240;
 })
 export class SagaDetailModalComponent implements OnDestroy {
   private readonly uiState = inject(UiStateService);
+  protected readonly sheetPresentation = inject(SheetPresentationService);
   private readonly seriesService = inject(SeriesService);
   private readonly booksService = inject(BooksService);
   private readonly confirmDialogService = inject(ConfirmDialogService);

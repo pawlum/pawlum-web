@@ -14,6 +14,7 @@ import { Router } from '@angular/router';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../../../core/services/confirm-dialog.service';
 import { CoverColorService } from '../../../../../core/services/cover-color.service';
+import { SheetPresentationService } from '../../../../../core/services/sheet-presentation.service';
 import { UiStateService } from '../../../../../core/services/ui-state.service';
 import {
   formatLocalIsoDate,
@@ -106,6 +107,7 @@ import { ReadingLogEditorComponent } from '../reading-log-editor/reading-log-edi
 })
 export class BookDetailModalComponent implements OnDestroy {
   private readonly uiState = inject(UiStateService);
+  protected readonly sheetPresentation = inject(SheetPresentationService);
   protected readonly i18n = inject(I18nService);
   private readonly booksService = inject(BooksService);
   private readonly audiobookStorage = inject(AudiobookStorageService);

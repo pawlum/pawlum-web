@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { vi } from 'vitest';
+import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../../../core/services/confirm-dialog.service';
 import { Book, ReadingLog } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
@@ -443,15 +444,33 @@ describe('BookDetailModalComponent', () => {
     expect(root.querySelector('[data-testid="detail-lend-book-btn"]')).toBeNull();
   });
 
-  it('should render wide 2-column desktop editorial layout and mobile cover-side identity hero', () => {
+  it('should render wide 2-column desktop side-drawer layout and mobile cover-side identity hero', () => {
+    const appPreferences = TestBed.inject(AppPreferencesService);
+    appPreferences.updatePreferences({ modalDrawerSide: 'right' });
+
     const fixture = TestBed.createComponent(BookDetailModalComponent);
     fixture.componentRef.setInput('bookId', sampleBook.id);
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
+    const backdrop = root.querySelector('.sheet-backdrop');
+    expect(backdrop).not.toBeNull();
+    expect(backdrop?.getAttribute('role')).toBe('dialog');
+    expect(backdrop?.getAttribute('aria-modal')).toBe('true');
+
     const panel = root.querySelector('.modal-panel');
-    expect(panel?.classList.contains('max-w-6xl')).toBe(true);
-    expect(panel?.classList.contains('lg:max-h-[88dvh]')).toBe(true);
+    expect(panel?.getAttribute('data-drawer-side')).toBe('right');
+    expect(panel?.classList.contains('sheet-drawer-right')).toBe(true);
+    expect(panel?.classList.contains('max-h-[94dvh]')).toBe(true);
+    expect(panel?.classList.contains('md:h-dvh')).toBe(true);
+    expect(panel?.classList.contains('md:max-w-4xl')).toBe(true);
+    expect(panel?.classList.contains('lg:max-w-5xl')).toBe(true);
+    expect(panel?.classList.contains('xl:max-w-6xl')).toBe(true);
+
+    appPreferences.updatePreferences({ modalDrawerSide: 'left' });
+    fixture.detectChanges();
+    expect(panel?.getAttribute('data-drawer-side')).toBe('left');
+    expect(panel?.classList.contains('sheet-drawer-left')).toBe(true);
 
     const scrollArea = root.querySelector('.modal-scroll-area');
     expect(scrollArea?.classList.contains('lg:grid')).toBe(true);

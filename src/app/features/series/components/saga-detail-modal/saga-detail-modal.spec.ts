@@ -94,6 +94,7 @@ describe('SagaDetailModalComponent', () => {
   const booksSig = signal<Book[]>([]);
   const offlineModeSig = signal<boolean>(false);
   const adaptiveCoverTintSig = signal<boolean>(true);
+  const modalDrawerSideSig = signal<'auto' | 'left' | 'right'>('auto');
   const themePackSig = signal<ThemePackId>('feline');
   const isCreateModalOpenSig = signal<boolean>(false);
 
@@ -151,6 +152,7 @@ describe('SagaDetailModalComponent', () => {
     vi.clearAllMocks();
     offlineModeSig.set(false);
     adaptiveCoverTintSig.set(true);
+    modalDrawerSideSig.set('auto');
     themePackSig.set('feline');
     booksSig.set([
       makeBook({
@@ -189,6 +191,7 @@ describe('SagaDetailModalComponent', () => {
           useValue: {
             offlineMode: offlineModeSig.asReadonly(),
             adaptiveCoverTint: adaptiveCoverTintSig.asReadonly(),
+            modalDrawerSide: modalDrawerSideSig.asReadonly(),
           },
         },
       ],
@@ -224,7 +227,7 @@ describe('SagaDetailModalComponent', () => {
 
   it('renders max-w-5xl editorial hero, fanned covers, KPI strip, segmented progress, and hero continue CTA', () => {
     const root = fixture.nativeElement as HTMLElement;
-    const shell = root.querySelector('.max-w-5xl');
+    const shell = root.querySelector('[class*="lg:max-w-5xl"]');
     expect(shell).toBeTruthy();
 
     const hero = root.querySelector('[data-testid="saga-detail-hero"]') as HTMLElement;
@@ -808,6 +811,31 @@ describe('SagaDetailModalComponent', () => {
     expect(updatedBooks).toHaveLength(1);
     expect(updatedBooks[0].id).toBe('b-fill');
     expect(updatedBooks[0].series?.volumeNumber).toBe(2);
+  });
+
+  it('renders responsive side-drawer shell with data-drawer-side and respects modalDrawerSide override', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    const backdrop = root.querySelector('.sheet-backdrop');
+    expect(backdrop).not.toBeNull();
+    expect(backdrop?.getAttribute('role')).toBe('dialog');
+    expect(backdrop?.getAttribute('aria-modal')).toBe('true');
+
+    const drawer = root.querySelector('[data-drawer-side]') as HTMLElement | null;
+    expect(drawer).not.toBeNull();
+    expect(drawer?.className).toContain('max-h-[94dvh]');
+    expect(drawer?.className).toContain('md:h-dvh');
+    expect(drawer?.className).toContain('md:max-w-4xl');
+    expect(drawer?.className).toContain('lg:max-w-5xl');
+
+    modalDrawerSideSig.set('left');
+    fixture.detectChanges();
+    expect(drawer?.getAttribute('data-drawer-side')).toBe('left');
+    expect(drawer?.classList.contains('sheet-drawer-left')).toBe(true);
+
+    modalDrawerSideSig.set('right');
+    fixture.detectChanges();
+    expect(drawer?.getAttribute('data-drawer-side')).toBe('right');
+    expect(drawer?.classList.contains('sheet-drawer-right')).toBe(true);
   });
 
   it('ignores Escape when BookCreateModal is open on top of SagaDetailModal', () => {

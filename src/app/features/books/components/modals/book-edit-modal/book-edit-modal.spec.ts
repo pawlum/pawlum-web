@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
+import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../../../core/services/confirm-dialog.service';
 import { Book } from '@domain/books/models/book.model';
 import { BookMetadataCandidate } from '../../../models/book-metadata.model';
@@ -278,15 +279,32 @@ describe('BookEditModalComponent', () => {
     expect(dirtyEvent.defaultPrevented).toBe(true);
   });
 
-  it('should render wide max-w-5xl desktop modal panel', () => {
+  it('should render responsive side-drawer panel with data-drawer-side and SheetPresentationService integration', () => {
+    const appPreferences = TestBed.inject(AppPreferencesService);
+    appPreferences.updatePreferences({ modalDrawerSide: 'right' });
+
     const fixture = TestBed.createComponent(BookEditModalComponent);
     fixture.componentRef.setInput('bookId', sampleBook.id);
     fixture.detectChanges();
 
-    const panel = fixture.nativeElement.querySelector(
-      '[data-testid="edit-modal-panel"]'
-    ) as HTMLElement | null;
-    expect(panel?.className).toContain('max-w-5xl');
+    const root = fixture.nativeElement as HTMLElement;
+    const backdrop = root.querySelector('.sheet-backdrop');
+    expect(backdrop).not.toBeNull();
+    expect(backdrop?.getAttribute('role')).toBe('dialog');
+    expect(backdrop?.getAttribute('aria-modal')).toBe('true');
+
+    const panel = root.querySelector('[data-testid="edit-modal-panel"]') as HTMLElement | null;
+    expect(panel?.className).toContain('md:max-w-4xl');
+    expect(panel?.className).toContain('lg:max-w-5xl');
+    expect(panel?.className).toContain('max-h-[94dvh]');
+    expect(panel?.className).toContain('md:h-dvh');
+    expect(panel?.getAttribute('data-drawer-side')).toBe('right');
+    expect(panel?.classList.contains('sheet-drawer-right')).toBe(true);
+
+    appPreferences.updatePreferences({ modalDrawerSide: 'left' });
+    fixture.detectChanges();
+    expect(panel?.getAttribute('data-drawer-side')).toBe('left');
+    expect(panel?.classList.contains('sheet-drawer-left')).toBe(true);
   });
 
   it('should render symmetric full-width eBook actions container when an eBook is attached', () => {

@@ -13,7 +13,7 @@
 ## Atomic Task Checklist
 
 - [x] **[Task 35C.1](task-35c.1-sheet-engine-service-and-settings.md)** — Shared CSS Sheet/Drawer Engine (`src/styles/sheets.css`), `SheetPresentationService`, `modalDrawerSide` Zod v4 preference, `/settings?tab=general` control, `SETTINGS_SEARCH_ENTRIES_CORE`, `es`/lazy `en` i18n, and unit specs.
-- [ ] **[Task 35C.2](task-35c.2-large-modals-side-drawers.md)** — Migrate the 4 large modals (`BookDetailModal`, `BookCreateModal`, `BookEditModal`, `SagaDetailModal`) to edge-anchored Side Drawers (`md+`) / tall Bottom Sheets (`< md`).
+- [x] **[Task 35C.2](task-35c.2-large-modals-side-drawers.md)** — Migrate the 4 large modals (`BookDetailModal`, `BookCreateModal`, `BookEditModal`, `SagaDetailModal`) to edge-anchored Side Drawers (`md+`) / tall Bottom Sheets (`< md`).
 - [ ] **[Task 35C.3](task-35c.3-small-medium-modals-bottom-sheets.md)** — Migrate all 22 small & medium modals (including deduplicating `ebook-converter-modal.css`) to the shared Bottom-Sheet classes.
 - [ ] **[Task 35C.4](task-35c.4-e2e-and-verification.md)** — Multi-viewport Playwright E2E suite (`tests/e2e/phase-35c-unified-modal-sheets-and-side-drawers.spec.ts`), legacy E2E regression check, and final `npm run verify:quiet`.
 

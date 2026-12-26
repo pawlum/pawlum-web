@@ -1,6 +1,11 @@
 <div
-  class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-stone-950/70 p-2 sm:p-4 dark:bg-black/80"
-  [class.modal-backdrop--closing]="isClosing()"
+  [class]="
+    'modal-backdrop fixed inset-0 z-50 flex bg-stone-950/70 p-0 backdrop-blur-xs dark:bg-black/80 ' +
+    sheetPresentation.drawerBackdropClass()
+  "
+  [class.sheet-backdrop--closing]="isClosing()"
+  role="dialog"
+  aria-modal="true"
   tabindex="-1"
   aria-labelledby="detail-modal-title"
   (click)="onBackdropClick($event)"
@@ -9,7 +14,11 @@
   <div
     [style.--book-tint]="bookTint()"
     [attr.data-book-tint-active]="bookTint() ? 'true' : null"
-    class="modal-panel relative flex max-h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl lg:max-h-[88dvh]"
+    [attr.data-drawer-side]="sheetPresentation.resolvedDrawerSide()"
+    [class]="
+      'modal-panel relative flex max-h-[94dvh] w-full flex-col overflow-hidden border border-subtle bg-surface shadow-2xl md:max-w-4xl lg:max-w-5xl xl:max-w-6xl ' +
+      sheetPresentation.drawerPanelBaseClass()
+    "
   >
     @if (book(); as currentBook) {
       <div
@@ -65,7 +74,7 @@
       </div>
 
       <div
-        class="modal-scroll-area no-scrollbar flex-1 overflow-y-auto lg:grid lg:min-h-0 lg:grid-cols-[350px_minmax(0,1fr)] lg:overflow-hidden xl:grid-cols-[390px_minmax(0,1fr)]"
+        class="modal-scroll-area no-scrollbar flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)] lg:grid lg:min-h-0 lg:grid-cols-[350px_minmax(0,1fr)] lg:overflow-hidden xl:grid-cols-[390px_minmax(0,1fr)]"
       >
         <!-- Left Editorial Rail (Mobile Cover-Side Hero + Desktop Sticky Rail) -->
         <aside

@@ -1,5 +1,8 @@
 <div
-  class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2 sm:p-4"
+  [class]="
+    'modal-backdrop fixed inset-0 z-50 flex bg-black/55 p-0 backdrop-blur-xs ' +
+    sheetPresentation.drawerBackdropClass()
+  "
   role="dialog"
   aria-modal="true"
   aria-labelledby="saga-detail-modal-title"
@@ -7,10 +10,16 @@
   (click)="onBackdropClick($event)"
   (keydown.escape)="handleEscape()"
 >
-  <div class="relative flex max-h-[92dvh] w-full max-w-5xl flex-col">
+  <div
+    [attr.data-drawer-side]="sheetPresentation.resolvedDrawerSide()"
+    [class]="
+      'relative flex max-h-[94dvh] w-full flex-col md:h-dvh md:max-h-dvh md:max-w-4xl lg:max-w-5xl ' +
+      sheetPresentation.drawerPanelBaseClass()
+    "
+  >
     @if (isFeline()) {
       <svg
-        class="pointer-events-none absolute -top-[10px] left-7 z-10 h-[12px] w-[72px]"
+        class="pointer-events-none absolute -top-[10px] left-7 z-10 h-[12px] w-[72px] md:hidden"
         viewBox="0 0 72 12"
         fill="none"
         aria-hidden="true"
@@ -36,7 +45,12 @@
     }
 
     <div
-      class="modal-panel relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl"
+      [class]="
+        'modal-panel relative flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-t-2xl rounded-b-none border border-b-0 border-subtle bg-surface shadow-2xl ' +
+        (sheetPresentation.resolvedDrawerSide() === 'left'
+          ? 'md:rounded-l-none md:rounded-r-2xl md:border-b-0 md:border-l-0'
+          : 'md:rounded-l-2xl md:rounded-r-none md:border-r-0 md:border-b-0')
+      "
     >
       <!-- Pinned Utility Header -->
       <header
@@ -131,7 +145,7 @@
 
       <!-- Scrollable Body -->
       <div
-        class="modal-scroll-area no-scrollbar flex-1 space-y-5 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5"
+        class="modal-scroll-area no-scrollbar flex-1 space-y-5 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-5 sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]"
       >
         <!-- Atmospheric Editorial Hero -->
         <section

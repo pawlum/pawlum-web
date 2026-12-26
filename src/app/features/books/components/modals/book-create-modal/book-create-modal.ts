@@ -16,6 +16,7 @@ import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../../../core/services/confirm-dialog.service';
 import { PwaLifecycleService } from '../../../../../core/services/pwa-lifecycle.service';
+import { SheetPresentationService } from '../../../../../core/services/sheet-presentation.service';
 import { UiStateService } from '../../../../../core/services/ui-state.service';
 import { SeriesService } from '@domain/series/services/series.service';
 import { normalizeSeriesKey } from '@domain/series/utils/series.utils';
@@ -69,6 +70,7 @@ import { IsbnScannerComponent } from '../../form/isbn-scanner/isbn-scanner';
 })
 export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
   private readonly uiState = inject(UiStateService);
+  protected readonly sheetPresentation = inject(SheetPresentationService);
   private readonly pwaLifecycle = inject(PwaLifecycleService);
   protected readonly i18n = inject(I18nService);
   private readonly appPreferences = inject(AppPreferencesService);

@@ -1,6 +1,11 @@
 <div
-  class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
-  [class.modal-backdrop--closing]="isClosing()"
+  [class]="
+    'modal-backdrop fixed inset-0 z-50 flex bg-black/55 p-0 backdrop-blur-xs ' +
+    sheetPresentation.drawerBackdropClass()
+  "
+  [class.sheet-backdrop--closing]="isClosing()"
+  role="dialog"
+  aria-modal="true"
   tabindex="-1"
   aria-labelledby="edit-modal-title"
   (click)="onBackdropClick($event)"
@@ -8,10 +13,14 @@
 >
   <div
     data-testid="edit-modal-panel"
-    class="modal-panel relative max-h-[90dvh] w-full max-w-5xl overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl"
+    [attr.data-drawer-side]="sheetPresentation.resolvedDrawerSide()"
+    [class]="
+      'modal-panel relative flex max-h-[94dvh] w-full flex-col overflow-hidden border border-subtle bg-surface shadow-2xl md:max-w-4xl lg:max-w-5xl ' +
+      sheetPresentation.drawerPanelBaseClass()
+    "
   >
     <div
-      class="flex items-center justify-between border-b border-subtle bg-surface-subtle/60 px-6 py-4"
+      class="flex shrink-0 items-center justify-between border-b border-subtle bg-surface-subtle/60 px-6 py-4"
     >
       <div>
         <p class="text-[10px] font-extrabold tracking-[0.2em] text-ink-muted uppercase">
@@ -44,9 +53,9 @@
       <form
         [formGroup]="editForm"
         (ngSubmit)="save()"
-        class="modal-form flex max-h-[calc(90dvh-76px)] flex-col"
+        class="modal-form flex min-h-0 flex-1 flex-col"
       >
-        <div class="modal-scroll-area no-scrollbar space-y-5 overflow-y-auto p-6">
+        <div class="modal-scroll-area no-scrollbar flex-1 space-y-5 overflow-y-auto p-6">
           <app-book-form-fields
             [form]="editForm"
             mode="edit"
@@ -232,7 +241,7 @@
         </div>
 
         <div
-          class="flex items-center justify-end gap-3 border-t border-subtle bg-surface px-6 py-4"
+          class="flex shrink-0 items-center justify-end gap-3 border-t border-subtle bg-surface px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
         >
           <button
             type="button"
