@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-_No active phase — ready to plan [Phase 35: In-Progress Operation Notifications & Background Task Center](tasks/phase-35-in-progress-operation-notifications/index.md)._
+- [ ] **[Phase 34C: UX Polish, Scroll Fluidity, Hybrid Audiobook Sync & Converter Expansion](tasks/phase-34/phase-34c-ux-polish-hybrid-sync-and-converter-expansion/index.md)** — _Planned (`v3.6.0` shared release — no version bump)_ (`/books` scroll fluidity fix, wider desktop Book Detail/Create/Edit modals, audiobook mini-player button spacing & `/listen/:id` Feline SVG yarn-ball scrubber, GPU bottom-sheet animation for converter modal + expanded pure-TS `.fb2`/`.rtf`/`.mobi` writers, bidirectional hybrid Reading ↔ Audiobook sync with rollback & non-counted pages, Activity duration + decimal `%` tramo display, and pre-existing jsdom Blob test fix).
 
 ---
 
