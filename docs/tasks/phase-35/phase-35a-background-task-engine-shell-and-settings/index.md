@@ -22,7 +22,7 @@ Build the foundational, Signal-first **Background Task Center** in `@core/*` and
 
 ## 2. Atomic Tasks
 
-- [ ] **[Task 35A.1: Background Task Engine, Web Notifications Bridge & Settings Governance](task-35a.1-background-task-engine-notifications-and-settings.md)**
+- [x] **[Task 35A.1: Background Task Engine, Web Notifications Bridge & Settings Governance](task-35a.1-background-task-engine-notifications-and-settings.md)**
 - [ ] **[Task 35A.2: Non-Blocking Top Header Pill, Floating Fallback & Desktop Popover / Mobile Bottom-Sheet](task-35a.2-non-blocking-pill-popover-and-bottom-sheet-shell.md)**
 - [ ] **[Task 35A.3: Phase 35A Unit & Multi-Viewport Playwright E2E Verification](task-35a.3-unit-and-e2e-verification-phase-35a.md)**
 

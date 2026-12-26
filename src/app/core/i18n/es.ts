@@ -1,4 +1,5 @@
 import { ES_ANALYTICS } from './domains/analytics.i18n';
+import { ES_BACKGROUND_TASKS } from './domains/background-tasks.i18n';
 import { ES_BOOKS } from './domains/books.i18n';
 import { ES_DASHBOARD } from './domains/dashboard.i18n';
 import { ES_ENTITY_SHARE } from './domains/entity-share.i18n';
@@ -19,4 +20,5 @@ export const ES_TRANSLATIONS: TranslationDictionary = {
   ...ES_READER,
   ...ES_ENTITY_SHARE,
   ...ES_EXPLORE,
+  ...ES_BACKGROUND_TASKS,
 };

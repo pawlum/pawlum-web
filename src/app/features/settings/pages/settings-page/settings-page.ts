@@ -35,6 +35,7 @@ import { DataHealthSectionComponent } from '../../components/data-health-section
 import { DataPortabilitySectionComponent } from '../../components/data-portability-section/data-portability-section';
 import { EbookConverterPanelComponent } from '../../components/ebook-converter-panel/ebook-converter-panel';
 import { SettingsAdvancedSectionComponent } from '../../components/settings-advanced-section/settings-advanced-section';
+import { SettingsBackgroundTasksSectionComponent } from '../../components/settings-background-tasks-section/settings-background-tasks-section';
 import { SettingsCatalogReadingSectionComponent } from '../../components/settings-catalog-reading-section/settings-catalog-reading-section';
 import { SettingsPreferencesSectionComponent } from '../../components/settings-preferences-section/settings-preferences-section';
 import { SettingsPrivacyScannerSectionComponent } from '../../components/settings-privacy-scanner-section/settings-privacy-scanner-section';
@@ -97,6 +98,7 @@ const SETTING_HIGHLIGHT_DURATION_MS = 2000;
   imports: [
     LucideDynamicIcon,
     SettingsPreferencesSectionComponent,
+    SettingsBackgroundTasksSectionComponent,
     SettingsCatalogReadingSectionComponent,
     SettingsPrivacyScannerSectionComponent,
     SettingsAdvancedSectionComponent,

@@ -386,4 +386,34 @@ describe('AppPreferencesService', () => {
     expect(service.folderSyncEncryptBackups()).toBe(false);
     expect(service.lastFolderSyncAt()).toBeNull();
   });
+
+  it('defaults, validates, persists, and resets background task notification preferences', () => {
+    expect(service.backgroundTaskAutoDismiss()).toBe('5s');
+    expect(service.backgroundSystemNotifications()).toBe(false);
+
+    const invalid = parseAppPreferences({
+      backgroundTaskAutoDismiss: '30s',
+      backgroundSystemNotifications: 'yes',
+    });
+    expect(invalid.backgroundTaskAutoDismiss).toBe('5s');
+    expect(invalid.backgroundSystemNotifications).toBe(false);
+
+    service.setBackgroundTaskAutoDismiss('10s');
+    service.setBackgroundSystemNotifications(true);
+    expect(service.backgroundTaskAutoDismiss()).toBe('10s');
+    expect(service.backgroundSystemNotifications()).toBe(true);
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    const freshService = TestBed.inject(AppPreferencesService);
+    expect(freshService.backgroundTaskAutoDismiss()).toBe('10s');
+    expect(freshService.backgroundSystemNotifications()).toBe(true);
+
+    freshService.setBackgroundTaskAutoDismiss('manual');
+    expect(freshService.backgroundTaskAutoDismiss()).toBe('manual');
+
+    freshService.resetToDefaults();
+    expect(freshService.backgroundTaskAutoDismiss()).toBe('5s');
+    expect(freshService.backgroundSystemNotifications()).toBe(false);
+  });
 });

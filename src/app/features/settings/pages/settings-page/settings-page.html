@@ -237,6 +237,15 @@
           >
             <app-settings-preferences-section />
           </div>
+
+          <div
+            data-setting-id="pref-background-tasks"
+            [class.ring-2]="highlightedSettingId() === 'pref-background-tasks'"
+            [class.ring-accent]="highlightedSettingId() === 'pref-background-tasks'"
+            class="rounded-2xl transition-shadow"
+          >
+            <app-settings-background-tasks-section />
+          </div>
         }
 
         @case ('catalog') {
