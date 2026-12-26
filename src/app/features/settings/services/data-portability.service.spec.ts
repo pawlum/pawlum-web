@@ -6,6 +6,7 @@ import { EN_TRANSLATIONS } from '../../../core/i18n/en';
 import { ES_TRANSLATIONS } from '../../../core/i18n/es';
 import { SupportedLocale, TranslationDictionary } from '../../../core/i18n/i18n.types';
 import { DEFAULT_APP_PREFERENCES } from '../../../core/models/app-preferences.model';
+import { BackgroundTaskService } from '../../../core/services/background-task.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
 import { ThemeService } from '../../../core/services/theme.service';
@@ -1448,6 +1449,41 @@ describe('DataPortabilityService', () => {
         lentDate: '2026-04-10',
         notes: 'Signed edition',
       });
+    });
+  });
+
+  describe('BackgroundTaskService lifecycle integration', () => {
+    it('tracks a single backup task for exportZipBundle, respects suppressBackgroundTask, and avoids duplicates for encrypted ZIP', async () => {
+      const backgroundTasks = TestBed.inject(BackgroundTaskService);
+      booksSignal.set([makeBook({ id: 'b-task-1', title: 'Dune', author: 'Frank Herbert' })]);
+
+      await service.exportZipBundle({}, { suppressBackgroundTask: true });
+      expect(backgroundTasks.tasks()).toHaveLength(0);
+
+      await service.exportZipBundle();
+      expect(backgroundTasks.tasks()).toHaveLength(1);
+      expect(backgroundTasks.tasks()[0].category).toBe('backup');
+      expect(backgroundTasks.tasks()[0].status).toBe('completed');
+
+      backgroundTasks.clearFinished();
+      await service.exportEncryptedZipBackup('secret-passphrase-123');
+      expect(backgroundTasks.tasks()).toHaveLength(1);
+      expect(backgroundTasks.tasks()[0].category).toBe('backup');
+      expect(backgroundTasks.tasks()[0].status).toBe('completed');
+    });
+
+    it('tracks an import task for executeImport with summary counts', async () => {
+      const backgroundTasks = TestBed.inject(BackgroundTaskService);
+      const preview = service.analyzeImportFile(
+        'books.json',
+        JSON.stringify([makeBook({ id: 'b-imp-1', title: 'Foundation', author: 'Isaac Asimov' })])
+      );
+
+      await service.executeImport(preview, 'merge');
+      expect(backgroundTasks.tasks()).toHaveLength(1);
+      expect(backgroundTasks.tasks()[0].category).toBe('import');
+      expect(backgroundTasks.tasks()[0].status).toBe('completed');
+      expect(backgroundTasks.tasks()[0].subtitle).toContain('1');
     });
   });
 });

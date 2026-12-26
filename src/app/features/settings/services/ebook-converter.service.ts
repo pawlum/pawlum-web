@@ -1,5 +1,11 @@
-import { DestroyRef, Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, Injector, inject } from '@angular/core';
+import { I18nService } from '@core/i18n/i18n.service';
+import { BackgroundTaskService } from '@core/services/background-task.service';
+import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
+import { UiStateService } from '@core/services/ui-state.service';
 import { EbookExtractorError, type EbookFormat } from '@domain/books/models/ebook.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { detectEbookFormat } from '@features/books/utils/ebook-metadata-merge.utils';
 import {
   buildConvertedFileName,
@@ -18,6 +24,14 @@ import {
   TARGET_FORMAT_MIME_TYPES,
 } from '../models/ebook-converter.model';
 import { assertFileSizeWithinLimit } from '../utils/converter-parsers.utils';
+import {
+  EbookBackgroundConversionHandle,
+  StartBackgroundConversionRequest,
+  runBackgroundEbookConversion,
+} from '../utils/ebook-converter-background.utils';
+import { ES_EBOOK_CONVERTER_COPY, type EbookConverterCopy } from '../utils/ebook-converter.i18n';
+
+export type { EbookBackgroundConversionHandle, StartBackgroundConversionRequest };
 
 const WORKER_IDLE_TIMEOUT_MS = 60_000;
 
@@ -39,6 +53,11 @@ interface PendingConversion {
 @Injectable({ providedIn: 'root' })
 export class EbookConverterService {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly backgroundTasks = inject(BackgroundTaskService);
+  private readonly uiState = inject(UiStateService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly i18n = inject(I18nService);
 
   private worker: Worker | null = null;
   private workerDisabled = false;
@@ -58,6 +77,29 @@ export class EbookConverterService {
 
   isConversionSupported(from: EbookFormat, to: ConvertibleTargetFormat): boolean {
     return isConversionSupported(from, to);
+  }
+
+  startBackgroundConversion(
+    request: StartBackgroundConversionRequest
+  ): EbookBackgroundConversionHandle {
+    return runBackgroundEbookConversion(request, {
+      backgroundTasks: this.backgroundTasks,
+      uiState: this.uiState,
+      confirmDialog: this.confirmDialog,
+      getEbookStorage: () => this.injector.get(EbookStorageService),
+      getBooksService: () => this.injector.get(BooksService),
+      resolveCopy: () => this.resolveCopy(),
+      executeConvert: (file, options, callbacks) => this.convert(file, options, callbacks),
+      restart: (nextRequest) => this.startBackgroundConversion(nextRequest),
+    });
+  }
+
+  private async resolveCopy(): Promise<EbookConverterCopy> {
+    if (this.i18n.locale() === 'en') {
+      const mod = await import('../utils/ebook-converter.en.i18n');
+      return mod.EN_EBOOK_CONVERTER_COPY;
+    }
+    return ES_EBOOK_CONVERTER_COPY;
   }
 
   async convert(

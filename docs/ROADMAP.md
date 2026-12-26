@@ -1,8 +1,10 @@
-# Pawlum Product & Architecture Roadmap (Phases 35–37)
+# Pawlum Product & Architecture Roadmap (Phases 36–37)
 
-> **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming Open-Source Local-First web phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases are pruned from this roadmap upon completion and archived in [`docs/TASKS.md`](TASKS.md).
+> **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming Open-Source Local-First web phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases (including **Phase 35A/35B**) are pruned from this roadmap upon completion and archived in [`docs/TASKS.md`](TASKS.md).
 >
-> **Pre-Phase Protocol:** Before implementing planned or draft-concept phases (`Phases 35–37`), run a focused `/grill-me` alignment pass with the user to finalize design details and priorities. If a phase's scope or complexity warrants splitting into cohesive sub-phases (`XXA`/`XXB`, ~2–4 atomic tasks each under `docs/tasks/phase-XX/`), do so autonomously without asking to optimize reasoning quality, isolation, and token efficiency.
+> **Pre-Release Note (`v3.6.0`):** Before releasing **`v3.6.0`** publicly to `main`, run a dedicated **Pre-Release Performance, Bundle & Hardening Sweep** (`.agents/skills/periodic-project-hardening/SKILL.md`) to audit and re-tighten the initial bundle budget after Phase 35.
+>
+> **Pre-Phase Protocol:** Before implementing planned or draft-concept phases (`Phases 36–37`), run a focused `/grill-me` alignment pass with the user to finalize design details and priorities. If a phase's scope or complexity warrants splitting into cohesive sub-phases (`XXA`/`XXB`, ~2–4 atomic tasks each under `docs/tasks/phase-XX/`), do so autonomously without asking to optimize reasoning quality, isolation, and token efficiency.
 
 ---
 
@@ -10,19 +12,14 @@
 
 ```mermaid
 flowchart LR
-  P35["Phase 35: In-Progress Operation Notifications"]
-  P35 --> P36["Phase 36: Reading Companion (Local Entity Graph)"]
+  H36["Pre-Release Hardening Sweep (v3.6.0)"]
+  H36 --> P36["Phase 36: Reading Companion (Local Entity Graph)"]
   P36 --> P37["Phase 37: Reading Gamification & Feline Evolution"]
 ```
 
 ---
 
-## 2. Upcoming Major Feature Phases (Phases 35–37)
-
-### [Phase 35: In-Progress Operation Notifications & Background Task Center](tasks/phase-35-in-progress-operation-notifications/index.md)
-
-- **Status:** Planned (`v3.6.0` shared release — split into [Phase 35A](tasks/phase-35/phase-35a-background-task-engine-shell-and-settings/index.md) & [Phase 35B](tasks/phase-35/phase-35b-pipeline-integrations-and-background-converter/index.md), followed by a Pre-Release Performance & Hardening Sweep before public `v3.6.0` release on `main`)
-- **Summary:** Non-blocking, accessible Background Task Center (`<app-top-header>` pill + floating fallback on headerless routes, desktop popover & mobile GPU bottom-sheet) with configurable auto-dismiss, opt-in background Web Notifications, minimizable background format conversions, and full pipeline coverage across `.ZIP`/encrypted backups, Local Folder Sync, enrichment, Kobo/KOReader imports, and audiobook storage.
+## 2. Upcoming Major Feature Phases (Phases 36–37)
 
 ### [Phase 36: Reading Companion — Character, Place & Entity Relationship Graph](tasks/phase-36-reading-companion-entity-graph/index.md)
 

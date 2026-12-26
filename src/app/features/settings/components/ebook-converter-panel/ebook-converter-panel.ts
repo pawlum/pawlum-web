@@ -36,7 +36,10 @@ import {
   PdfPageSize,
   getSupportedTargetFormats,
 } from '../../models/ebook-converter.model';
-import { EbookConverterService } from '../../services/ebook-converter.service';
+import {
+  EbookBackgroundConversionHandle,
+  EbookConverterService,
+} from '../../services/ebook-converter.service';
 import {
   CONVERTER_ACCEPTED_EXTENSIONS,
   formatConversionDuration,
@@ -87,7 +90,8 @@ export class EbookConverterPanelComponent {
   protected readonly result = signal<EbookConversionResult | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
 
-  private abortController: AbortController | null = null;
+  private activeConversion: EbookBackgroundConversionHandle | null = null;
+  private isDestroyed = false;
 
   protected readonly supportedTargets = computed<readonly ConvertibleTargetFormat[]>(() => {
     const format = this.sourceFormat();
@@ -124,8 +128,8 @@ export class EbookConverterPanelComponent {
     });
 
     this.destroyRef.onDestroy(() => {
-      this.abortController?.abort();
-      this.abortController = null;
+      this.isDestroyed = true;
+      // Navigating away from Settings lets the background task finish cleanly.
     });
   }
 
@@ -229,44 +233,53 @@ export class EbookConverterPanelComponent {
       return;
     }
 
-    const controller = new AbortController();
-    this.abortController = controller;
+    const handle = this.converter.startBackgroundConversion({
+      file,
+      options: {
+        targetFormat,
+        pdfPageSize: targetFormat === 'pdf' ? this.pdfPageSize() : undefined,
+      },
+      copy: this.copy(),
+      onProgress: (p) => {
+        if (!this.isDestroyed) {
+          this.progress.set(p);
+        }
+      },
+    });
+    this.activeConversion = handle;
     this.isConverting.set(true);
     this.result.set(null);
     this.errorMessage.set(null);
     this.progress.set({ stage: 'reading', percent: 2 });
 
     try {
-      const converted = await this.converter.convert(
-        file,
-        {
-          targetFormat,
-          pdfPageSize: targetFormat === 'pdf' ? this.pdfPageSize() : undefined,
-        },
-        {
-          signal: controller.signal,
-          onProgress: (p) => this.progress.set(p),
-        }
-      );
-      this.result.set(converted);
+      const converted = await handle.promise;
+      if (!this.isDestroyed) {
+        this.result.set(converted);
+      }
     } catch (err: unknown) {
+      if (this.isDestroyed) {
+        return;
+      }
       if (err instanceof EbookConversionError && err.code === 'CANCELLED') {
         this.errorMessage.set(this.copy().cancelledMessage);
       } else {
         this.errorMessage.set(mapConverterErrorMessage(err, this.copy()));
       }
     } finally {
-      if (this.abortController === controller) {
-        this.abortController = null;
+      if (this.activeConversion === handle) {
+        this.activeConversion = null;
       }
-      this.isConverting.set(false);
+      if (!this.isDestroyed) {
+        this.isConverting.set(false);
+      }
     }
   }
 
   protected cancelConversion(): void {
-    if (this.abortController) {
-      this.abortController.abort();
-      this.abortController = null;
+    if (this.activeConversion) {
+      this.activeConversion.cancel();
+      this.activeConversion = null;
     }
   }
 

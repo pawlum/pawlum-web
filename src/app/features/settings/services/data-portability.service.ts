@@ -1,7 +1,9 @@
 import { DOCUMENT, Injectable, Injector, inject } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
+import { BackgroundTaskService } from '@core/services/background-task.service';
 import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
+import { formatTaskBytes, formatTaskTemplate } from '@core/utils/background-task-format.utils';
 import { CoverBlobService } from '@core/services/cover-blob.service';
 import { CoverColorService } from '@core/services/cover-color.service';
 import { DockPositionService } from '@core/services/dock-position.service';
@@ -61,6 +63,7 @@ import {
   PreferenceStoreRefs,
 } from '../utils/data-portability-reset.utils';
 import { computeLibraryStorageBreakdown } from '../utils/data-portability-storage.utils';
+import { PortabilityTaskOptions, runPortabilityTask } from '../utils/data-portability-task.utils';
 import { requestNavigatorPersistentStorage } from '../utils/storage-breakdown.utils';
 import { analyzeZipBackupArchive } from '../utils/zip-backup.utils';
 import { PortabilityWorkerService } from './portability-worker.service';
@@ -87,6 +90,7 @@ export class DataPortabilityService {
   private readonly portabilityWorker = inject(PortabilityWorkerService);
   private readonly dockPositionService = inject(DockPositionService);
   private readonly appPreferencesService = inject(AppPreferencesService);
+  private readonly backgroundTasks = inject(BackgroundTaskService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly coverBlobService = inject(CoverBlobService);
   private readonly coverColorService = inject(CoverColorService);
@@ -113,106 +117,232 @@ export class DataPortabilityService {
     return this.createEnvelope(books, includeCovers);
   }
 
-  async exportJsonBackup(options: { includeCovers?: boolean } = {}): Promise<string> {
-    return formatJsonPayload(await this.buildJsonBackupEnvelope(options));
+  async exportJsonBackup(
+    options: { includeCovers?: boolean } = {},
+    taskOptions?: PortabilityTaskOptions
+  ): Promise<string> {
+    const includeCovers = options.includeCovers ?? true;
+    const p = this.i18n.t().backgroundTasks.pipelines;
+    return runPortabilityTask({
+      backgroundTasks: this.backgroundTasks,
+      category: 'backup',
+      title: p.backupJsonTitle,
+      doneTitle: p.backupJsonDoneTitle,
+      fallbackError: p.backupFailedFallback,
+      suppress: !includeCovers || taskOptions?.suppressBackgroundTask,
+      formatSummary: (json) => formatTaskBytes(json.length),
+      work: async () => formatJsonPayload(await this.buildJsonBackupEnvelope(options)),
+    });
   }
 
   async downloadJsonBackup(): Promise<void> {
-    this.download(
-      await this.exportJsonBackup({ includeCovers: true }),
-      'pawlum-backup-full',
-      'json',
-      JSON_MIME
-    );
+    const p = this.i18n.t().backgroundTasks.pipelines;
+    await runPortabilityTask({
+      backgroundTasks: this.backgroundTasks,
+      category: 'backup',
+      title: p.backupJsonTitle,
+      doneTitle: p.backupJsonDoneTitle,
+      fallbackError: p.backupFailedFallback,
+      onRetry: () => this.downloadJsonBackup(),
+      formatSummary: (size) => `pawlum-backup-full.json · ${formatTaskBytes(size)}`,
+      work: async () => {
+        const payload = await this.exportJsonBackup(
+          { includeCovers: true },
+          { suppressBackgroundTask: true }
+        );
+        this.download(payload, 'pawlum-backup-full', 'json', JSON_MIME);
+        return payload.length;
+      },
+    });
   }
 
   async downloadLightweightJsonBackup(): Promise<void> {
     this.download(
-      await this.exportJsonBackup({ includeCovers: false }),
+      await this.exportJsonBackup({ includeCovers: false }, { suppressBackgroundTask: true }),
       'pawlum-backup-light',
       'json',
       JSON_MIME
     );
   }
 
-  async exportZipBundle(options: ExportZipOptions = {}): Promise<Uint8Array> {
-    await this.ensureStoresReady();
-    const envelope = this.createEnvelope(this.booksService.books(), true);
-    return exportZipBundleArchive(
-      envelope,
-      this.exportCsvCatalog(),
-      options,
-      this.ebookStorage,
-      this.coverBlobService,
-      (entries) => this.portabilityWorker.createZip(entries),
-      this.audiobookStorage
-    );
+  async exportZipBundle(
+    options: ExportZipOptions = {},
+    taskOptions?: PortabilityTaskOptions
+  ): Promise<Uint8Array> {
+    const p = this.i18n.t().backgroundTasks.pipelines;
+    return runPortabilityTask({
+      backgroundTasks: this.backgroundTasks,
+      category: 'backup',
+      title: p.backupZipTitle,
+      doneTitle: p.backupZipDoneTitle,
+      fallbackError: p.backupFailedFallback,
+      suppress: taskOptions?.suppressBackgroundTask,
+      formatSummary: (bytes) => formatTaskBytes(bytes.byteLength),
+      work: async () => {
+        await this.ensureStoresReady();
+        const envelope = this.createEnvelope(this.booksService.books(), true);
+        return exportZipBundleArchive(
+          envelope,
+          this.exportCsvCatalog(),
+          options,
+          this.ebookStorage,
+          this.coverBlobService,
+          (entries) => this.portabilityWorker.createZip(entries),
+          this.audiobookStorage
+        );
+      },
+    });
   }
 
   async downloadZipBundle(options: ExportZipOptions = {}): Promise<void> {
-    this.download(await this.exportZipBundle(options), 'pawlum-bundle', 'zip', ZIP_MIME);
+    const p = this.i18n.t().backgroundTasks.pipelines;
+    await runPortabilityTask({
+      backgroundTasks: this.backgroundTasks,
+      category: 'backup',
+      title: p.backupZipTitle,
+      doneTitle: p.backupZipDoneTitle,
+      fallbackError: p.backupFailedFallback,
+      onRetry: () => this.downloadZipBundle(options),
+      formatSummary: (size) => `pawlum-bundle.zip · ${formatTaskBytes(size)}`,
+      work: async () => {
+        const bytes = await this.exportZipBundle(options, { suppressBackgroundTask: true });
+        this.download(bytes, 'pawlum-bundle', 'zip', ZIP_MIME);
+        return bytes.byteLength;
+      },
+    });
   }
 
-  async exportStructuredEbooksZip(): Promise<Uint8Array> {
-    return exportStructuredEbooksArchive(
-      this.booksService.books(),
-      {
-        unknownAuthorLabel: this.i18n.t().settings.portability.unknownAuthorFallback,
-        untitledBookLabel: this.i18n.t().settings.portability.untitledBookFallback,
-      },
-      this.ebookStorage,
-      (entries) => this.portabilityWorker.createZip(entries)
-    );
+  async exportStructuredEbooksZip(taskOptions?: PortabilityTaskOptions): Promise<Uint8Array> {
+    const p = this.i18n.t().backgroundTasks.pipelines;
+    return runPortabilityTask({
+      backgroundTasks: this.backgroundTasks,
+      category: 'backup',
+      title: p.backupEbooksZipTitle,
+      doneTitle: p.backupEbooksZipDoneTitle,
+      fallbackError: p.backupFailedFallback,
+      suppress: taskOptions?.suppressBackgroundTask,
+      formatSummary: (bytes) => formatTaskBytes(bytes.byteLength),
+      work: () =>
+        exportStructuredEbooksArchive(
+          this.booksService.books(),
+          {
+            unknownAuthorLabel: this.i18n.t().settings.portability.unknownAuthorFallback,
+            untitledBookLabel: this.i18n.t().settings.portability.untitledBookFallback,
+          },
+          this.ebookStorage,
+          (entries) => this.portabilityWorker.createZip(entries)
+        ),
+    });
   }
 
   async downloadStructuredEbooksZip(): Promise<void> {
-    this.download(
-      await this.exportStructuredEbooksZip(),
-      'pawlum-ebooks-library',
-      'zip',
-      ZIP_MIME,
-      false
-    );
+    const p = this.i18n.t().backgroundTasks.pipelines;
+    await runPortabilityTask({
+      backgroundTasks: this.backgroundTasks,
+      category: 'backup',
+      title: p.backupEbooksZipTitle,
+      doneTitle: p.backupEbooksZipDoneTitle,
+      fallbackError: p.backupFailedFallback,
+      onRetry: () => this.downloadStructuredEbooksZip(),
+      formatSummary: (size) => `pawlum-ebooks-library.zip · ${formatTaskBytes(size)}`,
+      work: async () => {
+        const bytes = await this.exportStructuredEbooksZip({ suppressBackgroundTask: true });
+        this.download(bytes, 'pawlum-ebooks-library', 'zip', ZIP_MIME, false);
+        return bytes.byteLength;
+      },
+    });
   }
 
   async exportEncryptedJsonBackup(
     password: string,
-    options: { includeCovers?: boolean } = {}
+    options: { includeCovers?: boolean } = {},
+    taskOptions?: PortabilityTaskOptions
   ): Promise<string> {
-    const json = await this.exportJsonBackup(options);
-    return formatJsonPayload(await this.portabilityWorker.encryptBackup(json, password, 'json'));
+    const p = this.i18n.t().backgroundTasks.pipelines;
+    return runPortabilityTask({
+      backgroundTasks: this.backgroundTasks,
+      category: 'backup',
+      title: p.backupEncryptedTitle,
+      doneTitle: p.backupEncryptedDoneTitle,
+      fallbackError: p.backupFailedFallback,
+      suppress: taskOptions?.suppressBackgroundTask,
+      formatSummary: (payload) => formatTaskBytes(payload.length),
+      work: async () => {
+        const json = await this.exportJsonBackup(options, { suppressBackgroundTask: true });
+        return formatJsonPayload(
+          await this.portabilityWorker.encryptBackup(json, password, 'json')
+        );
+      },
+    });
   }
 
   async downloadEncryptedJsonBackup(
     password: string,
     options: { includeCovers?: boolean } = {}
   ): Promise<void> {
-    this.download(
-      await this.exportEncryptedJsonBackup(password, options),
-      'pawlum-backup-encrypted',
-      'enc.json',
-      JSON_MIME
-    );
+    const p = this.i18n.t().backgroundTasks.pipelines;
+    await runPortabilityTask({
+      backgroundTasks: this.backgroundTasks,
+      category: 'backup',
+      title: p.backupEncryptedTitle,
+      doneTitle: p.backupEncryptedDoneTitle,
+      fallbackError: p.backupFailedFallback,
+      onRetry: () => this.downloadEncryptedJsonBackup(password, options),
+      formatSummary: (size) => `pawlum-backup-encrypted.enc.json · ${formatTaskBytes(size)}`,
+      work: async () => {
+        const payload = await this.exportEncryptedJsonBackup(password, options, {
+          suppressBackgroundTask: true,
+        });
+        this.download(payload, 'pawlum-backup-encrypted', 'enc.json', JSON_MIME);
+        return payload.length;
+      },
+    });
   }
 
   async exportEncryptedZipBackup(
     password: string,
-    options: ExportZipOptions = {}
+    options: ExportZipOptions = {},
+    taskOptions?: PortabilityTaskOptions
   ): Promise<string> {
-    const zipBytes = await this.exportZipBundle(options);
-    return formatJsonPayload(await this.portabilityWorker.encryptBackup(zipBytes, password, 'zip'));
+    const p = this.i18n.t().backgroundTasks.pipelines;
+    return runPortabilityTask({
+      backgroundTasks: this.backgroundTasks,
+      category: 'backup',
+      title: p.backupEncryptedTitle,
+      doneTitle: p.backupEncryptedDoneTitle,
+      fallbackError: p.backupFailedFallback,
+      suppress: taskOptions?.suppressBackgroundTask,
+      formatSummary: (payload) => formatTaskBytes(payload.length),
+      work: async () => {
+        const zipBytes = await this.exportZipBundle(options, { suppressBackgroundTask: true });
+        return formatJsonPayload(
+          await this.portabilityWorker.encryptBackup(zipBytes, password, 'zip')
+        );
+      },
+    });
   }
 
   async downloadEncryptedZipBackup(
     password: string,
     options: ExportZipOptions = {}
   ): Promise<void> {
-    this.download(
-      await this.exportEncryptedZipBackup(password, options),
-      'pawlum-bundle-encrypted',
-      'enc.json',
-      JSON_MIME
-    );
+    const p = this.i18n.t().backgroundTasks.pipelines;
+    await runPortabilityTask({
+      backgroundTasks: this.backgroundTasks,
+      category: 'backup',
+      title: p.backupEncryptedTitle,
+      doneTitle: p.backupEncryptedDoneTitle,
+      fallbackError: p.backupFailedFallback,
+      onRetry: () => this.downloadEncryptedZipBackup(password, options),
+      formatSummary: (size) => `pawlum-bundle-encrypted.enc.json · ${formatTaskBytes(size)}`,
+      work: async () => {
+        const payload = await this.exportEncryptedZipBackup(password, options, {
+          suppressBackgroundTask: true,
+        });
+        this.download(payload, 'pawlum-bundle-encrypted', 'enc.json', JSON_MIME);
+        return payload.length;
+      },
+    });
   }
 
   exportCsvCatalog(): string {
@@ -253,12 +383,31 @@ export class DataPortabilityService {
     password: string
   ): Promise<ImportPreviewSummary> {
     assertBackupSizeWithinLimit(rawContent.length, MAX_BACKUP_FILE_BYTES, 'Backup file');
-    const decrypted = await decryptEncryptedBackupContent(rawContent, password, (envelope, pwd) =>
-      this.portabilityWorker.decryptBackup(envelope, pwd)
-    );
-    return decrypted.payloadType === 'zip'
-      ? this.analyzeImportZipFile(fileName, decrypted.bytes)
-      : this.analyzeImportFile(fileName, decrypted.text ?? '');
+    const p = this.i18n.t().backgroundTasks.pipelines;
+    return runPortabilityTask({
+      backgroundTasks: this.backgroundTasks,
+      category: 'import',
+      title: p.backupDecryptTitle,
+      doneTitle: p.backupDecryptDoneTitle,
+      fallbackError: p.backupFailedFallback,
+      subtitle: fileName,
+      formatSummary: (summary) =>
+        formatTaskTemplate(p.importSummaryTemplate, {
+          books: summary.validBooks.length,
+          logs: summary.validReadingLogs.length,
+          annotations: summary.validAnnotations?.length ?? 0,
+        }),
+      work: async () => {
+        const decrypted = await decryptEncryptedBackupContent(
+          rawContent,
+          password,
+          (envelope, pwd) => this.portabilityWorker.decryptBackup(envelope, pwd)
+        );
+        return decrypted.payloadType === 'zip'
+          ? this.analyzeImportZipFile(fileName, decrypted.bytes, { suppressBackgroundTask: true })
+          : this.analyzeImportFile(fileName, decrypted.text ?? '');
+      },
+    });
   }
 
   analyzeImportFile(fileName: string, rawContent: string): ImportPreviewSummary {
@@ -268,12 +417,30 @@ export class DataPortabilityService {
 
   async analyzeImportZipFile(
     fileName: string,
-    zipBytes: Uint8Array
+    zipBytes: Uint8Array,
+    taskOptions?: PortabilityTaskOptions
   ): Promise<ImportPreviewSummary> {
     assertBackupSizeWithinLimit(zipBytes.byteLength, MAX_BACKUP_FILE_BYTES, 'ZIP backup file');
-    return analyzeZipBackupArchive(fileName, zipBytes, this.booksService.books(), (bytes) =>
-      this.portabilityWorker.readZip(bytes)
-    );
+    const p = this.i18n.t().backgroundTasks.pipelines;
+    return runPortabilityTask({
+      backgroundTasks: this.backgroundTasks,
+      category: 'import',
+      title: p.importAnalyzeZipTitle,
+      doneTitle: p.importAnalyzeZipDoneTitle,
+      fallbackError: p.backupFailedFallback,
+      subtitle: fileName,
+      suppress: taskOptions?.suppressBackgroundTask,
+      formatSummary: (summary) =>
+        formatTaskTemplate(p.importSummaryTemplate, {
+          books: summary.validBooks.length,
+          logs: summary.validReadingLogs.length,
+          annotations: summary.validAnnotations?.length ?? 0,
+        }),
+      work: () =>
+        analyzeZipBackupArchive(fileName, zipBytes, this.booksService.books(), (bytes) =>
+          this.portabilityWorker.readZip(bytes)
+        ),
+    });
   }
 
   async executeImport(
@@ -281,33 +448,49 @@ export class DataPortabilityService {
     mode: ImportConflictMode,
     options: { applyPreferences?: boolean } = {}
   ): Promise<ImportExecutionResult> {
+    const p = this.i18n.t().backgroundTasks.pipelines;
     const prefRefs = this.prefRefs();
-    return runLibraryImport(preview, mode, options.applyPreferences ?? true, {
-      coverBlobService: this.coverBlobService,
-      coverColorService: this.coverColorService,
-      ebookStorage: this.ebookStorage,
-      audiobookStorage: this.audiobookStorage,
-      readingStatsService: this.readingStatsService,
-      tabSync: this.tabSync,
-      prefRefs,
-      storeAdapters: buildLibraryStoreAdapters({
-        storageAdapter: this.storageAdapter,
-        booksService: this.booksService,
-        readingLogService: this.readingLogService,
-        readingAnnotationsService: this.readingAnnotationsService,
-        seriesService: this.seriesService,
-      }),
-      getCurrentBooks: () => this.booksService.books(),
-      captureSnapshot: (includeCoverBlobs) =>
-        captureLibrarySnapshot(includeCoverBlobs, {
-          ensureStoresReady: () => this.ensureStoresReady(),
+    return runPortabilityTask({
+      backgroundTasks: this.backgroundTasks,
+      category: 'import',
+      title: p.importExecuteTitle,
+      doneTitle: p.importExecuteDoneTitle,
+      fallbackError: p.backupFailedFallback,
+      subtitle: preview.fileName,
+      formatSummary: (result) =>
+        formatTaskTemplate(p.importSummaryTemplate, {
+          books: result.booksImported,
+          logs: result.logsImported,
+          annotations: result.annotationsImported ?? 0,
+        }),
+      work: () =>
+        runLibraryImport(preview, mode, options.applyPreferences ?? true, {
           coverBlobService: this.coverBlobService,
-          booksService: this.booksService,
-          readingLogService: this.readingLogService,
-          readingAnnotationsService: this.readingAnnotationsService,
-          seriesService: this.seriesService,
+          coverColorService: this.coverColorService,
+          ebookStorage: this.ebookStorage,
+          audiobookStorage: this.audiobookStorage,
           readingStatsService: this.readingStatsService,
+          tabSync: this.tabSync,
           prefRefs,
+          storeAdapters: buildLibraryStoreAdapters({
+            storageAdapter: this.storageAdapter,
+            booksService: this.booksService,
+            readingLogService: this.readingLogService,
+            readingAnnotationsService: this.readingAnnotationsService,
+            seriesService: this.seriesService,
+          }),
+          getCurrentBooks: () => this.booksService.books(),
+          captureSnapshot: (includeCoverBlobs) =>
+            captureLibrarySnapshot(includeCoverBlobs, {
+              ensureStoresReady: () => this.ensureStoresReady(),
+              coverBlobService: this.coverBlobService,
+              booksService: this.booksService,
+              readingLogService: this.readingLogService,
+              readingAnnotationsService: this.readingAnnotationsService,
+              seriesService: this.seriesService,
+              readingStatsService: this.readingStatsService,
+              prefRefs,
+            }),
         }),
     });
   }

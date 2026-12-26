@@ -21,14 +21,15 @@ import {
   LucideDynamicIcon,
   LucideInfo,
   LucideLoader2,
+  LucideMinimize2,
   LucideRefreshCw,
   LucideX,
 } from '@core/icons/lucide-icons';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
+import { BackgroundTaskService } from '@core/services/background-task.service';
 import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
 import { UiStateService } from '@core/services/ui-state.service';
 import { Book } from '@domain/books/models/book.model';
-import { EbookFileRecord, EbookSummary } from '@domain/books/models/ebook.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { formatEbookFileSize } from '@features/books/utils/ebook-metadata-merge.utils';
@@ -41,8 +42,12 @@ import {
   getSupportedTargetFormats,
   isReaderSupportedTargetFormat,
 } from '../../models/ebook-converter.model';
-import { EbookConverterService } from '../../services/ebook-converter.service';
 import {
+  EbookBackgroundConversionHandle,
+  EbookConverterService,
+} from '../../services/ebook-converter.service';
+import {
+  buildReplacedBookFromConversion,
   formatConversionDuration,
   mapConverterErrorMessage,
   triggerConvertedBlobDownload,
@@ -65,6 +70,7 @@ const CLOSE_ANIMATION_MS = 180;
 export class EbookConverterModalComponent implements OnDestroy {
   private readonly i18n = inject(I18nService);
   private readonly appPreferences = inject(AppPreferencesService);
+  private readonly backgroundTasks = inject(BackgroundTaskService);
   private readonly uiState = inject(UiStateService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly ebookStorage = inject(EbookStorageService);
@@ -82,6 +88,7 @@ export class EbookConverterModalComponent implements OnDestroy {
   protected readonly DownloadIcon = LucideDownload;
   protected readonly ReplaceIcon = LucideRefreshCw;
   protected readonly LoaderIcon = LucideLoader2;
+  protected readonly MinimizeIcon = LucideMinimize2;
   protected readonly InfoIcon = LucideInfo;
   protected readonly CheckIcon = LucideCheckCircle2;
   protected readonly AlertIcon = LucideAlertCircle;
@@ -97,7 +104,10 @@ export class EbookConverterModalComponent implements OnDestroy {
   protected readonly result = signal<EbookConversionResult | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
 
-  private abortController: AbortController | null = null;
+  private activeConversion: EbookBackgroundConversionHandle | null = null;
+  private lastTaskId: string | null = null;
+  private isMinimized = false;
+  private isDestroyed = false;
   private closeTimerId: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly sourceEbook = computed(() => this.book().ebook ?? null);
@@ -145,8 +155,8 @@ export class EbookConverterModalComponent implements OnDestroy {
     });
 
     this.destroyRef.onDestroy(() => {
-      this.abortController?.abort();
-      this.abortController = null;
+      this.isDestroyed = true;
+      // Never abort an active conversion when minimized; only explicit Cancel aborts it.
       if (this.closeTimerId !== null) {
         clearTimeout(this.closeTimerId);
         this.closeTimerId = null;
@@ -175,7 +185,23 @@ export class EbookConverterModalComponent implements OnDestroy {
     if (this.isClosing()) {
       return;
     }
-    this.cancelConversion();
+    if (this.isConverting()) {
+      this.minimizeToBackground();
+      return;
+    }
+    this.closeWithAnimation();
+  }
+
+  protected minimizeToBackground(): void {
+    if (this.isClosing()) {
+      return;
+    }
+    this.isMinimized = true;
+    this.uiState.showToast(this.copy().minimizedToast);
+    this.closeWithAnimation();
+  }
+
+  private closeWithAnimation(): void {
     if (this.shouldReduceMotion()) {
       this.closed.emit();
       return;
@@ -239,56 +265,65 @@ export class EbookConverterModalComponent implements OnDestroy {
       return;
     }
 
-    const controller = new AbortController();
-    this.abortController = controller;
+    const handle = this.converter.startBackgroundConversion({
+      book: currentBook,
+      options: {
+        targetFormat,
+        title: currentBook.title,
+        author: currentBook.author,
+        pdfPageSize: targetFormat === 'pdf' ? this.pdfPageSize() : undefined,
+      },
+      copy: this.copy(),
+      onProgress: (p) => {
+        if (!this.isMinimized && !this.isDestroyed) {
+          this.progress.set(p);
+        }
+      },
+      onReplaced: (updated) => {
+        if (!this.isDestroyed) {
+          this.replaced.emit(updated);
+        }
+      },
+    });
+    this.activeConversion = handle;
+    this.lastTaskId = handle.taskId;
+    this.isMinimized = false;
     this.isConverting.set(true);
     this.result.set(null);
     this.errorMessage.set(null);
     this.progress.set({ stage: 'reading', percent: 2 });
 
     try {
-      const stored = await this.ebookStorage.getFile(currentBook.id);
-      if (!stored) {
-        this.errorMessage.set(this.copy().sourceMissingError);
+      const converted = await handle.promise;
+      if (!this.isMinimized && !this.isDestroyed) {
+        this.result.set(converted);
+      }
+    } catch (err: unknown) {
+      if (this.isMinimized || this.isDestroyed) {
         return;
       }
-
-      const file = new File([stored.blob], stored.fileName, {
-        type: stored.mimeType || 'application/octet-stream',
-      });
-
-      const converted = await this.converter.convert(
-        file,
-        {
-          targetFormat,
-          title: currentBook.title,
-          author: currentBook.author,
-          pdfPageSize: targetFormat === 'pdf' ? this.pdfPageSize() : undefined,
-        },
-        {
-          signal: controller.signal,
-          onProgress: (p) => this.progress.set(p),
-        }
-      );
-      this.result.set(converted);
-    } catch (err: unknown) {
+      const c = this.copy();
       if (err instanceof EbookConversionError && err.code === 'CANCELLED') {
-        this.errorMessage.set(this.copy().cancelledMessage);
+        this.errorMessage.set(c.cancelledMessage);
+      } else if (err instanceof EbookConversionError && err.message === c.sourceMissingError) {
+        this.errorMessage.set(c.sourceMissingError);
       } else {
-        this.errorMessage.set(mapConverterErrorMessage(err, this.copy()));
+        this.errorMessage.set(mapConverterErrorMessage(err, c));
       }
     } finally {
-      if (this.abortController === controller) {
-        this.abortController = null;
+      if (this.activeConversion === handle) {
+        this.activeConversion = null;
       }
-      this.isConverting.set(false);
+      if (!this.isDestroyed) {
+        this.isConverting.set(false);
+      }
     }
   }
 
   protected cancelConversion(): void {
-    if (this.abortController) {
-      this.abortController.abort();
-      this.abortController = null;
+    if (this.activeConversion) {
+      this.activeConversion.cancel();
+      this.activeConversion = null;
     }
   }
 
@@ -326,44 +361,18 @@ export class EbookConverterModalComponent implements OnDestroy {
 
     this.isReplacing.set(true);
     try {
-      const now = new Date().toISOString();
-      const record: EbookFileRecord = {
-        bookId: currentBook.id,
-        fileName: converted.fileName,
-        mimeType: converted.mimeType,
-        format: converted.targetFormat,
-        sizeBytes: converted.sizeBytes,
-        uploadedAt: now,
-        blob: converted.blob,
-      };
-      await this.ebookStorage.saveFile(record);
-
-      const previousFraction = currentBook.ebook?.progressFraction;
-      const safeFraction =
-        typeof previousFraction === 'number' && Number.isFinite(previousFraction)
-          ? Math.max(0, Math.min(1, previousFraction))
-          : undefined;
-
-      // Clear stale format-specific lastCfi/pageAnchors while preserving Book.totalPages & Book.currentPage.
-      const nextSummary: EbookSummary = {
-        format: converted.targetFormat,
-        fileName: converted.fileName,
-        sizeBytes: converted.sizeBytes,
-        uploadedAt: now,
-        ...(currentBook.ebook?.estimatedPages !== undefined
-          ? { estimatedPages: currentBook.ebook.estimatedPages }
-          : {}),
-        ...(safeFraction !== undefined ? { progressFraction: safeFraction } : {}),
-      };
-
-      const updatedBook: Book = {
-        ...currentBook,
-        ebook: nextSummary,
-        updatedAt: now,
-      };
-      await this.booksService.update(currentBook.id, updatedBook);
+      const payload = buildReplacedBookFromConversion(currentBook, converted);
+      if (!payload) {
+        return;
+      }
+      await this.ebookStorage.saveFile(payload.record);
+      await this.booksService.update(currentBook.id, payload.updatedBook);
+      if (this.lastTaskId) {
+        this.backgroundTasks.dismissTask(this.lastTaskId);
+        this.lastTaskId = null;
+      }
       this.uiState.showToast(c.replacedToast);
-      this.replaced.emit(updatedBook);
+      this.replaced.emit(payload.updatedBook);
       this.close();
     } catch (err: unknown) {
       this.errorMessage.set(mapConverterErrorMessage(err, this.copy()));

@@ -1,8 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BackgroundTaskService } from '@core/services/background-task.service';
+import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
+import { UiStateService } from '@core/services/ui-state.service';
+import { Book } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import {
   EbookConversionError,
   EbookConversionProgress,
+  EbookConversionResult,
   MAX_CONVERTER_INPUT_BYTES,
 } from '../models/ebook-converter.model';
 import { EbookConverterService } from './ebook-converter.service';
@@ -186,5 +193,242 @@ describe('EbookConverterService', () => {
     await expect(promise).rejects.toThrowError(EbookConversionError);
     expect(posted.length).toBe(2);
     expect((posted[1] as { action: string }).action).toBe('cancel');
+  });
+
+  describe('startBackgroundConversion', () => {
+    function createBook(overrides: Partial<Book> = {}): Book {
+      return {
+        id: 'book-bg-1',
+        title: 'Foundation',
+        author: 'Isaac Asimov',
+        status: 'reading',
+        totalPages: 320,
+        currentPage: 80,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-02T00:00:00.000Z',
+        ebook: {
+          format: 'epub',
+          fileName: 'foundation.epub',
+          sizeBytes: 2048,
+          uploadedAt: '2026-01-01T00:00:00.000Z',
+          progressFraction: 0.25,
+          lastCfi: 'epubcfi(/6/4!/2)',
+        },
+        ...overrides,
+      };
+    }
+
+    it('registers book-linked conversion with Download and Replace actions and replaces preserving pages', async () => {
+      const saveFileMock = vi.fn().mockResolvedValue(undefined);
+      const getFileMock = vi.fn().mockResolvedValue({
+        bookId: 'book-bg-1',
+        fileName: 'foundation.epub',
+        mimeType: 'application/epub+zip',
+        format: 'epub',
+        sizeBytes: 2048,
+        uploadedAt: '2026-01-01T00:00:00.000Z',
+        blob: new Blob(['fake epub'], { type: 'application/epub+zip' }),
+      });
+      const latestBook = createBook({ currentPage: 95 });
+      const updateBookMock = vi.fn().mockResolvedValue(undefined);
+      const getByIdMock = vi.fn().mockResolvedValue(latestBook);
+      const confirmMock = vi.fn().mockResolvedValue(true);
+      const toastMock = vi.fn();
+
+      TestBed.configureTestingModule({
+        providers: [
+          EbookConverterService,
+          {
+            provide: EbookStorageService,
+            useValue: { getFile: getFileMock, saveFile: saveFileMock },
+          },
+          { provide: BooksService, useValue: { update: updateBookMock, getById: getByIdMock } },
+          { provide: ConfirmDialogService, useValue: { confirm: confirmMock } },
+          { provide: UiStateService, useValue: { showToast: toastMock } },
+        ],
+      });
+
+      const service = TestBed.inject(EbookConverterService);
+      const bgTasks = TestBed.inject(BackgroundTaskService);
+      const converted: EbookConversionResult = {
+        blob: new Blob(['pdf bytes'], { type: 'application/pdf' }),
+        fileName: 'foundation.pdf',
+        mimeType: 'application/pdf',
+        targetFormat: 'pdf',
+        sizeBytes: 4096,
+        durationMs: 250,
+      };
+      vi.spyOn(service, 'convert').mockImplementation(async (_file, _opts, callbacks) => {
+        callbacks?.onProgress?.({ stage: 'generating', percent: 60 });
+        return converted;
+      });
+
+      const onDispose = vi.fn();
+      const handle = service.startBackgroundConversion({
+        book: createBook(),
+        options: { targetFormat: 'pdf' },
+        onDispose,
+      });
+
+      await handle.promise;
+      const task = bgTasks.tasks().find((t) => t.id === handle.taskId);
+      expect(task?.status).toBe('completed');
+      expect(task?.actions?.map((a) => a.id)).toEqual(['download', 'replace']);
+
+      await bgTasks.runAction(handle.taskId, 'replace');
+      expect(confirmMock).toHaveBeenCalledOnce();
+      expect(saveFileMock).toHaveBeenCalledOnce();
+      expect(updateBookMock).toHaveBeenCalledOnce();
+      const updated = updateBookMock.mock.calls[0][1] as Book;
+      expect(updated.totalPages).toBe(320);
+      expect(updated.currentPage).toBe(95);
+      expect(updated.ebook?.format).toBe('pdf');
+      expect(updated.ebook?.lastCfi).toBeUndefined();
+      expect(bgTasks.tasks().find((t) => t.id === handle.taskId)).toBeUndefined();
+      expect(onDispose).toHaveBeenCalledOnce();
+    });
+
+    it('excludes Replace action for book-linked RTF outputs', async () => {
+      const getFileMock = vi.fn().mockResolvedValue({
+        bookId: 'book-bg-1',
+        fileName: 'foundation.epub',
+        mimeType: 'application/epub+zip',
+        format: 'epub',
+        sizeBytes: 2048,
+        uploadedAt: '2026-01-01T00:00:00.000Z',
+        blob: new Blob(['fake epub'], { type: 'application/epub+zip' }),
+      });
+
+      TestBed.configureTestingModule({
+        providers: [
+          EbookConverterService,
+          { provide: EbookStorageService, useValue: { getFile: getFileMock, saveFile: vi.fn() } },
+          { provide: BooksService, useValue: { update: vi.fn(), getById: vi.fn() } },
+        ],
+      });
+
+      const service = TestBed.inject(EbookConverterService);
+      const bgTasks = TestBed.inject(BackgroundTaskService);
+      vi.spyOn(service, 'convert').mockResolvedValue({
+        blob: new Blob(['{\\rtf1}'], { type: 'application/rtf' }),
+        fileName: 'foundation.rtf',
+        mimeType: 'application/rtf',
+        targetFormat: 'rtf',
+        sizeBytes: 128,
+        durationMs: 40,
+      });
+
+      const handle = service.startBackgroundConversion({
+        book: createBook(),
+        options: { targetFormat: 'rtf' },
+      });
+      await handle.promise;
+
+      const task = bgTasks.tasks().find((t) => t.id === handle.taskId);
+      expect(task?.status).toBe('completed');
+      expect(task?.actions?.map((a) => a.id)).toEqual(['download']);
+    });
+
+    it('cancels background conversion cleanly and disposes cached result/URLs on dismiss', async () => {
+      const createUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-url');
+      const revokeUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+
+      TestBed.configureTestingModule({
+        providers: [
+          EbookConverterService,
+          { provide: UiStateService, useValue: { showToast: vi.fn() } },
+        ],
+      });
+
+      const service = TestBed.inject(EbookConverterService);
+      const bgTasks = TestBed.inject(BackgroundTaskService);
+      const file = new File(['Hello'], 'notes.txt', { type: 'text/plain' });
+
+      vi.spyOn(service, 'convert').mockResolvedValueOnce({
+        blob: new Blob(['# Hello'], { type: 'text/markdown' }),
+        fileName: 'notes.md',
+        mimeType: 'text/markdown',
+        targetFormat: 'md',
+        sizeBytes: 64,
+        durationMs: 25,
+      });
+
+      const onDispose = vi.fn();
+      const doneHandle = service.startBackgroundConversion({
+        file,
+        options: { targetFormat: 'md' },
+        onDispose,
+      });
+      await doneHandle.promise;
+
+      const doneTask = bgTasks.tasks().find((t) => t.id === doneHandle.taskId);
+      expect(doneTask?.actions?.map((a) => a.id)).toEqual(['download']);
+
+      await bgTasks.runAction(doneHandle.taskId, 'download');
+      expect(createUrlSpy).toHaveBeenCalledOnce();
+
+      bgTasks.dismissTask(doneHandle.taskId);
+      expect(onDispose).toHaveBeenCalledOnce();
+      expect(revokeUrlSpy).toHaveBeenCalledWith('blob:mock-url');
+
+      // Cancelling an in-flight conversion aborts signal and transitions task to cancelled.
+      let receivedSignal: AbortSignal | undefined;
+      vi.spyOn(service, 'convert').mockImplementationOnce(
+        (_f, _opts, callbacks) =>
+          new Promise<EbookConversionResult>((_resolve, reject) => {
+            receivedSignal = callbacks?.signal;
+            callbacks?.signal?.addEventListener('abort', () => {
+              reject(new EbookConversionError('CANCELLED', 'cancelled'));
+            });
+          })
+      );
+
+      const runningHandle = service.startBackgroundConversion({
+        file,
+        options: { targetFormat: 'html' },
+      });
+      await Promise.resolve();
+      bgTasks.cancelTask(runningHandle.taskId);
+      await expect(runningHandle.promise).rejects.toMatchObject({ code: 'CANCELLED' });
+      expect(receivedSignal?.aborted).toBe(true);
+      expect(bgTasks.tasks().find((t) => t.id === runningHandle.taskId)?.status).toBe('cancelled');
+    });
+
+    it('marks failed conversion as retryable and restarts when retryTask is invoked', async () => {
+      TestBed.configureTestingModule({
+        providers: [EbookConverterService],
+      });
+
+      const service = TestBed.inject(EbookConverterService);
+      const bgTasks = TestBed.inject(BackgroundTaskService);
+      const file = new File(['Hello'], 'retry.txt', { type: 'text/plain' });
+
+      const convertSpy = vi
+        .spyOn(service, 'convert')
+        .mockRejectedValueOnce(new EbookConversionError('CONVERSION_FAILED', 'boom'))
+        .mockResolvedValueOnce({
+          blob: new Blob(['ok'], { type: 'text/markdown' }),
+          fileName: 'retry.md',
+          mimeType: 'text/markdown',
+          targetFormat: 'md',
+          sizeBytes: 2,
+          durationMs: 10,
+        });
+
+      const first = service.startBackgroundConversion({
+        file,
+        options: { targetFormat: 'md' },
+      });
+      await expect(first.promise).rejects.toMatchObject({ code: 'CONVERSION_FAILED' });
+
+      const failedTask = bgTasks.tasks().find((t) => t.id === first.taskId);
+      expect(failedTask?.status).toBe('failed');
+      expect(failedTask?.hasRetry).toBe(true);
+
+      bgTasks.retryTask(first.taskId);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(convertSpy).toHaveBeenCalledTimes(2);
+      expect(bgTasks.tasks()[0]?.status).toBe('completed');
+    });
   });
 });

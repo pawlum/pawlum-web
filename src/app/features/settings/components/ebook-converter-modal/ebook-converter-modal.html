@@ -258,14 +258,25 @@
           {{ copy().closeModalAria }}
         </button>
       } @else if (isConverting()) {
-        <button
-          type="button"
-          data-testid="converter-modal-cancel-btn"
-          (click)="cancelConversion()"
-          class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-strong bg-surface px-4 py-2 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
-        >
-          {{ copy().cancelAction }}
-        </button>
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            data-testid="ebook-converter-minimize-btn"
+            (click)="minimizeToBackground()"
+            class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-accent/40 bg-accent-soft px-4 py-2 text-xs font-bold text-accent-soft-text transition-colors hover:bg-accent-soft/80 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+          >
+            <svg [lucideIcon]="MinimizeIcon" [size]="15" aria-hidden="true"></svg>
+            <span>{{ copy().minimizeAction }}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="converter-modal-cancel-btn"
+            (click)="cancelConversion()"
+            class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-strong bg-surface px-4 py-2 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+          >
+            {{ copy().cancelAction }}
+          </button>
+        </div>
       } @else if (result()) {
         @if (canReplaceResult()) {
           <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">

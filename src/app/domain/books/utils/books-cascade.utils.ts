@@ -179,7 +179,9 @@ export async function restoreSingleBookCascade(
   if (audiobookSnapshot && deps.getAudiobookStorage) {
     const audiobookStorage = await deps.getAudiobookStorage();
     if (typeof audiobookStorage.saveBundle === 'function') {
-      await audiobookStorage.saveBundle(audiobookSnapshot.tracks, audiobookSnapshot.metadata);
+      await audiobookStorage.saveBundle(audiobookSnapshot.tracks, audiobookSnapshot.metadata, {
+        suppressBackgroundTask: true,
+      });
     }
   }
   if ((await deps.storage.set(deps.storeName, book)) === false) return false;

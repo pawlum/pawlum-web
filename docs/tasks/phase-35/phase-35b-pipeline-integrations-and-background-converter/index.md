@@ -1,6 +1,6 @@
 # Phase 35B: Full Pipeline Integration & Backgroundable Format Converter
 
-- **Status:** Planned (`v3.6.0` shared release — no version bump in `package.json` / `package-lock.json`)
+- **Status:** Completed (`v3.6.0` shared release — no version bump in `package.json` / `package-lock.json`)
 - **Branch:** `feat/phase-35b-background-pipelines-and-converter`
 - **Target Version:** `3.6.0` (locked; followed by a dedicated post-Phase 35 Performance & Hardening Sweep before public `v3.6.0` release on `main`)
 
@@ -23,6 +23,6 @@ Wire every heavy Local-First pipeline in Pawlum into `BackgroundTaskService` (bu
 
 ## 2. Atomic Tasks
 
-- [ ] **[Task 35B.1: Backgroundable eBook Converter & Direct Result Actions](task-35b.1-backgroundable-ebook-converter-and-result-actions.md)**
-- [ ] **[Task 35B.2: Backups, Folder Sync, Enrichment, eReader & Audiobook Pipeline Wiring](task-35b.2-backups-folder-sync-enrichment-ereader-and-audiobooks.md)**
-- [ ] **[Task 35B.3: Phase 35B Multi-Viewport E2E Verification & Tier-2 Closeout](task-35b.3-e2e-verification-and-tier2-closeout.md)**
+- [x] **[Task 35B.1: Backgroundable eBook Converter & Direct Result Actions](task-35b.1-backgroundable-ebook-converter-and-result-actions.md)**
+- [x] **[Task 35B.2: Backups, Folder Sync, Enrichment, eReader & Audiobook Pipeline Wiring](task-35b.2-backups-folder-sync-enrichment-ereader-and-audiobooks.md)**
+- [x] **[Task 35B.3: Phase 35B Multi-Viewport E2E Verification & Tier-2 Closeout](task-35b.3-e2e-verification-and-tier2-closeout.md)**

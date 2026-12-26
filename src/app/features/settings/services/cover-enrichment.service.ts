@@ -1,4 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { I18nService } from '@core/i18n/i18n.service';
+import { BackgroundTaskHandle } from '@core/models/background-task.model';
+import { BackgroundTaskService } from '@core/services/background-task.service';
+import { formatTaskTemplate } from '@core/utils/background-task-format.utils';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
 import { Book } from '@domain/books/models/book.model';
 import { BookMetadataCandidate } from '../../books/models/book-metadata.model';
@@ -44,12 +48,15 @@ const REQUEST_PACING_MS = 250;
 })
 export class CoverEnrichmentService {
   private readonly appPreferences = inject(AppPreferencesService);
+  private readonly backgroundTasks = inject(BackgroundTaskService);
+  private readonly i18n = inject(I18nService);
   private readonly booksService = inject(BooksService);
   private readonly bookMetadataService = inject(BookMetadataService);
   private readonly imageOptimizer = inject(ImageOptimizerService);
 
   private pauseResolvers: Array<() => void> = [];
   private cancelRequested = false;
+  private activeTaskHandle: BackgroundTaskHandle | null = null;
 
   readonly missingCoverSummary = computed<MissingCoverSummary>(() =>
     computeMissingCoverSummary(this.booksService.books())
@@ -126,6 +133,9 @@ export class CoverEnrichmentService {
           await this.delay(REQUEST_PACING_MS);
         }
       }
+    } catch (error: unknown) {
+      this.failActiveTask(error, () => this.runStrictIsbnEnrichment());
+      throw error;
     } finally {
       await this.flushPendingUpdates(pendingUpdates);
       this.finishQueue();
@@ -153,6 +163,9 @@ export class CoverEnrichmentService {
         );
         await this.applyEnrichmentOutcome(targets[index], outcome, pendingUpdates);
       }
+    } catch (error: unknown) {
+      this.failActiveTask(error, () => this.runStrictTitleAuthorEnrichment());
+      throw error;
     } finally {
       await this.flushPendingUpdates(pendingUpdates);
       this.finishQueue();
@@ -215,6 +228,9 @@ export class CoverEnrichmentService {
           await this.delay(REQUEST_PACING_MS);
         }
       }
+    } catch (error: unknown) {
+      this.failActiveTask(error, () => this.runIntegralEnrichment(targetBooksOrOptions));
+      throw error;
     } finally {
       await this.flushPendingUpdates(pendingUpdates);
       this.finishQueue();
@@ -238,6 +254,7 @@ export class CoverEnrichmentService {
     this.cancelRequested = true;
     this.state.update((current) => ({ ...current, status: 'cancelled' }));
     this.resolvePauseGate();
+    this.cancelActiveTask();
   }
 
   resetReport(): void {
@@ -330,12 +347,78 @@ export class CoverEnrichmentService {
     this.cancelRequested = false;
     this.resolvePauseGate();
     this.state.set({ ...createInitialEnrichmentState(), status: 'running', mode, totalCount });
+    this.activeTaskHandle = null;
+    if (totalCount > 0) {
+      const p = this.i18n.t().backgroundTasks.pipelines;
+      const title =
+        mode === 'isbn-strict'
+          ? p.enrichmentIsbnTitle
+          : mode === 'title-author-strict'
+            ? p.enrichmentStrictTitle
+            : p.enrichmentIntegralTitle;
+      this.activeTaskHandle = this.backgroundTasks.startTask({
+        category: 'enrichment',
+        title,
+        subtitle: `0/${totalCount}`,
+        progress: 0,
+        onCancel: () => this.cancel(),
+      });
+    }
   }
 
   private finishQueue(): void {
     this.resolvePauseGate();
     const finalStatus = this.cancelRequested ? 'cancelled' : 'completed';
     this.state.update((current) => ({ ...current, status: finalStatus }));
+    if (this.cancelRequested) {
+      this.cancelActiveTask();
+      return;
+    }
+    const handle = this.activeTaskHandle;
+    if (!handle) return;
+    this.activeTaskHandle = null;
+    const s = this.state();
+    const p = this.i18n.t().backgroundTasks.pipelines;
+    handle.update({ title: p.enrichmentDoneTitle });
+    handle.complete({
+      subtitle: formatTaskTemplate(p.enrichmentSummaryTemplate, {
+        updated: s.updatedItems.length,
+        processed: s.processedCount,
+        total: s.totalCount,
+      }),
+    });
+  }
+
+  private cancelActiveTask(): void {
+    const handle = this.activeTaskHandle;
+    if (!handle) return;
+    this.activeTaskHandle = null;
+    const s = this.state();
+    const p = this.i18n.t().backgroundTasks.pipelines;
+    handle.cancel(
+      formatTaskTemplate(p.enrichmentCancelledSubtitle, {
+        processed: s.processedCount,
+        total: s.totalCount,
+      })
+    );
+  }
+
+  private failActiveTask(error: unknown, onRetry: () => void | Promise<void>): void {
+    const handle = this.activeTaskHandle;
+    if (!handle) return;
+    this.activeTaskHandle = null;
+    const p = this.i18n.t().backgroundTasks.pipelines;
+    const message =
+      error instanceof Error && error.message ? error.message : p.enrichmentFailedFallback;
+    handle.fail(message, { onRetry });
+  }
+
+  private syncTaskProgress(): void {
+    const handle = this.activeTaskHandle;
+    if (!handle) return;
+    const s = this.state();
+    const progress = s.totalCount > 0 ? Math.round((s.processedCount / s.totalCount) * 100) : null;
+    handle.update({ progress, subtitle: `${s.processedCount}/${s.totalCount}` });
   }
 
   private resolvePauseGate(): void {
@@ -424,6 +507,7 @@ export class CoverEnrichmentService {
       fieldCounts: this.incrementFieldCounts(current.fieldCounts, updatedFields),
       updatedItems: appendUpdatedEnrichmentItem(current.updatedItems, updatedBook, updatedFields),
     }));
+    this.syncTaskProgress();
     if (pendingUpdates.length >= PERSISTENCE_BATCH_SIZE)
       await this.flushPendingUpdates(pendingUpdates);
   }
@@ -435,6 +519,7 @@ export class CoverEnrichmentService {
       processedCount: current.processedCount + 1,
       skippedItems: [...current.skippedItems, item],
     }));
+    this.syncTaskProgress();
   }
 
   private async flushPendingUpdates(pendingUpdates: Book[]): Promise<void> {

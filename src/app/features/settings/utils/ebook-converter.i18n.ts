@@ -13,9 +13,14 @@ export interface EbookConverterCopy {
   convertAction: string;
   convertingLabel: string;
   cancelAction: string;
+  minimizeAction: string;
+  minimizedToast: string;
   downloadAction: string;
   replaceAction: string;
+  replaceLinkedAction: string;
   convertAnotherAction: string;
+  taskTitleTemplate: string;
+  taskDoneTitleTemplate: string;
   doneTitle: string;
   doneSubtitle: string;
   rtfDownloadOnlyNotice: string;
@@ -69,9 +74,14 @@ export const ES_EBOOK_CONVERTER_COPY: EbookConverterCopy = {
   convertAction: 'Convertir ahora',
   convertingLabel: 'Convirtiendo en local...',
   cancelAction: 'Cancelar',
+  minimizeAction: 'Seguir en segundo plano',
+  minimizedToast: 'Conversión en segundo plano. Sigue el progreso en la barra de tareas.',
   downloadAction: 'Descargar archivo',
   replaceAction: 'Reemplazar eBook vinculado',
+  replaceLinkedAction: 'Reemplazar eBook',
   convertAnotherAction: 'Convertir otro archivo',
+  taskTitleTemplate: 'Convertir {name} a .{format}',
+  taskDoneTitleTemplate: '{name} convertido a .{format}',
   doneTitle: 'Conversión completada',
   doneSubtitle: 'Tu archivo convertido está listo.',
   rtfDownloadOnlyNotice:
