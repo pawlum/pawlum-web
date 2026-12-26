@@ -190,6 +190,31 @@ export const SETTINGS_SEARCH_ENTRIES_DATA: readonly SettingsSearchEntry[] = [
     ],
   },
   {
+    id: 'ebook-converter',
+    tab: 'data',
+    settingId: 'ebook-converter',
+    titleEs: 'Conversor local de formatos eBook',
+    titleEn: 'Local eBook format converter',
+    descriptionEs:
+      'Convierte archivos sin DRM entre EPUB, MOBI/AZW3, FB2, HTML, MD, TXT, CBZ y PDF en local.',
+    descriptionEn:
+      'Convert DRM-free files between EPUB, MOBI/AZW3, FB2, HTML, MD, TXT, CBZ, and PDF locally.',
+    keywords: [
+      'convertir',
+      'conversor',
+      'epub',
+      'pdf',
+      'formato',
+      'convert',
+      'converter',
+      'format',
+      'mobi',
+      'azw3',
+      'fb2',
+      'cbz',
+    ],
+  },
+  {
     id: 'metadata-providers',
     tab: 'privacy',
     settingId: 'pref-metadata-providers',

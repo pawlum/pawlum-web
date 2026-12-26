@@ -164,6 +164,7 @@ export const EN_BOOKS_DETAIL: BooksDetailI18n = {
     noFileAttached: 'No eBook file is currently linked to this book.',
     attachAction: 'Attach eBook',
     replaceAction: 'Replace eBook',
+    convertAction: 'Convert format',
     removeAction: 'Remove eBook file',
     importFromEbookAction: 'Import from eBook file',
     stagedEbookPrefix: 'eBook ready to attach:',

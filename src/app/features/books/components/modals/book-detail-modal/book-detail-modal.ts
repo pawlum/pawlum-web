@@ -70,6 +70,7 @@ import {
   EbookAttachConfirmEvent,
   EbookAttachModalComponent,
 } from '../ebook-attach-modal/ebook-attach-modal';
+import { EbookConverterModalComponent } from '@features/settings/components/ebook-converter-modal/ebook-converter-modal';
 import { BookAnnotationsSectionComponent } from '../book-annotations-section/book-annotations-section';
 import { BookReadHistorySectionComponent } from '../book-read-history-section/book-read-history-section';
 import { QuoteCardPreviewModalComponent } from '../quote-card-preview-modal/quote-card-preview-modal';
@@ -83,6 +84,7 @@ import { ReadingLogEditorComponent } from '../reading-log-editor/reading-log-edi
     BookAnnotationsSectionComponent,
     BookReadHistorySectionComponent,
     EbookAttachModalComponent,
+    EbookConverterModalComponent,
     EntityShareModalComponent,
     LucideDynamicIcon,
     QuoteCardPreviewModalComponent,
@@ -121,6 +123,7 @@ export class BookDetailModalComponent implements OnDestroy {
   protected readonly showAllLogs = signal<boolean>(false);
   protected readonly isSynopsisExpanded = signal<boolean>(false);
   protected readonly isEbookAttachOpen = signal<boolean>(false);
+  protected readonly isEbookConverterOpen = signal<boolean>(false);
   protected readonly ebookAttachMode = signal<'attach' | 'replace'>('attach');
   protected readonly isEbookBusy = signal<boolean>(false);
   protected readonly isAudiobookAttachOpen = signal<boolean>(false);
@@ -425,6 +428,7 @@ export class BookDetailModalComponent implements OnDestroy {
     if (
       this.confirmDialogService.activeDialog() !== null ||
       this.isEbookAttachOpen() ||
+      this.isEbookConverterOpen() ||
       this.isAudiobookAttachOpen() ||
       this.selectedQuoteForExport() !== null
     ) {
@@ -489,6 +493,14 @@ export class BookDetailModalComponent implements OnDestroy {
 
   protected closeEbookAttachModal(): void {
     this.isEbookAttachOpen.set(false);
+  }
+
+  protected openEbookConverter(): void {
+    this.isEbookConverterOpen.set(true);
+  }
+
+  protected closeEbookConverter(): void {
+    this.isEbookConverterOpen.set(false);
   }
 
   protected formatEbookSize(bytes: number): string {

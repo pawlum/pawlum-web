@@ -158,6 +158,7 @@ export interface BooksDetailI18n {
     noFileAttached: string;
     attachAction: string;
     replaceAction: string;
+    convertAction: string;
     removeAction: string;
     importFromEbookAction: string;
     stagedEbookPrefix: string;
@@ -459,6 +460,7 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     noFileAttached: 'No hay ningún archivo eBook vinculado a este libro.',
     attachAction: 'Adjuntar eBook',
     replaceAction: 'Reemplazar eBook',
+    convertAction: 'Convertir formato',
     removeAction: 'Quitar archivo eBook',
     importFromEbookAction: 'Importar desde archivo eBook',
     stagedEbookPrefix: 'eBook listo para vincular:',
