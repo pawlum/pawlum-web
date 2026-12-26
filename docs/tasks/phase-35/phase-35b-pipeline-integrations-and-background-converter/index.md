@@ -1,6 +1,6 @@
 # Phase 35B: Full Pipeline Integration & Backgroundable Format Converter
 
-- **Status:** Planned (`v3.6.0` shared release — no version bump in `package.json` / `package-lock.json`)
+- **Status:** Completed (`v3.6.0` shared release — no version bump in `package.json` / `package-lock.json`)
 - **Branch:** `feat/phase-35b-background-pipelines-and-converter`
 - **Target Version:** `3.6.0` (locked; followed by a dedicated post-Phase 35 Performance & Hardening Sweep before public `v3.6.0` release on `main`)
 
