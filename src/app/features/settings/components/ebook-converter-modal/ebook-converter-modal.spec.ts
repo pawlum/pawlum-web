@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
+import { BackgroundTaskService } from '@core/services/background-task.service';
 import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
 import { UiStateService } from '@core/services/ui-state.service';
 import { Book } from '@domain/books/models/book.model';
@@ -38,7 +39,7 @@ function createBook(overrides: Partial<Book> = {}): Book {
 
 describe('EbookConverterModalComponent', () => {
   let fixture: ComponentFixture<EbookConverterModalComponent>;
-  let convertMock: ReturnType<typeof vi.fn>;
+  let convertMock: ReturnType<typeof vi.fn<EbookConverterService['convert']>>;
   let getFileMock: ReturnType<typeof vi.fn>;
   let saveFileMock: ReturnType<typeof vi.fn>;
   let updateBookMock: ReturnType<typeof vi.fn>;
@@ -46,9 +47,11 @@ describe('EbookConverterModalComponent', () => {
   let navigateMock: ReturnType<typeof vi.fn>;
   let toastMock: ReturnType<typeof vi.fn>;
   let reducedMotionSignal: ReturnType<typeof signal<'system' | 'reduce'>>;
+  let converterService: EbookConverterService;
+  let bgTasks: BackgroundTaskService;
 
   beforeEach(async () => {
-    convertMock = vi.fn();
+    convertMock = vi.fn<EbookConverterService['convert']>();
     getFileMock = vi.fn();
     saveFileMock = vi.fn().mockResolvedValue(undefined);
     updateBookMock = vi.fn().mockResolvedValue(undefined);
@@ -60,13 +63,23 @@ describe('EbookConverterModalComponent', () => {
     await TestBed.configureTestingModule({
       imports: [EbookConverterModalComponent],
       providers: [
-        { provide: AppPreferencesService, useValue: { reducedMotion: reducedMotionSignal } },
-        { provide: EbookConverterService, useValue: { convert: convertMock } },
+        EbookConverterService,
+        {
+          provide: AppPreferencesService,
+          useValue: {
+            reducedMotion: reducedMotionSignal,
+            backgroundTaskAutoDismiss: signal<'5s' | '10s' | 'manual'>('manual'),
+            backgroundSystemNotifications: signal(false),
+          },
+        },
         {
           provide: EbookStorageService,
           useValue: { getFile: getFileMock, saveFile: saveFileMock },
         },
-        { provide: BooksService, useValue: { update: updateBookMock } },
+        {
+          provide: BooksService,
+          useValue: { update: updateBookMock, getById: vi.fn().mockResolvedValue(undefined) },
+        },
         {
           provide: ConfirmDialogService,
           useValue: { confirm: confirmMock, activeDialog: () => null },
@@ -85,6 +98,10 @@ describe('EbookConverterModalComponent', () => {
         },
       ],
     }).compileComponents();
+
+    converterService = TestBed.inject(EbookConverterService);
+    bgTasks = TestBed.inject(BackgroundTaskService);
+    vi.spyOn(converterService, 'convert').mockImplementation(convertMock);
   });
 
   afterEach(() => {
@@ -337,5 +354,148 @@ describe('EbookConverterModalComponent', () => {
     const updatedArg = updateBookMock.mock.calls[0][1] as Book;
     expect(updatedArg.ebook?.format).toBe('mobi');
     expect(updatedArg.ebook?.fileName).toBe('dune.mobi');
+  });
+
+  it('minimizes conversion to background without aborting and completes with panel actions', async () => {
+    reducedMotionSignal.set('reduce');
+    const book = createBook();
+    getFileMock.mockResolvedValue({
+      bookId: book.id,
+      fileName: 'dune.epub',
+      mimeType: 'application/epub+zip',
+      format: 'epub',
+      sizeBytes: 1024,
+      uploadedAt: '2026-01-01T00:00:00.000Z',
+      blob: new Blob(['fake epub'], { type: 'application/epub+zip' }),
+    });
+
+    let resolveConvert!: (res: EbookConversionResult) => void;
+    let capturedSignal: AbortSignal | undefined;
+    convertMock.mockImplementation(
+      (_file: File, _opts: unknown, callbacks?: { signal?: AbortSignal }) =>
+        new Promise<EbookConversionResult>((resolve) => {
+          capturedSignal = callbacks?.signal;
+          resolveConvert = resolve;
+        })
+    );
+
+    mount(book);
+    let closedCount = 0;
+    fixture.componentInstance.closed.subscribe(() => {
+      closedCount++;
+    });
+
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('[data-testid="converter-start-btn"]')?.click();
+    fixture.detectChanges();
+    await Promise.resolve();
+
+    const minimizeBtn = el.querySelector<HTMLButtonElement>(
+      '[data-testid="ebook-converter-minimize-btn"]'
+    );
+    expect(minimizeBtn).not.toBeNull();
+    minimizeBtn?.click();
+    fixture.detectChanges();
+
+    expect(closedCount).toBe(1);
+    expect(toastMock).toHaveBeenCalledOnce();
+    expect(capturedSignal?.aborted).toBe(false);
+
+    // Simulate modal destroyed while worker is still running
+    fixture.destroy();
+    expect(capturedSignal?.aborted).toBe(false);
+    expect(bgTasks.activeCount()).toBe(1);
+
+    resolveConvert({
+      blob: new Blob(['mobi'], { type: 'application/x-mobipocket-ebook' }),
+      fileName: 'dune.mobi',
+      mimeType: 'application/x-mobipocket-ebook',
+      targetFormat: 'mobi',
+      sizeBytes: 512,
+      durationMs: 60,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    expect(bgTasks.activeCount()).toBe(0);
+    expect(bgTasks.tasks()[0]?.status).toBe('completed');
+    expect(bgTasks.tasks()[0]?.actions?.map((a) => a.id)).toEqual(['download', 'replace']);
+  });
+
+  it('aborts active conversion when explicit Cancel button is clicked', async () => {
+    const book = createBook();
+    getFileMock.mockResolvedValue({
+      bookId: book.id,
+      fileName: 'dune.epub',
+      mimeType: 'application/epub+zip',
+      format: 'epub',
+      sizeBytes: 1024,
+      uploadedAt: '2026-01-01T00:00:00.000Z',
+      blob: new Blob(['fake epub'], { type: 'application/epub+zip' }),
+    });
+
+    let capturedSignal: AbortSignal | undefined;
+    convertMock.mockImplementation(
+      (_file: File, _opts: unknown, callbacks?: { signal?: AbortSignal }) =>
+        new Promise<EbookConversionResult>((_resolve, reject) => {
+          capturedSignal = callbacks?.signal;
+          callbacks?.signal?.addEventListener('abort', () => {
+            reject(new EbookConversionError('CANCELLED', 'cancelled'));
+          });
+        })
+    );
+
+    mount(book);
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('[data-testid="converter-start-btn"]')?.click();
+    fixture.detectChanges();
+    await Promise.resolve();
+
+    el.querySelector<HTMLButtonElement>('[data-testid="converter-modal-cancel-btn"]')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(capturedSignal?.aborted).toBe(true);
+    expect(bgTasks.tasks()[0]?.status).toBe('cancelled');
+    expect(el.querySelector('[data-testid="converter-modal-error"]')).not.toBeNull();
+  });
+
+  it('minimizes instead of aborting when Escape is pressed during conversion', async () => {
+    reducedMotionSignal.set('reduce');
+    const book = createBook();
+    getFileMock.mockResolvedValue({
+      bookId: book.id,
+      fileName: 'dune.epub',
+      mimeType: 'application/epub+zip',
+      format: 'epub',
+      sizeBytes: 1024,
+      uploadedAt: '2026-01-01T00:00:00.000Z',
+      blob: new Blob(['fake epub'], { type: 'application/epub+zip' }),
+    });
+
+    let capturedSignal: AbortSignal | undefined;
+    convertMock.mockImplementation(
+      (_file: File, _opts: unknown, callbacks?: { signal?: AbortSignal }) =>
+        new Promise<EbookConversionResult>(() => {
+          capturedSignal = callbacks?.signal;
+        })
+    );
+
+    mount(book);
+    let closedCount = 0;
+    fixture.componentInstance.closed.subscribe(() => {
+      closedCount++;
+    });
+
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('[data-testid="converter-start-btn"]')?.click();
+    fixture.detectChanges();
+    await Promise.resolve();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+
+    expect(closedCount).toBe(1);
+    expect(capturedSignal?.aborted).toBe(false);
+    expect(bgTasks.activeCount()).toBe(1);
   });
 });
