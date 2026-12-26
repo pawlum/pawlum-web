@@ -4,6 +4,7 @@ import {
   DestroyRef,
   OnDestroy,
   computed,
+  effect,
   inject,
   input,
   output,
@@ -36,6 +37,10 @@ import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model
 import { BooksService } from '@domain/books/services/books.service';
 import { AudiobookStorageService } from '@domain/books/services/audiobook-storage.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import {
+  resolveBookHybridSyncSuggestion,
+  roundFraction4,
+} from '@domain/books/utils/audiobook-sync.utils';
 import { withAddedBookFormat } from '@domain/books/utils/book-format.utils';
 import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
@@ -47,6 +52,7 @@ import {
 } from '@core/icons/lucide-icons';
 import { EntityShareModalComponent } from '@shared/components/entity-share-modal/entity-share-modal';
 import { projectFractionWithAnchors } from '@features/reader/utils/reader-progress.utils';
+import { ES_HYBRID_SYNC, type HybridSyncI18n } from '../../../i18n/hybrid-sync.i18n';
 import {
   formatBookFormatsLabel,
   translateBookFormat,
@@ -138,9 +144,21 @@ export class BookDetailModalComponent implements OnDestroy {
   protected readonly lendBorrowerDraft = signal<string>('');
   protected readonly lendDateDraft = signal<string>(formatLocalIsoDate());
   protected readonly lendNotesDraft = signal<string>('');
+  private readonly dismissedHybridSyncKey = signal<string | null>(null);
+  private readonly enHybridSync = signal<HybridSyncI18n | null>(null);
+  protected readonly hybridSyncCopy = computed<HybridSyncI18n>(() =>
+    this.i18n.locale() === 'en' ? (this.enHybridSync() ?? ES_HYBRID_SYNC) : ES_HYBRID_SYNC
+  );
 
   constructor() {
     this.uiState.acquireScrollLock();
+    effect(() => {
+      if (this.i18n.locale() === 'en' && !this.enHybridSync()) {
+        void import('../../../i18n/hybrid-sync.en.i18n').then((m) =>
+          this.enHybridSync.set(m.EN_HYBRID_SYNC)
+        );
+      }
+    });
     this.destroyRef.onDestroy(() => {
       if (this.closeTimerId !== null) {
         clearTimeout(this.closeTimerId);
@@ -227,6 +245,82 @@ export class BookDetailModalComponent implements OnDestroy {
         : null;
     return { percent, projectedPage };
   });
+
+  protected readonly hybridSyncSuggestion = computed(() => {
+    const currentBook = this.book();
+    if (!currentBook) {
+      return null;
+    }
+    const suggestion = resolveBookHybridSyncSuggestion(currentBook);
+    if (!suggestion) {
+      return null;
+    }
+    const key = `${currentBook.id}:${suggestion.audiobookFraction}:${currentBook.currentPage}`;
+    return this.dismissedHybridSyncKey() === key ? null : suggestion;
+  });
+
+  protected readonly hybridSyncPromptText = computed(() => {
+    const currentBook = this.book();
+    const suggestion = this.hybridSyncSuggestion();
+    if (!currentBook || !suggestion) {
+      return '';
+    }
+    return this.hybridSyncCopy()
+      .prompt.replace('{percent}', String(suggestion.audiobookPercent))
+      .replace('{page}', String(suggestion.projectedPage))
+      .replace('{total}', String(currentBook.totalPages));
+  });
+
+  protected readonly hybridSyncApplyLabel = computed(() => {
+    const suggestion = this.hybridSyncSuggestion();
+    if (!suggestion) {
+      return '';
+    }
+    return this.hybridSyncCopy().apply.replace('{page}', String(suggestion.projectedPage));
+  });
+
+  protected async applyHybridSyncToBook(): Promise<void> {
+    const currentBook = this.book();
+    const suggestion = this.hybridSyncSuggestion();
+    if (!currentBook || !suggestion) {
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    let nextEbook = currentBook.ebook;
+    if (currentBook.ebook) {
+      const nextFraction = roundFraction4(suggestion.audiobookFraction);
+      const prevFraction = currentBook.ebook.progressFraction ?? 0;
+      const moved = Math.abs(nextFraction - prevFraction) > 0.005;
+      if (moved) {
+        const { lastCfi: _staleCfi, ...rest } = currentBook.ebook;
+        void _staleCfi;
+        nextEbook = {
+          ...rest,
+          progressFraction: nextFraction,
+          syncedFromPhysicalAt: nowIso,
+        };
+      }
+    }
+    const nextBook: Book = {
+      ...currentBook,
+      currentPage: suggestion.projectedPage,
+      ...(nextEbook !== undefined ? { ebook: nextEbook } : {}),
+      updatedAt: nowIso,
+    };
+    await this.booksService.update(currentBook.id, nextBook, { skipUndo: false });
+    this.uiState.showToast(this.hybridSyncCopy().toast);
+  }
+
+  protected dismissHybridSyncSuggestion(): void {
+    const currentBook = this.book();
+    const suggestion = this.hybridSyncSuggestion();
+    if (!currentBook || !suggestion) {
+      return;
+    }
+    this.dismissedHybridSyncKey.set(
+      `${currentBook.id}:${suggestion.audiobookFraction}:${currentBook.currentPage}`
+    );
+  }
 
   protected readonly bookQuotes = computed<ReadingAnnotation[]>(() => {
     const id = this.bookId();

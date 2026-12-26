@@ -638,4 +638,72 @@ describe('BookDetailModalComponent', () => {
     expect(closedSpy).toHaveBeenCalledTimes(1);
     expect(navSpy).toHaveBeenCalledWith(['/listen', sampleBook.id]);
   });
+
+  it('offers non-destructive audiobook-to-book sync without creating reading logs', async () => {
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: ReturnType<typeof signal<Book[]>>;
+      update: ReturnType<typeof vi.fn>;
+    };
+    const logService = TestBed.inject(ReadingLogService);
+    const logsBefore = logService.readingLogs().length;
+    booksService.update.mockClear();
+
+    booksService.books.set([
+      {
+        ...sampleBook,
+        totalPages: 400,
+        currentPage: 40,
+        audiobook: {
+          format: 'm4b',
+          totalDurationSeconds: 1000,
+          totalSizeBytes: 50 * 1024 * 1024,
+          trackCount: 1,
+          uploadedAt: '2026-12-01T00:00:00.000Z',
+          positionSeconds: 500,
+          progressFraction: 0.5,
+        },
+        ebook: {
+          format: 'epub',
+          fileName: 'dune.epub',
+          sizeBytes: 2048,
+          uploadedAt: '2026-12-01T00:00:00.000Z',
+          progressFraction: 0.1,
+          lastCfi: 'epubcfi(/6/2)',
+        },
+      },
+    ]);
+
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const banner = root.querySelector('[data-testid="detail-hybrid-sync-banner"]');
+    expect(banner).not.toBeNull();
+    expect(banner?.textContent).toContain('50%');
+    expect(banner?.textContent).toContain('200');
+
+    (
+      root.querySelector('[data-testid="detail-hybrid-sync-apply-btn"]') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    expect(booksService.update).toHaveBeenCalledWith(
+      sampleBook.id,
+      expect.objectContaining({
+        currentPage: 200,
+        ebook: expect.objectContaining({
+          progressFraction: 0.5,
+        }),
+      }),
+      { skipUndo: false }
+    );
+    expect(logService.readingLogs().length).toBe(logsBefore);
+
+    (
+      root.querySelector('[data-testid="detail-hybrid-sync-dismiss-btn"]') as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    expect(root.querySelector('[data-testid="detail-hybrid-sync-banner"]')).toBeNull();
+  });
 });

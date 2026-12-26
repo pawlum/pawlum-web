@@ -102,6 +102,7 @@ export const EN_DASHBOARD: DashboardI18n = {
     noRecentActivity: 'No reading sessions logged yet.',
     pagesReadBadge: 'pages',
     minutesBadge: 'min.',
+    audiobookBadge: 'Audiobook',
     editGoalModalTitle: 'Set Annual Goals',
     targetBooksInputLabel: 'Target books',
     targetPagesInputLabel: 'Target pages',

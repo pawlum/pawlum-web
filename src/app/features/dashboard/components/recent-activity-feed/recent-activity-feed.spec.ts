@@ -114,4 +114,30 @@ describe('RecentActivityFeedComponent', () => {
 
     expect(viewAllSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('renders audiobook sessions with Headphones badge, duration, and decimal % without +0 págs', () => {
+    const audioLog: ReadingLog = {
+      id: 'audio-b-1-2026-03-12',
+      bookId: 'b-1',
+      date: '2026-03-12',
+      pagesRead: 0,
+      timeSpentMinutes: 42,
+      source: 'audiobook',
+      progressPercentDelta: 6.75,
+      createdAt: '2026-03-12T10:00:00.000Z',
+    };
+    fixture.componentRef.setInput('books', sampleBooks);
+    fixture.componentRef.setInput('logs', [audioLog, ...sampleLogs]);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const audioBadge = root.querySelector('[data-testid="recent-activity-audiobook-badge"]');
+    expect(audioBadge?.textContent).toContain('42');
+    expect(root.textContent).not.toContain('+0 págs.');
+    const pctBadges = Array.from(
+      root.querySelectorAll('[data-testid="recent-activity-percent-badge"]')
+    ).map((el) => el.textContent?.trim());
+    expect(pctBadges.some((txt) => txt?.includes('6,75%') || txt?.includes('6.75%'))).toBe(true);
+    expect(pctBadges.length).toBe(3);
+  });
 });

@@ -16,6 +16,9 @@ export interface AudiobookFormatSyncPrompt {
   source: 'ebook' | 'physical';
   fraction: number;
   percent: number;
+  targetSeconds: number;
+  currentSeconds: number;
+  currentPercent: number;
 }
 
 export type SleepTimerMode = 'off' | 'minutes' | 'end-of-chapter';

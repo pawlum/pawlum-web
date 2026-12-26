@@ -145,4 +145,33 @@ describe('DayActivityModalComponent', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(closedSpy).toHaveBeenCalledTimes(2);
   });
+
+  it('renders audiobook duration and decimal % badge without +0 págs, plus decimal % for reading sessions', () => {
+    const audioLog: ReadingLog = {
+      id: 'audio-book-1-2026-03-15',
+      bookId: 'book-1',
+      date: '2026-03-15T22:00',
+      pagesRead: 0,
+      timeSpentMinutes: 35,
+      source: 'audiobook',
+      progressPercentDelta: 4.5,
+      createdAt: '2026-03-15T22:00:00.000Z',
+    };
+    const fixture = TestBed.createComponent(DayActivityModalComponent);
+    fixture.componentRef.setInput('dateIso', '2026-03-15');
+    fixture.componentRef.setInput('logs', [audioLog, ...sampleLogs]);
+    fixture.componentRef.setInput('books', sampleBooks);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const audioBadge = el.querySelector('[data-testid="day-activity-audiobook-badge"]');
+    expect(audioBadge?.textContent).toContain('35 min');
+    expect(el.textContent).not.toContain('+0 págs.');
+
+    const pctTexts = Array.from(
+      el.querySelectorAll('[data-testid="day-activity-percent-badge"]')
+    ).map((node) => node.textContent?.trim() ?? '');
+    expect(pctTexts.some((txt) => txt.includes('4,50%') || txt.includes('4.50%'))).toBe(true);
+    expect(pctTexts.some((txt) => txt.includes('9,00%') || txt.includes('9.00%'))).toBe(true);
+  });
 });

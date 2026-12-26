@@ -14,6 +14,7 @@ import {
 import {
   LucideClock,
   LucideDynamicIcon,
+  LucideHeadphones,
   LucidePencil,
   LucideRotateCcw,
   LucideSearch,
@@ -27,6 +28,11 @@ import { formatLocalizedDate, formatLocalizedNumber } from '@core/utils/date-for
 import { Book, ReadingLog } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
+import {
+  computeReadingLogPercentDelta,
+  formatPercentDeltaLabel,
+  isAudiobookReadingLog,
+} from '@domain/books/utils/audiobook-sync.utils';
 import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
 import { ResolveCoverPipe } from '@shared/pipes/resolve-cover.pipe';
 
@@ -37,6 +43,8 @@ export interface SessionHistoryRow {
   coverUrl?: string;
   formattedDate: string;
   hasBook: boolean;
+  isAudiobook: boolean;
+  percentDeltaLabel: string | null;
 }
 
 const BATCH_SIZE = 50;
@@ -70,6 +78,7 @@ export class ReadingSessionsHistoryModalComponent {
   readonly bookSelected = output<string>();
 
   protected readonly ClockIcon = LucideClock;
+  protected readonly HeadphonesIcon = LucideHeadphones;
   protected readonly CloseIcon = LucideX;
   protected readonly SearchIcon = LucideSearch;
   protected readonly PencilIcon = LucidePencil;
@@ -198,6 +207,7 @@ export class ReadingSessionsHistoryModalComponent {
 
     return logs.map((log) => {
       const book = booksMap.get(log.bookId);
+      const percentDelta = computeReadingLogPercentDelta(log, book?.totalPages);
       return {
         log,
         bookTitle: book?.title || unknownBook,
@@ -205,6 +215,9 @@ export class ReadingSessionsHistoryModalComponent {
         coverUrl: book?.coverUrl,
         formattedDate: formatLocalizedDate(log.date, true, locale),
         hasBook: book !== undefined,
+        isAudiobook: isAudiobookReadingLog(log),
+        percentDeltaLabel:
+          percentDelta !== null ? formatPercentDeltaLabel(percentDelta, locale) : null,
       };
     });
   });

@@ -10,10 +10,21 @@ import {
   viewChild,
 } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
-import { LucideBookOpen, LucideIconComponent, LucideX } from '@core/icons/lucide-icons';
+import {
+  LucideBookOpen,
+  LucideDynamicIcon,
+  LucideHeadphones,
+  LucideIconComponent,
+  LucideX,
+} from '@core/icons/lucide-icons';
 import { UiStateService } from '@core/services/ui-state.service';
 import { formatLocalizedDate, formatLocalizedNumber } from '@core/utils/date-formatter';
 import type { Book, ReadingLog } from '@domain/books/models/book.model';
+import {
+  computeReadingLogPercentDelta,
+  formatPercentDeltaLabel,
+  isAudiobookReadingLog,
+} from '@domain/books/utils/audiobook-sync.utils';
 import { ResolveCoverPipe } from '@shared/pipes/resolve-cover.pipe';
 
 const ISO_DATE_PREFIX_RE = /^(\d{4}-\d{2}-\d{2})/;
@@ -31,12 +42,14 @@ export interface DayActivitySessionEntry {
   book: Book | undefined;
   pages: number;
   minutes: number;
+  isAudiobook: boolean;
+  percentDeltaLabel: string | null;
 }
 
 @Component({
   selector: 'app-day-activity-modal',
   standalone: true,
-  imports: [LucideIconComponent, ResolveCoverPipe],
+  imports: [LucideDynamicIcon, LucideIconComponent, ResolveCoverPipe],
   templateUrl: './day-activity-modal.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -58,6 +71,7 @@ export class DayActivityModalComponent implements OnDestroy {
 
   protected readonly iconX = LucideX;
   protected readonly iconBookOpen = LucideBookOpen;
+  protected readonly iconHeadphones = LucideHeadphones;
 
   constructor() {
     this.uiState.acquireScrollLock();
@@ -85,12 +99,14 @@ export class DayActivityModalComponent implements OnDestroy {
   protected readonly dayEntries = computed<DayActivitySessionEntry[]>(() => {
     const targetDate = this.dateIso();
     const bookMap = this.booksById();
+    const locale = this.i18n.intlLocale();
     const matching: DayActivitySessionEntry[] = [];
 
     for (const log of this.logs()) {
       if (extractDateKey(log.date) !== targetDate) {
         continue;
       }
+      const book = bookMap.get(log.bookId);
       const pages = Number.isFinite(log.pagesRead) && log.pagesRead > 0 ? log.pagesRead : 0;
       const minutes =
         log.timeSpentMinutes !== undefined &&
@@ -98,11 +114,15 @@ export class DayActivityModalComponent implements OnDestroy {
         log.timeSpentMinutes > 0
           ? log.timeSpentMinutes
           : 0;
+      const percentDelta = computeReadingLogPercentDelta(log, book?.totalPages);
       matching.push({
         log,
-        book: bookMap.get(log.bookId),
+        book,
         pages,
         minutes,
+        isAudiobook: isAudiobookReadingLog(log),
+        percentDeltaLabel:
+          percentDelta !== null ? formatPercentDeltaLabel(percentDelta, locale) : null,
       });
     }
 

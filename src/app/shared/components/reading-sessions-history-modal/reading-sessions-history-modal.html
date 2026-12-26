@@ -246,14 +246,35 @@
                     <div
                       class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] tabular-nums"
                     >
-                      <span
-                        class="inline-flex items-center rounded-md bg-accent-soft px-1.5 py-0.5 font-bold text-accent-soft-text"
-                      >
-                        +{{ row.log.pagesRead }} {{ t().pagesBadge }}
-                      </span>
-                      @if (row.log.timeSpentMinutes) {
-                        <span class="rounded-md bg-surface-subtle px-1.5 py-0.5 text-ink-secondary">
-                          {{ row.log.timeSpentMinutes }} {{ t().minutesUnit }}
+                      @if (row.isAudiobook) {
+                        <span
+                          data-testid="session-row-audiobook-badge"
+                          [attr.aria-label]="t().audiobookBadge"
+                          class="inline-flex items-center gap-1 rounded-md bg-accent-soft px-1.5 py-0.5 font-bold text-accent-soft-text"
+                        >
+                          <svg [lucideIcon]="HeadphonesIcon" size="12" aria-hidden="true"></svg>
+                          <span>{{ row.log.timeSpentMinutes ?? 0 }} {{ t().minutesUnit }}</span>
+                        </span>
+                      } @else {
+                        <span
+                          class="inline-flex items-center rounded-md bg-accent-soft px-1.5 py-0.5 font-bold text-accent-soft-text"
+                        >
+                          +{{ row.log.pagesRead }} {{ t().pagesBadge }}
+                        </span>
+                        @if (row.log.timeSpentMinutes) {
+                          <span
+                            class="rounded-md bg-surface-subtle px-1.5 py-0.5 text-ink-secondary"
+                          >
+                            {{ row.log.timeSpentMinutes }} {{ t().minutesUnit }}
+                          </span>
+                        }
+                      }
+                      @if (row.percentDeltaLabel; as deltaLabel) {
+                        <span
+                          data-testid="session-row-percent-badge"
+                          class="rounded-md bg-surface-subtle px-1.5 py-0.5 text-[10px] font-semibold text-ink-secondary"
+                        >
+                          {{ deltaLabel }}
                         </span>
                       }
                       <span class="text-ink-muted">{{ row.formattedDate }}</span>
@@ -285,14 +306,35 @@
                     <div
                       class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] tabular-nums"
                     >
-                      <span
-                        class="inline-flex items-center rounded-md bg-accent-soft px-1.5 py-0.5 font-bold text-accent-soft-text"
-                      >
-                        +{{ row.log.pagesRead }} {{ t().pagesBadge }}
-                      </span>
-                      @if (row.log.timeSpentMinutes) {
-                        <span class="rounded-md bg-surface-subtle px-1.5 py-0.5 text-ink-secondary">
-                          {{ row.log.timeSpentMinutes }} {{ t().minutesUnit }}
+                      @if (row.isAudiobook) {
+                        <span
+                          data-testid="session-row-audiobook-badge"
+                          [attr.aria-label]="t().audiobookBadge"
+                          class="inline-flex items-center gap-1 rounded-md bg-accent-soft px-1.5 py-0.5 font-bold text-accent-soft-text"
+                        >
+                          <svg [lucideIcon]="HeadphonesIcon" size="12" aria-hidden="true"></svg>
+                          <span>{{ row.log.timeSpentMinutes ?? 0 }} {{ t().minutesUnit }}</span>
+                        </span>
+                      } @else {
+                        <span
+                          class="inline-flex items-center rounded-md bg-accent-soft px-1.5 py-0.5 font-bold text-accent-soft-text"
+                        >
+                          +{{ row.log.pagesRead }} {{ t().pagesBadge }}
+                        </span>
+                        @if (row.log.timeSpentMinutes) {
+                          <span
+                            class="rounded-md bg-surface-subtle px-1.5 py-0.5 text-ink-secondary"
+                          >
+                            {{ row.log.timeSpentMinutes }} {{ t().minutesUnit }}
+                          </span>
+                        }
+                      }
+                      @if (row.percentDeltaLabel; as deltaLabel) {
+                        <span
+                          data-testid="session-row-percent-badge"
+                          class="rounded-md bg-surface-subtle px-1.5 py-0.5 text-[10px] font-semibold text-ink-secondary"
+                        >
+                          {{ deltaLabel }}
                         </span>
                       }
                       <span class="text-ink-muted">{{ row.formattedDate }}</span>

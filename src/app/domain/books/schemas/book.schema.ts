@@ -42,18 +42,27 @@ export const SeriesInfoSchema = z.object({
 });
 
 const ISO_DATE_STRING_REGEX = /^\d{4}-\d{2}-\d{2}(?:T.*)?$/;
+const ID_128 = z.string().min(1).max(128);
+const REQ_64 = z.string().min(1).max(64);
+const ISO_DATE = z.string().min(10).max(64).regex(ISO_DATE_STRING_REGEX);
+const ISO_DATE_OPT = ISO_DATE.optional();
+
+const OPT_STR_300 = z.string().max(300).optional();
+const OPT_RATING = z.number().min(0).max(10).optional();
+const OPT_WORDS = z.number().min(0).max(100_000_000).optional();
+const OPT_CHAPTER = z.number().min(0).max(50_000).optional();
 
 export const BookReadSessionSchema = z.object({
-  id: z.string().min(1).max(128),
-  startDate: z.string().min(10).max(64).regex(ISO_DATE_STRING_REGEX).optional(),
-  finishDate: z.string().min(10).max(64).regex(ISO_DATE_STRING_REGEX),
-  rating: z.number().min(0).max(10).optional(),
+  id: ID_128,
+  startDate: ISO_DATE_OPT,
+  finishDate: ISO_DATE,
+  rating: OPT_RATING,
   notes: z.string().max(2_000).optional(),
 });
 
 export const BookLoanInfoSchema = z.object({
   borrower: z.string().trim().min(1).max(120),
-  lentDate: z.string().min(10).max(64).regex(ISO_DATE_STRING_REGEX),
+  lentDate: ISO_DATE,
   notes: z.string().max(1_000).optional(),
 });
 
@@ -78,7 +87,7 @@ export function isSafeCoverUrl(url: string): boolean {
 
 export const BookSchema = z
   .object({
-    id: z.string().min(1).max(128),
+    id: ID_128,
     isbn: z.string().max(32).optional(),
     asin: z.string().trim().min(1).max(20).optional(),
     title: z.string().min(1).max(500),
@@ -97,17 +106,17 @@ export const BookSchema = z
     literaryCategory: LiteraryCategorySchema.optional(),
     totalPages: z.number().int().min(1, 'totalPages must be at least 1').max(100_000),
     currentPage: z.number().int().min(0).max(100_000),
-    totalWords: z.number().min(0).max(100_000_000).optional(),
+    totalWords: OPT_WORDS,
     totalCharacters: z.number().min(0).max(500_000_000).optional(),
-    currentWords: z.number().min(0).max(100_000_000).optional(),
-    totalChapters: z.number().min(0).max(50_000).optional(),
-    currentChapter: z.number().min(0).max(50_000).optional(),
+    currentWords: OPT_WORDS,
+    totalChapters: OPT_CHAPTER,
+    currentChapter: OPT_CHAPTER,
     status: BookStatusSchema,
-    discardReason: z.string().max(300).optional(),
+    discardReason: OPT_STR_300,
     ownershipStatus: BookOwnershipStatusSchema.optional(),
     purchasePrice: z.number().min(0).max(1_000_000).optional(),
     purchaseCurrency: z.string().trim().toUpperCase().regex(PURCHASE_CURRENCY_REGEX).optional(),
-    purchaseDate: z.string().min(10).max(64).regex(ISO_DATE_STRING_REGEX).optional(),
+    purchaseDate: ISO_DATE_OPT,
     format: z.union([BookFormatSchema, z.string().max(100)]).optional(),
     formats: z
       .array(z.union([BookFormatSchema, z.string().max(100)]))
@@ -120,7 +129,7 @@ export const BookSchema = z
       .max(500_000)
       .refine(isSafeCoverUrl, { message: 'Unsupported or unsafe cover URL scheme' })
       .optional(),
-    rating: z.number().min(0).max(10).optional(),
+    rating: OPT_RATING,
     genre: z.array(z.string().max(100)).max(30).optional(),
     shelves: z.array(z.string().min(1).max(60)).max(20).optional(),
     loan: BookLoanInfoSchema.optional(),
@@ -131,22 +140,28 @@ export const BookSchema = z
     ebook: EbookSummarySchema.optional(),
     audiobook: AudiobookSummarySchema.optional(),
     readHistory: z.array(BookReadSessionSchema).max(50).optional(),
-    createdAt: z.string().min(1).max(64),
-    updatedAt: z.string().min(1).max(64),
+    createdAt: REQ_64,
+    updatedAt: REQ_64,
   })
   .refine((data) => data.currentPage <= data.totalPages, {
     message: 'currentPage cannot exceed totalPages',
     path: ['currentPage'],
   });
 
+const OPTIONAL_FRACTION_SCHEMA = z.number().min(0).max(1).optional();
+
 export const ReadingLogSchema = z.object({
-  id: z.string().min(1).max(128),
-  bookId: z.string().min(1).max(128),
-  date: z.string().min(1).max(64),
+  id: ID_128,
+  bookId: ID_128,
+  date: REQ_64,
   pagesRead: z.number().min(0).max(100_000),
   timeSpentMinutes: z.number().min(0).max(10_080).optional(),
   notes: z.string().max(5_000).optional(),
-  createdAt: z.string().min(1).max(64),
+  source: z.enum(['manual', 'ebook', 'audiobook']).optional(),
+  progressPercentDelta: z.number().min(0).max(100).optional(),
+  startFraction: OPTIONAL_FRACTION_SCHEMA,
+  endFraction: OPTIONAL_FRACTION_SCHEMA,
+  createdAt: REQ_64,
 });
 
 /**

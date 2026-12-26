@@ -29,6 +29,9 @@ export interface AudiobookSummary {
   narrator?: string;
   uploadedAt: string;
   positionSeconds?: number;
+  previousPositionSeconds?: number;
+  previousPositionSavedAt?: string;
+  progressFraction?: number;
   playbackRate?: number;
   chaptersCount?: number;
   bookmarksCount?: number;

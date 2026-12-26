@@ -488,12 +488,24 @@ describe('AudiobookPlayerService', () => {
     });
 
     await player.loadBook('book-1', false);
-    expect(player.formatSyncPrompt()).toEqual({ source: 'ebook', fraction: 0.5, percent: 50 });
+    expect(player.formatSyncPrompt()).toEqual({
+      source: 'ebook',
+      fraction: 0.5,
+      percent: 50,
+      targetSeconds: 110,
+      currentSeconds: 0,
+      currentPercent: 0,
+    });
     expect((await booksService.getById('book-1'))?.status).toBe('pending');
 
     await player.syncFromReferencePosition();
-    await vi.waitFor(() => expect(player.currentGlobalSeconds()).toBe(110));
-    expect(player.formatSyncPrompt()).toBeNull();
+    await vi.waitFor(async () => {
+      expect(player.currentGlobalSeconds()).toBe(110);
+      expect(player.formatSyncPrompt()).toBeNull();
+      expect(player.previousPositionSeconds()).toBe(0);
+      expect(audiobookStorage.getMetadata('book-1')?.previousPositionSeconds).toBe(0);
+      expect((await booksService.getById('book-1'))?.audiobook?.previousPositionSeconds).toBe(0);
+    });
 
     await player.play();
     vi.advanceTimersByTime(120_000);
@@ -507,10 +519,12 @@ describe('AudiobookPlayerService', () => {
       expect(updated?.ebook?.progressFraction).toBe(0.5);
     });
 
-    const logs = await readingLogService.getByBookId('book-1');
-    expect(logs).toHaveLength(1);
-    expect(logs[0].timeSpentMinutes).toBe(2);
-    expect(logs[0].pagesRead).toBe(0);
+    await vi.waitFor(async () => {
+      const logs = await readingLogService.getByBookId('book-1');
+      expect(logs).toHaveLength(1);
+      expect(logs[0].timeSpentMinutes).toBe(2);
+      expect(logs[0].pagesRead).toBe(0);
+    });
 
     // Seek to last track and complete playback
     await player.seekToGlobalSeconds(200);
@@ -523,6 +537,38 @@ describe('AudiobookPlayerService', () => {
       expect(finished?.totalPages).toBe(500);
       expect(finished?.currentPage).toBe(500);
       expect(notifySpy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('saves previousPositionSeconds on format sync, reverts accurately, and supports dismiss', async () => {
+    const { bundle } = await seedBookAndBundle({
+      status: 'reading',
+      totalPages: 400,
+      currentPage: 200,
+    });
+    await audiobookStorage.updateMetadata({ ...bundle.metadata, positionSeconds: 44 });
+
+    await player.loadBook('book-1', false);
+    expect(player.currentGlobalSeconds()).toBe(44);
+    expect(player.formatSyncPrompt()?.targetSeconds).toBe(110);
+
+    await player.syncFromReferencePosition();
+    await vi.waitFor(() => expect(player.currentGlobalSeconds()).toBe(110));
+    expect(player.previousPositionSeconds()).toBe(44);
+
+    await player.revertToPreviousPosition();
+    await vi.waitFor(() => expect(player.currentGlobalSeconds()).toBe(44));
+    expect(player.previousPositionSeconds()).toBeNull();
+    expect(audiobookStorage.getMetadata('book-1')?.previousPositionSeconds).toBeUndefined();
+
+    // Also test dismissPreviousPosition
+    await player.loadBook('book-1', false);
+    await player.syncFromReferencePosition();
+    expect(player.previousPositionSeconds()).toBe(44);
+    player.dismissPreviousPosition();
+    await vi.waitFor(() => {
+      expect(player.previousPositionSeconds()).toBeNull();
+      expect(audiobookStorage.getMetadata('book-1')?.previousPositionSeconds).toBeUndefined();
     });
   });
 });

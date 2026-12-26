@@ -160,6 +160,7 @@ describe('audiobook-playback.utils', () => {
       narrator: 'Narrator Name',
       uploadedAt: '2026-12-25T10:00:00Z',
       positionSeconds: 120,
+      progressFraction: 0.2,
       playbackRate: 1.5,
       chaptersCount: 3,
       bookmarksCount: 3,

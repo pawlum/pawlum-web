@@ -263,4 +263,32 @@ describe('ReadingSessionsHistoryModalComponent', () => {
       fixture.nativeElement.querySelectorAll('[data-testid="session-row-book-btn"]').length
     ).toBe(3);
   });
+
+  it('renders audiobook badge with duration and decimal % without +0 págs', () => {
+    logsSignal.set([
+      {
+        id: 'audio-b1-2026-03-12',
+        bookId: 'b1',
+        date: '2026-03-12',
+        pagesRead: 0,
+        timeSpentMinutes: 28,
+        source: 'audiobook',
+        progressPercentDelta: 5.25,
+        createdAt: '2026-03-12T10:00:00.000Z',
+      },
+      makeLog('l1', 'b1', '2026-03-10T20:00', 40, 50),
+    ]);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const audioBadge = el.querySelector('[data-testid="session-row-audiobook-badge"]');
+    expect(audioBadge?.textContent).toContain('28 min');
+    expect(el.textContent).not.toContain('+0 págs.');
+
+    const pctTexts = Array.from(
+      el.querySelectorAll('[data-testid="session-row-percent-badge"]')
+    ).map((node) => node.textContent?.trim() ?? '');
+    expect(pctTexts.some((txt) => txt.includes('5,25%') || txt.includes('5.25%'))).toBe(true);
+    expect(pctTexts.some((txt) => txt.includes('10,00%') || txt.includes('10.00%'))).toBe(true);
+  });
 });

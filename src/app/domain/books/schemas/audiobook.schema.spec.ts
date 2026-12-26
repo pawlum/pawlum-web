@@ -97,6 +97,20 @@ describe('audiobook.schema', () => {
     };
 
     expect(AudiobookSummarySchema.safeParse(validSummary).success).toBe(true);
+    expect(
+      AudiobookSummarySchema.safeParse({
+        ...validSummary,
+        previousPositionSeconds: 600,
+        previousPositionSavedAt: '2026-12-25T10:30:00.000Z',
+        progressFraction: 0.3333,
+      }).success
+    ).toBe(true);
+    expect(
+      AudiobookSummarySchema.safeParse({ ...validSummary, previousPositionSeconds: -1 }).success
+    ).toBe(false);
+    expect(
+      AudiobookSummarySchema.safeParse({ ...validSummary, progressFraction: 1.2 }).success
+    ).toBe(false);
     expect(AudiobookSummarySchema.safeParse({ ...validSummary, trackCount: 0 }).success).toBe(
       false
     );

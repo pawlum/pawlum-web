@@ -139,6 +139,32 @@ describe('AudiobookSessionTrackerService', () => {
       const logs = await readingLogService.getByBookId('book-checkpoint-1');
       expect(logs).toHaveLength(1);
       expect(logs[0].timeSpentMinutes).toBe(1);
+      expect(logs[0].source).toBe('audiobook');
+    });
+  });
+
+  it('tracks source: audiobook and accumulates progressPercentDelta without counting seeks', async () => {
+    tracker.startOrResume('book-delta-1', { positionSeconds: 100, totalDurationSeconds: 1000 });
+    tracker.updatePosition(160, 1000); // +6.00%
+    vi.advanceTimersByTime(60_000);
+    await tracker.pause();
+
+    // Jump to 700s while paused/seeking — must NOT count +54%
+    tracker.startOrResume('book-delta-1', { positionSeconds: 700, totalDurationSeconds: 1000 });
+    tracker.syncPositionAnchor(700, 1000);
+    tracker.updatePosition(725, 1000); // +2.50%
+    vi.advanceTimersByTime(60_000);
+    await tracker.stop();
+
+    await vi.waitFor(async () => {
+      const logs = await readingLogService.getByBookId('book-delta-1');
+      expect(logs).toHaveLength(1);
+      expect(logs[0].source).toBe('audiobook');
+      expect(logs[0].pagesRead).toBe(0);
+      expect(logs[0].timeSpentMinutes).toBe(2);
+      expect(logs[0].progressPercentDelta).toBe(8.5);
+      expect(logs[0].startFraction).toBe(0.1);
+      expect(logs[0].endFraction).toBe(0.725);
     });
   });
 });
