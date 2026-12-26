@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- _None — **Phase 35 (35A + 35B)** is complete under `v3.6.0`. Next up: dedicated **Pre-Release Performance, Bundle & Hardening Sweep** (`.agents/skills/periodic-project-hardening/SKILL.md`) before releasing `v3.6.0` publicly on `main`._
+- [ ] **[Phase 35C: Unified Bottom-Sheet & Side-Drawer Modal System](tasks/phase-35/phase-35c-unified-modal-sheets-and-side-drawers/index.md)** — _Planned (`v3.6.0` shared release, before Pre-Release Performance & Hardening Sweep)_ (Shared GPU CSS sheet/drawer system in `src/styles/sheets.css`, `SheetPresentationService` with `auto` opposite-dock + `/settings?tab=general` `auto | right | left` override, 4 large modals as desktop Side Drawers / mobile tall Bottom Sheets, 22 small & medium modals unified as Bottom Sheets, and multi-viewport Playwright E2E coverage).
 
 ---
 
