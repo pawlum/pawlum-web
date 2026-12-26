@@ -3,6 +3,7 @@
     'modal-backdrop fixed inset-0 z-50 flex bg-black/55 p-0 backdrop-blur-xs ' +
     sheetPresentation.drawerBackdropClass()
   "
+  [class.sheet-backdrop--closing]="isClosing()"
   role="dialog"
   aria-modal="true"
   aria-labelledby="saga-detail-modal-title"
@@ -134,7 +135,7 @@
           <button
             #closeButton
             type="button"
-            (click)="closed.emit()"
+            (click)="requestClose()"
             [attr.aria-label]="i18n.t().common.close"
             class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
           >

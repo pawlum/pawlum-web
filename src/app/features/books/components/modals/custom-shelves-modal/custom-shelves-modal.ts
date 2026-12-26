@@ -24,6 +24,7 @@ import {
 import { I18nService } from '@core/i18n/i18n.service';
 import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
 import { UiStateService } from '@core/services/ui-state.service';
+import { createSheetCloseController } from '@core/utils/sheet-close.utils';
 import { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import {
@@ -60,6 +61,8 @@ export class CustomShelvesModalComponent {
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly uiState = inject(UiStateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly closeController = createSheetCloseController();
+  protected readonly isClosing = this.closeController.isClosing;
   protected readonly i18n = inject(I18nService);
 
   private readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
@@ -168,7 +171,9 @@ export class CustomShelvesModalComponent {
   }
 
   protected close(): void {
-    this.closed.emit();
+    this.closeController.close(() => {
+      this.closed.emit();
+    });
   }
 
   protected selectShelf(name: string): void {

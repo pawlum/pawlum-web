@@ -210,6 +210,7 @@ describe('SagaDetailModalComponent', () => {
   });
 
   it('emits closed on Escape key and backdrop click, but not on inner panel click', () => {
+    vi.useFakeTimers();
     const closedSpy = vi.fn();
     component.closed.subscribe(closedSpy);
 
@@ -219,9 +220,15 @@ describe('SagaDetailModalComponent', () => {
 
     const backdrop = fixture.nativeElement.querySelector('.modal-backdrop') as HTMLElement;
     backdrop.click();
+    fixture.detectChanges();
+    expect(backdrop.classList.contains('sheet-backdrop--closing')).toBe(true);
+    expect(closedSpy).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(180);
     expect(closedSpy).toHaveBeenCalledTimes(1);
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    vi.advanceTimersByTime(180);
     expect(closedSpy).toHaveBeenCalledTimes(2);
   });
 
@@ -839,15 +846,18 @@ describe('SagaDetailModalComponent', () => {
   });
 
   it('ignores Escape when BookCreateModal is open on top of SagaDetailModal', () => {
+    vi.useFakeTimers();
     const closedSpy = vi.fn();
     component.closed.subscribe(closedSpy);
 
     isCreateModalOpenSig.set(true);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    vi.advanceTimersByTime(180);
     expect(closedSpy).not.toHaveBeenCalled();
 
     isCreateModalOpenSig.set(false);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    vi.advanceTimersByTime(180);
     expect(closedSpy).toHaveBeenCalledTimes(1);
   });
 });

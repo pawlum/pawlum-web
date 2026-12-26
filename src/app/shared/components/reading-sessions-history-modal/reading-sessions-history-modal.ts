@@ -25,6 +25,7 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { EN_SESSIONS_HISTORY, ES_SESSIONS_HISTORY } from '@core/i18n/domains/sessions-history.i18n';
 import { UiStateService } from '@core/services/ui-state.service';
 import { formatLocalizedDate, formatLocalizedNumber } from '@core/utils/date-formatter';
+import { createSheetCloseController } from '@core/utils/sheet-close.utils';
 import { Book, ReadingLog } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
@@ -65,6 +66,8 @@ export class ReadingSessionsHistoryModalComponent {
   private readonly readingLogService = inject(ReadingLogService);
   private readonly uiState = inject(UiStateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly closeController = createSheetCloseController();
+  protected readonly isClosing = this.closeController.isClosing;
   protected readonly i18n = inject(I18nService);
   protected readonly t = computed(
     () => (this.i18n.locale() === 'en' ? EN_SESSIONS_HISTORY : ES_SESSIONS_HISTORY).sessionsHistory
@@ -272,12 +275,16 @@ export class ReadingSessionsHistoryModalComponent {
     });
   }
 
+  protected close(): void {
+    this.closeController.close(() => this.closed.emit());
+  }
+
   protected handleEscape(event: Event): void {
     if (this.suspended()) {
       return;
     }
     event.preventDefault();
-    this.closed.emit();
+    this.close();
   }
 
   protected onSearchChange(value: string): void {

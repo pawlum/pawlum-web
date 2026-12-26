@@ -1,5 +1,6 @@
 <div
   class="modal-backdrop sheet-backdrop fixed inset-0 z-50 flex items-end justify-center bg-stone-950/60 p-0 backdrop-blur-xs dark:bg-black/80"
+  [class.sheet-backdrop--closing]="isClosing()"
   role="dialog"
   aria-modal="true"
   aria-labelledby="custom-shelves-modal-title"

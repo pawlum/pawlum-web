@@ -1,5 +1,6 @@
 <div
   class="sheet-backdrop fixed inset-0 z-50 flex items-end justify-center p-0"
+  [class.sheet-backdrop--closing]="isClosing()"
   role="dialog"
   aria-modal="true"
   aria-labelledby="sessions-history-modal-title"
@@ -10,7 +11,7 @@
     type="button"
     tabindex="-1"
     aria-hidden="true"
-    (click)="closed.emit()"
+    (click)="close()"
     class="absolute inset-0 bg-black/50 backdrop-blur-xs transition-opacity motion-reduce:transition-none"
   ></button>
 
@@ -46,7 +47,7 @@
         #closeBtn
         type="button"
         data-testid="sessions-history-close-btn"
-        (click)="closed.emit()"
+        (click)="close()"
         [attr.aria-label]="t().closeAria"
         class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-transparent text-ink-secondary transition-colors hover:border-subtle hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
       >

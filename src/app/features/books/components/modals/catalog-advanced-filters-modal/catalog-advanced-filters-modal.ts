@@ -23,6 +23,7 @@ import {
 } from '../../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { UiStateService } from '../../../../../core/services/ui-state.service';
+import { createSheetCloseController } from '../../../../../core/utils/sheet-close.utils';
 import { BookFormat } from '@domain/books/models/book.model';
 import {
   CatalogCoverFilter,
@@ -82,6 +83,8 @@ const DEFAULT_GENRE_LIMIT = 8;
 })
 export class CatalogAdvancedFiltersModalComponent implements OnDestroy {
   private readonly uiState = inject(UiStateService);
+  private readonly closeController = createSheetCloseController();
+  protected readonly isClosing = this.closeController.isClosing;
   protected readonly i18n = inject(I18nService);
 
   private readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
@@ -238,7 +241,9 @@ export class CatalogAdvancedFiltersModalComponent implements OnDestroy {
   }
 
   protected close(): void {
-    this.closed.emit();
+    this.closeController.close(() => {
+      this.closed.emit();
+    });
   }
 
   protected onBackdropClick(event: MouseEvent): void {

@@ -1,5 +1,6 @@
 <div
   class="sheet-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs"
+  [class.sheet-backdrop--closing]="isClosing()"
   role="presentation"
   (click)="close()"
 >

@@ -234,31 +234,7 @@
     -ms-overflow-style: none;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    background-image:
-      linear-gradient(to bottom, var(--surface-card), transparent),
-      linear-gradient(to top, var(--surface-card), transparent),
-      radial-gradient(farthest-side at 50% 0, rgb(28 25 23 / 0.1), rgb(28 25 23 / 0)),
-      radial-gradient(farthest-side at 50% 100%, rgb(28 25 23 / 0.1), rgb(28 25 23 / 0));
-    background-position:
-      top center,
-      bottom center,
-      top center,
-      bottom center;
-    background-size:
-      100% 24px,
-      100% 24px,
-      100% 10px,
-      100% 10px;
-    background-repeat: no-repeat;
-    background-attachment: local, local, scroll, scroll;
-  }
-
-  .dark .modal-scroll-area {
-    background-image:
-      linear-gradient(to bottom, var(--surface-card), transparent),
-      linear-gradient(to top, var(--surface-card), transparent),
-      radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 0.45), rgb(0 0 0 / 0)),
-      radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 0.45), rgb(0 0 0 / 0));
+    contain: layout style;
   }
 
   .modal-scroll-area::-webkit-scrollbar {

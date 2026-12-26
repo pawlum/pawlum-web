@@ -21,6 +21,7 @@ import {
   LucideX,
 } from '@core/icons/lucide-icons';
 import { UiStateService } from '@core/services/ui-state.service';
+import { createSheetCloseController } from '@core/utils/sheet-close.utils';
 import { BooksService } from '@domain/books/services/books.service';
 import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
 import {
@@ -48,6 +49,7 @@ const SKIP_VALUE = 'skip';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'sheet-backdrop fixed inset-0 z-50 flex items-end justify-center p-0',
+    '[class.sheet-backdrop--closing]': 'isClosing()',
     '(document:keydown.escape)': 'onEscapeKey($event)',
   },
 })
@@ -57,6 +59,8 @@ export class EreaderImportModalComponent {
   private readonly booksService = inject(BooksService);
   private readonly ereaderImport = inject(EreaderImportService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly closeController = createSheetCloseController();
+  protected readonly isClosing = this.closeController.isClosing;
 
   readonly dialogPanelRef = viewChild<ElementRef<HTMLElement>>('dialogPanel');
   readonly fileInputRef = viewChild<ElementRef<HTMLInputElement>>('fileInput');
@@ -157,7 +161,7 @@ export class EreaderImportModalComponent {
 
   close(): void {
     this.ereaderImport.cancelActiveParsing();
-    this.closed.emit();
+    this.closeController.close(() => this.closed.emit());
   }
 
   openFilePicker(): void {

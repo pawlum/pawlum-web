@@ -5,6 +5,7 @@
     aria-modal="true"
     aria-labelledby="reading-speed-modal-title"
     class="sheet-backdrop fixed inset-0 z-50 flex items-end justify-center p-0"
+    [class.sheet-backdrop--closing]="isClosing()"
   >
     <button
       type="button"

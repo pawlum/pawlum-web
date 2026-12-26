@@ -2,6 +2,7 @@
   <div
     data-testid="book-rating-prompt-backdrop"
     class="modal-backdrop sheet-backdrop fixed inset-0 z-50 flex items-end justify-center bg-stone-950/70 p-0 backdrop-blur-xs dark:bg-black/80"
+    [class.sheet-backdrop--closing]="isClosing()"
     tabindex="-1"
     role="dialog"
     aria-modal="true"

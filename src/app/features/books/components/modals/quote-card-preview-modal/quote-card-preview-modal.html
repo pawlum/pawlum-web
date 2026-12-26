@@ -5,6 +5,7 @@
   aria-labelledby="quote-card-modal-title"
   tabindex="-1"
   class="sheet-backdrop fixed inset-0 z-[60] flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs"
+  [class.sheet-backdrop--closing]="isClosing()"
   (click)="onBackdropClick($event)"
   (keydown.escape)="close()"
 >

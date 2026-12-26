@@ -25,6 +25,7 @@ import {
 import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { CoverBlobService } from '@core/services/cover-blob.service';
 import { UiStateService } from '@core/services/ui-state.service';
+import { createSheetCloseController } from '@core/utils/sheet-close.utils';
 import { Book } from '@domain/books/models/book.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
@@ -70,6 +71,8 @@ export class EntityShareModalComponent {
   private readonly ebookStorage = inject(EbookStorageService);
   private readonly uiState = inject(UiStateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly closeController = createSheetCloseController();
+  protected readonly isClosing = this.closeController.isClosing;
 
   readonly mode = input<'book' | 'saga'>('book');
   readonly book = input<Book | null>(null);
@@ -259,7 +262,7 @@ export class EntityShareModalComponent {
   }
 
   protected close(): void {
-    this.closed.emit();
+    this.closeController.close(() => this.closed.emit());
   }
 
   protected onIncludeSynopsisChange(event: Event): void {

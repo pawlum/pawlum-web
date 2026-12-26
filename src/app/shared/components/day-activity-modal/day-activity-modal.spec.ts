@@ -125,25 +125,33 @@ describe('DayActivityModalComponent', () => {
   });
 
   it('emits closed on Escape key and backdrop click, but not on panel click', () => {
-    const fixture = TestBed.createComponent(DayActivityModalComponent);
-    fixture.componentRef.setInput('dateIso', '2026-03-15');
-    fixture.componentRef.setInput('logs', sampleLogs);
-    fixture.componentRef.setInput('books', sampleBooks);
-    const closedSpy = vi.fn();
-    fixture.componentInstance.closed.subscribe(closedSpy);
-    fixture.detectChanges();
+    vi.useFakeTimers();
+    try {
+      const fixture = TestBed.createComponent(DayActivityModalComponent);
+      fixture.componentRef.setInput('dateIso', '2026-03-15');
+      fixture.componentRef.setInput('logs', sampleLogs);
+      fixture.componentRef.setInput('books', sampleBooks);
+      const closedSpy = vi.fn();
+      fixture.componentInstance.closed.subscribe(closedSpy);
+      fixture.detectChanges();
 
-    const el = fixture.nativeElement as HTMLElement;
-    const panel = el.querySelector('[data-testid="day-activity-panel"]') as HTMLElement;
-    panel.click();
-    expect(closedSpy).not.toHaveBeenCalled();
+      const el = fixture.nativeElement as HTMLElement;
+      const panel = el.querySelector('[data-testid="day-activity-panel"]') as HTMLElement;
+      panel.click();
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).not.toHaveBeenCalled();
 
-    const backdrop = el.querySelector('[data-testid="day-activity-backdrop"]') as HTMLElement;
-    backdrop.click();
-    expect(closedSpy).toHaveBeenCalledTimes(1);
+      const backdrop = el.querySelector('[data-testid="day-activity-backdrop"]') as HTMLElement;
+      backdrop.click();
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).toHaveBeenCalledTimes(1);
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(closedSpy).toHaveBeenCalledTimes(2);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('renders audiobook duration and decimal % badge without +0 págs, plus decimal % for reading sessions', () => {

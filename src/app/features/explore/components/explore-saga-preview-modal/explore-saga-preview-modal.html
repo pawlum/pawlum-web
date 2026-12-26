@@ -1,5 +1,6 @@
 <div
   class="sheet-backdrop fixed inset-0 z-[60] flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs"
+  [class.sheet-backdrop--closing]="isClosing()"
   role="presentation"
   (click)="onBackdropClick($event)"
 >
@@ -70,7 +71,7 @@
         class="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-subtle bg-surface text-ink-secondary transition-colors duration-150 hover:bg-surface-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
         [disabled]="isImporting()"
         [attr.aria-label]="i18n.t().explore.sagaModal.close"
-        (click)="closed.emit()"
+        (click)="close()"
       >
         <svg [lucideIcon]="CloseIcon" [size]="20" stroke-width="2" aria-hidden="true"></svg>
       </button>

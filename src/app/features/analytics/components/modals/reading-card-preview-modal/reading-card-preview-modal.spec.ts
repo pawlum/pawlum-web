@@ -116,16 +116,23 @@ describe('ReadingCardPreviewModalComponent', () => {
   });
 
   it('emits closed when close button is clicked', () => {
-    let closedCount = 0;
-    fixture.componentInstance.closed.subscribe(() => {
-      closedCount += 1;
-    });
+    vi.useFakeTimers();
+    try {
+      let closedCount = 0;
+      fixture.componentInstance.closed.subscribe(() => {
+        closedCount += 1;
+      });
 
-    const el = fixture.nativeElement as HTMLElement;
-    const closeBtn = el.querySelector('[data-testid="reading-card-close"]') as HTMLButtonElement;
-    closeBtn.click();
+      const el = fixture.nativeElement as HTMLElement;
+      const closeBtn = el.querySelector('[data-testid="reading-card-close"]') as HTMLButtonElement;
+      closeBtn.click();
+      expect(closedCount).toBe(0);
 
-    expect(closedCount).toBe(1);
+      vi.advanceTimersByTime(180);
+      expect(closedCount).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('copies formatted summary text and shows inline confirmation badge', async () => {

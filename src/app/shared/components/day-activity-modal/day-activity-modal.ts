@@ -19,6 +19,7 @@ import {
 } from '@core/icons/lucide-icons';
 import { UiStateService } from '@core/services/ui-state.service';
 import { formatLocalizedDate, formatLocalizedNumber } from '@core/utils/date-formatter';
+import { createSheetCloseController } from '@core/utils/sheet-close.utils';
 import type { Book, ReadingLog } from '@domain/books/models/book.model';
 import {
   computeReadingLogPercentDelta,
@@ -59,6 +60,8 @@ export interface DayActivitySessionEntry {
 export class DayActivityModalComponent implements OnDestroy {
   private readonly uiState = inject(UiStateService);
   protected readonly i18n = inject(I18nService);
+  private readonly closeController = createSheetCloseController();
+  protected readonly isClosing = this.closeController.isClosing;
 
   readonly dateIso = input.required<string>();
   readonly logs = input.required<ReadingLog[]>();
@@ -154,16 +157,16 @@ export class DayActivityModalComponent implements OnDestroy {
 
   protected onBackdropClick(event: MouseEvent): void {
     if (event.target === event.currentTarget) {
-      this.closed.emit();
+      this.handleClose();
     }
   }
 
   protected onEscape(): void {
-    this.closed.emit();
+    this.handleClose();
   }
 
   protected handleClose(): void {
-    this.closed.emit();
+    this.closeController.close(() => this.closed.emit());
   }
 
   protected handleBookClick(bookId: string | undefined): void {

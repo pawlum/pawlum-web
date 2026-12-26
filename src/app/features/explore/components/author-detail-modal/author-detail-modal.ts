@@ -29,6 +29,7 @@ import {
 import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { NetworkStatusService } from '@core/services/network-status.service';
 import { UiStateService } from '@core/services/ui-state.service';
+import { createSheetCloseController } from '@core/utils/sheet-close.utils';
 import type { Book, BookStatus } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { normalizeSearchText } from '@domain/books/utils/text-normalization.utils';
@@ -84,6 +85,8 @@ export class AuthorDetailModal implements OnDestroy {
   private readonly uiState = inject(UiStateService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly closeController = createSheetCloseController();
+  protected readonly isClosing = this.closeController.isClosing;
 
   private readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
 
@@ -296,13 +299,19 @@ export class AuthorDetailModal implements OnDestroy {
       this.selectedPreviewBook.set(null);
       return;
     }
-    this.closed.emit();
+    this.close();
   }
 
   protected onBackdropClick(event: Event): void {
     if (event.target === event.currentTarget) {
-      this.closed.emit();
+      this.close();
     }
+  }
+
+  protected close(): void {
+    this.closeController.close(() => {
+      this.closed.emit();
+    });
   }
 
   protected onPhotoError(): void {

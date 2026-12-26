@@ -230,11 +230,13 @@ describe('ReadingSessionsHistoryModalComponent', () => {
     fixture.componentRef.setInput('suspended', true);
     fixture.detectChanges();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    vi.advanceTimersByTime(180);
     expect(closedSpy).not.toHaveBeenCalled();
 
     fixture.componentRef.setInput('suspended', false);
     fixture.detectChanges();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    vi.advanceTimersByTime(180);
     expect(closedSpy).toHaveBeenCalledTimes(1);
   });
 

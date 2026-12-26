@@ -146,17 +146,25 @@ describe('ExploreBookPreviewModal', () => {
   }
 
   it('acquires scroll lock on init, releases on destroy, and closes on Escape', () => {
-    createModal();
-    const closedSpy = vi.fn();
-    component.closed.subscribe(closedSpy);
+    vi.useFakeTimers();
+    try {
+      createModal();
+      const closedSpy = vi.fn();
+      component.closed.subscribe(closedSpy);
 
-    expect(acquireScrollLockSpy).toHaveBeenCalledTimes(1);
+      expect(acquireScrollLockSpy).toHaveBeenCalledTimes(1);
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(closedSpy).toHaveBeenCalledTimes(1);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(closedSpy).not.toHaveBeenCalled();
 
-    fixture.destroy();
-    expect(releaseScrollLockSpy).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).toHaveBeenCalledTimes(1);
+
+      fixture.destroy();
+      expect(releaseScrollLockSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('emits selectAuthor and closes modal when clicking the author link', () => {

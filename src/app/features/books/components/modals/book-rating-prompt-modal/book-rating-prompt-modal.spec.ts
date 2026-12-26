@@ -79,24 +79,38 @@ describe('BookRatingPromptModalComponent', () => {
   });
 
   it('snoozes reminder on "Remind me later"', () => {
-    const spy = vi.spyOn(ratingReminder, 'scheduleLater');
-    const el = fixture.nativeElement as HTMLElement;
-    const laterBtn = el.querySelector<HTMLButtonElement>('[data-testid="rating-prompt-later-btn"]');
+    vi.useFakeTimers();
+    try {
+      const spy = vi.spyOn(ratingReminder, 'scheduleLater');
+      const el = fixture.nativeElement as HTMLElement;
+      const laterBtn = el.querySelector<HTMLButtonElement>(
+        '[data-testid="rating-prompt-later-btn"]'
+      );
 
-    laterBtn?.click();
-    expect(spy).toHaveBeenCalledWith('book-prompt-1');
-    expect(ratingReminder.activePromptBookId()).toBeNull();
+      laterBtn?.click();
+      vi.advanceTimersByTime(180);
+      expect(spy).toHaveBeenCalledWith('book-prompt-1');
+      expect(ratingReminder.activePromptBookId()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('permanently suppresses reminder on "Don\'t ask again"', () => {
-    const spy = vi.spyOn(ratingReminder, 'dismissBook');
-    const el = fixture.nativeElement as HTMLElement;
-    const dismissBtn = el.querySelector<HTMLButtonElement>(
-      '[data-testid="rating-prompt-dismiss-btn"]'
-    );
+    vi.useFakeTimers();
+    try {
+      const spy = vi.spyOn(ratingReminder, 'dismissBook');
+      const el = fixture.nativeElement as HTMLElement;
+      const dismissBtn = el.querySelector<HTMLButtonElement>(
+        '[data-testid="rating-prompt-dismiss-btn"]'
+      );
 
-    dismissBtn?.click();
-    expect(spy).toHaveBeenCalledWith('book-prompt-1');
-    expect(ratingReminder.activePromptBookId()).toBeNull();
+      dismissBtn?.click();
+      vi.advanceTimersByTime(180);
+      expect(spy).toHaveBeenCalledWith('book-prompt-1');
+      expect(ratingReminder.activePromptBookId()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

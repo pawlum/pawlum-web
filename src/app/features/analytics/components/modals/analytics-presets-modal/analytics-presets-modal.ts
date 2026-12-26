@@ -27,6 +27,7 @@ import {
 } from '../../../../../core/models/analytics-layout.model';
 import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
 import { UiStateService } from '../../../../../core/services/ui-state.service';
+import { createSheetCloseController } from '../../../../../core/utils/sheet-close.utils';
 
 interface PresetsModalCopy {
   title: string;
@@ -100,6 +101,8 @@ interface PresetCardOption {
 export class AnalyticsPresetsModalComponent {
   private readonly uiState = inject(UiStateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly closeController = createSheetCloseController();
+  protected readonly isClosing = this.closeController.isClosing;
   protected readonly appPreferences = inject(AppPreferencesService);
   protected readonly i18n = inject(I18nService);
 
@@ -157,6 +160,8 @@ export class AnalyticsPresetsModalComponent {
   }
 
   protected close(): void {
-    this.closed.emit();
+    this.closeController.close(() => {
+      this.closed.emit();
+    });
   }
 }

@@ -134,15 +134,24 @@ describe('QuoteCardPreviewModalComponent', () => {
   });
 
   it('emits closed on Escape key and close button click', () => {
-    const el: HTMLElement = fixture.nativeElement;
-    const closedSpy = vi.fn();
-    fixture.componentInstance.closed.subscribe(closedSpy);
+    vi.useFakeTimers();
+    try {
+      const el: HTMLElement = fixture.nativeElement;
+      const closedSpy = vi.fn();
+      fixture.componentInstance.closed.subscribe(closedSpy);
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(closedSpy).toHaveBeenCalledTimes(1);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(closedSpy).not.toHaveBeenCalled();
 
-    const closeBtn = el.querySelector('[data-testid="quote-card-close"]') as HTMLButtonElement;
-    closeBtn.click();
-    expect(closedSpy).toHaveBeenCalledTimes(2);
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).toHaveBeenCalledTimes(1);
+
+      const closeBtn = el.querySelector('[data-testid="quote-card-close"]') as HTMLButtonElement;
+      closeBtn.click();
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

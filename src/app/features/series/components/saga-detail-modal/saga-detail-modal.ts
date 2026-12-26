@@ -48,6 +48,7 @@ import { SheetPresentationService } from '../../../../core/services/sheet-presen
 import { ThemeService } from '../../../../core/services/theme.service';
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import { extractIdbCoverBookId, isIdbCoverUrl } from '../../../../core/utils/cover-blob.utils';
+import { createSheetCloseController } from '../../../../core/utils/sheet-close.utils';
 import { ResolveCoverPipe } from '../../../../shared/pipes/resolve-cover.pipe';
 import { getStatusBadgeClass } from '../../../../shared/utils/book-display.utils';
 import { Book, BookStatus } from '@domain/books/models/book.model';
@@ -127,6 +128,8 @@ const LONG_DESCRIPTION_THRESHOLD = 240;
 export class SagaDetailModalComponent implements OnDestroy {
   private readonly uiState = inject(UiStateService);
   protected readonly sheetPresentation = inject(SheetPresentationService);
+  private readonly closeController = createSheetCloseController();
+  protected readonly isClosing = this.closeController.isClosing;
   private readonly seriesService = inject(SeriesService);
   private readonly booksService = inject(BooksService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
@@ -377,6 +380,10 @@ export class SagaDetailModalComponent implements OnDestroy {
     this.continueBook.emit(book);
   }
 
+  protected requestClose(): void {
+    this.closeController.close(() => this.closed.emit());
+  }
+
   protected handleEscape(): void {
     if (
       this.confirmDialogService.activeDialog() !== null ||
@@ -385,12 +392,12 @@ export class SagaDetailModalComponent implements OnDestroy {
     ) {
       return;
     }
-    this.closed.emit();
+    this.requestClose();
   }
 
   protected onBackdropClick(event: MouseEvent): void {
     if (event.target === event.currentTarget) {
-      this.closed.emit();
+      this.requestClose();
     }
   }
 

@@ -15,6 +15,7 @@ import { UiStateService } from '../../../../../core/services/ui-state.service';
 import { getStatusBadgeClass } from '../../../../../shared/utils/book-display.utils';
 import { ResolveCoverPipe } from '@shared/pipes/resolve-cover.pipe';
 import { formatLocalizedDate } from '../../../../../core/utils/date-formatter';
+import { createSheetCloseController } from '../../../../../core/utils/sheet-close.utils';
 import { Book, BookStatus } from '@domain/books/models/book.model';
 import { AnalyticsDrilldownFilter, AnalyticsDrilldownItem } from '../../../models/analytics.model';
 import { AnalyticsService } from '../../../services/analytics.service';
@@ -32,6 +33,8 @@ import { AnalyticsService } from '../../../services/analytics.service';
 export class AnalyticsDrilldownModalComponent implements OnDestroy {
   private readonly analyticsService = inject(AnalyticsService);
   private readonly uiState = inject(UiStateService);
+  private readonly closeController = createSheetCloseController();
+  protected readonly isClosing = this.closeController.isClosing;
   protected readonly i18n = inject(I18nService);
 
   readonly filter = input.required<AnalyticsDrilldownFilter>();
@@ -148,16 +151,18 @@ export class AnalyticsDrilldownModalComponent implements OnDestroy {
 
   protected onBackdropClick(event: MouseEvent): void {
     if (event.target === event.currentTarget) {
-      this.closed.emit();
+      this.handleClose();
     }
   }
 
   protected onEscape(): void {
-    this.closed.emit();
+    this.handleClose();
   }
 
   protected handleClose(): void {
-    this.closed.emit();
+    this.closeController.close(() => {
+      this.closed.emit();
+    });
   }
 
   protected handleBookClick(book: Book): void {

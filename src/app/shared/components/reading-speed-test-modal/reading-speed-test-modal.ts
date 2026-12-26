@@ -23,6 +23,7 @@ import { EN_READING_SPEED, ES_READING_SPEED } from '../../../core/i18n/domains/r
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
 import { UiStateService } from '../../../core/services/ui-state.service';
+import { createSheetCloseController } from '@core/utils/sheet-close.utils';
 import {
   ReadingSpeedPassage,
   getReadingSpeedPassagesForLocale,
@@ -50,6 +51,8 @@ export class ReadingSpeedTestModalComponent {
   private readonly appPreferences = inject(AppPreferencesService);
   private readonly uiState = inject(UiStateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly closeController = createSheetCloseController();
+  protected readonly isClosing = this.closeController.isClosing;
 
   readonly isOpen = input<boolean>(false);
   readonly closed = output<void>();
@@ -222,7 +225,7 @@ export class ReadingSpeedTestModalComponent {
 
   protected close(): void {
     this.stopReadingTimer();
-    this.closed.emit();
+    this.closeController.close(() => this.closed.emit());
   }
 
   protected formatWordCount(count: number): string {

@@ -1,5 +1,7 @@
+import { TestBed } from '@angular/core/testing';
 import {
   SHEET_CLOSE_DURATION_MS,
+  createSheetCloseController,
   getSheetCloseDurationMs,
   isSheetReducedMotion,
 } from './sheet-close.utils';
@@ -8,6 +10,7 @@ describe('sheet-close.utils', () => {
   const originalMatchMedia = window.matchMedia;
 
   afterEach(() => {
+    vi.useRealTimers();
     document.documentElement.removeAttribute('data-reduced-motion');
     Object.defineProperty(window, 'matchMedia', {
       configurable: true,
@@ -49,5 +52,35 @@ describe('sheet-close.utils', () => {
 
     expect(isSheetReducedMotion('system')).toBe(true);
     expect(getSheetCloseDurationMs('system')).toBe(0);
+  });
+
+  it('createSheetCloseController sets isClosing and invokes callback after 180ms', () => {
+    vi.useFakeTimers();
+    const onComplete = vi.fn();
+
+    const controller = TestBed.runInInjectionContext(() => createSheetCloseController());
+    expect(controller.isClosing()).toBe(false);
+
+    controller.close(onComplete);
+    expect(controller.isClosing()).toBe(true);
+    expect(onComplete).not.toHaveBeenCalled();
+
+    // Duplicate calls while closing are ignored
+    controller.close(onComplete);
+    vi.advanceTimersByTime(SHEET_CLOSE_DURATION_MS);
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(controller.isClosing()).toBe(false);
+  });
+
+  it('createSheetCloseController invokes callback synchronously when reduced motion is active', () => {
+    const onComplete = vi.fn();
+    const controller = TestBed.runInInjectionContext(() =>
+      createSheetCloseController(() => 'reduce')
+    );
+
+    controller.close(onComplete);
+    expect(controller.isClosing()).toBe(false);
+    expect(onComplete).toHaveBeenCalledTimes(1);
   });
 });

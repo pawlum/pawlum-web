@@ -10,6 +10,7 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { LucideDynamicIcon, LucideStar, LucideX } from '@core/icons/lucide-icons';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { UiStateService } from '@core/services/ui-state.service';
+import { createSheetCloseController } from '@core/utils/sheet-close.utils';
 import { BooksService } from '@domain/books/services/books.service';
 import { RatingReminderService } from '@domain/books/services/rating-reminder.service';
 import { ResolveCoverPipe } from '@shared/pipes/resolve-cover.pipe';
@@ -28,6 +29,8 @@ export class BookRatingPromptModalComponent implements OnDestroy {
   private readonly uiState = inject(UiStateService);
   private readonly booksService = inject(BooksService);
   private readonly appPreferences = inject(AppPreferencesService);
+  private readonly closeController = createSheetCloseController();
+  protected readonly isClosing = this.closeController.isClosing;
   protected readonly ratingReminder = inject(RatingReminderService);
   protected readonly i18n = inject(I18nService);
 
@@ -75,7 +78,9 @@ export class BookRatingPromptModalComponent implements OnDestroy {
   }
 
   protected close(): void {
-    this.ratingReminder.closePrompt();
+    this.closeController.close(() => {
+      this.ratingReminder.closePrompt();
+    });
   }
 
   protected async saveRating(): Promise<void> {
@@ -107,8 +112,10 @@ export class BookRatingPromptModalComponent implements OnDestroy {
       this.close();
       return;
     }
-    this.ratingReminder.scheduleLater(currentBook.id);
-    this.uiState.showToast(this.i18n.t().ratingPrompt.snoozedToast);
+    this.closeController.close(() => {
+      this.ratingReminder.scheduleLater(currentBook.id);
+      this.uiState.showToast(this.i18n.t().ratingPrompt.snoozedToast);
+    });
   }
 
   protected dontAskAgain(): void {
@@ -117,7 +124,9 @@ export class BookRatingPromptModalComponent implements OnDestroy {
       this.close();
       return;
     }
-    this.ratingReminder.dismissBook(currentBook.id);
-    this.uiState.showToast(this.i18n.t().ratingPrompt.dismissedToast);
+    this.closeController.close(() => {
+      this.ratingReminder.dismissBook(currentBook.id);
+      this.uiState.showToast(this.i18n.t().ratingPrompt.dismissedToast);
+    });
   }
 }

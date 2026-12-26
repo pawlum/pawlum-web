@@ -121,29 +121,35 @@ describe('SeriesAdvancedFiltersModalComponent', () => {
   });
 
   it('updates live preview count and emits selected advanced filter patch on apply', () => {
-    const applySpy = vi.fn();
-    const closeSpy = vi.fn();
-    fixture.componentInstance.applyFilters.subscribe(applySpy);
-    fixture.componentInstance.closeModal.subscribe(closeSpy);
+    vi.useFakeTimers();
+    try {
+      const applySpy = vi.fn();
+      const closeSpy = vi.fn();
+      fixture.componentInstance.applyFilters.subscribe(applySpy);
+      fixture.componentInstance.closeModal.subscribe(closeSpy);
 
-    const buttons = Array.from(
-      fixture.nativeElement.querySelectorAll('button')
-    ) as HTMLButtonElement[];
-    const epicBtn = buttons.find((b) => b.textContent?.includes('Épica (7+'));
-    expect(epicBtn).toBeTruthy();
-    epicBtn?.click();
-    fixture.detectChanges();
+      const buttons = Array.from(
+        fixture.nativeElement.querySelectorAll('button')
+      ) as HTMLButtonElement[];
+      const epicBtn = buttons.find((b) => b.textContent?.includes('Épica (7+'));
+      expect(epicBtn).toBeTruthy();
+      epicBtn?.click();
+      fixture.detectChanges();
 
-    const applyBtn = buttons.find((b) => b.textContent?.includes('Ver 1 saga'));
-    expect(applyBtn).toBeTruthy();
-    applyBtn?.click();
+      const applyBtn = buttons.find((b) => b.textContent?.includes('Ver 1 saga'));
+      expect(applyBtn).toBeTruthy();
+      applyBtn?.click();
 
-    expect(applySpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        volumeRange: 'epic',
-      })
-    );
-    expect(closeSpy).toHaveBeenCalledTimes(1);
+      expect(applySpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          volumeRange: 'epic',
+        })
+      );
+      vi.advanceTimersByTime(180);
+      expect(closeSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shows Top-8 genres by default and expands when clicking Show all', () => {

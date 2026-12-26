@@ -32,6 +32,7 @@ import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { NetworkStatusService } from '@core/services/network-status.service';
 import { UiStateService } from '@core/services/ui-state.service';
 import { UndoHistoryService } from '@core/services/undo-history.service';
+import { createSheetCloseController } from '@core/utils/sheet-close.utils';
 import { BOOK_STATUS_CONFIG, type Book, type BookStatus } from '@domain/books/models/book.model';
 import { isSafeCoverUrl } from '@domain/books/schemas/book.schema';
 import { BooksService } from '@domain/books/services/books.service';
@@ -68,6 +69,8 @@ export class ExploreBookPreviewModal implements OnDestroy {
   private readonly undoHistory = inject(UndoHistoryService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly closeController = createSheetCloseController();
+  protected readonly isClosing = this.closeController.isClosing;
 
   private readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
 
@@ -187,13 +190,19 @@ export class ExploreBookPreviewModal implements OnDestroy {
 
   protected onEscape(): void {
     if (this.isAdding() || this.isReconsidering()) return;
-    this.closed.emit();
+    this.close();
   }
 
   protected onBackdropClick(event: Event): void {
     if (event.target === event.currentTarget && !this.isAdding() && !this.isReconsidering()) {
-      this.closed.emit();
+      this.close();
     }
+  }
+
+  protected close(): void {
+    this.closeController.close(() => {
+      this.closed.emit();
+    });
   }
 
   protected onCoverError(): void {
