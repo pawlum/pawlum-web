@@ -11,6 +11,7 @@ import {
 import { Book, BookStatus, ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { BookSchema, ReadingLogSchema } from '@domain/books/schemas/book.schema';
+import { EbookFormatSchema } from '@domain/books/schemas/ebook.schema';
 import { ReadingAnnotationSchema } from '@domain/books/schemas/reading-annotation.schema';
 import {
   normalizeGenreList,
@@ -93,7 +94,7 @@ export const BackupEbookManifestEntrySchema = z.object({
   path: z.string().min(1).max(300),
   fileName: z.string().min(1).max(500),
   mimeType: z.string().min(1).max(160),
-  format: z.enum(['epub', 'mobi', 'azw3', 'fb2', 'cbz']),
+  format: EbookFormatSchema,
   sizeBytes: z.number().int().nonnegative().max(1_073_741_824),
   uploadedAt: z.string().min(1).max(64),
 });

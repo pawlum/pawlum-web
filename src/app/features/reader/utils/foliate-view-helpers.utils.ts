@@ -18,11 +18,56 @@ import { buildReaderDocumentCss } from './reader-stylesheet.utils';
 import { clampSelectionAnchorRect } from './reader-tap-zone.utils';
 
 export function normalizeEbookFile(rawFile: File | Blob, name: string): File {
+  const resolvedName = name || (rawFile instanceof File ? rawFile.name : 'book.epub');
+  const lowerName = resolvedName.trim().toLowerCase();
+
+  if (lowerName.endsWith('.kf8')) {
+    const hintedName = `${resolvedName.slice(0, -4)}.azw3`;
+    return new File([rawFile], hintedName, {
+      type: rawFile.type || 'application/vnd.amazon.ebook',
+    });
+  }
+
+  if (lowerName.endsWith('.azw')) {
+    const hintedName = `${resolvedName.slice(0, -4)}.mobi`;
+    return new File([rawFile], hintedName, {
+      type: rawFile.type || 'application/x-mobipocket-ebook',
+    });
+  }
+
   return rawFile instanceof File
     ? rawFile
-    : new File([rawFile], name || 'book.epub', {
+    : new File([rawFile], resolvedName, {
         type: rawFile.type || 'application/octet-stream',
       });
+}
+
+export function detectReflowableTextFormat(
+  name: string,
+  mimeType?: string
+): 'txt' | 'md' | 'html' | null {
+  const lowerName = name.trim().toLowerCase();
+  if (lowerName.endsWith('.txt')) {
+    return 'txt';
+  }
+  if (lowerName.endsWith('.md') || lowerName.endsWith('.markdown')) {
+    return 'md';
+  }
+  if (lowerName.endsWith('.html') || lowerName.endsWith('.htm')) {
+    return 'html';
+  }
+
+  const lowerMime = (mimeType ?? '').split(';', 1)[0].trim().toLowerCase();
+  if (lowerMime === 'text/plain') {
+    return 'txt';
+  }
+  if (lowerMime === 'text/markdown' || lowerMime === 'text/x-markdown') {
+    return 'md';
+  }
+  if (lowerMime === 'text/html' || lowerMime === 'application/xhtml+xml') {
+    return 'html';
+  }
+  return null;
 }
 
 export function buildLocationStateFromRelocate(detail: FoliateRelocateDetail): ReaderLocationState {

@@ -34,6 +34,7 @@ import {
 } from '@features/books/components/modals/ebook-attach-modal/ebook-attach-modal';
 import { ReadingSpeedTestModalComponent } from '@shared/components/reading-speed-test-modal/reading-speed-test-modal';
 import { EbookReaderViewportComponent } from '../../components/ebook-reader-viewport/ebook-reader-viewport';
+import { PdfReaderViewportComponent } from '../../components/pdf-reader-viewport/pdf-reader-viewport';
 import { ReaderAppearancePanelComponent } from '../../components/reader-appearance-panel/reader-appearance-panel';
 import {
   QuickReaderAnnotationEvent,
@@ -47,6 +48,7 @@ import {
 } from '../../components/reader-selection-popover/reader-selection-popover';
 import { ReaderTocDrawerComponent } from '../../components/reader-toc-drawer/reader-toc-drawer';
 import {
+  ComicZoomMode,
   ReaderColumnSpread,
   ReaderDrawerTab,
   ReaderLoadError,
@@ -54,6 +56,7 @@ import {
   ReaderSearchMatch,
   ReaderTextSelection,
   ReaderTocItem,
+  ReaderViewportHandle,
 } from '../../models/reader.model';
 import {
   CalibrationSyncCallbacks,
@@ -80,6 +83,7 @@ import { resolveInitialReaderFraction } from '../../utils/reader-progress.utils'
   ],
   imports: [
     EbookReaderViewportComponent,
+    PdfReaderViewportComponent,
     EbookAttachModalComponent,
     ReaderHudComponent,
     ReaderTocDrawerComponent,
@@ -123,7 +127,8 @@ export class ReaderPageComponent {
   protected readonly themeService = inject(ThemeService);
   protected readonly i18n = inject(I18nService);
 
-  private readonly viewport = viewChild(EbookReaderViewportComponent);
+  private readonly ebookViewport = viewChild<ReaderViewportHandle>('ebookViewport');
+  private readonly pdfViewport = viewChild<ReaderViewportHandle>('pdfViewport');
   private readonly routeBookId = toSignal(
     this.route.paramMap.pipe(map((params) => params.get('id') ?? '')),
     { initialValue: this.route.snapshot.paramMap.get('id') ?? '' }
@@ -172,10 +177,29 @@ export class ReaderPageComponent {
   protected readonly pageAnchorsCount = computed<number>(
     () => this.book()?.ebook?.pageAnchors?.length ?? 0
   );
-  protected readonly isFixedLayout = computed(() => this.viewport()?.isFixedLayout() ?? false);
-  protected readonly isViewportReady = computed(() => this.viewport()?.isReady() ?? false);
+  protected readonly isPdfFormat = computed<boolean>(() => {
+    const file = this.ebookFile();
+    return (
+      Boolean(file) &&
+      (this.book()?.ebook?.format === 'pdf' ||
+        file?.type.toLowerCase() === 'application/pdf' ||
+        /\.pdf$/i.test(this.ebookFileName().trim()))
+    );
+  });
+  protected readonly activeViewport = (): ReaderViewportHandle | undefined =>
+    this.isPdfFormat() ? this.pdfViewport() : this.ebookViewport();
+  protected readonly isFixedLayout = computed(
+    () => this.isPdfFormat() || (this.activeViewport()?.isFixedLayout() ?? false)
+  );
+  protected readonly isViewportReady = computed(() => this.activeViewport()?.isReady() ?? false);
+  protected readonly hudComicZoom = computed<ComicZoomMode>(() =>
+    this.isPdfFormat()
+      ? this.ui.pdfZoomMode() === 'fit-page'
+        ? 'fit-page'
+        : 'fit-width'
+      : this.ui.comicZoom()
+  );
 
-  protected readonly comicZoom = this.ui.comicZoom;
   protected readonly layoutMode = this.ui.layoutMode;
   protected readonly columnSpread = this.ui.columnSpread;
   protected readonly activeThemePalette = this.ui.activeThemePalette;
@@ -194,7 +218,7 @@ export class ReaderPageComponent {
     query: string,
     abortSignal?: AbortSignal
   ): AsyncIterable<ReaderSearchMatch[]> =>
-    this.viewport()?.searchStream(query, abortSignal) ?? {
+    this.activeViewport()?.searchStream(query, abortSignal) ?? {
       async *[Symbol.asyncIterator]() {
         // Viewport not mounted
       },
@@ -207,7 +231,7 @@ export class ReaderPageComponent {
     syncUpdatedBook: this.loader.syncUpdatedBook,
     undoContext: {
       applyState: (bookId, targetLoc, targetBook) =>
-        this.loader.applyHistoryState(bookId, targetLoc, targetBook, this.viewport(), (loc) =>
+        this.loader.applyHistoryState(bookId, targetLoc, targetBook, this.activeViewport(), (loc) =>
           this.location.set(loc)
         ),
     },
@@ -250,8 +274,9 @@ export class ReaderPageComponent {
     this.errorState.set(err);
   protected readonly toggleHud = (): void => this.ui.toggleHud();
   protected readonly dismissTapHint = (): void => this.ui.dismissTapHint();
-  protected readonly onSearchCleared = (): void => this.viewport()?.clearSearch();
-  protected readonly toggleComicZoom = (): void => this.ui.toggleComicZoom();
+  protected readonly onSearchCleared = (): void => this.activeViewport()?.clearSearch();
+  protected readonly toggleComicZoom = (): void =>
+    this.isPdfFormat() ? this.ui.togglePdfZoomMode() : this.ui.toggleComicZoom();
   protected readonly toggleLayoutMode = (): void => this.ui.toggleLayoutMode();
   protected readonly toggleColumnSpread = (): void => this.ui.toggleColumnSpread();
   protected readonly onColumnSpreadSelected = (cols: ReaderColumnSpread): void =>
@@ -302,44 +327,44 @@ export class ReaderPageComponent {
     this.ui.hideHudIfAutoHideEnabled();
   }
   protected readonly toggleDrawer = (tab: ReaderDrawerTab): void =>
-    this.ui.toggleDrawer(tab, () => this.viewport()?.clearSearch());
+    this.ui.toggleDrawer(tab, () => this.activeViewport()?.clearSearch());
   protected readonly closeDrawer = (): void =>
-    this.ui.closeDrawer(() => this.viewport()?.clearSearch());
+    this.ui.closeDrawer(() => this.activeViewport()?.clearSearch());
   protected async onTocChapterSelected(href: string): Promise<void> {
-    await this.viewport()?.goTo(href);
+    await this.activeViewport()?.goTo(href);
     this.closeDrawer();
   }
   protected async onSearchMatchSelected(cfi: string): Promise<void> {
-    await this.viewport()?.goTo(cfi);
+    await this.activeViewport()?.goTo(cfi);
     if (typeof window !== 'undefined' && window.innerWidth < 768) {
       this.ui.activeDrawer.set(null);
     }
   }
   protected async onScrubCommitted(fraction: number): Promise<void> {
     this.activeSelection.set(null);
-    await this.viewport()?.goToFraction(fraction);
+    await this.activeViewport()?.goToFraction(fraction);
   }
   protected async goPrev(): Promise<void> {
     this.activeSelection.set(null);
     this.ui.dismissTapHint();
     this.ui.hideHudIfAutoHideEnabled();
-    await this.viewport()?.prev();
+    await this.activeViewport()?.prev();
   }
   protected async goNext(): Promise<void> {
     this.activeSelection.set(null);
     this.ui.dismissTapHint();
     this.ui.hideHudIfAutoHideEnabled();
-    await this.viewport()?.next();
+    await this.activeViewport()?.next();
   }
   protected async jumpToBookmark(cfi: string): Promise<void> {
-    await this.viewport()?.goTo(cfi);
+    await this.activeViewport()?.goTo(cfi);
     this.closeDrawer();
   }
   protected readonly addQuickAnnotation = (e: QuickReaderAnnotationEvent) =>
     this.persistence.addQuickAnnotation(this.book(), this.location(), e.type, e.content);
   protected dismissTextSelection(): void {
     this.activeSelection.set(null);
-    this.viewport()?.clearSelection();
+    this.activeViewport()?.clearSelection();
   }
   protected async saveSelectionQuote(selection: ReaderTextSelection): Promise<void> {
     await this.persistence.saveSelectionAnnotation(
@@ -394,6 +419,13 @@ export class ReaderPageComponent {
       toggleFullscreen: () => this.toggleFullscreen(),
       goNext: () => this.goNext(),
       goPrev: () => this.goPrev(),
+      ...(this.isPdfFormat()
+        ? {
+            zoomIn: () => this.ui.stepPdfZoom(0.25),
+            zoomOut: () => this.ui.stepPdfZoom(-0.25),
+            resetZoom: () => this.ui.resetPdfZoom(),
+          }
+        : {}),
     });
   }
 }

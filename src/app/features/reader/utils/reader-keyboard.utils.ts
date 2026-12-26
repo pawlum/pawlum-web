@@ -19,6 +19,9 @@ export interface ReaderKeyboardContext {
   toggleFullscreen: () => void;
   goNext: () => void;
   goPrev: () => void;
+  zoomIn?: () => void;
+  zoomOut?: () => void;
+  resetZoom?: () => void;
   undo?: () => void;
   redo?: () => void;
 }
@@ -119,5 +122,19 @@ export function handleReaderKeydown(event: KeyboardEvent, context: ReaderKeyboar
   } else if (event.key === 'PageUp' || (event.key === ' ' && event.shiftKey)) {
     event.preventDefault();
     context.goPrev();
+  } else if (
+    (event.key === '+' || event.key === '=') &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    context.zoomIn
+  ) {
+    event.preventDefault();
+    context.zoomIn();
+  } else if (event.key === '-' && !event.ctrlKey && !event.metaKey && context.zoomOut) {
+    event.preventDefault();
+    context.zoomOut();
+  } else if (event.key === '0' && !event.ctrlKey && !event.metaKey && context.resetZoom) {
+    event.preventDefault();
+    context.resetZoom();
   }
 }

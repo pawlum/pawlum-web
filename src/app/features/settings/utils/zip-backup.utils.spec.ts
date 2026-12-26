@@ -4,6 +4,7 @@ import {
   AudiobookTrackRecord,
 } from '@domain/books/models/audiobook.model';
 import { Book } from '@domain/books/models/book.model';
+import { EBOOK_MIME_TYPES, EbookFormat } from '@domain/books/models/ebook.model';
 import { BookstackBackupEnvelope } from '../models/data-portability.model';
 import { createZipArchive, readZipArchive } from './zip-archive.utils';
 import {
@@ -287,5 +288,58 @@ describe('zip-backup audiobook metadata and opt-in binary portability', () => {
     expect(storage.clearAll).toHaveBeenCalledTimes(1);
     expect(storage.updateMetadata).toHaveBeenCalledWith(metadata);
     expect(overwriteMetaOnly).toEqual({ metadataImported: 1, tracksImported: 0 });
+  });
+});
+
+describe('zip-backup extended eBook format round-trip', () => {
+  it('verifies SHA-256 integrity and restores .pdf, .txt, .md, .html, .kf8, and .azw entries', async () => {
+    const formats: EbookFormat[] = ['pdf', 'txt', 'md', 'html', 'kf8', 'azw'];
+    const now = '2026-12-26T12:00:00.000Z';
+    const books = formats.map((format, index) => ({
+      ...makeBook(`book-${index}`),
+      ebook: {
+        format,
+        fileName: `sample.${format}`,
+        sizeBytes: 4,
+        uploadedAt: now,
+      },
+    }));
+    const envelope: BookstackBackupEnvelope = {
+      ...makeEnvelope(books),
+    };
+
+    const zipBytes = await buildZipBackupArchive(envelope, 'id,title\n', {
+      ensureInitialized: async () => undefined,
+      infos: () =>
+        formats.map((format, index) => ({
+          bookId: `book-${index}`,
+          fileName: `sample.${format}`,
+          mimeType: EBOOK_MIME_TYPES[format],
+          format,
+          sizeBytes: 4,
+          uploadedAt: now,
+        })),
+      getFile: async (bookId) => {
+        const index = Number(bookId.split('-')[1]);
+        const format = formats[index];
+        if (!format) {
+          return null;
+        }
+        return {
+          bookId,
+          fileName: `sample.${format}`,
+          mimeType: EBOOK_MIME_TYPES[format],
+          format,
+          sizeBytes: 4,
+          uploadedAt: now,
+          blob: new Blob([new Uint8Array([1, 2, 3, index])], { type: EBOOK_MIME_TYPES[format] }),
+        };
+      },
+    });
+
+    const preview = await analyzeZipBackupArchive('extended-ebooks.zip', zipBytes, []);
+    expect(preview.integrityStatus).toBe('verified');
+    expect(preview.ebookFilesCount).toBe(formats.length);
+    expect(preview.stagedEbooks?.map((item) => item.format)).toEqual(formats);
   });
 });

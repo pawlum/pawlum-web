@@ -444,13 +444,14 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     closeModalAria: 'Cerrar modal de eBook',
     dropzoneTitle: 'Arrastra tu archivo eBook aquí',
     dropzoneSubtitle: 'o pulsa para elegir un archivo desde tu dispositivo',
-    dropzoneFormats: 'Formatos compatibles: EPUB, MOBI, AZW3, KF8, FB2 y CBZ',
+    dropzoneFormats:
+      'Formatos compatibles: EPUB, MOBI, AZW3, KF8, AZW, FB2, CBZ, PDF, TXT, MD y HTML',
     selectFileAction: 'Seleccionar archivo',
     extractingLabel: 'Analizando metadatos del eBook...',
     errorUnsupportedFormat:
-      'Formato no compatible. Usa un archivo EPUB, MOBI, AZW3, KF8, FB2 o CBZ.',
+      'Formato no compatible. Usa un archivo EPUB, MOBI, AZW3, KF8, AZW, FB2, CBZ, PDF, TXT, MD o HTML.',
     errorDrmProtected:
-      'Este archivo tiene protección DRM y no puede leerse ni importarse en Pawlum.',
+      'Este archivo tiene protección DRM o contraseña y no puede leerse ni importarse en Pawlum.',
     errorExtractionFailed:
       'No se pudieron extraer los metadatos de este archivo. Comprueba que no esté dañado.',
     attachedSectionTitle: 'Archivo eBook vinculado',

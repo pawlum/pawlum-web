@@ -33,10 +33,17 @@ const EXTENSION_FORMAT_MAP: ReadonlyArray<readonly [string, EbookFormat]> = [
   ['.mobi', 'mobi'],
   ['.prc', 'mobi'],
   ['.azw3', 'azw3'],
-  ['.kf8', 'azw3'],
+  ['.kf8', 'kf8'],
+  ['.azw', 'azw'],
   ['.fb2', 'fb2'],
   ['.fbz', 'fb2'],
   ['.cbz', 'cbz'],
+  ['.pdf', 'pdf'],
+  ['.txt', 'txt'],
+  ['.markdown', 'md'],
+  ['.md', 'md'],
+  ['.html', 'html'],
+  ['.htm', 'html'],
 ];
 
 const MIME_FORMAT_MAP: Readonly<Record<string, EbookFormat>> = {
@@ -46,13 +53,19 @@ const MIME_FORMAT_MAP: Readonly<Record<string, EbookFormat>> = {
   'application/x-fictionbook+xml': 'fb2',
   'application/x-zip-compressed-fb2': 'fb2',
   'application/vnd.comicbook+zip': 'cbz',
+  'application/pdf': 'pdf',
+  'text/plain': 'txt',
+  'text/markdown': 'md',
+  'text/x-markdown': 'md',
+  'text/html': 'html',
+  'application/xhtml+xml': 'html',
 };
 
 const VIRTUAL_PAGE_BYTE_DIVISOR = 1200;
 
 /**
  * Detects the canonical eBook format from a `File` or filename.
- * Throws `EbookExtractorError('UNSUPPORTED_FORMAT', ...)` for unsupported extensions such as `.pdf`, `.acsm`, or `.kfx`.
+ * Throws `EbookExtractorError('UNSUPPORTED_FORMAT', ...)` for unsupported extensions such as `.cbr`, `.acsm`, or `.kfx`.
  */
 export function detectEbookFormat(file: Pick<File, 'name' | 'type'> | string): EbookFormat {
   const fileName = (typeof file === 'string' ? file : file.name).trim().toLowerCase();
@@ -70,7 +83,7 @@ export function detectEbookFormat(file: Pick<File, 'name' | 'type'> | string): E
 
   throw new EbookExtractorError(
     'UNSUPPORTED_FORMAT',
-    `Unsupported eBook format for "${typeof file === 'string' ? file : file.name}". Supported formats: EPUB, MOBI, AZW3/KF8, FB2, CBZ.`
+    `Unsupported eBook format for "${typeof file === 'string' ? file : file.name}". Supported formats: EPUB, MOBI, AZW3, KF8, AZW, FB2, CBZ, PDF, TXT, MD, HTML.`
   );
 }
 
