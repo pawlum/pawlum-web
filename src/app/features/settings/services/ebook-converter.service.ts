@@ -219,6 +219,15 @@ export class EbookConverterService {
     if (options.targetFormat === 'pdf') {
       const { writePdfDocument } = await import('../utils/converter-pdf-writer.utils');
       bytes = await writePdfDocument(doc, options);
+    } else if (options.targetFormat === 'fb2') {
+      const { writeFb2Document } = await import('../utils/converter-fb2-rtf-writers.utils');
+      bytes = writeFb2Document(doc, options);
+    } else if (options.targetFormat === 'rtf') {
+      const { writeRtfDocument } = await import('../utils/converter-fb2-rtf-writers.utils');
+      bytes = writeRtfDocument(doc, options);
+    } else if (options.targetFormat === 'mobi') {
+      const { writeMobiDocument } = await import('../utils/converter-mobi-writer.utils');
+      bytes = writeMobiDocument(doc, options);
     } else {
       const writers = await import('../utils/converter-writers.utils');
       switch (options.targetFormat) {

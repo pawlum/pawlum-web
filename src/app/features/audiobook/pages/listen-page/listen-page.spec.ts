@@ -76,6 +76,7 @@ function createPlayerMock() {
     playbackRate: signal(1.25),
     sleepTimer: signal<SleepTimerState>({ ...DEFAULT_SLEEP_TIMER_STATE }),
     formatSyncPrompt: signal<AudiobookFormatSyncPrompt | null>(null),
+    previousPositionSeconds: signal<number | null>(null),
     hasPreviousChapter: signal(false),
     hasNextChapter: signal(true),
     hasPreviousTrack: signal(false),
@@ -100,6 +101,8 @@ function createPlayerMock() {
     cancelSleepTimer: vi.fn(),
     syncFromReferencePosition: vi.fn(async () => undefined),
     dismissFormatSyncPrompt: vi.fn(),
+    revertToPreviousPosition: vi.fn(async () => undefined),
+    dismissPreviousPosition: vi.fn(),
   };
 }
 
@@ -175,7 +178,13 @@ describe('ListenPageComponent', () => {
     expect(root.querySelector('[data-testid="listen-active-chapter"]')?.textContent).toContain(
       'An Unexpected Party'
     );
-    expect(root.querySelector('[data-testid="listen-yarn-ball"]')).not.toBeNull();
+    const yarnBall = root.querySelector('[data-testid="listen-yarn-ball"]') as HTMLElement;
+    expect(yarnBall).not.toBeNull();
+    expect(yarnBall.style.left).toContain('12.5%');
+    const yarnSvg = yarnBall.querySelector('svg.feline-yarn-ball-svg') as SVGElement;
+    expect(yarnSvg).not.toBeNull();
+    expect(yarnSvg.getAttribute('viewBox')).toBe('0 0 24 24');
+    expect(yarnSvg.style.transform).toBe('rotate(45deg)');
     expect(root.querySelector('[data-testid="listen-elapsed-time"]')?.textContent).toContain(
       '5:00'
     );
@@ -234,7 +243,14 @@ describe('ListenPageComponent', () => {
   });
 
   it('renders 1-click format sync prompt banner when delta > 2% and wires apply/dismiss actions', async () => {
-    playerMock.formatSyncPrompt.set({ source: 'ebook', fraction: 0.45, percent: 45 });
+    playerMock.formatSyncPrompt.set({
+      source: 'ebook',
+      fraction: 0.45,
+      percent: 45,
+      targetSeconds: 1080,
+      currentSeconds: 300,
+      currentPercent: 13,
+    });
 
     const fixture = TestBed.createComponent(ListenPageComponent);
     fixture.detectChanges();
@@ -245,6 +261,8 @@ describe('ListenPageComponent', () => {
     const banner = root.querySelector('[data-testid="listen-format-sync-banner"]');
     expect(banner).not.toBeNull();
     expect(banner?.textContent).toContain('45%');
+    expect(banner?.textContent).toContain('18:00');
+    expect(banner?.textContent).toContain('5:00');
 
     (
       root.querySelector('[data-testid="listen-format-sync-apply-btn"]') as HTMLButtonElement
@@ -255,6 +273,29 @@ describe('ListenPageComponent', () => {
       root.querySelector('[data-testid="listen-format-sync-dismiss-btn"]') as HTMLButtonElement
     ).click();
     expect(playerMock.dismissFormatSyncPrompt).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders rollback pill when previousPositionSeconds is set and wires revert/dismiss', async () => {
+    playerMock.previousPositionSeconds.set(305);
+
+    const fixture = TestBed.createComponent(ListenPageComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const revertBtn = root.querySelector(
+      '[data-testid="listen-revert-sync-btn"]'
+    ) as HTMLButtonElement;
+    expect(revertBtn).not.toBeNull();
+    expect(revertBtn.textContent).toContain('5:05');
+    revertBtn.click();
+    expect(playerMock.revertToPreviousPosition).toHaveBeenCalledTimes(1);
+
+    (
+      root.querySelector('[data-testid="listen-revert-sync-dismiss-btn"]') as HTMLButtonElement
+    ).click();
+    expect(playerMock.dismissPreviousPosition).toHaveBeenCalledTimes(1);
   });
 
   it('renders error state when audiobook cannot be loaded and navigates back to library', async () => {

@@ -114,19 +114,41 @@
                   <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-bold text-ink">{{ book.title }}</p>
                     <p class="truncate text-xs text-ink-secondary">{{ book.author }}</p>
-                    <div class="mt-1 flex flex-wrap items-center gap-1.5">
-                      @if (entry.pages > 0) {
+                    <div class="mt-1 flex flex-wrap items-center gap-1.5 tabular-nums">
+                      @if (entry.isAudiobook) {
                         <span
-                          class="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent-soft-text tabular-nums"
+                          data-testid="day-activity-audiobook-badge"
+                          [attr.aria-label]="i18n.t().dashboard.audiobookBadge"
+                          class="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent-soft-text"
                         >
-                          +{{ formatCount(entry.pages) }}
-                          {{ i18n.t().dashboard.dayActivityModal.pagesLabel }}
+                          <svg [lucideIcon]="iconHeadphones" [size]="12" aria-hidden="true"></svg>
+                          <span>
+                            {{ formatCount(entry.minutes) }}
+                            {{ i18n.t().dashboard.dayActivityModal.minutesShort }}
+                          </span>
                         </span>
+                      } @else {
+                        @if (entry.pages > 0) {
+                          <span
+                            class="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent-soft-text"
+                          >
+                            +{{ formatCount(entry.pages) }}
+                            {{ i18n.t().dashboard.dayActivityModal.pagesLabel }}
+                          </span>
+                        }
+                        @if (entry.minutes > 0) {
+                          <span class="text-[11px] font-medium text-ink-secondary">
+                            {{ formatCount(entry.minutes) }}
+                            {{ i18n.t().dashboard.dayActivityModal.minutesShort }}
+                          </span>
+                        }
                       }
-                      @if (entry.minutes > 0) {
-                        <span class="text-[11px] font-medium text-ink-secondary tabular-nums">
-                          {{ formatCount(entry.minutes) }}
-                          {{ i18n.t().dashboard.dayActivityModal.minutesShort }}
+                      @if (entry.percentDeltaLabel; as deltaLabel) {
+                        <span
+                          data-testid="day-activity-percent-badge"
+                          class="rounded-full bg-surface-subtle px-2 py-0.5 text-[10px] font-semibold text-ink-secondary"
+                        >
+                          {{ deltaLabel }}
                         </span>
                       }
                     </div>
@@ -147,19 +169,41 @@
                     <svg [lucideIcon]="iconBookOpen" class="h-3.5 w-3.5" aria-hidden="true"></svg>
                   </div>
                   <div class="min-w-0 flex-1">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      @if (entry.pages > 0) {
+                    <div class="flex flex-wrap items-center gap-1.5 tabular-nums">
+                      @if (entry.isAudiobook) {
                         <span
-                          class="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent-soft-text tabular-nums"
+                          data-testid="day-activity-audiobook-badge"
+                          [attr.aria-label]="i18n.t().dashboard.audiobookBadge"
+                          class="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent-soft-text"
                         >
-                          +{{ formatCount(entry.pages) }}
-                          {{ i18n.t().dashboard.dayActivityModal.pagesLabel }}
+                          <svg [lucideIcon]="iconHeadphones" [size]="12" aria-hidden="true"></svg>
+                          <span>
+                            {{ formatCount(entry.minutes) }}
+                            {{ i18n.t().dashboard.dayActivityModal.minutesShort }}
+                          </span>
                         </span>
+                      } @else {
+                        @if (entry.pages > 0) {
+                          <span
+                            class="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent-soft-text"
+                          >
+                            +{{ formatCount(entry.pages) }}
+                            {{ i18n.t().dashboard.dayActivityModal.pagesLabel }}
+                          </span>
+                        }
+                        @if (entry.minutes > 0) {
+                          <span class="text-[11px] font-medium text-ink-secondary">
+                            {{ formatCount(entry.minutes) }}
+                            {{ i18n.t().dashboard.dayActivityModal.minutesShort }}
+                          </span>
+                        }
                       }
-                      @if (entry.minutes > 0) {
-                        <span class="text-[11px] font-medium text-ink-secondary tabular-nums">
-                          {{ formatCount(entry.minutes) }}
-                          {{ i18n.t().dashboard.dayActivityModal.minutesShort }}
+                      @if (entry.percentDeltaLabel; as deltaLabel) {
+                        <span
+                          data-testid="day-activity-percent-badge"
+                          class="rounded-full bg-surface-subtle px-2 py-0.5 text-[10px] font-semibold text-ink-secondary"
+                        >
+                          {{ deltaLabel }}
                         </span>
                       }
                     </div>

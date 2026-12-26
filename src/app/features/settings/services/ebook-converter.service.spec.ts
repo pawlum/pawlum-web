@@ -98,6 +98,30 @@ describe('EbookConverterService', () => {
     expect(stages).toContain('finalizing');
   });
 
+  it('converts TXT to FB2, RTF, and MOBI via main-thread fallback', async () => {
+    vi.stubGlobal('Worker', undefined);
+    const service = setup();
+    const txtFile = new File(['Capítulo 1\n\nTexto con eñe y acentos: áéíóú.'], 'historia.txt', {
+      type: 'text/plain',
+    });
+
+    const fb2 = await service.convert(txtFile, { targetFormat: 'fb2' });
+    expect(fb2.fileName).toBe('historia.fb2');
+    expect(fb2.mimeType).toBe('application/x-fictionbook+xml');
+    expect(await fb2.blob.text()).toContain('<FictionBook');
+
+    const rtf = await service.convert(txtFile, { targetFormat: 'rtf' });
+    expect(rtf.fileName).toBe('historia.rtf');
+    expect(rtf.mimeType).toBe('application/rtf');
+    expect(await rtf.blob.text()).toContain('{\\rtf1');
+
+    const mobi = await service.convert(txtFile, { targetFormat: 'mobi' });
+    expect(mobi.fileName).toBe('historia.mobi');
+    expect(mobi.mimeType).toBe('application/x-mobipocket-ebook');
+    const mobiBytes = new Uint8Array(await mobi.blob.arrayBuffer());
+    expect(new TextDecoder('ascii').decode(mobiBytes.subarray(60, 68))).toBe('BOOKMOBI');
+  });
+
   it('rejects DRM-protected EPUB files with DRM_PROTECTED', async () => {
     vi.stubGlobal('Worker', undefined);
     const service = setup();

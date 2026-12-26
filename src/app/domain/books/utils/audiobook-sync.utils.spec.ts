@@ -1,13 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { Book } from '@domain/books/models/book.model';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
+import { computeAnnualHybridProgress } from '@domain/books/utils/hybrid-reading.utils';
 import {
   AUDIOBOOK_SYNC_DELTA_THRESHOLD,
   applyAudiobookProgressToBook,
+  computeAudiobookSessionDelta,
   computeFormatSyncDelta,
   computeListeningFraction,
+  computeReadingLogPercentDelta,
+  formatPercentDeltaLabel,
+  isAudiobookReadingLog,
   projectAudiobookFractionToPage,
   resolveAudiobookSecondsFromFraction,
+  resolveBookHybridSyncSuggestion,
   resolveBookReferenceFraction,
+  roundFraction4,
+  roundPercent2,
   shouldOfferFormatSync,
 } from './audiobook-sync.utils';
 
@@ -187,5 +195,88 @@ describe('audiobook-sync.utils', () => {
     expect(startedAtZero.transitionedToReading).toBe(true);
     expect(startedAtZero.updatedBook.status).toBe('reading');
     expect(startedAtZero.updatedBook.startDate).toBe('2026-12-25');
+  });
+
+  it('rounds fractions to 4 decimals and computes listening session deltas safely', () => {
+    expect(roundFraction4(0.123456)).toBe(0.1235);
+    expect(computeListeningFraction(333, 1000)).toBe(0.333);
+    expect(computeListeningFraction(100, 300)).toBe(0.3333);
+    expect(roundPercent2(4.256)).toBe(4.26);
+
+    expect(computeAudiobookSessionDelta(100, 225, 1000)).toEqual({
+      startFraction: 0.1,
+      endFraction: 0.225,
+      deltaFraction: 0.125,
+      progressPercentDelta: 12.5,
+    });
+    expect(computeAudiobookSessionDelta(500, 200, 1000).progressPercentDelta).toBe(0);
+    expect(computeAudiobookSessionDelta(0, 100, 0).progressPercentDelta).toBe(0);
+  });
+
+  it('detects bidirectional hybrid sync suggestion from audiobook back to physical/eBook', () => {
+    const book = makeBook({
+      totalPages: 400,
+      currentPage: 0,
+      audiobook: {
+        format: 'mp3',
+        totalDurationSeconds: 1000,
+        totalSizeBytes: 5000,
+        trackCount: 1,
+        uploadedAt: '2026-12-25T10:00:00.000Z',
+        positionSeconds: 300,
+        progressFraction: 0.3,
+      },
+    });
+    expect(resolveBookHybridSyncSuggestion(book)).toEqual({
+      audiobookFraction: 0.3,
+      audiobookPercent: 30,
+      projectedPage: 120,
+      bookFraction: 0,
+      delta: 0.3,
+    });
+
+    const syncedBook = makeBook({
+      totalPages: 400,
+      currentPage: 120,
+      audiobook: book.audiobook,
+    });
+    expect(resolveBookHybridSyncSuggestion(syncedBook)).toBeNull();
+  });
+
+  it('identifies audiobook logs, computes decimal % tramos, and does not inflate annual pagesRead', () => {
+    const audioLog: ReadingLog = {
+      id: 'audio-book-1-2026-12-25',
+      bookId: 'book-1',
+      date: '2026-12-25',
+      pagesRead: 0,
+      timeSpentMinutes: 45,
+      source: 'audiobook',
+      progressPercentDelta: 8.75,
+      createdAt: '2026-12-25T12:00:00.000Z',
+    };
+    const pageLog: ReadingLog = {
+      id: 'log-1',
+      bookId: 'book-1',
+      date: '2026-12-25',
+      pagesRead: 25,
+      createdAt: '2026-12-25T12:00:00.000Z',
+    };
+
+    expect(isAudiobookReadingLog(audioLog)).toBe(true);
+    expect(isAudiobookReadingLog({ id: 'audio-legacy-1', pagesRead: 0 })).toBe(true);
+    expect(isAudiobookReadingLog(pageLog)).toBe(false);
+
+    expect(computeReadingLogPercentDelta(audioLog, 400)).toBe(8.75);
+    expect(computeReadingLogPercentDelta(pageLog, 400)).toBe(6.25);
+    expect(computeReadingLogPercentDelta(pageLog, 0)).toBeNull();
+    expect(formatPercentDeltaLabel(8.75, 'en-US')).toBe('+8.75%');
+    expect(formatPercentDeltaLabel(8.75, 'es-ES')).toBe('+8,75%');
+
+    const annual = computeAnnualHybridProgress(
+      [makeBook({ id: 'book-1', currentPage: 0, totalPages: 400 })],
+      [audioLog],
+      new Date('2026-12-25T12:00:00.000Z')
+    );
+    expect(annual.pagesRead).toBe(0);
   });
 });

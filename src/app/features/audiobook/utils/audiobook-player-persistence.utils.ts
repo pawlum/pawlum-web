@@ -5,7 +5,10 @@ import { AudiobookBookmark, AudiobookMetadataRecord } from '@domain/books/models
 import { Book, BookStatus } from '@domain/books/models/book.model';
 import { AudiobookStorageService } from '@domain/books/services/audiobook-storage.service';
 import { BooksService } from '@domain/books/services/books.service';
-import { applyAudiobookProgressToBook } from '@domain/books/utils/audiobook-sync.utils';
+import {
+  applyAudiobookProgressToBook,
+  computeListeningFraction,
+} from '@domain/books/utils/audiobook-sync.utils';
 import {
   PLAYER_STATE_STORAGE_KEY,
   PersistedAudiobookPlayerState,
@@ -125,9 +128,14 @@ export async function persistAudiobookPlaybackSnapshot(params: {
     transitionedToCompleted: boolean;
   }) => void;
 }): Promise<AudiobookMetadataRecord> {
+  const roundedPosition = Math.round(params.positionSeconds * 100) / 100;
   const updatedMeta: AudiobookMetadataRecord = {
     ...params.metadata,
-    positionSeconds: Math.round(params.positionSeconds * 100) / 100,
+    positionSeconds: roundedPosition,
+    progressFraction: computeListeningFraction(
+      roundedPosition,
+      params.metadata.totalDurationSeconds
+    ),
     playbackRate: params.playbackRate,
     bookmarks: params.bookmarks,
     updatedAt: new Date().toISOString(),

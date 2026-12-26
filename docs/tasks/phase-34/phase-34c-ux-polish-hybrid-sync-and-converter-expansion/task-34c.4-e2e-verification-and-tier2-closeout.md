@@ -27,6 +27,7 @@ Verify every Phase 34C feature end-to-end across desktop and mobile viewports (`
 ## Requirements
 
 ### 1. Multi-Viewport Playwright E2E (`phase-34c-ux-polish-hybrid-sync-and-converter.spec.ts`)
+
 - **Converter Modal & Expanded Formats (`1280×800`, `375×812`, `320×568`):**
   - Open `BookDetailModal` with an attached `.epub` / `.txt` book and launch `<app-ebook-converter-modal>`.
   - Verify `.fb2`, `.mobi`, `.rtf` target format buttons render symmetrically with zero horizontal overflow at `320px` and `375px`.
@@ -41,10 +42,12 @@ Verify every Phase 34C feature end-to-end across desktop and mobile viewports (`
   - Verify `BookDetailModal` (`max-w-6xl`) and `BookCreateModal` (`max-w-5xl`) render cleanly with wider left columns and zero overflow.
 
 ### 2. Full Verification Gate
+
 - Run `npm run verify:quiet` (must pass `check`, `lint`, `format`, all Vitest specs, and production build with initial bundle `<= 985 kB`).
 - Run `npx playwright test tests/e2e/phase-34c-ux-polish-hybrid-sync-and-converter.spec.ts tests/e2e/phase-34b-local-format-converter.spec.ts tests/e2e/phase-33b-audiobook-player-and-listen.spec.ts`.
 
 ### 3. Tier-2 Documentation Closeout (Gemini Neon Medium)
+
 - Keep `package.json` and `package-lock.json` at **`3.6.0`** (NO version bump).
 - Mark Phase 34C `index.md` as `Completed` with all `[x]` checked.
 - Move Phase 34C to `Completed Phases` in `docs/TASKS.md`.

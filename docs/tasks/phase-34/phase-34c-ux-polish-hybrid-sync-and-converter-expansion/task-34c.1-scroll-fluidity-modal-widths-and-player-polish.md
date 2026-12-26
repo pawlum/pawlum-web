@@ -30,6 +30,7 @@ Fix scroll jank on `/books`, give desktop `BookDetailModal` / `BookCreateModal` 
 ## Requirements
 
 ### 1. `/books` Scroll Fluidity Optimization
+
 - In `src/styles.css`, update `.catalog-card-contain`:
   - Remove `content-visibility: auto;` and `contain-intrinsic-size: auto 340px;` (since `/books` already uses progressive `IntersectionObserver` windowing of 36 items via `INITIAL_VISIBLE_BOOKS`, per-card `content-visibility: auto` in a multi-column responsive grid causes intrinsic-height mismatch scrollbar jumps and layout wake-up stalls).
   - Replace with lightweight `contain: layout style;` (keeping negative margin/padding shadow clearance only if needed, or simplifying to avoid extra paint layers).
@@ -38,6 +39,7 @@ Fix scroll jank on `/books`, give desktop `BookDetailModal` / `BookCreateModal` 
   - Keep card hover transitions lightweight (GPU `transform` + `border-color` only, avoiding heavy animated `box-shadow` repaints when scrolling past cards).
 
 ### 2. Wider Desktop Book Modals
+
 - `book-detail-modal.html`:
   - Increase modal panel max width from `max-w-5xl` to `max-w-6xl`.
   - Widen the left editorial rail from `lg:grid-cols-[310px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]` to `lg:grid-cols-[350px_minmax(0,1fr)] xl:grid-cols-[390px_minmax(0,1fr)]`.
@@ -48,13 +50,16 @@ Fix scroll jank on `/books`, give desktop `BookDetailModal` / `BookCreateModal` 
 - Verify zero horizontal overflow at `320px`, `375px`, `768px`, and `1280px`.
 
 ### 3. Audiobook Mini-Player Transport Button Spacing
+
 - In `audiobook-mini-player.html`, add `gap-1.5 sm:gap-2` to the 3-button transport group (`skip-back`, `play-pause`, `close`) so hover backgrounds have clear visual separation while preserving `h-11 w-11` (`44×44px`) touch targets and zero overflow at `320px`.
 
 ### 4. Full Audiobook Player (`/listen/:id`) Feline Yarn-Ball Progress Bar
+
 - Upgrade `listen-page.html` + `listen-page.ts` so that when `isFelineTheme()` is true, the scrubber renders the detailed Feline wound yarn-ball SVG (`viewBox="0 0 24 24"`, circle + 4 woven yarn highlight paths, `data-testid="listen-yarn-ball"`, rotating via `yarnTransform()` = `rotate(${Math.round(progressPercent * 3.6)}deg)`) matching `YarnProgressBarComponent`.
 - Ensure the yarn-ball indicator stays vertically centered on the `.feline-yarn-thread` track (`clamp(0.625rem, progress%, calc(100% - 0.625rem))`), never clips at 0% or 100%, and disables rotation/transitions under `html[data-reduced-motion='reduce']` and `@media (prefers-reduced-motion: reduce)`.
 
 ### 5. Pre-Existing Unit Test Fix
+
 - Diagnose and fix the Vitest v5 / jsdom Blob failure in `quote-card-preview-modal.spec.ts` so `npm run verify:quiet` passes 100% cleanly without skipping any spec.
 
 ---

@@ -6,6 +6,7 @@ import {
   AudiobookSummary,
   AudiobookTrackInfo,
 } from '@domain/books/models/audiobook.model';
+import { computeListeningFraction } from '@domain/books/utils/audiobook-sync.utils';
 import {
   AUTO_REWIND_PAUSE_THRESHOLD_MS,
   SLEEP_TIMER_FADE_OUT_SECONDS,
@@ -340,6 +341,15 @@ export function buildAudiobookSummaryFromMetadata(
     ...(metadata.narrator ? { narrator: metadata.narrator } : {}),
     uploadedAt: metadata.uploadedAt,
     positionSeconds: metadata.positionSeconds,
+    ...(metadata.previousPositionSeconds !== undefined
+      ? { previousPositionSeconds: metadata.previousPositionSeconds }
+      : {}),
+    ...(metadata.previousPositionSavedAt !== undefined
+      ? { previousPositionSavedAt: metadata.previousPositionSavedAt }
+      : {}),
+    progressFraction:
+      metadata.progressFraction ??
+      computeListeningFraction(metadata.positionSeconds, metadata.totalDurationSeconds),
     ...(metadata.playbackRate !== undefined ? { playbackRate: metadata.playbackRate } : {}),
     chaptersCount: metadata.chapters.length,
     bookmarksCount: metadata.bookmarks.length,

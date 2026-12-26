@@ -78,6 +78,7 @@ export interface DashboardI18n {
     noRecentActivity: string;
     pagesReadBadge: string;
     minutesBadge: string;
+    audiobookBadge: string;
     editGoalModalTitle: string;
     targetBooksInputLabel: string;
     targetPagesInputLabel: string;
@@ -245,6 +246,7 @@ export const ES_DASHBOARD: DashboardI18n = {
     noRecentActivity: 'Aún no has registrado sesiones de lectura.',
     pagesReadBadge: 'págs.',
     minutesBadge: 'min.',
+    audiobookBadge: 'Audiolibro',
     editGoalModalTitle: 'Configurar metas anuales',
     targetBooksInputLabel: 'Objetivo de libros',
     targetPagesInputLabel: 'Objetivo de páginas',

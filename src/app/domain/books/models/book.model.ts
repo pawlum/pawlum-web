@@ -157,6 +157,8 @@ export interface BookUpdateDto extends Partial<BookCreateDto> {
   updatedAt: string;
 }
 
+export type ReadingLogSource = 'manual' | 'ebook' | 'audiobook';
+
 export interface ReadingLog {
   id: string;
   bookId: string;
@@ -164,6 +166,10 @@ export interface ReadingLog {
   pagesRead: number;
   timeSpentMinutes?: number;
   notes?: string;
+  source?: ReadingLogSource;
+  progressPercentDelta?: number;
+  startFraction?: number;
+  endFraction?: number;
   createdAt: string;
 }
 

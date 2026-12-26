@@ -1,7 +1,8 @@
 import type { EbookFormat } from '@domain/books/models/ebook.model';
 
 export type ConvertibleSourceFormat = Exclude<EbookFormat, 'pdf'>;
-export type ConvertibleTargetFormat = 'epub' | 'html' | 'md' | 'txt' | 'pdf';
+export type ConvertibleTargetFormat =
+  'epub' | 'fb2' | 'mobi' | 'html' | 'md' | 'txt' | 'rtf' | 'pdf';
 export type PdfPageSize = 'a4' | 'letter';
 export type PdfFontSize = 10 | 11 | 12 | 14;
 
@@ -13,24 +14,27 @@ export const MAX_CONVERTER_INPUT_BYTES = 100 * 1024 * 1024;
  */
 export const CONVERSION_MATRIX: Readonly<Record<EbookFormat, readonly ConvertibleTargetFormat[]>> =
   {
-    txt: ['epub', 'html', 'md', 'pdf'],
-    md: ['epub', 'html', 'txt', 'pdf'],
-    html: ['epub', 'md', 'txt', 'pdf'],
-    fb2: ['epub', 'html', 'md', 'txt', 'pdf'],
-    epub: ['html', 'md', 'txt', 'pdf'],
-    mobi: ['epub', 'html', 'md', 'txt', 'pdf'],
-    azw3: ['epub', 'html', 'md', 'txt', 'pdf'],
-    kf8: ['epub', 'html', 'md', 'txt', 'pdf'],
-    azw: ['epub', 'html', 'md', 'txt', 'pdf'],
+    txt: ['epub', 'fb2', 'mobi', 'html', 'md', 'rtf', 'pdf'],
+    md: ['epub', 'fb2', 'mobi', 'html', 'txt', 'rtf', 'pdf'],
+    html: ['epub', 'fb2', 'mobi', 'md', 'txt', 'rtf', 'pdf'],
+    fb2: ['epub', 'mobi', 'html', 'md', 'txt', 'rtf', 'pdf'],
+    epub: ['fb2', 'mobi', 'html', 'md', 'txt', 'rtf', 'pdf'],
+    mobi: ['epub', 'fb2', 'html', 'md', 'txt', 'rtf', 'pdf'],
+    azw3: ['epub', 'fb2', 'html', 'md', 'txt', 'rtf', 'pdf'],
+    kf8: ['epub', 'fb2', 'html', 'md', 'txt', 'rtf', 'pdf'],
+    azw: ['epub', 'fb2', 'html', 'md', 'txt', 'rtf', 'pdf'],
     cbz: ['pdf'],
     pdf: [],
   };
 
 export const TARGET_FORMAT_MIME_TYPES: Readonly<Record<ConvertibleTargetFormat, string>> = {
   epub: 'application/epub+zip',
+  fb2: 'application/x-fictionbook+xml',
+  mobi: 'application/x-mobipocket-ebook',
   html: 'text/html;charset=utf-8',
   md: 'text/markdown;charset=utf-8',
   txt: 'text/plain;charset=utf-8',
+  rtf: 'application/rtf',
   pdf: 'application/pdf',
 };
 
@@ -150,6 +154,16 @@ export function getSupportedTargetFormats(format: EbookFormat): readonly Convert
 
 export function isConversionSupported(from: EbookFormat, to: ConvertibleTargetFormat): boolean {
   return getSupportedTargetFormats(from).includes(to);
+}
+
+/**
+ * Returns true when the converted output format is natively supported by Pawlum's eBook reader
+ * (e.g. `.rtf` is download-only and cannot replace the linked reader file).
+ */
+export function isReaderSupportedTargetFormat(
+  format: ConvertibleTargetFormat
+): format is Exclude<ConvertibleTargetFormat, 'rtf'> {
+  return format !== 'rtf';
 }
 
 export function buildConvertedFileName(

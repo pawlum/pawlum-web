@@ -424,14 +424,14 @@ describe('BookCreateModalComponent', () => {
     });
   });
 
-  it('should render wide max-w-4xl desktop modal panel', () => {
+  it('should render wide max-w-5xl desktop modal panel', () => {
     const fixture = TestBed.createComponent(BookCreateModalComponent);
     fixture.detectChanges();
 
     const panel = fixture.nativeElement.querySelector(
       '[data-testid="create-modal-panel"]'
     ) as HTMLElement | null;
-    expect(panel?.className).toContain('max-w-4xl');
+    expect(panel?.className).toContain('max-w-5xl');
   });
 
   it('should autofocus title on fine-pointer desktop and skip autofocus on coarse-pointer touch devices', async () => {

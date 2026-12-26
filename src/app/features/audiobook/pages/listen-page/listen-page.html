@@ -156,30 +156,60 @@
         class="mx-auto w-full max-w-lg px-4 pt-1 sm:px-6"
       >
         <div
-          class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-accent/35 bg-surface/95 px-3 py-1.5 text-xs shadow-sm"
+          class="flex flex-col gap-2 rounded-2xl border border-accent/35 bg-surface/95 px-3 py-2 text-xs shadow-sm"
         >
-          <span class="min-w-0 flex-1 truncate font-medium text-ink">
+          <span class="min-w-0 font-medium text-ink">
             {{ formatSyncPromptText() }}
           </span>
-          <div class="flex shrink-0 items-center gap-1.5">
+          <div class="flex flex-wrap items-center gap-2">
             <button
               type="button"
               data-testid="listen-format-sync-apply-btn"
               (click)="applyFormatSync()"
-              class="inline-flex min-h-[44px] items-center justify-center rounded-full bg-accent px-3.5 text-xs font-bold text-white transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+              class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-full bg-accent px-3.5 text-xs font-bold text-white transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
             >
-              {{ copy.t().sync.applyAction }}
+              {{ formatSyncJumpLabel() }}
             </button>
             <button
               type="button"
               data-testid="listen-format-sync-dismiss-btn"
               (click)="dismissFormatSync()"
               [attr.aria-label]="copy.t().sync.dismissAria"
-              class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+              class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-full border border-subtle bg-surface-subtle px-3.5 text-xs font-semibold text-ink-secondary transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
             >
-              <svg [lucideIcon]="CloseIcon" [size]="16" aria-hidden="true"></svg>
+              {{ formatSyncKeepLabel() }}
             </button>
           </div>
+        </div>
+      </div>
+    } @else if (previousPositionLabel()) {
+      <div
+        data-testid="listen-revert-sync-banner"
+        role="status"
+        aria-live="polite"
+        class="mx-auto flex w-full max-w-lg justify-center px-4 pt-1 sm:px-6"
+      >
+        <div
+          class="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-surface/95 px-1 text-xs shadow-sm"
+        >
+          <button
+            type="button"
+            data-testid="listen-revert-sync-btn"
+            (click)="revertSyncPosition()"
+            class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-accent-soft-text transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+          >
+            <svg [lucideIcon]="UndoIcon" [size]="14" aria-hidden="true"></svg>
+            <span class="tabular-nums">{{ revertSyncLabel() }}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="listen-revert-sync-dismiss-btn"
+            (click)="dismissRevertPosition()"
+            [attr.aria-label]="copy.t().sync.revertDismissAria"
+            class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+          >
+            <svg [lucideIcon]="CloseIcon" [size]="14" aria-hidden="true"></svg>
+          </button>
         </div>
       </div>
     }
@@ -272,9 +302,32 @@
               <span
                 data-testid="listen-yarn-ball"
                 aria-hidden="true"
-                class="feline-yarn-ball pointer-events-none absolute top-1/2 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-subtle bg-accent shadow-sm"
+                class="feline-yarn-ball pointer-events-none absolute top-1/2 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full shadow-xs"
                 [style.left]="yarnLeft()"
-              ></span>
+              >
+                <svg
+                  class="feline-yarn-ball-svg h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                  [style.transform]="yarnTransform()"
+                >
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="9.5"
+                    fill="var(--accent-primary)"
+                    stroke="var(--surface-card)"
+                    stroke-width="1.5"
+                  />
+                  <path
+                    d="M5.5 9.2c3.2-1.8 7.5-1.5 11.8.8M4.6 13.8c3.6-2.4 8.6-2.2 13.8.5M8.2 5.4c2.4 3.4 3.3 7.6 2.1 12.6M13.6 4.8c1.6 3.8 1.5 8.1-.6 13.4"
+                    stroke="rgba(255, 255, 255, 0.58)"
+                    stroke-width="1.3"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
             }
 
             <input

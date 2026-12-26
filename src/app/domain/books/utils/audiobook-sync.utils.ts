@@ -1,5 +1,5 @@
-import { formatLocalIsoDate } from '@core/utils/date-formatter';
-import { Book } from '@domain/books/models/book.model';
+import { formatLocalIsoDate, formatLocalizedNumber } from '@core/utils/date-formatter';
+import { Book, ReadingLog } from '@domain/books/models/book.model';
 import { computePhysicalProgressFraction } from '@domain/books/utils/ebook-sync.utils';
 
 export const AUDIOBOOK_SYNC_DELTA_THRESHOLD = 0.02;
@@ -10,6 +10,21 @@ export interface AudiobookSyncReference {
   fraction: number;
   source: 'ebook' | 'physical';
   percent: number;
+}
+
+export interface BookHybridSyncSuggestion {
+  audiobookFraction: number;
+  audiobookPercent: number;
+  projectedPage: number;
+  bookFraction: number;
+  delta: number;
+}
+
+export interface AudiobookSessionDelta {
+  startFraction: number;
+  endFraction: number;
+  deltaFraction: number;
+  progressPercentDelta: number;
 }
 
 export interface AudiobookBookProgressResult {
@@ -27,7 +42,24 @@ function clampFraction(value: number): number {
 }
 
 /**
- * Computes a bounded 0..1 listening fraction from playback position and total duration.
+ * Rounds a normalized 0..1 fraction to 4 decimal places (`0.0001` = `0.01%` precision).
+ */
+export function roundFraction4(value: number): number {
+  return Math.round(clampFraction(value) * 10_000) / 10_000;
+}
+
+/**
+ * Rounds a percentage delta into `[0, 100]` with 2 decimal places (e.g. `4.25`).
+ */
+export function roundPercent2(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) {
+    return 0;
+  }
+  return Math.min(100, Math.round(value * 100) / 100);
+}
+
+/**
+ * Computes a bounded 0..1 listening fraction rounded to 4 decimal places.
  */
 export function computeListeningFraction(
   positionSeconds: number,
@@ -39,7 +71,70 @@ export function computeListeningFraction(
   if (!Number.isFinite(positionSeconds) || positionSeconds <= 0) {
     return 0;
   }
-  return Math.min(1, Math.max(0, positionSeconds / totalDurationSeconds));
+  return roundFraction4(positionSeconds / totalDurationSeconds);
+}
+
+/**
+ * Computes session progress delta metrics from net forward listening seconds.
+ */
+export function computeAudiobookSessionDelta(
+  startSeconds: number,
+  endSeconds: number,
+  totalDurationSeconds: number
+): AudiobookSessionDelta {
+  if (!Number.isFinite(totalDurationSeconds) || totalDurationSeconds <= 0) {
+    return { startFraction: 0, endFraction: 0, deltaFraction: 0, progressPercentDelta: 0 };
+  }
+  const safeStart = Math.max(0, Number.isFinite(startSeconds) ? startSeconds : 0);
+  const safeEnd = Math.max(0, Number.isFinite(endSeconds) ? endSeconds : 0);
+  const netForward = Math.max(0, safeEnd - safeStart);
+  return {
+    startFraction: roundFraction4(safeStart / totalDurationSeconds),
+    endFraction: roundFraction4(safeEnd / totalDurationSeconds),
+    deltaFraction: roundFraction4(netForward / totalDurationSeconds),
+    progressPercentDelta: roundPercent2((netForward / totalDurationSeconds) * 100),
+  };
+}
+
+/**
+ * Identifies whether a `ReadingLog` represents an audiobook listening session.
+ */
+export function isAudiobookReadingLog(
+  log: Pick<ReadingLog, 'id' | 'source' | 'pagesRead'>
+): boolean {
+  return log.source === 'audiobook' || (log.id.startsWith('audio-') && log.pagesRead === 0);
+}
+
+/**
+ * Computes the 2-decimal percentage tramo for a reading or listening log.
+ */
+export function computeReadingLogPercentDelta(
+  log: Pick<ReadingLog, 'progressPercentDelta' | 'pagesRead'>,
+  totalPages?: number
+): number | null {
+  if (
+    typeof log.progressPercentDelta === 'number' &&
+    Number.isFinite(log.progressPercentDelta) &&
+    log.progressPercentDelta > 0
+  ) {
+    return roundPercent2(log.progressPercentDelta);
+  }
+  if (log.pagesRead > 0 && typeof totalPages === 'number' && totalPages > 0) {
+    const pct = roundPercent2((log.pagesRead / totalPages) * 100);
+    return pct > 0 ? pct : null;
+  }
+  return null;
+}
+
+/**
+ * Formats a decimal percentage tramo (e.g. `+4,25%` in `es-ES`, `+4.25%` in `en-US`).
+ */
+export function formatPercentDeltaLabel(delta: number, locale = 'es-ES'): string {
+  const safe = roundPercent2(delta);
+  return `+${formatLocalizedNumber(safe, locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}%`;
 }
 
 /**
@@ -81,11 +176,13 @@ export function resolveBookReferenceFraction(
 ): AudiobookSyncReference | null {
   const ebookFraction = book.ebook?.progressFraction;
   if (typeof ebookFraction === 'number' && Number.isFinite(ebookFraction) && ebookFraction > 0) {
-    const clamped = clampFraction(ebookFraction);
+    const clamped = roundFraction4(ebookFraction);
     return { fraction: clamped, source: 'ebook', percent: Math.round(clamped * 100) };
   }
 
-  const physicalFraction = computePhysicalProgressFraction(book.currentPage, book.totalPages);
+  const physicalFraction = roundFraction4(
+    computePhysicalProgressFraction(book.currentPage, book.totalPages)
+  );
   if (physicalFraction > 0) {
     return {
       fraction: physicalFraction,
@@ -95,6 +192,44 @@ export function resolveBookReferenceFraction(
   }
 
   return null;
+}
+
+/**
+ * Detects when a book's attached audiobook diverges from its physical/eBook progress
+ * so `BookDetailModal` can offer a non-destructive link prompt without logging read pages.
+ */
+export function resolveBookHybridSyncSuggestion(
+  book: Pick<Book, 'currentPage' | 'totalPages' | 'ebook' | 'audiobook'>,
+  threshold: number = AUDIOBOOK_SYNC_DELTA_THRESHOLD
+): BookHybridSyncSuggestion | null {
+  const audio = book.audiobook;
+  if (!audio || audio.totalDurationSeconds <= 0) {
+    return null;
+  }
+  const audiobookFraction =
+    typeof audio.progressFraction === 'number' && Number.isFinite(audio.progressFraction)
+      ? roundFraction4(audio.progressFraction)
+      : computeListeningFraction(audio.positionSeconds ?? 0, audio.totalDurationSeconds);
+  if (audiobookFraction <= 0) {
+    return null;
+  }
+  const bookFraction =
+    typeof book.ebook?.progressFraction === 'number' &&
+    Number.isFinite(book.ebook.progressFraction) &&
+    book.ebook.progressFraction > 0
+      ? roundFraction4(book.ebook.progressFraction)
+      : roundFraction4(computePhysicalProgressFraction(book.currentPage, book.totalPages));
+  const delta = computeFormatSyncDelta(audiobookFraction, bookFraction);
+  if (delta <= threshold) {
+    return null;
+  }
+  return {
+    audiobookFraction,
+    audiobookPercent: Math.round(audiobookFraction * 100),
+    projectedPage: projectAudiobookFractionToPage(audiobookFraction, book.totalPages),
+    bookFraction,
+    delta,
+  };
 }
 
 /**

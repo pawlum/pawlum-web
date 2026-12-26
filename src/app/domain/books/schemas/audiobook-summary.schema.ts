@@ -9,6 +9,8 @@ export const AUDIOBOOK_MAX_SIZE_BYTES = 10_737_418_240; // 10 GiB
 
 export const AudiobookFormatSchema = z.enum(['mp3', 'm4b', 'm4a', 'ogg', 'opus', 'wav', 'flac']);
 
+const OPTIONAL_AUDIO_POS_SCHEMA = z.number().min(0).max(AUDIOBOOK_MAX_DURATION_SECONDS).optional();
+
 export const AudiobookSummarySchema = z.object({
   format: AudiobookFormatSchema,
   totalDurationSeconds: z.number().min(0).max(AUDIOBOOK_MAX_DURATION_SECONDS),
@@ -16,7 +18,10 @@ export const AudiobookSummarySchema = z.object({
   trackCount: z.number().int().min(1).max(AUDIOBOOK_MAX_TRACKS),
   narrator: z.string().min(1).max(300).optional(),
   uploadedAt: z.string().min(1).max(64),
-  positionSeconds: z.number().min(0).max(AUDIOBOOK_MAX_DURATION_SECONDS).optional(),
+  positionSeconds: OPTIONAL_AUDIO_POS_SCHEMA,
+  previousPositionSeconds: OPTIONAL_AUDIO_POS_SCHEMA,
+  previousPositionSavedAt: z.string().max(64).optional(),
+  progressFraction: z.number().min(0).max(1).optional(),
   playbackRate: z.number().min(0.25).max(4).optional(),
   chaptersCount: z.number().int().min(0).max(AUDIOBOOK_MAX_CHAPTERS).optional(),
   bookmarksCount: z.number().int().min(0).max(AUDIOBOOK_MAX_BOOKMARKS).optional(),

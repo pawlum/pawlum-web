@@ -78,6 +78,11 @@ export interface AudiobookPlayerI18n {
   sync: {
     fromEbookPrompt: string;
     fromPhysicalPrompt: string;
+    currentPositionLabel: string;
+    jumpAction: string;
+    keepCurrentAction: string;
+    revertAction: string;
+    revertDismissAria: string;
     applyAction: string;
     dismissAria: string;
   };
@@ -161,8 +166,13 @@ export const ES_AUDIOBOOK_PLAYER: AudiobookPlayerI18n = {
     resetAction: 'Restablecer 1.0×',
   },
   sync: {
-    fromEbookPrompt: 'Sincronizar desde el eBook ({percent}%)',
-    fromPhysicalPrompt: 'Sincronizar desde tu progreso ({percent}%)',
+    fromEbookPrompt: 'eBook al {percent}% (~{target}) · audio en {current} ({currentPercent}%)',
+    fromPhysicalPrompt: 'Libro al {percent}% (~{target}) · audio en {current} ({currentPercent}%)',
+    currentPositionLabel: 'Audio en {current}',
+    jumpAction: 'Ir al {percent}% (~{target})',
+    keepCurrentAction: 'Seguir aquí ({current})',
+    revertAction: 'Volver a {time}',
+    revertDismissAria: 'Ocultar opción de volver',
     applyAction: 'Sincronizar',
     dismissAria: 'Descartar sugerencia de sincronización',
   },

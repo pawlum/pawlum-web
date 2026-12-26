@@ -3,11 +3,18 @@ import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { formatLocalIsoDate } from '@core/utils/date-formatter';
 import { ReadingLog } from '@domain/books/models/book.model';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
+import { roundFraction4, roundPercent2 } from '@domain/books/utils/audiobook-sync.utils';
 
 export interface AudiobookSessionLogSummary {
   bookId: string;
   date: string;
   timeSpentMinutes: number;
+  progressPercentDelta?: number;
+}
+
+export interface AudiobookSessionPositionContext {
+  positionSeconds: number;
+  totalDurationSeconds: number;
 }
 
 const CHECKPOINT_INTERVAL_MS = 60_000;
@@ -42,6 +49,10 @@ export class AudiobookSessionTrackerService {
   private totalActiveMs = 0;
   private unflushedActiveMs = 0;
   private resumedAtMs: number | null = null;
+  private totalDurationSeconds = 0;
+  private sessionStartSeconds: number | null = null;
+  private lastAnchorSeconds: number | null = null;
+  private unflushedDeltaSeconds = 0;
   private checkpointIntervalId: ReturnType<typeof setInterval> | null = null;
   private listenerAttached = false;
   private flushQueue: Promise<AudiobookSessionLogSummary | null> = Promise.resolve(null);
@@ -63,7 +74,7 @@ export class AudiobookSessionTrackerService {
    * Starts tracking (or resumes if already paused on the same book).
    * Switching to a different book flushes the previous book's pending minutes first.
    */
-  startOrResume(bookId: string): void {
+  startOrResume(bookId: string, context?: AudiobookSessionPositionContext): void {
     const trimmed = bookId.trim();
     if (!trimmed) {
       return;
@@ -73,21 +84,64 @@ export class AudiobookSessionTrackerService {
       const prevBookId = this.activeBookId;
       this.accumulateActiveElapsed();
       const pendingMs = this.unflushedActiveMs;
+      const pendingDelta = this.consumePendingProgressDelta();
       this.unflushedActiveMs = 0;
       this.resumedAtMs = null;
       if (pendingMs >= MS_PER_MINUTE) {
-        this.enqueueWrite(prevBookId, Math.floor(pendingMs / MS_PER_MINUTE));
+        this.enqueueWrite(prevBookId, Math.floor(pendingMs / MS_PER_MINUTE), pendingDelta);
       }
-      this.resetCountersForBook(trimmed);
+      this.resetCountersForBook(trimmed, context);
     } else if (!this.activeBookId) {
-      this.resetCountersForBook(trimmed);
-    } else if (this.resumedAtMs === null) {
-      this.resumedAtMs = Date.now();
+      this.resetCountersForBook(trimmed, context);
+    } else {
+      if (this.resumedAtMs === null) {
+        this.resumedAtMs = Date.now();
+      }
+      if (context) {
+        this.syncPositionAnchor(context.positionSeconds, context.totalDurationSeconds);
+      }
     }
 
     this.isTracking.set(true);
     this.isPaused.set(false);
     this.ensureTimersAndListeners();
+  }
+
+  /**
+   * Tracks forward playback progress so flushed listening sessions include an accurate
+   * decimal `%` tramo without counting manual jumps or rewinds.
+   */
+  updatePosition(positionSeconds: number, totalDurationSeconds?: number): void {
+    if (!this.isTracking() || this.isPaused()) return;
+    this.setDuration(totalDurationSeconds);
+    if (!Number.isFinite(positionSeconds) || positionSeconds < 0) return;
+    if (this.sessionStartSeconds === null) this.sessionStartSeconds = positionSeconds;
+    if (this.lastAnchorSeconds !== null && positionSeconds > this.lastAnchorSeconds) {
+      this.unflushedDeltaSeconds += positionSeconds - this.lastAnchorSeconds;
+    }
+    this.lastAnchorSeconds = positionSeconds;
+  }
+
+  /**
+   * Resets the playback anchor after explicit seeks/sync jumps/reverts so jumped audio
+   * is never counted as listened progress delta.
+   */
+  syncPositionAnchor(positionSeconds: number, totalDurationSeconds?: number): void {
+    this.setDuration(totalDurationSeconds);
+    if (Number.isFinite(positionSeconds) && positionSeconds >= 0) {
+      this.lastAnchorSeconds = positionSeconds;
+      if (this.sessionStartSeconds === null) this.sessionStartSeconds = positionSeconds;
+    }
+  }
+
+  private setDuration(totalDurationSeconds?: number): void {
+    if (
+      typeof totalDurationSeconds === 'number' &&
+      totalDurationSeconds > 0 &&
+      Number.isFinite(totalDurationSeconds)
+    ) {
+      this.totalDurationSeconds = totalDurationSeconds;
+    }
   }
 
   /**
@@ -134,6 +188,10 @@ export class AudiobookSessionTrackerService {
     this.activeBookId = null;
     this.totalActiveMs = 0;
     this.unflushedActiveMs = 0;
+    this.totalDurationSeconds = 0;
+    this.sessionStartSeconds = null;
+    this.lastAnchorSeconds = null;
+    this.unflushedDeltaSeconds = 0;
     this.isTracking.set(false);
     this.isPaused.set(false);
     return summary;
@@ -147,12 +205,46 @@ export class AudiobookSessionTrackerService {
     return Math.floor((this.totalActiveMs + liveDelta) / 1000);
   }
 
-  private resetCountersForBook(bookId: string): void {
+  private resetCountersForBook(bookId: string, context?: AudiobookSessionPositionContext): void {
     this.sessionToken += 1;
     this.activeBookId = bookId;
     this.totalActiveMs = 0;
     this.unflushedActiveMs = 0;
     this.resumedAtMs = Date.now();
+    this.totalDurationSeconds =
+      context && Number.isFinite(context.totalDurationSeconds) && context.totalDurationSeconds > 0
+        ? context.totalDurationSeconds
+        : 0;
+    const startPos =
+      context && Number.isFinite(context.positionSeconds) && context.positionSeconds >= 0
+        ? context.positionSeconds
+        : null;
+    this.sessionStartSeconds = startPos;
+    this.lastAnchorSeconds = startPos;
+    this.unflushedDeltaSeconds = 0;
+  }
+
+  private consumePendingProgressDelta(): {
+    progressPercentDelta: number;
+    startFraction?: number;
+    endFraction?: number;
+  } {
+    const duration = this.totalDurationSeconds;
+    const deltaSeconds = this.unflushedDeltaSeconds;
+    this.unflushedDeltaSeconds = 0;
+    if (duration <= 0) {
+      return { progressPercentDelta: 0 };
+    }
+    const progressPercentDelta = roundPercent2((deltaSeconds / duration) * 100);
+    const startFraction =
+      this.sessionStartSeconds !== null
+        ? roundFraction4(this.sessionStartSeconds / duration)
+        : undefined;
+    const endFraction =
+      this.lastAnchorSeconds !== null
+        ? roundFraction4(this.lastAnchorSeconds / duration)
+        : undefined;
+    return { progressPercentDelta, startFraction, endFraction };
   }
 
   private accumulateActiveElapsed(): void {
@@ -182,6 +274,7 @@ export class AudiobookSessionTrackerService {
       !this.appPreferences.trackReadingTime()
     ) {
       this.unflushedActiveMs = 0;
+      this.unflushedDeltaSeconds = 0;
       return null;
     }
 
@@ -190,12 +283,17 @@ export class AudiobookSessionTrackerService {
       return null;
     }
 
-    // Consume whole minutes synchronously before async persistence to prevent double-counting.
+    // Consume whole minutes & delta synchronously before async persistence to prevent double-counting.
     this.unflushedActiveMs -= wholeMinutes * MS_PER_MINUTE;
-    return this.writeMinutesLog(bookId, wholeMinutes);
+    const pendingDelta = this.consumePendingProgressDelta();
+    return this.writeMinutesLog(bookId, wholeMinutes, pendingDelta);
   }
 
-  private enqueueWrite(bookId: string, minutes: number): void {
+  private enqueueWrite(
+    bookId: string,
+    minutes: number,
+    delta?: { progressPercentDelta: number; startFraction?: number; endFraction?: number }
+  ): void {
     if (
       !this.appPreferences.audiobookAutoLogSessions() ||
       !this.appPreferences.trackReadingTime()
@@ -204,12 +302,13 @@ export class AudiobookSessionTrackerService {
     }
     this.flushQueue = this.flushQueue
       .catch(() => null)
-      .then(() => this.writeMinutesLog(bookId, minutes));
+      .then(() => this.writeMinutesLog(bookId, minutes, delta));
   }
 
   private async writeMinutesLog(
     bookId: string,
-    minutesDelta: number
+    minutesDelta: number,
+    delta?: { progressPercentDelta: number; startFraction?: number; endFraction?: number }
   ): Promise<AudiobookSessionLogSummary | null> {
     if (minutesDelta < 1) {
       return null;
@@ -219,11 +318,21 @@ export class AudiobookSessionTrackerService {
     const logId = formatAudiobookLogId(bookId, today);
     const existingLogs = await this.readingLogService.getByBookId(bookId);
     const existing = existingLogs.find((log) => log.id === logId);
+    const percentDelta = delta?.progressPercentDelta ?? 0;
 
+    let totalPercentDelta = percentDelta;
     if (existing) {
+      totalPercentDelta = roundPercent2((existing.progressPercentDelta ?? 0) + percentDelta);
       const updatedLog: ReadingLog = {
         ...existing,
+        source: 'audiobook',
+        pagesRead: 0,
         timeSpentMinutes: (existing.timeSpentMinutes ?? 0) + minutesDelta,
+        ...(totalPercentDelta > 0 ? { progressPercentDelta: totalPercentDelta } : {}),
+        ...(existing.startFraction === undefined && delta?.startFraction !== undefined
+          ? { startFraction: delta.startFraction }
+          : {}),
+        ...(delta?.endFraction !== undefined ? { endFraction: delta.endFraction } : {}),
       };
       await this.readingLogService.update(existing.id, updatedLog, {
         skipBookProgressSync: true,
@@ -235,7 +344,11 @@ export class AudiobookSessionTrackerService {
         bookId,
         date: today,
         pagesRead: 0,
+        source: 'audiobook',
         timeSpentMinutes: minutesDelta,
+        ...(percentDelta > 0 ? { progressPercentDelta: percentDelta } : {}),
+        ...(delta?.startFraction !== undefined ? { startFraction: delta.startFraction } : {}),
+        ...(delta?.endFraction !== undefined ? { endFraction: delta.endFraction } : {}),
         createdAt: new Date().toISOString(),
       };
       await this.readingLogService.add(newLog, {
@@ -248,6 +361,7 @@ export class AudiobookSessionTrackerService {
       bookId,
       date: today,
       timeSpentMinutes: minutesDelta,
+      ...(totalPercentDelta > 0 ? { progressPercentDelta: totalPercentDelta } : {}),
     };
     this.lastLoggedSummary.set(summary);
     return summary;

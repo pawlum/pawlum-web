@@ -24,6 +24,7 @@ import {
   LucideRefreshCw,
   LucideX,
 } from '@core/icons/lucide-icons';
+import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
 import { UiStateService } from '@core/services/ui-state.service';
 import { Book } from '@domain/books/models/book.model';
@@ -38,6 +39,7 @@ import {
   EbookConversionResult,
   PdfPageSize,
   getSupportedTargetFormats,
+  isReaderSupportedTargetFormat,
 } from '../../models/ebook-converter.model';
 import { EbookConverterService } from '../../services/ebook-converter.service';
 import {
@@ -47,11 +49,14 @@ import {
 } from '../../utils/ebook-converter-ui.utils';
 import { ES_EBOOK_CONVERTER_COPY, type EbookConverterCopy } from '../../utils/ebook-converter.i18n';
 
+const CLOSE_ANIMATION_MS = 180;
+
 @Component({
   selector: 'app-ebook-converter-modal',
   standalone: true,
   imports: [LucideDynamicIcon],
   templateUrl: './ebook-converter-modal.html',
+  styleUrl: './ebook-converter-modal.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'handleEscape()',
@@ -59,6 +64,7 @@ import { ES_EBOOK_CONVERTER_COPY, type EbookConverterCopy } from '../../utils/eb
 })
 export class EbookConverterModalComponent implements OnDestroy {
   private readonly i18n = inject(I18nService);
+  private readonly appPreferences = inject(AppPreferencesService);
   private readonly uiState = inject(UiStateService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly ebookStorage = inject(EbookStorageService);
@@ -86,11 +92,13 @@ export class EbookConverterModalComponent implements OnDestroy {
   protected readonly pdfPageSize = signal<PdfPageSize>('a4');
   protected readonly isConverting = signal(false);
   protected readonly isReplacing = signal(false);
+  protected readonly isClosing = signal(false);
   protected readonly progress = signal<EbookConversionProgress>({ stage: 'reading', percent: 0 });
   protected readonly result = signal<EbookConversionResult | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
 
   private abortController: AbortController | null = null;
+  private closeTimerId: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly sourceEbook = computed(() => this.book().ebook ?? null);
   protected readonly isPdfSource = computed(() => this.sourceEbook()?.format === 'pdf');
@@ -101,6 +109,13 @@ export class EbookConverterModalComponent implements OnDestroy {
   protected readonly showPdfOptions = computed(
     () => !this.isPdfSource() && this.targetFormat() === 'pdf'
   );
+  protected readonly isRtfDownloadOnlyResult = computed(
+    () => this.result()?.targetFormat === 'rtf'
+  );
+  protected readonly canReplaceResult = computed(() => {
+    const res = this.result();
+    return res !== null && isReaderSupportedTargetFormat(res.targetFormat);
+  });
   protected readonly stageLabel = computed(() => this.copy().stages[this.progress().stage]);
 
   constructor() {
@@ -132,6 +147,10 @@ export class EbookConverterModalComponent implements OnDestroy {
     this.destroyRef.onDestroy(() => {
       this.abortController?.abort();
       this.abortController = null;
+      if (this.closeTimerId !== null) {
+        clearTimeout(this.closeTimerId);
+        this.closeTimerId = null;
+      }
     });
   }
 
@@ -153,8 +172,39 @@ export class EbookConverterModalComponent implements OnDestroy {
   }
 
   protected close(): void {
+    if (this.isClosing()) {
+      return;
+    }
     this.cancelConversion();
-    this.closed.emit();
+    if (this.shouldReduceMotion()) {
+      this.closed.emit();
+      return;
+    }
+    this.isClosing.set(true);
+    this.closeTimerId = setTimeout(() => {
+      this.closeTimerId = null;
+      this.closed.emit();
+    }, CLOSE_ANIMATION_MS);
+  }
+
+  private shouldReduceMotion(): boolean {
+    if (this.appPreferences.reducedMotion() === 'reduce') {
+      return true;
+    }
+    if (
+      typeof document !== 'undefined' &&
+      document.documentElement.getAttribute('data-reduced-motion') === 'reduce'
+    ) {
+      return true;
+    }
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return true;
+    }
+    return false;
   }
 
   protected selectTargetFormat(format: ConvertibleTargetFormat): void {
@@ -176,7 +226,8 @@ export class EbookConverterModalComponent implements OnDestroy {
 
   protected openInReader(): void {
     const bookId = this.book().id;
-    this.close();
+    this.cancelConversion();
+    this.closed.emit();
     void this.router.navigate(['/reader', bookId]);
   }
 
@@ -253,7 +304,11 @@ export class EbookConverterModalComponent implements OnDestroy {
   protected async replaceLinkedEbook(): Promise<void> {
     const converted = this.result();
     const currentBook = this.book();
-    if (!converted || this.isReplacing()) {
+    if (
+      !converted ||
+      this.isReplacing() ||
+      !isReaderSupportedTargetFormat(converted.targetFormat)
+    ) {
       return;
     }
 
@@ -309,7 +364,7 @@ export class EbookConverterModalComponent implements OnDestroy {
       await this.booksService.update(currentBook.id, updatedBook);
       this.uiState.showToast(c.replacedToast);
       this.replaced.emit(updatedBook);
-      this.closed.emit();
+      this.close();
     } catch (err: unknown) {
       this.errorMessage.set(mapConverterErrorMessage(err, this.copy()));
     } finally {

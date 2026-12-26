@@ -15,6 +15,7 @@ export interface SessionsHistoryI18n {
     summaryDuration: string;
     unknownBook: string;
     pagesBadge: string;
+    audiobookBadge: string;
     minutesUnit: string;
     hoursUnit: string;
     editAction: string;
@@ -48,6 +49,7 @@ export const ES_SESSIONS_HISTORY: SessionsHistoryI18n = {
     summaryDuration: 'Tiempo',
     unknownBook: 'Libro desconocido',
     pagesBadge: 'págs.',
+    audiobookBadge: 'Audiolibro',
     minutesUnit: 'min',
     hoursUnit: 'h',
     editAction: 'Editar',
@@ -81,6 +83,7 @@ export const EN_SESSIONS_HISTORY: SessionsHistoryI18n = {
     summaryDuration: 'Time',
     unknownBook: 'Unknown book',
     pagesBadge: 'pages',
+    audiobookBadge: 'Audiobook',
     minutesUnit: 'min',
     hoursUnit: 'h',
     editAction: 'Edit',

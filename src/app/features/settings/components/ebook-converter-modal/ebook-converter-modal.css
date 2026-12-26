@@ -1,0 +1,74 @@
+@keyframes converterBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes converterBackdropOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes converterSheetIn {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes converterSheetOut {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 100%, 0);
+  }
+}
+
+.converter-backdrop {
+  animation: converterBackdropIn 220ms ease-out both;
+}
+
+.converter-sheet {
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  animation: converterSheetIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.converter-backdrop--closing {
+  pointer-events: none;
+  animation: converterBackdropOut 180ms ease-in forwards;
+}
+
+.converter-backdrop--closing .converter-sheet {
+  animation: converterSheetOut 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+:host-context([data-reduced-motion='reduce']) .converter-backdrop,
+:host-context([data-reduced-motion='reduce']) .converter-sheet,
+:host-context([data-reduced-motion='reduce']) .converter-backdrop--closing,
+:host-context([data-reduced-motion='reduce']) .converter-backdrop--closing .converter-sheet {
+  animation: none !important;
+  transform: none !important;
+  will-change: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .converter-backdrop,
+  .converter-sheet,
+  .converter-backdrop--closing,
+  .converter-backdrop--closing .converter-sheet {
+    animation: none !important;
+    transform: none !important;
+    will-change: auto;
+  }
+}

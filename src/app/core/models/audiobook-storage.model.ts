@@ -63,6 +63,9 @@ export interface AudiobookMetadataRecord {
   tracks: AudiobookTrackInfo[];
   chapters: AudiobookMetadataChapter[];
   positionSeconds: number;
+  previousPositionSeconds?: number;
+  previousPositionSavedAt?: string;
+  progressFraction?: number;
   playbackRate?: number;
   bookmarks: AudiobookMetadataBookmark[];
   uploadedAt: string;

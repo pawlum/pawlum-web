@@ -26,6 +26,7 @@ import {
   LucideRotateCw,
   LucideSkipBack,
   LucideSkipForward,
+  LucideUndo2,
   LucideVolume2,
   LucideVolumeX,
   LucideX,
@@ -95,6 +96,7 @@ export class ListenPageComponent {
   protected readonly ListMusicIcon = LucideListMusic;
   protected readonly VolumeOnIcon = LucideVolume2;
   protected readonly VolumeOffIcon = LucideVolumeX;
+  protected readonly UndoIcon = LucideUndo2;
   protected readonly CloseIcon = LucideX;
 
   protected readonly routeBookId = signal<string | null>(null);
@@ -129,7 +131,10 @@ export class ListenPageComponent {
     return Math.min(100, Math.max(0, (this.displayedSeconds() / total) * 100));
   });
   protected readonly yarnLeft = computed(
-    () => `clamp(0.5rem, ${this.progressPercent()}%, calc(100% - 0.5rem))`
+    () => `clamp(0.625rem, ${this.progressPercent()}%, calc(100% - 0.625rem))`
+  );
+  protected readonly yarnTransform = computed<string>(
+    () => `rotate(${Math.round(this.progressPercent() * 3.6)}deg)`
   );
   protected readonly elapsedLabel = computed(() => formatTimestampLabel(this.displayedSeconds()));
   protected readonly remainingLabel = computed(
@@ -192,7 +197,41 @@ export class ListenPageComponent {
       prompt.source === 'ebook'
         ? this.copy.t().sync.fromEbookPrompt
         : this.copy.t().sync.fromPhysicalPrompt;
-    return template.replace('{percent}', String(prompt.percent));
+    return template
+      .replace('{percent}', String(prompt.percent))
+      .replace('{target}', formatTimestampLabel(prompt.targetSeconds))
+      .replace('{current}', formatTimestampLabel(prompt.currentSeconds))
+      .replace('{currentPercent}', String(prompt.currentPercent));
+  });
+  protected readonly formatSyncJumpLabel = computed(() => {
+    const prompt = this.player.formatSyncPrompt();
+    if (!prompt) {
+      return '';
+    }
+    return this.copy
+      .t()
+      .sync.jumpAction.replace('{percent}', String(prompt.percent))
+      .replace('{target}', formatTimestampLabel(prompt.targetSeconds));
+  });
+  protected readonly formatSyncKeepLabel = computed(() => {
+    const prompt = this.player.formatSyncPrompt();
+    if (!prompt) {
+      return '';
+    }
+    return this.copy
+      .t()
+      .sync.keepCurrentAction.replace('{current}', formatTimestampLabel(prompt.currentSeconds));
+  });
+  protected readonly previousPositionLabel = computed(() => {
+    const prev = this.player.previousPositionSeconds();
+    if (prev === null || prev === undefined) {
+      return null;
+    }
+    return formatTimestampLabel(prev);
+  });
+  protected readonly revertSyncLabel = computed(() => {
+    const label = this.previousPositionLabel();
+    return label ? this.copy.t().sync.revertAction.replace('{time}', label) : '';
   });
 
   constructor() {
@@ -244,6 +283,14 @@ export class ListenPageComponent {
 
   protected dismissFormatSync(): void {
     this.player.dismissFormatSyncPrompt();
+  }
+
+  protected revertSyncPosition(): void {
+    void this.player.revertToPreviousPosition();
+  }
+
+  protected dismissRevertPosition(): void {
+    this.player.dismissPreviousPosition();
   }
 
   protected toggleDrawer(drawer: Exclude<ListenDrawerId, null>): void {

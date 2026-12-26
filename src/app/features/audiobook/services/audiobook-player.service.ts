@@ -92,7 +92,10 @@ export class AudiobookPlayerService {
         const id = this.activeBookId();
         if (id) {
           this.hasPlayedActiveBook = true;
-          this.sessionTracker.startOrResume(id);
+          this.sessionTracker.startOrResume(id, {
+            positionSeconds: this.currentGlobalSeconds(),
+            totalDurationSeconds: this.totalDurationSeconds(),
+          });
         }
       }
     },
@@ -145,6 +148,9 @@ export class AudiobookPlayerService {
   readonly isMuted = signal(false);
   readonly sleepTimer = this.sleepController.state.asReadonly();
   readonly formatSyncPrompt = signal<AudiobookFormatSyncPrompt | null>(null);
+  readonly previousPositionSeconds = computed(
+    () => this.metadata()?.previousPositionSeconds ?? null
+  );
   readonly error = signal<AudiobookPlayerError | null>(null);
 
   readonly hasActiveBook = computed(() => this.activeBookId() !== null);
@@ -270,7 +276,12 @@ export class AudiobookPlayerService {
     const refProgress = resolveBookReferenceFraction(book);
     const listeningFraction = computeListeningFraction(loc.clampedGlobalSeconds, totalDuration);
     if (refProgress && shouldOfferFormatSync(listeningFraction, refProgress.fraction)) {
-      this.formatSyncPrompt.set(refProgress);
+      this.formatSyncPrompt.set({
+        ...refProgress,
+        targetSeconds: resolveAudiobookSecondsFromFraction(refProgress.fraction, totalDuration),
+        currentSeconds: loc.clampedGlobalSeconds,
+        currentPercent: Math.round(listeningFraction * 100),
+      });
     }
 
     this.releaseRetainedCover();
@@ -344,7 +355,10 @@ export class AudiobookPlayerService {
       setMediaSessionPlaybackState('playing');
       const id = this.activeBookId();
       if (id) {
-        this.sessionTracker.startOrResume(id);
+        this.sessionTracker.startOrResume(id, {
+          positionSeconds: this.currentGlobalSeconds(),
+          totalDurationSeconds: this.totalDurationSeconds(),
+        });
         const book = this.booksService.books().find((item) => item.id === id);
         if (book?.status === 'pending') {
           void this.persistMetadata(this.bookmarks());
@@ -400,6 +414,7 @@ export class AudiobookPlayerService {
     }
     this.currentGlobalSeconds.set(loc.clampedGlobalSeconds);
     this.currentTrackOffsetSeconds.set(loc.trackOffsetSeconds);
+    this.sessionTracker.syncPositionAnchor(loc.clampedGlobalSeconds, this.totalDurationSeconds());
     if (
       this.playbackState() === 'ended' &&
       loc.clampedGlobalSeconds < this.totalDurationSeconds()
@@ -537,15 +552,50 @@ export class AudiobookPlayerService {
 
   async syncFromReferencePosition(): Promise<void> {
     const prompt = this.formatSyncPrompt();
-    if (!prompt || !this.activeBookId()) {
+    const meta = this.metadata();
+    if (!prompt || !this.activeBookId() || !meta) {
       return;
     }
+    const previousSeconds = Math.round(this.currentGlobalSeconds() * 100) / 100;
+    const savedAt = new Date().toISOString();
+    this.metadata.set({
+      ...meta,
+      previousPositionSeconds: previousSeconds,
+      previousPositionSavedAt: savedAt,
+    });
     const targetSeconds = resolveAudiobookSecondsFromFraction(
       prompt.fraction,
       this.totalDurationSeconds()
     );
     this.formatSyncPrompt.set(null);
     await this.seekToGlobalSeconds(targetSeconds);
+  }
+
+  async revertToPreviousPosition(): Promise<void> {
+    const prev = this.metadata()?.previousPositionSeconds;
+    if (prev === undefined) {
+      return;
+    }
+    this.clearPreviousPosition();
+    await this.seekToGlobalSeconds(prev);
+  }
+
+  dismissPreviousPosition(): void {
+    if (this.clearPreviousPosition()) {
+      this.flushPersistence();
+    }
+  }
+
+  private clearPreviousPosition(): boolean {
+    const meta = this.metadata();
+    if (!meta || meta.previousPositionSeconds === undefined) {
+      return false;
+    }
+    const { previousPositionSeconds: _prevPos, previousPositionSavedAt: _prevAt, ...rest } = meta;
+    void _prevPos;
+    void _prevAt;
+    this.metadata.set(rest);
+    return true;
   }
 
   dismissFormatSyncPrompt(): void {
@@ -590,9 +640,13 @@ export class AudiobookPlayerService {
   private handleTimeUpdate(offset: number): void {
     if (!this.hasActiveBook()) return;
     this.currentTrackOffsetSeconds.set(offset);
-    this.currentGlobalSeconds.set(
-      mapTrackOffsetToGlobalSeconds(this.currentTrackIndex(), offset, this.tracks())
+    const nextGlobal = mapTrackOffsetToGlobalSeconds(
+      this.currentTrackIndex(),
+      offset,
+      this.tracks()
     );
+    this.currentGlobalSeconds.set(nextGlobal);
+    this.sessionTracker.updatePosition(nextGlobal, this.totalDurationSeconds());
     this.syncMediaSessionPosition();
     if (Date.now() - this.lastPersistTimestampMs >= POSITION_PERSIST_INTERVAL_MS) {
       this.flushPersistence();

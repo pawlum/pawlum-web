@@ -4,13 +4,17 @@ import {
   CONVERSION_MATRIX,
   EbookConversionError,
   isConversionSupported,
+  isReaderSupportedTargetFormat,
   MAX_CONVERTER_INPUT_BYTES,
+  TARGET_FORMAT_MIME_TYPES,
 } from '../models/ebook-converter.model';
 import {
   parseEpubToDocument,
   parseFb2ToDocument,
   parseHtmlToDocument,
 } from './converter-dom-parsers.utils';
+import { writeFb2Document, writeRtfDocument } from './converter-fb2-rtf-writers.utils';
+import { writeMobiDocument } from './converter-mobi-writer.utils';
 import {
   assertEpubEntriesDrmFree,
   assertFileSizeWithinLimit,
@@ -149,17 +153,28 @@ async function createMinimalPngBytes(width = 2, height = 2): Promise<Uint8Array>
 }
 
 describe('ebook-converter utils', () => {
-  it('enforces CONVERSION_MATRIX SSOT including empty pdf targets', () => {
+  it('enforces CONVERSION_MATRIX SSOT including empty pdf targets and extended writers', () => {
     expect(CONVERSION_MATRIX.pdf).toEqual([]);
     expect(isConversionSupported('pdf', 'epub')).toBe(false);
     expect(isConversionSupported('pdf', 'txt')).toBe(false);
     expect(isConversionSupported('cbz', 'pdf')).toBe(true);
     expect(isConversionSupported('cbz', 'epub')).toBe(false);
-    expect(CONVERSION_MATRIX.txt).toEqual(['epub', 'html', 'md', 'pdf']);
-    expect(CONVERSION_MATRIX.md).toEqual(['epub', 'html', 'txt', 'pdf']);
-    expect(CONVERSION_MATRIX.html).toEqual(['epub', 'md', 'txt', 'pdf']);
-    expect(CONVERSION_MATRIX.fb2).toEqual(['epub', 'html', 'md', 'txt', 'pdf']);
-    expect(CONVERSION_MATRIX.epub).toEqual(['html', 'md', 'txt', 'pdf']);
+    expect(CONVERSION_MATRIX.txt).toEqual(['epub', 'fb2', 'mobi', 'html', 'md', 'rtf', 'pdf']);
+    expect(CONVERSION_MATRIX.md).toEqual(['epub', 'fb2', 'mobi', 'html', 'txt', 'rtf', 'pdf']);
+    expect(CONVERSION_MATRIX.html).toEqual(['epub', 'fb2', 'mobi', 'md', 'txt', 'rtf', 'pdf']);
+    expect(CONVERSION_MATRIX.fb2).toEqual(['epub', 'mobi', 'html', 'md', 'txt', 'rtf', 'pdf']);
+    expect(CONVERSION_MATRIX.epub).toEqual(['fb2', 'mobi', 'html', 'md', 'txt', 'rtf', 'pdf']);
+    expect(CONVERSION_MATRIX.mobi).toEqual(['epub', 'fb2', 'html', 'md', 'txt', 'rtf', 'pdf']);
+    expect(CONVERSION_MATRIX.azw3).toEqual(['epub', 'fb2', 'html', 'md', 'txt', 'rtf', 'pdf']);
+    expect(CONVERSION_MATRIX.kf8).toEqual(['epub', 'fb2', 'html', 'md', 'txt', 'rtf', 'pdf']);
+    expect(CONVERSION_MATRIX.azw).toEqual(['epub', 'fb2', 'html', 'md', 'txt', 'rtf', 'pdf']);
+
+    expect(TARGET_FORMAT_MIME_TYPES.fb2).toBe('application/x-fictionbook+xml');
+    expect(TARGET_FORMAT_MIME_TYPES.mobi).toBe('application/x-mobipocket-ebook');
+    expect(TARGET_FORMAT_MIME_TYPES.rtf).toBe('application/rtf');
+    expect(isReaderSupportedTargetFormat('fb2')).toBe(true);
+    expect(isReaderSupportedTargetFormat('mobi')).toBe(true);
+    expect(isReaderSupportedTargetFormat('rtf')).toBe(false);
   });
 
   it('builds safe converted file names', () => {
@@ -377,5 +392,186 @@ describe('ebook-converter utils', () => {
     await expect(parseCbzToDocument(emptyZip, 'empty.cbz')).rejects.toThrowError(
       EbookConversionError
     );
+  });
+
+  it('writes valid FictionBook 2.0 XML with cover and round-trips through parseFb2ToDocument', async () => {
+    const coverBytes = createMinimalJpegBytes(4, 4);
+    const doc = {
+      sourceFormat: 'txt' as const,
+      title: 'Cuentos & Sueños',
+      author: 'Elena Vargas Soto',
+      language: 'es',
+      description: 'Una antología con eñe y acentos: áéíóú.',
+      cover: { id: 'cover', mediaType: 'image/jpeg', bytes: coverBytes },
+      sections: [
+        {
+          id: 'section-1',
+          title: 'Prólogo',
+          level: 1,
+          html: '<p>Había una vez un gato &amp; un ratón.</p><p>Segunda línea.</p>',
+          plainText: 'Había una vez un gato & un ratón.\n\nSegunda línea.',
+        },
+      ],
+    };
+
+    const fb2Bytes = writeFb2Document(doc);
+    const fb2Xml = UTF8_DECODER.decode(fb2Bytes);
+    expect(fb2Xml).toContain('<?xml version="1.0" encoding="utf-8"?>');
+    expect(fb2Xml).toContain('xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"');
+    expect(fb2Xml).toContain('xmlns:l="http://www.w3.org/1999/xlink"');
+    expect(fb2Xml).toContain('<first-name>Elena Vargas</first-name>');
+    expect(fb2Xml).toContain('<last-name>Soto</last-name>');
+    expect(fb2Xml).toContain('<book-title>Cuentos &amp; Sueños</book-title>');
+    expect(fb2Xml).toContain('<coverpage>');
+    expect(fb2Xml).toContain('l:href="#cover.img"');
+    expect(fb2Xml).toContain('<binary id="cover.img" content-type="image/jpeg">');
+
+    const reparsed = await parseFb2ToDocument(fb2Bytes, 'cuentos.fb2');
+    expect(reparsed.title).toBe('Cuentos & Sueños');
+    expect(reparsed.author).toBe('Elena Vargas Soto');
+    expect(reparsed.language).toBe('es');
+    expect(reparsed.cover).toBeDefined();
+    expect(reparsed.sections[0].plainText).toContain('Había una vez un gato & un ratón.');
+  });
+
+  it('writes valid RTF document with Unicode escapes for Spanish accents and special chars', () => {
+    const doc = parseTxtToDocument(
+      'Capítulo 1\n\n¿Qué tal, niño? ¡Maullido! {llave} \\barra\\ — dijo el águila.',
+      'prueba.txt'
+    );
+    const rtfBytes = writeRtfDocument(doc, {
+      targetFormat: 'rtf',
+      title: 'Título con ñ',
+      author: 'Sofía Pérez',
+    });
+    const rtf = UTF8_DECODER.decode(rtfBytes);
+
+    expect(rtf.startsWith('{\\rtf1\\ansi')).toBe(true);
+    expect(rtf).toContain('\\uc1');
+    expect(rtf).toContain('\\b\\fs40');
+    expect(rtf).toContain('\\par');
+    // Escaped braces & backslashes
+    expect(rtf).toContain('\\{llave\\}');
+    expect(rtf).toContain('\\\\barra\\\\');
+    // Unicode escapes for accented chars (í = 237, ñ = 241, ¿ = 191, ¡ = 161, — = 8212)
+    expect(rtf).toContain(`\\u${'í'.charCodeAt(0)}?`);
+    expect(rtf).toContain(`\\u${'ñ'.charCodeAt(0)}?`);
+    expect(rtf).toContain(`\\u${'¿'.charCodeAt(0)}?`);
+    expect(rtf).toContain(`\\u${'—'.charCodeAt(0)}?`);
+    expect(rtf.endsWith('}')).toBe(true);
+    // Pure 7-bit ASCII safe output
+    for (const byte of rtfBytes) {
+      expect(byte).toBeLessThan(128);
+    }
+  });
+
+  it('writes valid DRM-free uncompressed PalmDOC / MOBI 6 binary with EXTH, multi-record UTF-8 safety, and FLIS/FCIS/EOF', () => {
+    const longSpanishPara = 'Ñandú áéíóú — '.repeat(450); // > 6 KB UTF-8 multibyte text
+    const doc = {
+      sourceFormat: 'txt' as const,
+      title: 'Crónicas de Ñ',
+      author: 'Isabel Allende',
+      language: 'es',
+      sections: [
+        {
+          id: 'section-1',
+          title: 'Capítulo 1',
+          level: 1,
+          html: `<p>${longSpanishPara}</p>`,
+          plainText: longSpanishPara,
+        },
+        {
+          id: 'section-2',
+          title: 'Capítulo 2',
+          level: 1,
+          html: '<p>Final del viaje.</p>',
+          plainText: 'Final del viaje.',
+        },
+      ],
+    };
+
+    const mobiBytes = writeMobiDocument(doc, { targetFormat: 'mobi' });
+    expect(() => assertMobiBytesDrmFree(mobiBytes)).not.toThrow();
+
+    const view = new DataView(mobiBytes.buffer, mobiBytes.byteOffset, mobiBytes.byteLength);
+    // PalmDB type/creator magic
+    expect(new TextDecoder('ascii').decode(mobiBytes.subarray(60, 68))).toBe('BOOKMOBI');
+    const totalRecords = view.getUint16(76, false);
+    expect(totalRecords).toBeGreaterThanOrEqual(6); // record0 + >=2 text + FLIS + FCIS + EOF
+
+    const getRecord = (index: number): Uint8Array => {
+      const start = view.getUint32(78 + index * 8, false);
+      const end =
+        index + 1 < totalRecords
+          ? view.getUint32(78 + (index + 1) * 8, false)
+          : mobiBytes.byteLength;
+      return mobiBytes.subarray(start, end);
+    };
+
+    const rec0 = getRecord(0);
+    const r0View = new DataView(rec0.buffer, rec0.byteOffset, rec0.byteLength);
+    // PalmDOC header: uncompressed (1), DRM-free (0), record size 4096
+    expect(r0View.getUint16(0, false)).toBe(1);
+    const textLength = r0View.getUint32(4, false);
+    const textRecordCount = r0View.getUint16(8, false);
+    expect(r0View.getUint16(10, false)).toBe(4096);
+    expect(r0View.getUint16(12, false)).toBe(0);
+    expect(textRecordCount).toBeGreaterThanOrEqual(2);
+    expect(totalRecords).toBe(textRecordCount + 4);
+
+    // MOBI header magic, encoding UTF-8 (65001), version 6
+    expect(new TextDecoder('ascii').decode(rec0.subarray(16, 20))).toBe('MOBI');
+    expect(r0View.getUint32(16 + 4, false)).toBe(232);
+    expect(r0View.getUint32(16 + 12, false)).toBe(65001);
+    expect(r0View.getUint32(16 + 20, false)).toBe(6);
+    expect(r0View.getUint32(16 + 112, false) & 0x40).toBe(0x40);
+
+    // Full name offset/length inside Record 0
+    const fullNameOffset = r0View.getUint32(16 + 68, false);
+    const fullNameLength = r0View.getUint32(16 + 72, false);
+    expect(
+      UTF8_DECODER.decode(rec0.subarray(fullNameOffset, fullNameOffset + fullNameLength))
+    ).toBe('Crónicas de Ñ');
+
+    // EXTH header magic & Author (100) / Updated Title (503) records
+    const exthOffset = 16 + 232;
+    expect(new TextDecoder('ascii').decode(rec0.subarray(exthOffset, exthOffset + 4))).toBe('EXTH');
+    const exthCount = r0View.getUint32(exthOffset + 8, false);
+    const exthMap = new Map<number, string>();
+    let cursor = exthOffset + 12;
+    for (let i = 0; i < exthCount; i++) {
+      const recType = r0View.getUint32(cursor, false);
+      const recLen = r0View.getUint32(cursor + 4, false);
+      exthMap.set(recType, UTF8_DECODER.decode(rec0.subarray(cursor + 8, cursor + recLen)));
+      cursor += recLen;
+    }
+    expect(exthMap.get(100)).toBe('Isabel Allende');
+    expect(exthMap.get(503)).toBe('Crónicas de Ñ');
+    expect(exthMap.get(524)).toBe('es');
+
+    // Text records <= 4096 bytes and valid UTF-8 chunks (no split multibyte sequences)
+    const strictDecoder = new TextDecoder('utf-8', { fatal: true });
+    let combinedHtml = '';
+    let combinedBytes = 0;
+    for (let i = 1; i <= textRecordCount; i++) {
+      const chunk = getRecord(i);
+      expect(chunk.byteLength).toBeLessThanOrEqual(4096);
+      combinedBytes += chunk.byteLength;
+      combinedHtml += strictDecoder.decode(chunk);
+    }
+    expect(combinedBytes).toBe(textLength);
+    expect(combinedHtml).toContain('<html>');
+    expect(combinedHtml).toContain('<h1>Crónicas de Ñ</h1>');
+    expect(combinedHtml).toContain('<mbp:pagebreak/>');
+    expect(combinedHtml).toContain('Final del viaje.');
+
+    // Trailing FLIS / FCIS / EOF records
+    expect(new TextDecoder('ascii').decode(getRecord(textRecordCount + 1).subarray(0, 4))).toBe(
+      'FLIS'
+    );
+    expect(new TextDecoder('ascii').decode(getRecord(textRecordCount + 2).subarray(0, 4))).toBe(
+      'FCIS'
+    );
+    expect(Array.from(getRecord(textRecordCount + 3))).toEqual([0xe9, 0x8e, 0x0d, 0x0a]);
   });
 });

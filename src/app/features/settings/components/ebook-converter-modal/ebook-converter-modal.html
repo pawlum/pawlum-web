@@ -3,14 +3,15 @@
   tabindex="-1"
   (click)="onBackdropClick($event)"
   (keydown.escape)="handleEscape()"
-  class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+  class="converter-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs"
+  [class.converter-backdrop--closing]="isClosing()"
 >
   <div
     role="dialog"
     aria-modal="true"
     aria-labelledby="ebook-converter-modal-title"
     data-testid="ebook-converter-modal"
-    class="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-subtle bg-surface shadow-2xl sm:rounded-2xl"
+    class="converter-sheet flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-subtle bg-surface shadow-2xl sm:max-w-xl sm:rounded-t-2xl sm:rounded-b-none sm:border-b-0"
   >
     <header class="flex items-start justify-between gap-3 border-b border-subtle px-5 py-4">
       <div class="min-w-0">
@@ -217,6 +218,14 @@
                   </p>
                 </div>
               </div>
+              @if (isRtfDownloadOnlyResult()) {
+                <p
+                  data-testid="converter-rtf-download-only-notice"
+                  class="rounded-lg border border-subtle bg-surface/80 px-3 py-2 text-xs leading-relaxed text-ink-secondary"
+                >
+                  {{ copy().rtfDownloadOnlyNotice }}
+                </p>
+              }
             </div>
           }
 
@@ -258,28 +267,40 @@
           {{ copy().cancelAction }}
         </button>
       } @else if (result()) {
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        @if (canReplaceResult()) {
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              data-testid="converter-download-btn"
+              [disabled]="isReplacing()"
+              (click)="downloadResult()"
+              class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-strong bg-surface px-4 py-2 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
+            >
+              <svg [lucideIcon]="DownloadIcon" [size]="15" aria-hidden="true"></svg>
+              <span>{{ copy().downloadAction }}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="converter-replace-btn"
+              [disabled]="isReplacing()"
+              (click)="replaceLinkedEbook()"
+              class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-accent/90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
+            >
+              <svg [lucideIcon]="ReplaceIcon" [size]="15" aria-hidden="true"></svg>
+              <span>{{ copy().replaceAction }}</span>
+            </button>
+          </div>
+        } @else {
           <button
             type="button"
             data-testid="converter-download-btn"
-            [disabled]="isReplacing()"
             (click)="downloadResult()"
-            class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-strong bg-surface px-4 py-2 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
+            class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-accent/90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
           >
             <svg [lucideIcon]="DownloadIcon" [size]="15" aria-hidden="true"></svg>
             <span>{{ copy().downloadAction }}</span>
           </button>
-          <button
-            type="button"
-            data-testid="converter-replace-btn"
-            [disabled]="isReplacing()"
-            (click)="replaceLinkedEbook()"
-            class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-accent/90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
-          >
-            <svg [lucideIcon]="ReplaceIcon" [size]="15" aria-hidden="true"></svg>
-            <span>{{ copy().replaceAction }}</span>
-          </button>
-        </div>
+        }
       } @else {
         <button
           type="button"
