@@ -311,4 +311,37 @@ test.describe('Phase 35C: Unified Bottom-Sheet & Side-Drawer Modal System', () =
     await page.keyboard.press('Escape');
     await expect(createPanel).toBeHidden();
   });
+
+  test('hides native scrollbars globally and prevents layout shift when opening/closing modals', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 500 });
+    await page.goto('/');
+    await expect(page.getByTestId('top-header-add-book-btn')).toBeVisible();
+
+    const beforeMetrics = await page.evaluate(() => ({
+      scrollbarWidth: getComputedStyle(document.documentElement).scrollbarWidth,
+      innerWidth: window.innerWidth,
+      clientWidth: document.documentElement.clientWidth,
+      scrollHeight: document.documentElement.scrollHeight,
+    }));
+
+    expect(beforeMetrics.scrollbarWidth).toBe('none');
+    expect(beforeMetrics.scrollHeight).toBeGreaterThan(500);
+    expect(beforeMetrics.clientWidth).toBe(beforeMetrics.innerWidth);
+
+    // Open a modal that acquires scroll lock and verify zero horizontal layout shift
+    await page.getByTestId('top-header-add-book-btn').click();
+    const createPanel = page.getByTestId('create-modal-panel');
+    await expect(createPanel).toBeVisible();
+
+    const duringClientWidth = await page.evaluate(() => document.documentElement.clientWidth);
+    expect(duringClientWidth).toBe(beforeMetrics.clientWidth);
+
+    await page.keyboard.press('Escape');
+    await expect(createPanel).toBeHidden();
+
+    const afterClientWidth = await page.evaluate(() => document.documentElement.clientWidth);
+    expect(afterClientWidth).toBe(beforeMetrics.clientWidth);
+  });
 });
