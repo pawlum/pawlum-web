@@ -8,7 +8,8 @@
 
 ## Active Phase
 
-_No active phase currently in progress. See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming phases._
+- [ ] **[Phase 35A: Background Task Engine, Non-Blocking Shell UI & Settings Governance](tasks/phase-35/phase-35a-background-task-engine-shell-and-settings/index.md)** — _Planned (`v3.6.0` shared release)_ (`BackgroundTaskService` with `AbortController` cancel, retry, result actions, 10-item history, configurable auto-dismiss, opt-in Web Notifications on `document.hidden`, `/settings?tab=general` controls, `<app-top-header>` pill + floating fallback on headerless routes, and `@defer` desktop popover / mobile GPU bottom-sheet).
+- [ ] **[Phase 35B: Full Pipeline Integration & Backgroundable Format Converter](tasks/phase-35/phase-35b-pipeline-integrations-and-background-converter/index.md)** — _Planned (`v3.6.0` shared release)_ (Minimizable background eBook converter with direct Download/Replace actions from the task panel, plus full wiring into `.ZIP`/encrypted backups, Local Folder Sync, Metadata/Cover Enrichment, Kobo/KOReader Import, and Audiobook Attach/Storage; followed by a Pre-Release Performance & Hardening Sweep before releasing `v3.6.0` publicly on `main`).
 
 ---
 
@@ -18,7 +19,6 @@ _No active phase currently in progress. See [`docs/ROADMAP.md`](ROADMAP.md) for 
 
 _See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming phases._
 
-- [ ] **[Phase 35: In-Progress Operation Notifications & Background Task Center](tasks/phase-35-in-progress-operation-notifications/index.md)** — _Future Roadmap Concept_ (Non-blocking, accessible status and progress notifications for long-running Local-First operations such as bulk imports, `.ZIP` backups/restores, local folder sync snapshots, audiobook processing, and format conversions).
 - [ ] **[Phase 36: Reading Companion — Character, Place & Entity Relationship Graph](tasks/phase-36-reading-companion-entity-graph/index.md)** — _Future Roadmap Concept_ (Interactive Local-First relationship graph for characters, places, and proper nouns with spoiler-safe progress filtering, `.ZIP` portability, and unified presentation via the active Reading Familiar).
 - [ ] **[Phase 37: Reading Gamification — XP, Levels, Literary Ranks, Feline Evolution & Companions](tasks/phase-37-reading-gamification-xp-and-levels/index.md)** — _Future Roadmap Concept (Deferred)_ (Opt-in, data-derived XP, levels, literary ranks, evolutionary feline streak/goal progression from newborn kitten to feline sage, and unlockable companions with `/settings` governance and `reducedMotion` compliance).
 

@@ -21,8 +21,8 @@ flowchart LR
 
 ### [Phase 35: In-Progress Operation Notifications & Background Task Center](tasks/phase-35-in-progress-operation-notifications/index.md)
 
-- **Status:** Future Roadmap Concept
-- **Summary:** Non-blocking, accessible status and progress notifications for long-running Local-First operations (bulk imports, `.ZIP` backups/restores, local folder sync snapshots, audiobook processing, and format conversions) with cancellability, error/retry actions, and `reducedMotion` compliance.
+- **Status:** Planned (`v3.6.0` shared release — split into [Phase 35A](tasks/phase-35/phase-35a-background-task-engine-shell-and-settings/index.md) & [Phase 35B](tasks/phase-35/phase-35b-pipeline-integrations-and-background-converter/index.md), followed by a Pre-Release Performance & Hardening Sweep before public `v3.6.0` release on `main`)
+- **Summary:** Non-blocking, accessible Background Task Center (`<app-top-header>` pill + floating fallback on headerless routes, desktop popover & mobile GPU bottom-sheet) with configurable auto-dismiss, opt-in background Web Notifications, minimizable background format conversions, and full pipeline coverage across `.ZIP`/encrypted backups, Local Folder Sync, enrichment, Kobo/KOReader imports, and audiobook storage.
 
 ### [Phase 36: Reading Companion — Character, Place & Entity Relationship Graph](tasks/phase-36-reading-companion-entity-graph/index.md)
 
