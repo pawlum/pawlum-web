@@ -175,7 +175,13 @@ describe('ListenPageComponent', () => {
     expect(root.querySelector('[data-testid="listen-active-chapter"]')?.textContent).toContain(
       'An Unexpected Party'
     );
-    expect(root.querySelector('[data-testid="listen-yarn-ball"]')).not.toBeNull();
+    const yarnBall = root.querySelector('[data-testid="listen-yarn-ball"]') as HTMLElement;
+    expect(yarnBall).not.toBeNull();
+    expect(yarnBall.style.left).toContain('12.5%');
+    const yarnSvg = yarnBall.querySelector('svg.feline-yarn-ball-svg') as SVGElement;
+    expect(yarnSvg).not.toBeNull();
+    expect(yarnSvg.getAttribute('viewBox')).toBe('0 0 24 24');
+    expect(yarnSvg.style.transform).toBe('rotate(45deg)');
     expect(root.querySelector('[data-testid="listen-elapsed-time"]')?.textContent).toContain(
       '5:00'
     );

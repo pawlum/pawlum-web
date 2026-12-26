@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Book } from '@domain/books/models/book.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { QUOTE_CARD_DIMENSIONS } from '../../../utils/quote-card-export.utils';
@@ -33,7 +33,41 @@ describe('QuoteCardPreviewModalComponent', () => {
     updatedAt: '2026-01-02T00:00:00.000Z',
   };
 
+  const mockCtx = {
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    font: '',
+    textAlign: 'left',
+    textBaseline: 'alphabetic',
+    fillRect: vi.fn(),
+    strokeRect: vi.fn(),
+    clearRect: vi.fn(),
+    fillText: vi.fn(),
+    measureText: vi.fn((text: string) => ({ width: text.length * 10 })),
+    beginPath: vi.fn(),
+    closePath: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    quadraticCurveTo: vi.fn(),
+    arcTo: vi.fn(),
+    clip: vi.fn(),
+    drawImage: vi.fn(),
+    fill: vi.fn(),
+    stroke: vi.fn(),
+    save: vi.fn(),
+    restore: vi.fn(),
+    createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+  } as unknown as CanvasRenderingContext2D;
+
   beforeEach(async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(mockCtx);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) =>
+      cb(new Blob(['png'], { type: 'image/png' }))
+    );
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:quote-card');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+
     await TestBed.configureTestingModule({
       imports: [QuoteCardPreviewModalComponent],
     }).compileComponents();
@@ -42,6 +76,10 @@ describe('QuoteCardPreviewModalComponent', () => {
     fixture.componentRef.setInput('book', sampleBook);
     fixture.componentRef.setInput('annotation', sampleAnnotation);
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('renders all 4 style options and 3 aspect ratios', () => {
@@ -85,9 +123,11 @@ describe('QuoteCardPreviewModalComponent', () => {
     try {
       downloadBtn.click();
       fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
-      expect(downloadBtn.disabled).toBe(false);
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(clickSpy).toHaveBeenCalledTimes(1);
+        expect(downloadBtn.disabled).toBe(false);
+      });
     } finally {
       clickSpy.mockRestore();
     }

@@ -129,7 +129,10 @@ export class ListenPageComponent {
     return Math.min(100, Math.max(0, (this.displayedSeconds() / total) * 100));
   });
   protected readonly yarnLeft = computed(
-    () => `clamp(0.5rem, ${this.progressPercent()}%, calc(100% - 0.5rem))`
+    () => `clamp(0.625rem, ${this.progressPercent()}%, calc(100% - 0.625rem))`
+  );
+  protected readonly yarnTransform = computed<string>(
+    () => `rotate(${Math.round(this.progressPercent() * 3.6)}deg)`
   );
   protected readonly elapsedLabel = computed(() => formatTimestampLabel(this.displayedSeconds()));
   protected readonly remainingLabel = computed(

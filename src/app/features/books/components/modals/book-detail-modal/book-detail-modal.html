@@ -9,7 +9,7 @@
   <div
     [style.--book-tint]="bookTint()"
     [attr.data-book-tint-active]="bookTint() ? 'true' : null"
-    class="modal-panel relative flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl lg:max-h-[88dvh]"
+    class="modal-panel relative flex max-h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl lg:max-h-[88dvh]"
   >
     @if (book(); as currentBook) {
       <div
@@ -65,7 +65,7 @@
       </div>
 
       <div
-        class="modal-scroll-area no-scrollbar flex-1 overflow-y-auto lg:grid lg:min-h-0 lg:grid-cols-[310px_minmax(0,1fr)] lg:overflow-hidden xl:grid-cols-[340px_minmax(0,1fr)]"
+        class="modal-scroll-area no-scrollbar flex-1 overflow-y-auto lg:grid lg:min-h-0 lg:grid-cols-[350px_minmax(0,1fr)] lg:overflow-hidden xl:grid-cols-[390px_minmax(0,1fr)]"
       >
         <!-- Left Editorial Rail (Mobile Cover-Side Hero + Desktop Sticky Rail) -->
         <aside

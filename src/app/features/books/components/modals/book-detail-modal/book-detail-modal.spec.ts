@@ -450,12 +450,13 @@ describe('BookDetailModalComponent', () => {
 
     const root = fixture.nativeElement as HTMLElement;
     const panel = root.querySelector('.modal-panel');
-    expect(panel?.classList.contains('max-w-5xl')).toBe(true);
+    expect(panel?.classList.contains('max-w-6xl')).toBe(true);
     expect(panel?.classList.contains('lg:max-h-[88dvh]')).toBe(true);
 
     const scrollArea = root.querySelector('.modal-scroll-area');
     expect(scrollArea?.classList.contains('lg:grid')).toBe(true);
-    expect(scrollArea?.classList.contains('lg:grid-cols-[310px_minmax(0,1fr)]')).toBe(true);
+    expect(scrollArea?.classList.contains('lg:grid-cols-[350px_minmax(0,1fr)]')).toBe(true);
+    expect(scrollArea?.classList.contains('xl:grid-cols-[390px_minmax(0,1fr)]')).toBe(true);
 
     const rail = root.querySelector('aside.book-tint-hero');
     expect(rail).not.toBeNull();

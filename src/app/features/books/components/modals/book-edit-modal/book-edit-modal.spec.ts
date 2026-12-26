@@ -278,7 +278,7 @@ describe('BookEditModalComponent', () => {
     expect(dirtyEvent.defaultPrevented).toBe(true);
   });
 
-  it('should render wide max-w-4xl desktop modal panel', () => {
+  it('should render wide max-w-5xl desktop modal panel', () => {
     const fixture = TestBed.createComponent(BookEditModalComponent);
     fixture.componentRef.setInput('bookId', sampleBook.id);
     fixture.detectChanges();
@@ -286,7 +286,7 @@ describe('BookEditModalComponent', () => {
     const panel = fixture.nativeElement.querySelector(
       '[data-testid="edit-modal-panel"]'
     ) as HTMLElement | null;
-    expect(panel?.className).toContain('max-w-4xl');
+    expect(panel?.className).toContain('max-w-5xl');
   });
 
   it('should render symmetric full-width eBook actions container when an eBook is attached', () => {
