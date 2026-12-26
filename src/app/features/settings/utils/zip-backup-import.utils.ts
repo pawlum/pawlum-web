@@ -181,11 +181,11 @@ export function extractZipEbooks(
   }
 
   const booksById = new Map(validBooks.map((book) => [book.id, book]));
-  const supportedFormats = new Set<EbookFormat>(['epub', 'mobi', 'azw3', 'fb2', 'cbz']);
+  const supportedFormats = new Set<EbookFormat>(Object.keys(EBOOK_MIME_TYPES) as EbookFormat[]);
   const fallbackTimestamp = new Date().toISOString();
 
   for (const [path, bytes] of entries.entries()) {
-    const match = /^ebooks\/([^/]+)\.(epub|mobi|azw3|fb2|cbz)$/i.exec(path);
+    const match = /^ebooks\/([^/]+)\.(epub|mobi|azw3|kf8|azw|fb2|cbz|pdf|txt|md|html)$/i.exec(path);
     if (!match) continue;
     const bookId = match[1];
     const format = match[2].toLowerCase() as EbookFormat;

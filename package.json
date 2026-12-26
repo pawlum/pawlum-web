@@ -40,6 +40,7 @@
     "@lucide/angular": "^1.96.0",
     "barcode-detector": "^3.2.5",
     "foliate-js": "^1.0.1",
+    "pdfjs-dist": "^6.5.438",
     "rxjs": "~7.8.2",
     "sql.js": "^1.17.0",
     "tslib": "^2.9.1",

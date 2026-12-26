@@ -86,7 +86,14 @@
       "action": "./books?action=import-ebook",
       "accept": {
         "application/epub+zip": [".epub"],
-        "application/vnd.comicbook+zip": [".cbz"]
+        "application/x-mobipocket-ebook": [".mobi", ".prc"],
+        "application/vnd.amazon.ebook": [".azw3", ".kf8", ".azw"],
+        "application/x-fictionbook+xml": [".fb2", ".fbz"],
+        "application/vnd.comicbook+zip": [".cbz"],
+        "application/pdf": [".pdf"],
+        "text/plain": [".txt"],
+        "text/markdown": [".md", ".markdown"],
+        "text/html": [".html", ".htm"]
       }
     }
   ]

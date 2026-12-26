@@ -51,19 +51,35 @@ describe('ebook-metadata-merge.utils', () => {
       expect(detectEbookFormat('book.mobi')).toBe('mobi');
       expect(detectEbookFormat('legacy.prc')).toBe('mobi');
       expect(detectEbookFormat('kindle.AZW3')).toBe('azw3');
-      expect(detectEbookFormat('kindle.kf8')).toBe('azw3');
+      expect(detectEbookFormat('kindle.kf8')).toBe('kf8');
+      expect(detectEbookFormat('kindle.AZW')).toBe('azw');
       expect(detectEbookFormat('story.fb2')).toBe('fb2');
       expect(detectEbookFormat('story.fb2.zip')).toBe('fb2');
       expect(detectEbookFormat('comic.cbz')).toBe('cbz');
+      expect(detectEbookFormat('paper.PDF')).toBe('pdf');
+      expect(detectEbookFormat('notes.txt')).toBe('txt');
+      expect(detectEbookFormat('readme.MD')).toBe('md');
+      expect(detectEbookFormat('guide.markdown')).toBe('md');
+      expect(detectEbookFormat('article.HTML')).toBe('html');
+      expect(detectEbookFormat('page.htm')).toBe('html');
     });
 
-    it('rejects unsupported formats with UNSUPPORTED_FORMAT', () => {
-      expect(() => detectEbookFormat('document.pdf')).toThrowError(EbookExtractorError);
-      try {
-        detectEbookFormat('protected.acsm');
-      } catch (err) {
-        expect(err).toBeInstanceOf(EbookExtractorError);
-        expect((err as EbookExtractorError).code).toBe('UNSUPPORTED_FORMAT');
+    it('detects supported formats via MIME type when extension is omitted', () => {
+      expect(detectEbookFormat({ name: 'doc', type: 'application/pdf' })).toBe('pdf');
+      expect(detectEbookFormat({ name: 'note', type: 'text/plain' })).toBe('txt');
+      expect(detectEbookFormat({ name: 'md', type: 'text/markdown' })).toBe('md');
+      expect(detectEbookFormat({ name: 'web', type: 'text/html' })).toBe('html');
+    });
+
+    it('rejects unsupported formats (.cbr, .acsm, .kfx) with UNSUPPORTED_FORMAT', () => {
+      for (const bad of ['comic.cbr', 'protected.acsm', 'kindle.kfx']) {
+        expect(() => detectEbookFormat(bad)).toThrowError(EbookExtractorError);
+        try {
+          detectEbookFormat(bad);
+        } catch (err) {
+          expect(err).toBeInstanceOf(EbookExtractorError);
+          expect((err as EbookExtractorError).code).toBe('UNSUPPORTED_FORMAT');
+        }
       }
     });
   });
