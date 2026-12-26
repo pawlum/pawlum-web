@@ -158,4 +158,85 @@ describe('BackgroundTasksPanelComponent', () => {
       window.matchMedia = originalMatchMedia;
     }
   });
+
+  it('does not acquire scroll lock on desktop viewports and renders empty state when idle', () => {
+    const originalMatchMedia = window.matchMedia;
+    const uiState = TestBed.inject(UiStateService);
+    const acquireSpy = vi.spyOn(uiState, 'acquireScrollLock');
+
+    try {
+      window.matchMedia = vi.fn().mockReturnValue({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }) as unknown as typeof window.matchMedia;
+
+      const fixture = TestBed.createComponent(BackgroundTasksPanelComponent);
+      fixture.detectChanges();
+
+      expect(acquireSpy).not.toHaveBeenCalled();
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="bg-tasks-empty-state"]')
+      ).not.toBeNull();
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+  });
+
+  it('clearFinished keeps running and failed tasks while removing completed and cancelled tasks', () => {
+    const service = TestBed.inject(BackgroundTaskService);
+    const running = service.startTask({ category: 'backup', title: 'Running', progress: null });
+    const failed = service.startTask({ category: 'import', title: 'Failed' });
+    failed.fail('Boom');
+    const done = service.startTask({ category: 'converter', title: 'Done' });
+    done.complete();
+    const cancelled = service.startTask({ category: 'other', title: 'Cancelled' });
+    cancelled.cancel();
+
+    service.openPanel();
+    const fixture = TestBed.createComponent(BackgroundTasksPanelComponent);
+    fixture.detectChanges();
+
+    const clearBtn = fixture.nativeElement.querySelector(
+      '[data-testid="bg-task-clear-btn"]'
+    ) as HTMLButtonElement;
+    clearBtn.click();
+    fixture.detectChanges();
+
+    const remainingIds = service
+      .tasks()
+      .map((t) => t.id)
+      .sort();
+    expect(remainingIds).toEqual([failed.id, running.id].sort());
+    expect(service.isPanelOpen()).toBe(true);
+
+    // Dismiss button removes individual finished task
+    const dismissBtn = fixture.nativeElement.querySelector(
+      '[data-testid="bg-task-dismiss-btn"]'
+    ) as HTMLButtonElement;
+    dismissBtn.click();
+    fixture.detectChanges();
+    expect(service.tasks().map((t) => t.id)).toEqual([running.id]);
+  });
+
+  it('renders reduced-motion-safe non-feline progress bar and indeterminate bar', () => {
+    const service = TestBed.inject(BackgroundTaskService);
+    const theme = TestBed.inject(ThemeService);
+    theme.setThemePack('editorial');
+
+    service.startTask({ category: 'backup', title: 'Determinate', progress: 40 });
+    service.startTask({ category: 'import', title: 'Indeterminate', progress: null });
+    service.openPanel();
+
+    const fixture = TestBed.createComponent(BackgroundTasksPanelComponent);
+    fixture.detectChanges();
+
+    const panel = fixture.nativeElement.querySelector(
+      '[data-testid="background-tasks-panel"]'
+    ) as HTMLElement;
+    expect(panel.querySelector('.feline-yarn-thread')).toBeNull();
+    expect(panel.querySelector('.bg-tasks-indeterminate')).not.toBeNull();
+    expect(panel.innerHTML).toContain('motion-reduce:transition-none');
+    expect(panel.innerHTML).toContain('motion-reduce:animate-none');
+  });
 });

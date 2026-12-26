@@ -1,6 +1,6 @@
 # Phase 35A: Background Task Engine, Non-Blocking Shell UI & Settings Governance
 
-- **Status:** Planned (`v3.6.0` shared release — no version bump in `package.json` / `package-lock.json`)
+- **Status:** Completed (`v3.6.0` shared release — no version bump in `package.json` / `package-lock.json`)
 - **Branch:** `feat/phase-35a-background-task-center-shell`
 - **Target Version:** `3.6.0` (locked; shared across Phases 32, 33A, 33B, 34A, 34B, 34C, 35A, 35B, and the pre-release hardening sweep)
 - **Bundle Budget Policy (Temporary for Phase 35):** Prioritize clean architecture and immediate shell responsiveness over awkward lazy workarounds. If the initial bundle exceeds `985kB`, raise `angular.json` `initial.maximumError` temporarily to `1050kB` (keeping `@defer` naturally on the expanded `<app-background-tasks-panel>` popover/sheet). The dedicated post-Phase 35 Performance & Hardening Sweep will audit and re-tighten the budget before releasing `v3.6.0` to `main`.
@@ -24,7 +24,7 @@ Build the foundational, Signal-first **Background Task Center** in `@core/*` and
 
 - [x] **[Task 35A.1: Background Task Engine, Web Notifications Bridge & Settings Governance](task-35a.1-background-task-engine-notifications-and-settings.md)**
 - [x] **[Task 35A.2: Non-Blocking Top Header Pill, Floating Fallback & Desktop Popover / Mobile Bottom-Sheet](task-35a.2-non-blocking-pill-popover-and-bottom-sheet-shell.md)**
-- [ ] **[Task 35A.3: Phase 35A Unit & Multi-Viewport Playwright E2E Verification](task-35a.3-unit-and-e2e-verification-phase-35a.md)**
+- [x] **[Task 35A.3: Phase 35A Unit & Multi-Viewport Playwright E2E Verification](task-35a.3-unit-and-e2e-verification-phase-35a.md)**
 
 ---
 

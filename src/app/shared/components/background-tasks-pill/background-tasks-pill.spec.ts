@@ -59,6 +59,30 @@ describe('BackgroundTasksPillComponent', () => {
     handle.complete();
     fixture.detectChanges();
     expect(btn.getAttribute('data-task-state')).toBe('completed');
+    expect(btn.textContent).toContain('Listo');
+  });
+
+  it('renders indeterminate running state without percentage and toggles floating variant', () => {
+    const service = TestBed.inject(BackgroundTaskService);
+    const fixture = TestBed.createComponent(BackgroundTasksPillComponent);
+
+    service.startTask({ category: 'converter', title: 'Convirtiendo', progress: null });
+    fixture.componentRef.setInput('variant', 'floating');
+    fixture.detectChanges();
+
+    const btn = fixture.nativeElement.querySelector(
+      '[data-testid="background-tasks-pill-floating"]'
+    ) as HTMLButtonElement;
+    expect(btn).not.toBeNull();
+    expect(btn.getAttribute('data-task-state')).toBe('running');
+    expect(btn.textContent).not.toContain('%');
+
+    btn.click();
+    fixture.detectChanges();
+    expect(service.isPanelOpen()).toBe(true);
+    btn.click();
+    fixture.detectChanges();
+    expect(service.isPanelOpen()).toBe(false);
   });
 
   it('prioritizes failed state when no task is running', () => {
