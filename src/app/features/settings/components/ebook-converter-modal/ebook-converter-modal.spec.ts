@@ -249,12 +249,14 @@ describe('EbookConverterModalComponent', () => {
     );
     const sheet = el.querySelector<HTMLElement>('[data-testid="ebook-converter-modal"]');
 
+    expect(backdrop?.className).toContain('sheet-backdrop');
     expect(backdrop?.className).toContain('items-end');
     expect(backdrop?.className).toContain('justify-center');
     expect(backdrop?.className).not.toContain('sm:items-center');
+    expect(sheet?.className).toContain('sheet-bottom');
     expect(sheet?.className).toContain('rounded-t-2xl');
-    expect(sheet?.className).toContain('sm:rounded-b-none');
-    expect(sheet?.className).toContain('sm:border-b-0');
+    expect(sheet?.className).toContain('rounded-b-none');
+    expect(sheet?.className).toContain('border-b-0');
 
     let closedCount = 0;
     fixture.componentInstance.closed.subscribe(() => {
@@ -264,7 +266,7 @@ describe('EbookConverterModalComponent', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();
 
-    expect(backdrop?.classList.contains('converter-backdrop--closing')).toBe(true);
+    expect(backdrop?.classList.contains('sheet-backdrop--closing')).toBe(true);
     expect(closedCount).toBe(0);
 
     vi.advanceTimersByTime(180);

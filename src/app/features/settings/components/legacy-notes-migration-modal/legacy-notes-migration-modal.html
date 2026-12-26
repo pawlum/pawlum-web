@@ -1,5 +1,5 @@
 <div
-  class="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-5"
+  class="sheet-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs"
   role="presentation"
   (click)="close()"
 >
@@ -8,7 +8,7 @@
     aria-modal="true"
     aria-labelledby="legacy-notes-modal-title"
     data-testid="legacy-notes-migration-modal"
-    class="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-xl"
+    class="sheet-bottom relative flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl rounded-b-none border border-b-0 border-subtle bg-surface pb-[env(safe-area-inset-bottom)] shadow-2xl"
     (click)="$event.stopPropagation()"
     (keydown.enter)="$event.stopPropagation()"
   >

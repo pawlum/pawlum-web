@@ -47,7 +47,7 @@ const SKIP_VALUE = 'skip';
   templateUrl: './ereader-import-modal.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4',
+    class: 'sheet-backdrop fixed inset-0 z-50 flex items-end justify-center p-0',
     '(document:keydown.escape)': 'onEscapeKey($event)',
   },
 })

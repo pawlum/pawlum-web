@@ -1,6 +1,6 @@
 <div
   data-testid="analytics-drilldown-backdrop"
-  class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-sm dark:bg-black/80"
+  class="modal-backdrop sheet-backdrop fixed inset-0 z-50 flex items-end justify-center bg-stone-950/60 p-0 backdrop-blur-xs dark:bg-black/80"
   tabindex="-1"
   role="dialog"
   aria-modal="true"
@@ -10,7 +10,7 @@
 >
   <div
     data-testid="analytics-drilldown-panel"
-    class="modal-panel relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl"
+    class="modal-panel sheet-bottom relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl rounded-b-none border border-b-0 border-subtle bg-surface pb-[env(safe-area-inset-bottom)] shadow-2xl"
     [class]="filter().kind === 'date' ? 'max-w-md' : 'max-w-2xl'"
   >
     <div

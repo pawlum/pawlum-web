@@ -226,21 +226,24 @@ describe('CatalogAdvancedFiltersModalComponent', () => {
     expect(host.closedCalled).toBe(true);
   });
 
-  it('uses centered fixed overlay with responsive mobile outer margins, wide desktop panel, and 2-column grid', () => {
+  it('uses bottom-sheet fixed overlay with backdrop blur, wide panel, safe-area padding, and 2-column grid', () => {
     const backdrop = fixture.debugElement.query(By.css('.modal-backdrop'))
       .nativeElement as HTMLElement;
     const panel = fixture.debugElement.query(By.css('.modal-panel')).nativeElement as HTMLElement;
     const body = fixture.debugElement.query(By.css('.modal-scroll-area'))
       .nativeElement as HTMLElement;
 
+    expect(backdrop.className).toContain('sheet-backdrop');
     expect(backdrop.className).toContain('fixed');
     expect(backdrop.className).toContain('inset-0');
-    expect(backdrop.className).toContain('items-center');
-    expect(backdrop.className).toContain('p-3');
-    expect(backdrop.className).toContain('sm:p-4');
+    expect(backdrop.className).toContain('items-end');
+    expect(backdrop.className).toContain('p-0');
+    expect(backdrop.className).toContain('backdrop-blur-xs');
+    expect(panel.className).toContain('sheet-bottom');
     expect(panel.className).toContain('max-w-[var(--modal-width-lg)]');
-    expect(panel.className).toContain('rounded-[var(--radius-modal)]');
-    expect(panel.className).not.toContain('rounded-t-2xl');
+    expect(panel.className).toContain('rounded-t-2xl');
+    expect(panel.className).toContain('rounded-b-none');
+    expect(panel.className).toContain('pb-[env(safe-area-inset-bottom)]');
     expect(body.className).toContain('md:grid-cols-2');
     expect(body.querySelectorAll('.md\\:col-span-2').length).toBeGreaterThanOrEqual(2);
   });

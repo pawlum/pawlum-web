@@ -61,7 +61,6 @@ const CLOSE_ANIMATION_MS = 180;
   standalone: true,
   imports: [LucideDynamicIcon],
   templateUrl: './ebook-converter-modal.html',
-  styleUrl: './ebook-converter-modal.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'handleEscape()',

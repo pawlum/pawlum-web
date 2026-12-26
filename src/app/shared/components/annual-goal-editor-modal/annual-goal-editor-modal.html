@@ -1,13 +1,13 @@
 @if (isOpen()) {
   <div
-    class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+    class="modal-backdrop sheet-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs"
     tabindex="-1"
     aria-labelledby="goal-modal-title"
     (click)="onBackdropClick($event)"
     (keydown.escape)="handleEscape()"
   >
     <div
-      class="modal-panel relative max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-3xl border border-subtle bg-surface p-6 shadow-2xl"
+      class="modal-panel sheet-bottom relative max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-t-2xl rounded-b-none border border-b-0 border-subtle bg-surface p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl"
       role="dialog"
       aria-modal="true"
       aria-labelledby="goal-modal-title"

@@ -1,6 +1,7 @@
 <div
-  class="modal-backdrop fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-3 backdrop-blur-sm sm:p-4"
+  class="modal-backdrop sheet-backdrop fixed inset-0 z-[60] flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs"
   [class.modal-backdrop--closing]="isClosing()"
+  [class.sheet-backdrop--closing]="isClosing()"
   tabindex="-1"
   role="dialog"
   aria-modal="true"
@@ -9,7 +10,7 @@
   (keydown.escape)="handleEscape()"
 >
   <div
-    class="modal-panel relative flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl"
+    class="modal-panel sheet-bottom relative flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl rounded-b-none border border-b-0 border-subtle bg-surface pb-[env(safe-area-inset-bottom)] shadow-2xl"
   >
     <div
       class="flex items-center justify-between gap-3 border-b border-subtle bg-surface-subtle/60 px-4 py-3.5 sm:px-6 sm:py-4"

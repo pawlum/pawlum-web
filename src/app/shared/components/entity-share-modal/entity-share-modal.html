@@ -1,5 +1,5 @@
 <div
-  class="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4"
+  class="sheet-backdrop fixed inset-0 z-[70] flex items-end justify-center p-0"
   role="dialog"
   aria-modal="true"
   aria-labelledby="entity-share-modal-title"
@@ -10,11 +10,11 @@
     tabindex="-1"
     [attr.aria-label]="i18n.t().entityShare.closeAria"
     (click)="close()"
-    class="absolute inset-0 bg-stone-950/70 backdrop-blur-sm dark:bg-black/80"
+    class="absolute inset-0 bg-stone-950/70 backdrop-blur-xs dark:bg-black/80"
   ></button>
 
   <div
-    class="relative z-10 flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl"
+    class="sheet-bottom relative z-10 flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl rounded-b-none border border-b-0 border-subtle bg-surface pb-[env(safe-area-inset-bottom)] shadow-2xl"
   >
     <!-- Header -->
     <header
