@@ -21,7 +21,7 @@ import {
   EbookReaderTheme,
 } from '../../../../core/models/app-preferences.model';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
-import { ReaderColumnSpread } from '../../models/reader.model';
+import { PdfZoomMode, ReaderColumnSpread } from '../../models/reader.model';
 import {
   formatFontSizePercent,
   READER_FONT_SIZE_BOUNDS,
@@ -65,10 +65,16 @@ export class ReaderAppearancePanelComponent {
   readonly isOpen = input<boolean>(false);
   readonly maxColumnCount = input<ReaderColumnSpread>(2);
   readonly isFixedLayout = input<boolean>(false);
+  readonly isPdfMode = input<boolean>(false);
+  readonly pdfZoomMode = input<PdfZoomMode>('fit-width');
+  readonly pdfZoomScale = input<number>(1);
 
   readonly closeRequested = output<void>();
   readonly maxColumnCountChange = output<ReaderColumnSpread>();
   readonly speedTestRequested = output<void>();
+  readonly pdfZoomModeChange = output<PdfZoomMode>();
+  readonly pdfZoomStep = output<number>();
+  readonly pdfZoomReset = output<void>();
 
   protected readonly X = LucideX;
   protected readonly Check = LucideCheck;
@@ -115,6 +121,9 @@ export class ReaderAppearancePanelComponent {
     resolveMarginPreset(this.prefs().marginPx)
   );
   protected readonly lineHeightFormatted = computed(() => this.prefs().lineHeight.toFixed(1));
+  protected readonly pdfZoomPercent = computed(() =>
+    Math.round(Math.max(0.25, Math.min(4, this.pdfZoomScale())) * 100)
+  );
 
   protected selectTheme(theme: EbookReaderTheme): void {
     this.appPreferences.updateReaderPreferences({ theme });

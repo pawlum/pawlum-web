@@ -10,6 +10,13 @@ export interface ReaderI18n {
     nextPage: string;
     comicFitPage: string;
     comicFitWidth: string;
+    pdfZoomLabel: string;
+    pdfZoomFitWidth: string;
+    pdfZoomFitPage: string;
+    pdfZoomDecreaseAria: string;
+    pdfZoomIncreaseAria: string;
+    pdfZoomResetAria: string;
+    pdfPageLabel: string;
     untitledChapter: string;
     errorBookNotFoundTitle: string;
     errorBookNotFoundDesc: string;
@@ -145,6 +152,13 @@ export const ES_READER: ReaderI18n = {
     nextPage: 'Página siguiente',
     comicFitPage: 'Ajustar al alto',
     comicFitWidth: 'Ajustar al ancho',
+    pdfZoomLabel: 'Zoom del PDF',
+    pdfZoomFitWidth: 'Ancho',
+    pdfZoomFitPage: 'Página',
+    pdfZoomDecreaseAria: 'Reducir zoom',
+    pdfZoomIncreaseAria: 'Aumentar zoom',
+    pdfZoomResetAria: 'Restablecer zoom al 100%',
+    pdfPageLabel: 'Pág. {current} / {total}',
     untitledChapter: 'Inicio',
     errorBookNotFoundTitle: 'Libro no encontrado',
     errorBookNotFoundDesc:

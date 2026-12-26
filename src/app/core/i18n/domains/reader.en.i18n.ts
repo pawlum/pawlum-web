@@ -12,6 +12,13 @@ export const EN_READER: ReaderI18n = {
     nextPage: 'Next page',
     comicFitPage: 'Fit height',
     comicFitWidth: 'Fit width',
+    pdfZoomLabel: 'PDF zoom',
+    pdfZoomFitWidth: 'Fit width',
+    pdfZoomFitPage: 'Fit page',
+    pdfZoomDecreaseAria: 'Zoom out',
+    pdfZoomIncreaseAria: 'Zoom in',
+    pdfZoomResetAria: 'Reset zoom to 100%',
+    pdfPageLabel: 'Page {current} / {total}',
     untitledChapter: 'Beginning',
     errorBookNotFoundTitle: 'Book not found',
     errorBookNotFoundDesc:
