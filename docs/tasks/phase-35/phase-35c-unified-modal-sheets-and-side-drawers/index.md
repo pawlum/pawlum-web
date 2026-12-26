@@ -1,6 +1,6 @@
 # Phase 35C: Unified Bottom-Sheet & Side-Drawer Modal System
 
-- **Status:** Planned
+- **Status:** Completed
 - **Target Version:** `v3.6.0` (shared release — do **NOT** bump `package.json` / `package-lock.json`)
 - **Branch:** `feat/phase-35c-unified-modal-sheets-and-side-drawers` (from `develop`)
 - **Scope:** Standardize all 26 non-system modals across Pawlum using a single GPU-composited CSS sheet/drawer system and `SheetPresentationService`:

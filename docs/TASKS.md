@@ -8,7 +8,7 @@
 
 ## Active Phase
 
-- [ ] **[Phase 35C: Unified Bottom-Sheet & Side-Drawer Modal System](tasks/phase-35/phase-35c-unified-modal-sheets-and-side-drawers/index.md)** — _Planned (`v3.6.0` shared release, before Pre-Release Performance & Hardening Sweep)_ (Shared GPU CSS sheet/drawer system in `src/styles/sheets.css`, `SheetPresentationService` with `auto` opposite-dock + `/settings?tab=general` `auto | right | left` override, 4 large modals as desktop Side Drawers / mobile tall Bottom Sheets, 22 small & medium modals unified as Bottom Sheets, and multi-viewport Playwright E2E coverage).
+_No active phase — ready to plan the next phase or run a Pre-Release Performance & Hardening Sweep._
 
 ---
 
@@ -24,6 +24,8 @@ _See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming phases._
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 35C: Unified Bottom-Sheet & Side-Drawer Modal System](tasks/phase-35/phase-35c-unified-modal-sheets-and-side-drawers/index.md)** — _Completed 2026-12 (`v3.6.0` shared release)_ (Standardized all 26 non-system modals on a single GPU-composited CSS sheet/drawer engine [`src/styles/sheets.css`: `.sheet-backdrop`, `.sheet-backdrop--closing`, `.sheet-bottom`, `.sheet-drawer-right`, `.sheet-drawer-left` with dual `reducedMotion` guards], `SheetPresentationService`, and `sheet-close.utils.ts`; added Zod-validated `modalDrawerSide` [`'auto' | 'right' | 'left'`] preference in `AppPreferencesService`, `/settings?tab=general`, `SETTINGS_SEARCH_ENTRIES_CORE`, and `es`/lazy `en` i18n resolving opposite the desktop lateral dock by default; migrated the 4 large modals [`BookDetailModal`, `BookCreateModal`, `BookEditModal`, `SagaDetailModal`] to edge-anchored desktop Side Drawers [`h-dvh`] / mobile tall Bottom Sheets [`max-h-[94dvh]`]; migrated all 22 small & medium modals to shared Bottom Sheets and deleted redundant `ebook-converter-modal.css` while preserving the 3 centered system overlays [`ConfirmDialog`, `DangerZone` factory reset, `CommandPalette`]; verified with unit specs, `npm run verify:quiet`, and multi-viewport Playwright E2E `phase-35c-unified-modal-sheets-and-side-drawers.spec.ts`; kept version locked at `3.6.0`).
 
 - [x] **[Phase 35B: Full Pipeline Integration & Backgroundable Format Converter](tasks/phase-35/phase-35b-pipeline-integrations-and-background-converter/index.md)** — _Completed 2026-12 (`v3.6.0` shared release)_ (Made `<app-ebook-converter-modal>` and `<app-ebook-converter-panel>` backgroundable via `ebook-converter-background.utils.ts` with **"Continue in background"**, `AbortController` cancellation, direct **Download** and **Replace linked eBook** result actions in `<app-background-tasks-panel>`, and Blob cleanup on dismiss; wired `DataPortabilityService` [`.ZIP`/encrypted export & import, JSON/CSV via `data-portability-task.utils.ts`], `LocalFolderSyncService` [manual/auto snapshots with Retry], `CoverEnrichmentService` & `MetadataAutoSyncService` [live `X/Y` progress & Cancel], `EreaderImportService` [Kobo SQLite WASM / KOReader parsing & commit], and `AudiobookMetadataExtractorService` / `AudiobookStorageService` into `BackgroundTaskService` with shared `background-task-format.utils.ts` & `es`/lazy `en` i18n parity; verified with unit specs and multi-viewport Playwright E2E `phase-35b-background-pipelines-and-converter.spec.ts`; kept version locked at `3.6.0`).
 
