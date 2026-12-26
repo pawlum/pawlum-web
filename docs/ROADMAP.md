@@ -20,10 +20,10 @@ flowchart LR
 
 ## 2. Upcoming Major Feature Phases (Phases 34–37)
 
-### [Phase 34: Extended eBook Formats & Local Client-Side Format Converter](tasks/phase-34-extended-ebook-formats-and-converter/index.md)
+### [Phase 34A & 34B: Extended eBook Formats, Native PDF Reader & Local Format Converter](tasks/phase-34/phase-34a-extended-formats-and-pdf-reader/index.md)
 
-- **Status:** Future Roadmap Concept
-- **Summary:** Expand supported DRM-free eBook formats (`.PDF`, `.TXT`, `.MD`, `.HTML`, `.KF8`/`.AZW`, evaluating `.CBR`) plus a lazy Web Worker client-side format converter for viable format pairs (including reflowable/comic $\to$ `.PDF`).
+- **Status:** Planned (`v3.6.0` shared release — split into [Phase 34A](tasks/phase-34/phase-34a-extended-formats-and-pdf-reader/index.md) and [Phase 34B](tasks/phase-34/phase-34b-local-format-converter/index.md))
+- **Summary:** Expand supported DRM-free eBook formats (`.PDF`, `.TXT`, `.MD`, `.HTML`/`.HTM`, `.KF8`/`.AZW`; `.CBR` excluded), integrate a lazy native `pdfjs-dist` viewer inside `/reader/:id` with zoom/outline/search/theme filters, and ship a lazy Web Worker local format converter for reliable pairs (`TXT`/`MD`/`HTML`/`FB2`/`EPUB`/`MOBI`/`AZW3`/`KF8`/`AZW` ↔ `EPUB`/`HTML`/`MD`/`TXT`/`PDF` and `CBZ` → `PDF`; `PDF → EPUB` intentionally excluded) accessible in `BookDetailModal` and `/settings?tab=data`.
 
 ### [Phase 35: In-Progress Operation Notifications & Background Task Center](tasks/phase-35-in-progress-operation-notifications/index.md)
 

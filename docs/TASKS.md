@@ -8,7 +8,8 @@
 
 ## Active Phase
 
-_No active phase — ready to plan [Phase 34: Extended eBook Formats & Local Client-Side Format Converter](tasks/phase-34-extended-ebook-formats-and-converter/index.md) (or start with `/grill-me`)._
+- [ ] **[Phase 34A: Extended eBook Formats & Native Lazy PDF Reader](tasks/phase-34/phase-34a-extended-formats-and-pdf-reader/index.md)** — _Planned (`v3.6.0` shared release across Phases 32, 33A, 33B, 34A & 34B)_ (Expand DRM-free formats with `.PDF`, `.TXT`, `.MD`, `.HTML`/`.HTM`, `.KF8`/`.AZW` [excluding `.CBR`], reflowable in-memory EPUB/XHTML adapters for `foliate-js`, and a lazy native `pdfjs-dist` viewer inside `/reader/:id` with zoom, outline/TOC, search, page sync, and reading-theme filters).
+- [ ] **[Phase 34B: Local Client-Side Format Converter & Web Worker Engine](tasks/phase-34/phase-34b-local-format-converter/index.md)** — _Planned (`v3.6.0` shared release)_ (100% local Web Worker converter for reliable pairs [`TXT`/`MD`/`HTML`/`FB2`/`EPUB`/`MOBI`/`AZW3`/`KF8`/`AZW` ↔ `EPUB`/`HTML`/`MD`/`TXT`/`PDF` and `CBZ` → `PDF`, explicitly excluding `PDF → EPUB`], accessible via `@defer` modal in `BookDetailModal` [Download or Replace] and standalone panel in `/settings?tab=data`).
 
 ---
 
@@ -18,7 +19,6 @@ _No active phase — ready to plan [Phase 34: Extended eBook Formats & Local Cli
 
 _See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming phases._
 
-- [ ] **[Phase 34: Extended eBook Formats & Local Client-Side Format Converter](tasks/phase-34-extended-ebook-formats-and-converter/index.md)** — _Future Roadmap Concept_ (Expand supported DRM-free formats [`.PDF`, `.TXT`, `.MD`, `.HTML`, `.KF8`/`.AZW`, evaluating `.CBR`] and lazy Web Worker client-side format converter including reflowable/comic $\to$ `.PDF`).
 - [ ] **[Phase 35: In-Progress Operation Notifications & Background Task Center](tasks/phase-35-in-progress-operation-notifications/index.md)** — _Future Roadmap Concept_ (Non-blocking, accessible status and progress notifications for long-running Local-First operations such as bulk imports, `.ZIP` backups/restores, local folder sync snapshots, audiobook processing, and format conversions).
 - [ ] **[Phase 36: Reading Companion — Character, Place & Entity Relationship Graph](tasks/phase-36-reading-companion-entity-graph/index.md)** — _Future Roadmap Concept_ (Interactive Local-First relationship graph for characters, places, and proper nouns with spoiler-safe progress filtering, `.ZIP` portability, and unified presentation via the active Reading Familiar).
 - [ ] **[Phase 37: Reading Gamification — XP, Levels, Literary Ranks, Feline Evolution & Companions](tasks/phase-37-reading-gamification-xp-and-levels/index.md)** — _Future Roadmap Concept (Deferred)_ (Opt-in, data-derived XP, levels, literary ranks, evolutionary feline streak/goal progression from newborn kitten to feline sage, and unlockable companions with `/settings` governance and `reducedMotion` compliance).
