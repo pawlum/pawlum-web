@@ -37,6 +37,6 @@
 
 ## Task Breakdown
 
-- [ ] **[Task 34B.1: Pure Conversion Engines, PDF Writer & Lazy `ebook-converter.worker.ts`](task-34b.1-converter-engines-and-web-worker.md)**
+- [x] **[Task 34B.1: Pure Conversion Engines, PDF Writer & Lazy `ebook-converter.worker.ts`](task-34b.1-converter-engines-and-web-worker.md)**
 - [ ] **[Task 34B.2: `@defer` Converter Modal in `BookDetailModal` & Standalone Converter Panel in `/settings?tab=data`](task-34b.2-converter-modal-and-settings-panel-ui.md)**
 - [ ] **[Task 34B.3: Phase 34B Multi-Viewport E2E & Tier-2 Closeout (`v3.6.0`)](task-34b.3-34b-e2e-and-tier2-closeout.md)**
