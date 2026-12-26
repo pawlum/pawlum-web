@@ -416,6 +416,15 @@
                   >
                     {{ i18n.t().ebookAttach.removeAction }}
                   </button>
+                  <button
+                    type="button"
+                    data-testid="detail-convert-ebook-btn"
+                    [disabled]="isEbookBusy()"
+                    (click)="openEbookConverter()"
+                    class="col-span-2 inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-accent/40 bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent-soft-text transition-colors hover:bg-accent/15 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
+                  >
+                    {{ i18n.t().ebookAttach.convertAction }}
+                  </button>
                 </div>
               </div>
             } @else {
@@ -1055,6 +1064,12 @@
       (confirmed)="onEbookAttachConfirmed($event)"
       (closed)="closeEbookAttachModal()"
     />
+  }
+}
+
+@defer (when isEbookConverterOpen()) {
+  @if (isEbookConverterOpen() && book(); as currentBook) {
+    <app-ebook-converter-modal [book]="currentBook" (closed)="closeEbookConverter()" />
   }
 }
 

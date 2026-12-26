@@ -1,6 +1,6 @@
 # Phase 34A: Extended eBook Formats & Native Lazy PDF Reader
 
-- **Status:** Planned (Ready for Implementation)
+- **Status:** Completed (v3.6.0)
 - **Target Version:** `3.6.0` (shared release across Phase 32, Phase 33A, Phase 33B, Phase 34A & Phase 34B — do **NOT** bump `package.json`)
 - **Scope:** 100% Open-Source Local-First Web (`AGPL-3.0`)
 - **Primary Goal:** Expand Pawlum's DRM-free eBook pipeline from 5 formats (`.EPUB`, `.MOBI`, `.AZW3`, `.FB2`, `.CBZ`) to **10 formats** by adding **`.PDF`**, **`.TXT`**, **`.MD`**, **`.HTML`/`.HTM`**, and **`.KF8`/`.AZW`** (excluding `.CBR` to avoid heavy/proprietary WASM unrar dependencies), and ship a lazy-loaded native `.PDF` viewer (`pdfjs-dist`) integrated seamlessly into `/reader/:id`.

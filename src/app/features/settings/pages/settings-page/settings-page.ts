@@ -33,6 +33,7 @@ import { CoverEnrichmentSectionComponent } from '../../components/cover-enrichme
 import { DangerZoneSectionComponent } from '../../components/danger-zone-section/danger-zone-section';
 import { DataHealthSectionComponent } from '../../components/data-health-section/data-health-section';
 import { DataPortabilitySectionComponent } from '../../components/data-portability-section/data-portability-section';
+import { EbookConverterPanelComponent } from '../../components/ebook-converter-panel/ebook-converter-panel';
 import { SettingsAdvancedSectionComponent } from '../../components/settings-advanced-section/settings-advanced-section';
 import { SettingsCatalogReadingSectionComponent } from '../../components/settings-catalog-reading-section/settings-catalog-reading-section';
 import { SettingsPreferencesSectionComponent } from '../../components/settings-preferences-section/settings-preferences-section';
@@ -102,6 +103,7 @@ const SETTING_HIGHLIGHT_DURATION_MS = 2000;
     StorageQuotaInspectorComponent,
     DataHealthSectionComponent,
     DataPortabilitySectionComponent,
+    EbookConverterPanelComponent,
     CoverEnrichmentSectionComponent,
     DangerZoneSectionComponent,
   ],

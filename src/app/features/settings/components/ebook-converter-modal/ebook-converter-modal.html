@@ -1,0 +1,297 @@
+<div
+  data-testid="ebook-converter-modal-backdrop"
+  tabindex="-1"
+  (click)="onBackdropClick($event)"
+  (keydown.escape)="handleEscape()"
+  class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+>
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="ebook-converter-modal-title"
+    data-testid="ebook-converter-modal"
+    class="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-subtle bg-surface shadow-2xl sm:rounded-2xl"
+  >
+    <header class="flex items-start justify-between gap-3 border-b border-subtle px-5 py-4">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <span
+            class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-soft-text"
+          >
+            <svg [lucideIcon]="ArrowIcon" [size]="15" aria-hidden="true"></svg>
+          </span>
+          <h2 id="ebook-converter-modal-title" class="text-base font-bold text-ink">
+            {{ copy().modalTitle }}
+          </h2>
+          <span
+            class="rounded-full border border-accent/25 bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-soft-text"
+          >
+            {{ copy().badge }}
+          </span>
+        </div>
+        <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
+          {{ copy().modalSubtitle }}
+        </p>
+      </div>
+      <button
+        type="button"
+        data-testid="converter-modal-close-btn"
+        (click)="close()"
+        [attr.aria-label]="copy().closeModalAria"
+        class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+      >
+        <svg [lucideIcon]="CloseIcon" [size]="18" aria-hidden="true"></svg>
+      </button>
+    </header>
+
+    <div class="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+      @if (sourceEbook(); as ebook) {
+        <div
+          data-testid="converter-modal-source-card"
+          class="flex items-center gap-3 rounded-xl border border-subtle bg-canvas/70 p-3"
+        >
+          <span
+            data-testid="converter-modal-source-badge"
+            class="shrink-0 rounded-md border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] font-extrabold text-accent-soft-text uppercase"
+          >
+            {{ ebook.format }}
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-xs font-bold text-ink" [title]="ebook.fileName">
+              {{ ebook.fileName }}
+            </p>
+            <p class="text-[11px] text-ink-muted tabular-nums">
+              {{ formatSize(ebook.sizeBytes) }}
+            </p>
+          </div>
+        </div>
+
+        @if (isPdfSource()) {
+          <aside
+            data-testid="converter-pdf-notice"
+            role="status"
+            class="space-y-3 rounded-2xl border border-accent/30 bg-accent-soft p-4 text-ink"
+          >
+            <div class="flex items-start gap-2.5">
+              <svg
+                [lucideIcon]="InfoIcon"
+                [size]="18"
+                aria-hidden="true"
+                class="mt-0.5 shrink-0 text-accent"
+              ></svg>
+              <div class="min-w-0 space-y-1">
+                <p class="text-sm font-bold text-ink">{{ copy().pdfExcludedTitle }}</p>
+                <p class="text-xs leading-relaxed text-ink-secondary">
+                  {{ copy().pdfExcludedDescription }}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              data-testid="converter-open-reader-btn"
+              (click)="openInReader()"
+              class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-accent/90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+            >
+              <svg [lucideIcon]="BookOpenIcon" [size]="15" aria-hidden="true"></svg>
+              <span>{{ copy().openInReaderAction }}</span>
+            </button>
+          </aside>
+        } @else {
+          <fieldset class="space-y-2">
+            <legend class="text-xs font-bold tracking-wider text-ink-secondary uppercase">
+              {{ copy().targetFormatLabel }}
+            </legend>
+            <div
+              class="grid grid-cols-2 gap-2 sm:grid-cols-4"
+              role="group"
+              [attr.aria-label]="copy().targetFormatLabel"
+            >
+              @for (target of supportedTargets(); track target) {
+                <button
+                  type="button"
+                  [attr.data-testid]="'converter-target-' + target"
+                  [disabled]="isConverting() || isReplacing()"
+                  [attr.aria-pressed]="targetFormat() === target"
+                  (click)="selectTargetFormat(target)"
+                  [class]="
+                    targetFormat() === target
+                      ? 'inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-accent bg-accent px-3 py-2 text-xs font-extrabold text-white uppercase shadow-xs transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-60 motion-reduce:transition-none'
+                      : 'inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-subtle bg-canvas px-3 py-2 text-xs font-bold text-ink uppercase transition-colors hover:border-accent/50 hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none'
+                  "
+                >
+                  .{{ target }}
+                </button>
+              }
+            </div>
+          </fieldset>
+
+          @if (showPdfOptions()) {
+            <div class="space-y-1.5">
+              <label
+                for="converter-modal-pdf-size"
+                class="block text-xs font-semibold text-ink-secondary"
+              >
+                {{ copy().pdfPageSizeLabel }}
+              </label>
+              <select
+                id="converter-modal-pdf-size"
+                name="converterModalPdfPageSize"
+                [value]="pdfPageSize()"
+                [disabled]="isConverting() || isReplacing()"
+                (change)="onPdfPageSizeChange($event)"
+                class="min-h-[44px] w-full rounded-xl border border-subtle bg-canvas px-3 py-2 text-xs font-medium text-ink focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none"
+              >
+                <option value="a4">{{ copy().pdfPageSizeA4 }}</option>
+                <option value="letter">{{ copy().pdfPageSizeLetter }}</option>
+              </select>
+            </div>
+          }
+
+          <aside
+            class="flex items-start gap-2.5 rounded-xl border border-subtle bg-canvas/55 p-3 text-xs text-ink-secondary"
+          >
+            <svg
+              [lucideIcon]="InfoIcon"
+              [size]="15"
+              aria-hidden="true"
+              class="mt-0.5 shrink-0 text-accent"
+            ></svg>
+            <p class="leading-relaxed">
+              <span class="font-semibold text-ink">{{ copy().drmNoticeTitle }}:</span>
+              {{ copy().drmNoticeDescription }}
+            </p>
+          </aside>
+
+          @if (isConverting()) {
+            <div
+              data-testid="converter-modal-progress"
+              class="space-y-2.5 rounded-xl border border-subtle bg-canvas/70 p-3.5"
+            >
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="inline-flex items-center gap-2 font-semibold text-ink">
+                  <svg
+                    [lucideIcon]="LoaderIcon"
+                    [size]="14"
+                    aria-hidden="true"
+                    class="animate-spin text-accent motion-reduce:animate-none"
+                  ></svg>
+                  <span>{{ stageLabel() }}</span>
+                </span>
+                <span class="font-bold text-accent tabular-nums">{{ progress().percent }}%</span>
+              </div>
+              <div
+                role="progressbar"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                [attr.aria-valuenow]="progress().percent"
+                [attr.aria-label]="stageLabel()"
+                class="h-2 w-full overflow-hidden rounded-full bg-surface-subtle"
+              >
+                <div
+                  class="h-full rounded-full bg-accent transition-opacity motion-reduce:transition-none"
+                  [style.width.%]="progress().percent"
+                ></div>
+              </div>
+            </div>
+          }
+
+          @if (result(); as converted) {
+            <div
+              data-testid="converter-modal-result"
+              class="space-y-2.5 rounded-xl border border-accent/30 bg-accent-soft p-3.5"
+            >
+              <div class="flex items-start gap-2.5">
+                <svg
+                  [lucideIcon]="CheckIcon"
+                  [size]="18"
+                  aria-hidden="true"
+                  class="mt-0.5 shrink-0 text-accent"
+                ></svg>
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-bold text-ink">
+                    {{ copy().doneTitle }}
+                  </p>
+                  <p class="mt-0.5 truncate text-xs text-ink-secondary">
+                    {{ converted.fileName }} · {{ formatSize(converted.sizeBytes) }} ·
+                    {{ formatDuration(converted.durationMs) }}
+                  </p>
+                </div>
+              </div>
+            </div>
+          }
+
+          @if (errorMessage(); as err) {
+            <p
+              data-testid="converter-modal-error"
+              role="alert"
+              class="flex items-start gap-2 rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs font-medium text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
+            >
+              <svg
+                [lucideIcon]="AlertIcon"
+                [size]="16"
+                aria-hidden="true"
+                class="mt-0.5 shrink-0"
+              ></svg>
+              <span>{{ err }}</span>
+            </p>
+          }
+        }
+      }
+    </div>
+
+    <footer class="border-t border-subtle bg-surface px-5 py-3.5">
+      @if (isPdfSource()) {
+        <button
+          type="button"
+          (click)="close()"
+          class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-strong bg-surface px-4 py-2 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+        >
+          {{ copy().closeModalAria }}
+        </button>
+      } @else if (isConverting()) {
+        <button
+          type="button"
+          data-testid="converter-modal-cancel-btn"
+          (click)="cancelConversion()"
+          class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-strong bg-surface px-4 py-2 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+        >
+          {{ copy().cancelAction }}
+        </button>
+      } @else if (result()) {
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            data-testid="converter-download-btn"
+            [disabled]="isReplacing()"
+            (click)="downloadResult()"
+            class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-strong bg-surface px-4 py-2 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
+          >
+            <svg [lucideIcon]="DownloadIcon" [size]="15" aria-hidden="true"></svg>
+            <span>{{ copy().downloadAction }}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="converter-replace-btn"
+            [disabled]="isReplacing()"
+            (click)="replaceLinkedEbook()"
+            class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-accent/90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
+          >
+            <svg [lucideIcon]="ReplaceIcon" [size]="15" aria-hidden="true"></svg>
+            <span>{{ copy().replaceAction }}</span>
+          </button>
+        </div>
+      } @else {
+        <button
+          type="button"
+          data-testid="converter-start-btn"
+          [disabled]="!targetFormat()"
+          (click)="startConversion()"
+          class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-accent/90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
+        >
+          <svg [lucideIcon]="ArrowIcon" [size]="15" aria-hidden="true"></svg>
+          <span>{{ copy().convertAction }}</span>
+        </button>
+      }
+    </footer>
+  </div>
+</div>
