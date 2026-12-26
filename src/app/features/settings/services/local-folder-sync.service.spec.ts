@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
+import { BackgroundTaskService } from '@core/services/background-task.service';
 import { StorageAdapterService } from '@core/services/storage-adapter.service';
 import { TabSyncService } from '@core/services/tab-sync.service';
 import {
@@ -109,7 +110,7 @@ class MockDirectoryHandle implements FsDirectoryHandle {
 
 describe('LocalFolderSyncService', () => {
   let mockWin: DirectoryPickerWindow;
-  let mockDoc: { defaultView: DirectoryPickerWindow };
+  let mockDoc: { defaultView: DirectoryPickerWindow; documentElement: { lang: string } };
   let storageMock: {
     getSettingsHandle: ReturnType<typeof vi.fn>;
     putSettingsHandle: ReturnType<typeof vi.fn>;
@@ -134,6 +135,8 @@ describe('LocalFolderSyncService', () => {
     offlineMode: ReturnType<typeof vi.fn>;
     markFolderSyncNow: ReturnType<typeof vi.fn>;
     markBackupExported: ReturnType<typeof vi.fn>;
+    backgroundTaskAutoDismiss: ReturnType<typeof vi.fn>;
+    backgroundSystemNotifications: ReturnType<typeof vi.fn>;
   };
   let storedHandle: FsDirectoryHandle | null;
   let remoteChangeCb: (() => void) | null;
@@ -160,7 +163,7 @@ describe('LocalFolderSyncService', () => {
       location: { hostname: 'localhost' },
       showDirectoryPicker: vi.fn(),
     } as unknown as DirectoryPickerWindow;
-    mockDoc = { defaultView: mockWin };
+    mockDoc = { defaultView: mockWin, documentElement: { lang: 'es' } };
 
     storageMock = {
       getSettingsHandle: vi.fn(async () => storedHandle),
@@ -192,6 +195,8 @@ describe('LocalFolderSyncService', () => {
       offlineMode: vi.fn(() => false),
       markFolderSyncNow: vi.fn(),
       markBackupExported: vi.fn(),
+      backgroundTaskAutoDismiss: vi.fn(() => 'manual'),
+      backgroundSystemNotifications: vi.fn(() => false),
     };
   });
 
@@ -280,7 +285,8 @@ describe('LocalFolderSyncService', () => {
     expect(result.filesWritten).toEqual(['pawlum-backup.enc.json']);
     expect(dataPortabilityMock.exportEncryptedZipBackup).toHaveBeenCalledWith(
       'correct horse battery staple',
-      { includeEbooks: false, includeAudiobooks: false }
+      { includeEbooks: false, includeAudiobooks: false },
+      { suppressBackgroundTask: true }
     );
     expect(dir.files.has('pawlum-backup.enc.json')).toBe(true);
   });
@@ -293,10 +299,13 @@ describe('LocalFolderSyncService', () => {
     const service = createService();
     const result = await service.syncNow();
     expect(result.filesWritten).toEqual(['pawlum-backup.zip']);
-    expect(dataPortabilityMock.exportZipBundle).toHaveBeenCalledWith({
-      includeEbooks: false,
-      includeAudiobooks: false,
-    });
+    expect(dataPortabilityMock.exportZipBundle).toHaveBeenCalledWith(
+      {
+        includeEbooks: false,
+        includeAudiobooks: false,
+      },
+      { suppressBackgroundTask: true }
+    );
   });
 
   it('aborts writable stream and throws WRITE_FAILED when disk write fails', async () => {
@@ -368,5 +377,46 @@ describe('LocalFolderSyncService', () => {
     remoteChangeCb?.();
     expect(service.linkedFolderName()).toBeNull();
     expect(service.needsReauthForAutoSync()).toBe(false);
+  });
+
+  it('tracks a single folder-sync background task and passes suppressBackgroundTask to DataPortabilityService', async () => {
+    const dir = new MockDirectoryHandle('MyVault');
+    storedHandle = dir;
+    const service = createService();
+    const backgroundTasks = TestBed.inject(BackgroundTaskService);
+
+    await service.syncNow();
+
+    expect(dataPortabilityMock.exportZipBundle).toHaveBeenCalledWith(
+      { includeEbooks: false, includeAudiobooks: false },
+      { suppressBackgroundTask: true }
+    );
+    const tasks = backgroundTasks.tasks();
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0].category).toBe('folder-sync');
+    expect(tasks[0].status).toBe('completed');
+    expect(tasks[0].subtitle).toContain('pawlum-backup.zip');
+    expect(tasks[0].subtitle).toContain('MyVault');
+  });
+
+  it('marks folder-sync task failed with retry on write failure', async () => {
+    const dir = new MockDirectoryHandle('MyVault');
+    dir.failNextWrite = true;
+    storedHandle = dir;
+    const service = createService();
+    const backgroundTasks = TestBed.inject(BackgroundTaskService);
+
+    await expect(service.syncNow()).rejects.toMatchObject({ code: 'WRITE_FAILED' });
+
+    const failed = backgroundTasks.failedTasks();
+    expect(failed).toHaveLength(1);
+    expect(failed[0].category).toBe('folder-sync');
+    expect(failed[0].hasRetry).toBe(true);
+
+    backgroundTasks.retryTask(failed[0].id);
+    await vi.waitFor(() => {
+      expect(backgroundTasks.completedTasks()).toHaveLength(1);
+    });
+    expect(backgroundTasks.completedTasks()[0].category).toBe('folder-sync');
   });
 });

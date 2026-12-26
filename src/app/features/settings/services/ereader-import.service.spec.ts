@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { BackgroundTaskService } from '@core/services/background-task.service';
 import { Book } from '@domain/books/models/book.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { BooksService } from '@domain/books/services/books.service';
@@ -252,5 +253,39 @@ describe('EreaderImportService', () => {
     expect(result.duplicatesSkipped).toBe(1);
     expect(booksServiceMock.addMany).toHaveBeenCalledTimes(1);
     expect(annotationsServiceMock.restoreMany).toHaveBeenCalledTimes(1);
+
+    const backgroundTasks = TestBed.inject(BackgroundTaskService);
+    const ereaderTasks = backgroundTasks.tasks().filter((t) => t.category === 'ereader');
+    expect(ereaderTasks).toHaveLength(2);
+    expect(ereaderTasks.every((t) => t.status === 'completed')).toBe(true);
+    expect(ereaderTasks[0].subtitle).toContain('2');
+  });
+
+  it('cancels active SQLite parsing when cancelled from BackgroundTaskService', async () => {
+    const backgroundTasks = TestBed.inject(BackgroundTaskService);
+    let rejectParse: ((err: Error) => void) | null = null;
+    koboSqliteParserMock.parseFile.mockImplementation(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectParse = reject;
+        })
+    );
+    koboSqliteParserMock.terminateActiveWorker.mockImplementation(() => {
+      rejectParse?.(new Error('Worker terminated'));
+    });
+
+    const parsePromise = service.parseFiles([
+      new File([new Uint8Array([1, 2])], 'KoboReader.sqlite'),
+    ]);
+    await vi.waitFor(() => {
+      expect(backgroundTasks.activeTasks()).toHaveLength(1);
+    });
+    const task = backgroundTasks.activeTasks()[0];
+    expect(task.category).toBe('ereader');
+
+    backgroundTasks.cancelTask(task.id);
+    await expect(parsePromise).rejects.toThrow();
+    expect(koboSqliteParserMock.terminateActiveWorker).toHaveBeenCalledTimes(1);
+    expect(backgroundTasks.tasks()[0].status).toBe('cancelled');
   });
 });

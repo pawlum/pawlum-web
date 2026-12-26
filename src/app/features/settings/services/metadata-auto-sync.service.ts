@@ -1,9 +1,12 @@
 import { DestroyRef, Injectable, effect, inject } from '@angular/core';
 import { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
+import { I18nService } from '@core/i18n/i18n.service';
 import { MetadataAutoSyncFrequency } from '@core/models/app-preferences.model';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
+import { BackgroundTaskService } from '@core/services/background-task.service';
 import { NetworkStatusService } from '@core/services/network-status.service';
+import { formatTaskTemplate } from '@core/utils/background-task-format.utils';
 import { BookMetadataService } from '../../books/services/book-metadata.service';
 import { ImageOptimizerService } from '../../books/services/image-optimizer.service';
 import {
@@ -57,6 +60,8 @@ interface IdleCallbackWindow {
 export class MetadataAutoSyncService {
   private readonly destroyRef = inject(DestroyRef);
   private readonly appPreferences = inject(AppPreferencesService);
+  private readonly backgroundTasks = inject(BackgroundTaskService);
+  private readonly i18n = inject(I18nService);
   private readonly networkStatus = inject(NetworkStatusService);
   private readonly booksService = inject(BooksService);
   private readonly bookMetadataService = inject(BookMetadataService);
@@ -147,6 +152,15 @@ export class MetadataAutoSyncService {
     this.activeAbortController = controller;
     this.isRunning = true;
 
+    const p = this.i18n.t().backgroundTasks.pipelines;
+    const task = this.backgroundTasks.startTask({
+      category: 'enrichment',
+      title: p.enrichmentAutoTitle,
+      subtitle: `0/${targets.length}`,
+      progress: 0,
+      abortController: controller,
+    });
+
     const enrichmentDeps: BookEnrichmentDeps = {
       lookupByIsbn: (isbn) => this.bookMetadataService.lookupByIsbn(isbn),
       searchByQuery: (query, hints) => this.bookMetadataService.searchByQuery(query, hints),
@@ -158,6 +172,7 @@ export class MetadataAutoSyncService {
     };
 
     const updatedBooks: Book[] = [];
+    let processedCount = 0;
     try {
       for (let index = 0; index < targets.length; index++) {
         if (this.shouldAbort(controller.signal)) {
@@ -180,6 +195,11 @@ export class MetadataAutoSyncService {
         } else if (outcome.metadataUpdate) {
           updatedBooks.push(outcome.metadataUpdate.updatedBook);
         }
+        processedCount = index + 1;
+        task.update({
+          progress: Math.round((processedCount / targets.length) * 100),
+          subtitle: `${processedCount}/${targets.length}`,
+        });
       }
 
       if (updatedBooks.length > 0 && !this.shouldAbort(controller.signal)) {
@@ -188,9 +208,27 @@ export class MetadataAutoSyncService {
 
       if (!this.shouldAbort(controller.signal)) {
         this.appPreferences.setLastMetadataAutoSyncAt(new Date(nowMs).toISOString());
+        task.update({ title: p.enrichmentDoneTitle });
+        task.complete({
+          subtitle: formatTaskTemplate(p.enrichmentAutoSummaryTemplate, {
+            updated: updatedBooks.length,
+          }),
+        });
+      } else {
+        task.cancel(
+          formatTaskTemplate(p.enrichmentCancelledSubtitle, {
+            processed: processedCount,
+            total: targets.length,
+          })
+        );
       }
 
       return updatedBooks.length;
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error && error.message ? error.message : p.enrichmentFailedFallback;
+      task.fail(message);
+      throw error;
     } finally {
       if (this.activeAbortController === controller) {
         this.activeAbortController = null;

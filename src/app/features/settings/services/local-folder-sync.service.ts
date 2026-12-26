@@ -1,8 +1,11 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { I18nService } from '@core/i18n/i18n.service';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
+import { BackgroundTaskService } from '@core/services/background-task.service';
 import { StorageAdapterService } from '@core/services/storage-adapter.service';
 import { TabSyncService } from '@core/services/tab-sync.service';
+import { formatTaskTemplate } from '@core/utils/background-task-format.utils';
 import {
   DirectoryPickerWindow,
   FolderBackupCandidate,
@@ -126,6 +129,8 @@ export class LocalFolderSyncService {
   private readonly destroyRef = inject(DestroyRef);
   private readonly storageAdapter = inject(StorageAdapterService);
   private readonly appPreferences = inject(AppPreferencesService);
+  private readonly backgroundTasks = inject(BackgroundTaskService);
+  private readonly i18n = inject(I18nService);
   private readonly dataPortability = inject(DataPortabilityService);
   private readonly tabSync = inject(TabSyncService);
 
@@ -318,54 +323,90 @@ export class LocalFolderSyncService {
         throw new FolderSyncError('PASSPHRASE_REQUIRED');
       }
 
-      const payload: string | Uint8Array = encrypted
-        ? await this.dataPortability.exportEncryptedZipBackup(trimmedPassword, {
-            includeEbooks,
-            includeAudiobooks,
-          })
-        : await this.dataPortability.exportZipBundle({ includeEbooks, includeAudiobooks });
+      const p = this.i18n.t().backgroundTasks.pipelines;
+      const task = this.backgroundTasks.startTask({
+        category: 'folder-sync',
+        title: p.folderSyncTitle,
+        subtitle: handle.name,
+        progress: null,
+        onRetry: async () => {
+          await this.syncNow(options);
+        },
+      });
 
-      const strategy = this.appPreferences.folderSyncFileStrategy();
-      const filesToWrite =
-        strategy === 'rolling'
-          ? [buildRollingBackupFilename(encrypted)]
-          : strategy === 'dated'
-            ? [buildDatedBackupFilename(encrypted)]
-            : [buildRollingBackupFilename(encrypted), buildDatedBackupFilename(encrypted)];
+      try {
+        const payload: string | Uint8Array = encrypted
+          ? await this.dataPortability.exportEncryptedZipBackup(
+              trimmedPassword,
+              {
+                includeEbooks,
+                includeAudiobooks,
+              },
+              { suppressBackgroundTask: true }
+            )
+          : await this.dataPortability.exportZipBundle(
+              { includeEbooks, includeAudiobooks },
+              { suppressBackgroundTask: true }
+            );
 
-      const filesWritten: string[] = [];
-      for (const filename of filesToWrite) {
-        await writeFileAtomically(handle, filename, payload);
-        filesWritten.push(filename);
-      }
+        const strategy = this.appPreferences.folderSyncFileStrategy();
+        const filesToWrite =
+          strategy === 'rolling'
+            ? [buildRollingBackupFilename(encrypted)]
+            : strategy === 'dated'
+              ? [buildDatedBackupFilename(encrypted)]
+              : [buildRollingBackupFilename(encrypted), buildDatedBackupFilename(encrypted)];
 
-      const prunedFiles: string[] = [];
-      if (strategy === 'dated' || strategy === 'both') {
-        const existingNames = await listDirectoryFilenames(handle);
-        const toPrune = selectSnapshotsToPrune(
-          existingNames,
-          this.appPreferences.folderSyncMaxSnapshots()
-        );
-        for (const oldName of toPrune) {
-          try {
-            await handle.removeEntry(oldName);
-            prunedFiles.push(oldName);
-          } catch (error) {
-            if (!isNotFoundError(error)) {
-              throw error;
+        const filesWritten: string[] = [];
+        for (const filename of filesToWrite) {
+          await writeFileAtomically(handle, filename, payload);
+          filesWritten.push(filename);
+        }
+
+        const prunedFiles: string[] = [];
+        if (strategy === 'dated' || strategy === 'both') {
+          const existingNames = await listDirectoryFilenames(handle);
+          const toPrune = selectSnapshotsToPrune(
+            existingNames,
+            this.appPreferences.folderSyncMaxSnapshots()
+          );
+          for (const oldName of toPrune) {
+            try {
+              await handle.removeEntry(oldName);
+              prunedFiles.push(oldName);
+            } catch (error) {
+              if (!isNotFoundError(error)) {
+                throw error;
+              }
             }
           }
         }
+
+        const syncedAt = new Date().toISOString();
+        this.lastSyncFiles.set(filesWritten);
+        this.needsReauthForAutoSync.set(false);
+        this.appPreferences.markFolderSyncNow(syncedAt);
+        this.appPreferences.markBackupExported(syncedAt);
+        this.tabSync.notify('preferences');
+
+        task.update({ title: p.folderSyncDoneTitle });
+        task.complete({
+          subtitle: formatTaskTemplate(p.folderSyncSummaryTemplate, {
+            file: filesWritten[0] ?? handle.name,
+            folder: handle.name,
+          }),
+        });
+        return { filesWritten, prunedFiles, syncedAt, encrypted, includeEbooks, includeAudiobooks };
+      } catch (error: unknown) {
+        const message =
+          error instanceof Error && error.message ? error.message : p.folderSyncFailedFallback;
+        task.fail(message, {
+          onRetry: async () => {
+            await this.syncNow(options);
+          },
+        });
+        throw error;
       }
-
-      const syncedAt = new Date().toISOString();
-      this.lastSyncFiles.set(filesWritten);
-      this.needsReauthForAutoSync.set(false);
-      this.appPreferences.markFolderSyncNow(syncedAt);
-      this.appPreferences.markBackupExported(syncedAt);
-      this.tabSync.notify('preferences');
-
-      return { filesWritten, prunedFiles, syncedAt, encrypted, includeEbooks, includeAudiobooks };
     } finally {
       this.isSyncing.set(false);
     }
@@ -392,29 +433,58 @@ export class LocalFolderSyncService {
         throw new FolderSyncError('PERMISSION_DENIED');
       }
 
-      const candidates: FolderBackupCandidate[] = [];
-      const filesByName = new Map<string, File>();
-      for await (const entry of handle.values()) {
-        if (entry.kind !== 'file' || !isPawlumBackupFilename(entry.name)) {
-          continue;
-        }
-        const file = await entry.getFile();
-        filesByName.set(entry.name, file);
-        candidates.push({
-          name: entry.name,
-          lastModified: file.lastModified,
-          sizeBytes: file.size,
-          encrypted: entry.name.endsWith('.enc.json'),
-          handle: entry,
-        });
-      }
+      const p = this.i18n.t().backgroundTasks.pipelines;
+      const task = this.backgroundTasks.startTask({
+        category: 'folder-sync',
+        title: p.folderSyncRestoreTitle,
+        subtitle: handle.name,
+        progress: null,
+        onRetry: async () => {
+          await this.readLatestBackupFile();
+        },
+      });
 
-      const latest = pickLatestRestoreCandidate(candidates);
-      if (!latest) {
-        throw new FolderSyncError('NO_BACKUP_FOUND');
+      try {
+        const candidates: FolderBackupCandidate[] = [];
+        const filesByName = new Map<string, File>();
+        for await (const entry of handle.values()) {
+          if (entry.kind !== 'file' || !isPawlumBackupFilename(entry.name)) {
+            continue;
+          }
+          const file = await entry.getFile();
+          filesByName.set(entry.name, file);
+          candidates.push({
+            name: entry.name,
+            lastModified: file.lastModified,
+            sizeBytes: file.size,
+            encrypted: entry.name.endsWith('.enc.json'),
+            handle: entry,
+          });
+        }
+
+        const latest = pickLatestRestoreCandidate(candidates);
+        if (!latest) {
+          throw new FolderSyncError('NO_BACKUP_FOUND');
+        }
+        const chosen = filesByName.get(latest.name) ?? (await latest.handle.getFile());
+        task.update({ title: p.folderSyncRestoreDoneTitle });
+        task.complete({
+          subtitle: formatTaskTemplate(p.folderSyncSummaryTemplate, {
+            file: chosen.name,
+            folder: handle.name,
+          }),
+        });
+        return chosen;
+      } catch (error: unknown) {
+        const message =
+          error instanceof Error && error.message ? error.message : p.folderSyncFailedFallback;
+        task.fail(message, {
+          onRetry: async () => {
+            await this.readLatestBackupFile();
+          },
+        });
+        throw error;
       }
-      const chosen = filesByName.get(latest.name);
-      return chosen ?? latest.handle.getFile();
     } finally {
       this.isRestoring.set(false);
     }

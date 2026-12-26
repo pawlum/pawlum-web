@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUDIOBOOK_MAX_TRACKS } from '@domain/books/schemas/audiobook.schema';
+import { BackgroundTaskService } from '@core/services/background-task.service';
 import { AudiobookMetadataExtractorService } from './audiobook-metadata-extractor.service';
 import { ImageOptimizerService } from './image-optimizer.service';
 import {
@@ -230,5 +231,11 @@ describe('AudiobookMetadataExtractorService & audiobook-attach.utils', () => {
       expect(result.extracted.chapters).toHaveLength(1);
       expect(result.extracted.hasEmbeddedChapters).toBe(false);
     }
+
+    const backgroundTasks = TestBed.inject(BackgroundTaskService);
+    expect(backgroundTasks.tasks().some((t) => t.category === 'audiobook')).toBe(true);
+    expect(
+      backgroundTasks.tasks().every((t) => t.category === 'audiobook' && t.status === 'completed')
+    ).toBe(true);
   });
 });

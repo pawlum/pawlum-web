@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
+import { BackgroundTaskService } from '@core/services/background-task.service';
 import { NetworkStatusService } from '@core/services/network-status.service';
 import { BookMetadataService } from '../../books/services/book-metadata.service';
 import { ImageOptimizerService } from '../../books/services/image-optimizer.service';
@@ -201,4 +202,32 @@ describe('MetadataAutoSyncService', () => {
     expect(updateManySpy.mock.calls[0][0]).toHaveLength(DEFAULT_METADATA_AUTO_SYNC_BATCH_SIZE);
     expect(appPreferences.lastMetadataAutoSyncAt()).toBe(new Date(nowMs).toISOString());
   }, 15000);
+
+  it('tracks an enrichment background task during runIfDue and supports cancellation', async () => {
+    const backgroundTasks = TestBed.inject(BackgroundTaskService);
+    booksSignal.set([makeIncompleteBook('auto-1'), makeIncompleteBook('auto-2')]);
+    appPreferences.setMetadataAutoSyncFrequency('daily');
+
+    const deferred = { resolve: (): void => undefined };
+    lookupByIsbnSpy.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          deferred.resolve = () => resolve(null);
+        })
+    );
+
+    const runPromise = service.runIfDue({ nowMs: Date.UTC(2026, 11, 20) });
+    await vi.waitFor(() => {
+      expect(backgroundTasks.activeTasks()).toHaveLength(1);
+    });
+    const active = backgroundTasks.activeTasks()[0];
+    expect(active.category).toBe('enrichment');
+    expect(active.cancellable).toBe(true);
+
+    backgroundTasks.cancelTask(active.id);
+    deferred.resolve();
+    await runPromise;
+
+    expect(backgroundTasks.tasks()[0].status).toBe('cancelled');
+  });
 });

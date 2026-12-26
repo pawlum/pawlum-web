@@ -115,7 +115,8 @@ export interface AudiobookRestoreStorageAdapter {
   getMetadata: (bookId: string) => AudiobookMetadataRecord | undefined;
   saveBundle: (
     tracks: AudiobookTrackRecord[],
-    metadata: AudiobookMetadataRecord
+    metadata: AudiobookMetadataRecord,
+    options?: { suppressBackgroundTask?: boolean }
   ) => Promise<unknown>;
   updateMetadata: (metadata: AudiobookMetadataRecord) => Promise<unknown>;
 }
@@ -219,7 +220,7 @@ export async function restoreStagedZipAudiobooks(
             totalSizeBytes: tracks.reduce((sum, item) => sum + item.sizeBytes, 0),
           }
         : buildSynthesizedAudiobookMetadata(bookId, tracks);
-      await storage.saveBundle(tracks, nextMeta);
+      await storage.saveBundle(tracks, nextMeta, { suppressBackgroundTask: true });
       metadataImported += 1;
       tracksImported += tracks.length;
     } else if (meta) {

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { StorageAdapterService } from '@core/services/storage-adapter.service';
+import { BackgroundTaskService } from '@core/services/background-task.service';
 import { UiStateService } from '@core/services/ui-state.service';
 import {
   AudiobookMetadataRecord,
@@ -209,5 +210,21 @@ describe('AudiobookStorageService', () => {
     await booksService.clearAll();
     expect(audiobookStorage.fileCount()).toBe(0);
     expect(await storage.listAudiobookMetadata()).toEqual([]);
+  });
+
+  it('tracks an audiobook background task on saveBundle unless suppressed', async () => {
+    const backgroundTasks = TestBed.inject(BackgroundTaskService);
+    const suppressed = makeBundle('suppressed-book', 1);
+    await audiobookStorage.saveBundle(suppressed.tracks, suppressed.metadata, {
+      suppressBackgroundTask: true,
+    });
+    expect(backgroundTasks.tasks()).toHaveLength(0);
+
+    const normal = makeBundle('tracked-book', 2);
+    await audiobookStorage.saveBundle(normal.tracks, normal.metadata);
+    expect(backgroundTasks.tasks()).toHaveLength(1);
+    expect(backgroundTasks.tasks()[0].category).toBe('audiobook');
+    expect(backgroundTasks.tasks()[0].status).toBe('completed');
+    expect(backgroundTasks.tasks()[0].subtitle).toContain('2');
   });
 });

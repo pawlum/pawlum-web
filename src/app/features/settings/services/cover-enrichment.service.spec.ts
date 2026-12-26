@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { BackgroundTaskService } from '@core/services/background-task.service';
 import { Book } from '@domain/books/models/book.model';
 import { BookMetadataCandidate } from '../../books/models/book-metadata.model';
 import { BookMetadataService } from '../../books/services/book-metadata.service';
@@ -807,5 +808,47 @@ describe('CoverEnrichmentService', () => {
         genre: ['Epic Fantasy'],
       }),
     ]);
+  });
+
+  it('registers a cancellable enrichment task and stops cleanly when cancelled from BackgroundTaskService', async () => {
+    const backgroundTasks = TestBed.inject(BackgroundTaskService);
+    const first = makeBook({
+      id: 'b-cancel-1',
+      title: 'Book One',
+      author: 'Author A',
+      isbn: '9780765326355',
+    });
+    const second = makeBook({
+      id: 'b-cancel-2',
+      title: 'Book Two',
+      author: 'Author B',
+      isbn: '9780441172719',
+    });
+    booksSignal.set([first, second]);
+
+    const deferred = { resolve: (): void => undefined };
+    mockMetadataService.lookupBatchByIsbns.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          deferred.resolve = () => resolve(new Map());
+        })
+    );
+
+    const runPromise = service.runStrictIsbnEnrichment();
+    await vi.waitFor(() => {
+      expect(backgroundTasks.activeTasks()).toHaveLength(1);
+    });
+
+    const task = backgroundTasks.activeTasks()[0];
+    expect(task.category).toBe('enrichment');
+    expect(task.cancellable).toBe(true);
+    expect(task.subtitle).toBe('0/2');
+
+    backgroundTasks.cancelTask(task.id);
+    deferred.resolve();
+    await runPromise;
+
+    expect(service.state().status).toBe('cancelled');
+    expect(backgroundTasks.tasks()[0].status).toBe('cancelled');
   });
 });

@@ -1,6 +1,9 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { I18nService } from '@core/i18n/i18n.service';
+import { BackgroundTaskService } from '@core/services/background-task.service';
 import { StorageAdapterService } from '@core/services/storage-adapter.service';
 import { TabSyncService } from '@core/services/tab-sync.service';
+import { formatTaskBytes, formatTaskTemplate } from '@core/utils/background-task-format.utils';
 import {
   AudiobookMetadataRecord,
   AudiobookTrackRecord,
@@ -15,6 +18,8 @@ export class AudiobookStorageService {
   private readonly storage = inject(StorageAdapterService);
   private readonly booksService = inject(BooksService);
   private readonly tabSync = inject(TabSyncService);
+  private readonly backgroundTasks = inject(BackgroundTaskService);
+  private readonly i18n = inject(I18nService);
   private readonly destroyRef = inject(DestroyRef);
   private initPromise: Promise<void> | null = null;
 
@@ -96,17 +101,41 @@ export class AudiobookStorageService {
 
   async saveBundle(
     tracks: AudiobookTrackRecord[],
-    metadata: AudiobookMetadataRecord
+    metadata: AudiobookMetadataRecord,
+    options?: { suppressBackgroundTask?: boolean }
   ): Promise<AudiobookMetadataRecord> {
-    await this.ensureInitialized();
-    await this.storage.putAudiobookBundle(tracks, metadata);
-    this.audiobookIndex.update((current) => {
-      const next = new Map(current);
-      next.set(metadata.bookId, metadata);
-      return next;
+    const p = this.i18n.t().backgroundTasks.pipelines;
+    const summary = formatTaskTemplate(p.audiobookSaveSummaryTemplate, {
+      tracks: tracks.length,
+      size: formatTaskBytes(metadata.totalSizeBytes),
     });
-    this.tabSync.notify('audiobooks');
-    return metadata;
+    const task = options?.suppressBackgroundTask
+      ? null
+      : this.backgroundTasks.startTask({
+          category: 'audiobook',
+          title: p.audiobookSaveTitle,
+          subtitle: summary,
+          progress: null,
+        });
+
+    try {
+      await this.ensureInitialized();
+      await this.storage.putAudiobookBundle(tracks, metadata);
+      this.audiobookIndex.update((current) => {
+        const next = new Map(current);
+        next.set(metadata.bookId, metadata);
+        return next;
+      });
+      this.tabSync.notify('audiobooks');
+      task?.update({ title: p.audiobookSaveDoneTitle });
+      task?.complete({ subtitle: summary });
+      return metadata;
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error && error.message ? error.message : p.audiobookFailedFallback;
+      task?.fail(message);
+      throw error;
+    }
   }
 
   async updateMetadata(metadata: AudiobookMetadataRecord): Promise<AudiobookMetadataRecord> {
@@ -226,7 +255,9 @@ export class AudiobookStorageService {
   ): Promise<void> {
     if (snapshots.size === 0) return;
     await Promise.all(
-      Array.from(snapshots.values()).map((snap) => this.saveBundle(snap.tracks, snap.metadata))
+      Array.from(snapshots.values()).map((snap) =>
+        this.saveBundle(snap.tracks, snap.metadata, { suppressBackgroundTask: true })
+      )
     );
   }
 }

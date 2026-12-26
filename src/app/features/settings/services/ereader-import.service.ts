@@ -1,4 +1,8 @@
 import { Injectable, inject } from '@angular/core';
+import { I18nService } from '@core/i18n/i18n.service';
+import { BackgroundTaskHandle } from '@core/models/background-task.model';
+import { BackgroundTaskService } from '@core/services/background-task.service';
+import { formatTaskTemplate } from '@core/utils/background-task-format.utils';
 import { Book } from '@domain/books/models/book.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { BookSchema } from '@domain/books/schemas/book.schema';
@@ -222,6 +226,10 @@ export class EreaderImportService {
   private readonly booksService = inject(BooksService);
   private readonly annotationsService = inject(ReadingAnnotationsService);
   private readonly koboSqliteParser = inject(KoboSqliteParserService);
+  private readonly backgroundTasks = inject(BackgroundTaskService);
+  private readonly i18n = inject(I18nService);
+  private activeParseTask: BackgroundTaskHandle | null = null;
+  private parseCancelled = false;
 
   /**
    * Parses one or more local KOReader/Kobo files and returns a dry-run preview
@@ -235,81 +243,130 @@ export class EreaderImportService {
       throw new EreaderImportError('malformed-input', 'No files selected for eReader import.');
     }
 
+    const p = this.i18n.t().backgroundTasks.pipelines;
+    this.parseCancelled = false;
+    const task = this.backgroundTasks.startTask({
+      category: 'ereader',
+      title: p.ereaderParseTitle,
+      subtitle: files[0].name,
+      progress: files.length > 1 ? 0 : null,
+      onCancel: () => this.cancelActiveParsing(),
+    });
+    this.activeParseTask = task;
+
     const parsedBooks: EreaderImportedBook[] = [];
     const warnings: string[] = [];
     let primaryKind: EreaderSourceKind | null = null;
 
-    for (const file of files) {
-      const preKind = detectEreaderFileKind(file.name);
-      if (!preKind) {
-        throw new EreaderImportError(
-          'unsupported-schema',
-          `Unsupported eReader file extension: ${file.name}`
-        );
-      }
-
-      onProgress?.({
-        fileName: file.name,
-        isSqlite: preKind === 'kobo-sqlite',
-      });
-
-      if (preKind === 'kobo-sqlite') {
-        const books = await this.koboSqliteParser.parseFile(file);
-        parsedBooks.push(...books);
-        primaryKind ??= 'kobo-sqlite';
-        continue;
-      }
-
-      const content = await file.text();
-      const detectedKind =
-        preKind === 'koreader-json'
-          ? (detectEreaderFileKind(file.name, content) ?? preKind)
-          : preKind;
-
-      primaryKind ??= detectedKind;
-
-      switch (detectedKind) {
-        case 'koreader-lua': {
-          parsedBooks.push(parseKoreaderLua(content, file.name));
-          break;
-        }
-        case 'koreader-json': {
-          parsedBooks.push(...parseKoreaderJson(content, file.name));
-          break;
-        }
-        case 'kobo-highlights': {
-          parsedBooks.push(...parseKoboHighlights(content, file.name));
-          break;
-        }
-        default: {
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const preKind = detectEreaderFileKind(file.name);
+        if (!preKind) {
           throw new EreaderImportError(
             'unsupported-schema',
-            `Unsupported eReader file format: ${file.name}`
+            `Unsupported eReader file extension: ${file.name}`
           );
         }
+
+        const isSqlite = preKind === 'kobo-sqlite';
+        task.update({
+          subtitle: isSqlite
+            ? formatTaskTemplate(p.ereaderParseSqliteSubtitle, { file: file.name })
+            : file.name,
+          progress: files.length > 1 ? Math.round((i / files.length) * 100) : null,
+        });
+        onProgress?.({ fileName: file.name, isSqlite });
+
+        if (isSqlite) {
+          const books = await this.koboSqliteParser.parseFile(file);
+          parsedBooks.push(...books);
+          primaryKind ??= 'kobo-sqlite';
+          continue;
+        }
+
+        const content = await file.text();
+        const detectedKind =
+          preKind === 'koreader-json'
+            ? (detectEreaderFileKind(file.name, content) ?? preKind)
+            : preKind;
+
+        primaryKind ??= detectedKind;
+
+        switch (detectedKind) {
+          case 'koreader-lua': {
+            parsedBooks.push(parseKoreaderLua(content, file.name));
+            break;
+          }
+          case 'koreader-json': {
+            parsedBooks.push(...parseKoreaderJson(content, file.name));
+            break;
+          }
+          case 'kobo-highlights': {
+            parsedBooks.push(...parseKoboHighlights(content, file.name));
+            break;
+          }
+          default: {
+            throw new EreaderImportError(
+              'unsupported-schema',
+              `Unsupported eReader file format: ${file.name}`
+            );
+          }
+        }
+      }
+
+      const [libraryBooks, existingAnnotations] = await Promise.all([
+        this.booksService.getAll(),
+        this.annotationsService.getAll(),
+      ]);
+
+      const preview = buildEreaderImportPreview(
+        primaryKind ?? 'koreader-lua',
+        resolveCombinedFileName(files),
+        parsedBooks,
+        libraryBooks,
+        existingAnnotations,
+        warnings
+      );
+      const totalAnnotations = preview.items.reduce(
+        (sum, item) => sum + item.imported.annotations.length,
+        0
+      );
+      task.update({ title: p.ereaderParseDoneTitle });
+      task.complete({
+        subtitle: formatTaskTemplate(p.ereaderSummaryTemplate, {
+          books: preview.items.length,
+          annotations: totalAnnotations,
+        }),
+      });
+      return preview;
+    } catch (error: unknown) {
+      if (this.parseCancelled) {
+        task.cancel();
+      } else {
+        const message =
+          error instanceof Error && error.message ? error.message : p.ereaderFailedFallback;
+        task.fail(message);
+      }
+      throw error;
+    } finally {
+      if (this.activeParseTask === task) {
+        this.activeParseTask = null;
       }
     }
-
-    const [libraryBooks, existingAnnotations] = await Promise.all([
-      this.booksService.getAll(),
-      this.annotationsService.getAll(),
-    ]);
-
-    return buildEreaderImportPreview(
-      primaryKind ?? 'koreader-lua',
-      resolveCombinedFileName(files),
-      parsedBooks,
-      libraryBooks,
-      existingAnnotations,
-      warnings
-    );
   }
 
   /**
    * Immediately terminates any running Kobo SQLite background worker.
    */
   cancelActiveParsing(): void {
+    this.parseCancelled = true;
     this.koboSqliteParser.terminateActiveWorker();
+    const task = this.activeParseTask;
+    if (task) {
+      this.activeParseTask = null;
+      task.cancel();
+    }
   }
 
   /**
@@ -321,72 +378,121 @@ export class EreaderImportService {
     overrides: ReadonlyMap<string, EreaderRowOverride>,
     options: { nonRegressiveProgress: boolean }
   ): Promise<EreaderImportCommitResult> {
-    const [libraryBooks, existingAnnotations] = await Promise.all([
-      this.booksService.getAll(),
-      this.annotationsService.getAll(),
-    ]);
+    const p = this.i18n.t().backgroundTasks.pipelines;
+    const task = this.backgroundTasks.startTask({
+      category: 'ereader',
+      title: p.ereaderCommitTitle,
+      subtitle: preview.fileName,
+      progress: null,
+    });
 
-    const libraryById = new Map<string, Book>(libraryBooks.map((book) => [book.id, book]));
-    const stagedUpdatesById = new Map<string, Book>();
-    const existingFingerprintsByBook = new Map<string, Set<string>>();
+    try {
+      const [libraryBooks, existingAnnotations] = await Promise.all([
+        this.booksService.getAll(),
+        this.annotationsService.getAll(),
+      ]);
 
-    for (const annotation of existingAnnotations) {
-      const fp = computeAnnotationFingerprint({
-        type: annotation.type,
-        text: annotation.content,
-        note: annotation.commentary,
-      });
-      const set = existingFingerprintsByBook.get(annotation.bookId);
-      if (set) {
-        set.add(fp);
-      } else {
-        existingFingerprintsByBook.set(annotation.bookId, new Set([fp]));
-      }
-    }
+      const libraryById = new Map<string, Book>(libraryBooks.map((book) => [book.id, book]));
+      const stagedUpdatesById = new Map<string, Book>();
+      const existingFingerprintsByBook = new Map<string, Set<string>>();
 
-    const now = new Date().toISOString();
-    const booksToCreate: Book[] = [];
-    const annotationsToInsert: ReadingAnnotation[] = [];
-    let duplicatesSkipped = 0;
-
-    for (const item of preview.items) {
-      const override = overrides.get(item.id);
-      const action: EreaderImportAction = override?.action ?? item.action;
-
-      if (action === 'skip') {
-        continue;
+      for (const annotation of existingAnnotations) {
+        const fp = computeAnnotationFingerprint({
+          type: annotation.type,
+          text: annotation.content,
+          note: annotation.commentary,
+        });
+        const set = existingFingerprintsByBook.get(annotation.bookId);
+        if (set) {
+          set.add(fp);
+        } else {
+          existingFingerprintsByBook.set(annotation.bookId, new Set([fp]));
+        }
       }
 
-      if (action === 'create') {
-        const newBookId = generateId('book');
-        const rawTotalPages = item.imported.totalPages ?? 0;
-        const rawCurrentPage = item.imported.currentPage ?? 0;
-        const totalPages = Math.max(1, rawTotalPages, rawCurrentPage);
-        const currentPage =
-          item.imported.currentPage !== undefined
-            ? Math.min(totalPages, Math.max(0, item.imported.currentPage))
-            : item.imported.percentFinished !== undefined
-              ? Math.round(totalPages * item.imported.percentFinished)
-              : 0;
-        const status: Book['status'] =
-          item.imported.readStatus ?? (currentPage > 0 ? 'reading' : 'pending');
+      const now = new Date().toISOString();
+      const booksToCreate: Book[] = [];
+      const annotationsToInsert: ReadingAnnotation[] = [];
+      let duplicatesSkipped = 0;
 
-        const newBookCandidate: Book = {
-          id: newBookId,
-          title: item.imported.title.trim() || 'Untitled',
-          author: item.imported.author.trim() || 'Unknown Author',
-          ...(item.imported.isbn ? { isbn: item.imported.isbn } : {}),
-          totalPages,
-          currentPage,
-          status,
-          format: 'ebook',
-          createdAt: now,
-          updatedAt: now,
-        };
-        const validatedBook = BookSchema.parse(newBookCandidate);
-        booksToCreate.push(validatedBook);
+      for (const item of preview.items) {
+        const override = overrides.get(item.id);
+        const action: EreaderImportAction = override?.action ?? item.action;
 
-        const seen = new Set<string>();
+        if (action === 'skip') {
+          continue;
+        }
+
+        if (action === 'create') {
+          const newBookId = generateId('book');
+          const rawTotalPages = item.imported.totalPages ?? 0;
+          const rawCurrentPage = item.imported.currentPage ?? 0;
+          const totalPages = Math.max(1, rawTotalPages, rawCurrentPage);
+          const currentPage =
+            item.imported.currentPage !== undefined
+              ? Math.min(totalPages, Math.max(0, item.imported.currentPage))
+              : item.imported.percentFinished !== undefined
+                ? Math.round(totalPages * item.imported.percentFinished)
+                : 0;
+          const status: Book['status'] =
+            item.imported.readStatus ?? (currentPage > 0 ? 'reading' : 'pending');
+
+          const newBookCandidate: Book = {
+            id: newBookId,
+            title: item.imported.title.trim() || 'Untitled',
+            author: item.imported.author.trim() || 'Unknown Author',
+            ...(item.imported.isbn ? { isbn: item.imported.isbn } : {}),
+            totalPages,
+            currentPage,
+            status,
+            format: 'ebook',
+            createdAt: now,
+            updatedAt: now,
+          };
+          const validatedBook = BookSchema.parse(newBookCandidate);
+          booksToCreate.push(validatedBook);
+
+          const seen = new Set<string>();
+          for (const annotation of item.imported.annotations) {
+            const fp = computeAnnotationFingerprint(annotation);
+            if (seen.has(fp)) {
+              duplicatesSkipped++;
+              continue;
+            }
+            seen.add(fp);
+            const mapped = toReadingAnnotation(newBookId, annotation, now);
+            if (mapped) {
+              annotationsToInsert.push(mapped);
+            }
+          }
+          continue;
+        }
+
+        // action === 'link'
+        const targetBookId = override?.targetBookId ?? item.match?.bookId;
+        if (!targetBookId) {
+          continue;
+        }
+        const baseBook = stagedUpdatesById.get(targetBookId) ?? libraryById.get(targetBookId);
+        if (!baseBook) {
+          continue;
+        }
+
+        const progressPatch = computeProgressUpdate(
+          baseBook,
+          item.imported,
+          options.nonRegressiveProgress
+        );
+        if (progressPatch) {
+          stagedUpdatesById.set(targetBookId, { ...baseBook, ...progressPatch });
+        }
+
+        let seen = existingFingerprintsByBook.get(targetBookId);
+        if (!seen) {
+          seen = new Set<string>();
+          existingFingerprintsByBook.set(targetBookId, seen);
+        }
+
         for (const annotation of item.imported.annotations) {
           const fp = computeAnnotationFingerprint(annotation);
           if (seen.has(fp)) {
@@ -394,73 +500,47 @@ export class EreaderImportService {
             continue;
           }
           seen.add(fp);
-          const mapped = toReadingAnnotation(newBookId, annotation, now);
+          const mapped = toReadingAnnotation(targetBookId, annotation, now);
           if (mapped) {
             annotationsToInsert.push(mapped);
           }
         }
-        continue;
       }
 
-      // action === 'link'
-      const targetBookId = override?.targetBookId ?? item.match?.bookId;
-      if (!targetBookId) {
-        continue;
-      }
-      const baseBook = stagedUpdatesById.get(targetBookId) ?? libraryById.get(targetBookId);
-      if (!baseBook) {
-        continue;
-      }
+      const booksToUpdate = Array.from(stagedUpdatesById.values());
 
-      const progressPatch = computeProgressUpdate(
-        baseBook,
-        item.imported,
-        options.nonRegressiveProgress
-      );
-      if (progressPatch) {
-        stagedUpdatesById.set(targetBookId, { ...baseBook, ...progressPatch });
+      if (booksToCreate.length > 0) {
+        await this.booksService.addMany(booksToCreate);
       }
-
-      let seen = existingFingerprintsByBook.get(targetBookId);
-      if (!seen) {
-        seen = new Set<string>();
-        existingFingerprintsByBook.set(targetBookId, seen);
-      }
-
-      for (const annotation of item.imported.annotations) {
-        const fp = computeAnnotationFingerprint(annotation);
-        if (seen.has(fp)) {
-          duplicatesSkipped++;
-          continue;
-        }
-        seen.add(fp);
-        const mapped = toReadingAnnotation(targetBookId, annotation, now);
-        if (mapped) {
-          annotationsToInsert.push(mapped);
+      if (booksToUpdate.length > 0) {
+        const updated = await this.booksService.updateMany(booksToUpdate);
+        if (!updated) {
+          throw new Error('Failed to persist updated books during eReader import.');
         }
       }
-    }
-
-    const booksToUpdate = Array.from(stagedUpdatesById.values());
-
-    if (booksToCreate.length > 0) {
-      await this.booksService.addMany(booksToCreate);
-    }
-    if (booksToUpdate.length > 0) {
-      const updated = await this.booksService.updateMany(booksToUpdate);
-      if (!updated) {
-        throw new Error('Failed to persist updated books during eReader import.');
+      if (annotationsToInsert.length > 0) {
+        await this.annotationsService.restoreMany(annotationsToInsert);
       }
-    }
-    if (annotationsToInsert.length > 0) {
-      await this.annotationsService.restoreMany(annotationsToInsert);
-    }
 
-    return {
-      booksCreated: booksToCreate.length,
-      booksUpdated: booksToUpdate.length,
-      annotationsImported: annotationsToInsert.length,
-      duplicatesSkipped,
-    };
+      const result: EreaderImportCommitResult = {
+        booksCreated: booksToCreate.length,
+        booksUpdated: booksToUpdate.length,
+        annotationsImported: annotationsToInsert.length,
+        duplicatesSkipped,
+      };
+      task.update({ title: p.ereaderCommitDoneTitle });
+      task.complete({
+        subtitle: formatTaskTemplate(p.ereaderSummaryTemplate, {
+          books: result.booksCreated + result.booksUpdated,
+          annotations: result.annotationsImported,
+        }),
+      });
+      return result;
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error && error.message ? error.message : p.ereaderFailedFallback;
+      task.fail(message);
+      throw error;
+    }
   }
 }

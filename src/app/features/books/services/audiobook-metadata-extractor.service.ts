@@ -1,4 +1,7 @@
 import { Injectable, inject } from '@angular/core';
+import { I18nService } from '@core/i18n/i18n.service';
+import { BackgroundTaskService } from '@core/services/background-task.service';
+import { formatTaskBytes, formatTaskTemplate } from '@core/utils/background-task-format.utils';
 import {
   AUDIOBOOK_MIME_TYPES,
   AudiobookExtractedMetadata,
@@ -31,6 +34,8 @@ export interface AudiobookBundleExtractionResult {
 @Injectable({ providedIn: 'root' })
 export class AudiobookMetadataExtractorService {
   private readonly imageOptimizer = inject(ImageOptimizerService);
+  private readonly backgroundTasks = inject(BackgroundTaskService);
+  private readonly i18n = inject(I18nService);
 
   /**
    * Validates audio file count and extensions/MIME types before parsing.
@@ -67,6 +72,18 @@ export class AudiobookMetadataExtractorService {
     const sortedFiles = [...files].sort((a, b) => naturalCompareFileNames(a.name, b.name));
     const tracks: StagedAudiobookTrack[] = [];
 
+    const p = this.i18n.t().backgroundTasks.pipelines;
+    const task = this.backgroundTasks.startTask({
+      category: 'audiobook',
+      title: p.audiobookExtractTitle,
+      subtitle: formatTaskTemplate(p.audiobookTrackSubtitleTemplate, {
+        current: 1,
+        total: sortedFiles.length,
+        file: sortedFiles[0].name,
+      }),
+      progress: 0,
+    });
+
     let title: string | undefined;
     let author: string | undefined;
     let narrator: string | undefined;
@@ -74,9 +91,19 @@ export class AudiobookMetadataExtractorService {
     let publicationYear: number | undefined;
     let coverBlob: Blob | undefined;
     let totalDurationSeconds = 0;
+    let totalSizeBytes = 0;
 
     try {
-      for (const file of sortedFiles) {
+      for (let i = 0; i < sortedFiles.length; i++) {
+        const file = sortedFiles[i];
+        task.update({
+          subtitle: formatTaskTemplate(p.audiobookTrackSubtitleTemplate, {
+            current: i + 1,
+            total: sortedFiles.length,
+            file: file.name,
+          }),
+          progress: Math.round((i / sortedFiles.length) * 100),
+        });
         const format = detectAudioFormat(file);
         const mimeType = file.type.trim() || AUDIOBOOK_MIME_TYPES[format];
         const [tags, durationSeconds] = await Promise.all([
@@ -96,6 +123,7 @@ export class AudiobookMetadataExtractorService {
         if (!coverBlob && tags.coverBlob) coverBlob = tags.coverBlob;
 
         totalDurationSeconds += durationSeconds;
+        totalSizeBytes += file.size;
         tracks.push({
           id: crypto.randomUUID(),
           file,
@@ -115,6 +143,14 @@ export class AudiobookMetadataExtractorService {
       const chapters = buildChaptersFromTracks(tracks);
       const hasEmbeddedChapters = tracks.length === 1 && tracks[0].embeddedChapters.length > 0;
 
+      task.update({ title: p.audiobookExtractDoneTitle });
+      task.complete({
+        subtitle: formatTaskTemplate(p.audiobookSaveSummaryTemplate, {
+          tracks: tracks.length,
+          size: formatTaskBytes(totalSizeBytes),
+        }),
+      });
+
       return {
         tracks,
         extracted: {
@@ -131,8 +167,10 @@ export class AudiobookMetadataExtractorService {
         },
       };
     } catch (error) {
+      const message =
+        error instanceof Error && error.message ? error.message : p.audiobookFailedFallback;
+      task.fail(message);
       if (error instanceof AudiobookExtractorError) throw error;
-      const message = error instanceof Error ? error.message : 'Failed to parse audio metadata.';
       throw new AudiobookExtractorError('EXTRACTION_FAILED', message);
     }
   }
