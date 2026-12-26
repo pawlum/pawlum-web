@@ -21,5 +21,5 @@
 ## Task Breakdown
 
 - [x] **[Task 34A.1: Extended eBook Formats — Models, Zod Schemas, Metadata Extraction & Portability](task-34a.1-extended-ebook-formats-models-storage-and-metadata.md)**
-- [ ] **[Task 34A.2: Reflowable `.TXT`/`.MD`/`.HTML` & Kindle `.KF8`/`.AZW` Reader Adapters](task-34a.2-reflowable-txt-md-html-and-kindle-reader-adapters.md)**
+- [x] **[Task 34A.2: Reflowable `.TXT`/`.MD`/`.HTML` & Kindle `.KF8`/`.AZW` Reader Adapters](task-34a.2-reflowable-txt-md-html-and-kindle-reader-adapters.md)**
 - [ ] **[Task 34A.3: Lazy Native `.PDF` Viewer (`pdfjs-dist`) in `/reader/:id` & Phase 34A E2E](task-34a.3-lazy-pdf-reader-viewport-sync-and-34a-e2e.md)**

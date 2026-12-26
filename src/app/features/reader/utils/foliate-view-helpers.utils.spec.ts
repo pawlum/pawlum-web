@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildLocationStateFromRelocate,
   classifyReaderLoadError,
+  detectReflowableTextFormat,
   formatFoliateExcerpt,
   mapFoliateTocItems,
   mapSearchItemToMatches,
@@ -18,6 +19,31 @@ describe('foliate-view-helpers.utils', () => {
 
     const existing = new File(['data'], 'novel.epub', { type: 'application/epub+zip' });
     expect(normalizeEbookFile(existing, 'other.epub')).toBe(existing);
+  });
+
+  it('normalizes .kf8 to .azw3 and .azw to .mobi filename hints for foliate-js', () => {
+    const kf8 = new File(['data'], 'book.kf8', { type: '' });
+    const normalizedKf8 = normalizeEbookFile(kf8, 'book.kf8');
+    expect(normalizedKf8.name).toBe('book.azw3');
+    expect(normalizedKf8.type).toBe('application/vnd.amazon.ebook');
+
+    const azw = new File(['data'], 'legacy.AZW', { type: '' });
+    const normalizedAzw = normalizeEbookFile(azw, 'legacy.AZW');
+    expect(normalizedAzw.name).toBe('legacy.mobi');
+    expect(normalizedAzw.type).toBe('application/x-mobipocket-ebook');
+  });
+
+  it('detects reflowable text formats by extension and MIME type', () => {
+    expect(detectReflowableTextFormat('notes.txt')).toBe('txt');
+    expect(detectReflowableTextFormat('guide.md')).toBe('md');
+    expect(detectReflowableTextFormat('guide.markdown')).toBe('md');
+    expect(detectReflowableTextFormat('story.html')).toBe('html');
+    expect(detectReflowableTextFormat('story.htm')).toBe('html');
+    expect(detectReflowableTextFormat('unknown', 'text/plain; charset=utf-8')).toBe('txt');
+    expect(detectReflowableTextFormat('unknown', 'text/markdown')).toBe('md');
+    expect(detectReflowableTextFormat('unknown', 'text/html')).toBe('html');
+    expect(detectReflowableTextFormat('book.epub', 'application/epub+zip')).toBeNull();
+    expect(detectReflowableTextFormat('paper.pdf', 'application/pdf')).toBeNull();
   });
 
   it('clamps fraction and maps optional fields from relocate detail', () => {

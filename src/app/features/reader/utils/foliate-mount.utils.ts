@@ -7,6 +7,7 @@ import type { ReaderLocationState, ReaderTocItem } from '../models/reader.model'
 import { attachEbookSanitizer } from './foliate-sanitizer.utils';
 import {
   buildLocationStateFromRelocate,
+  detectReflowableTextFormat,
   mapFoliateTocItems,
   normalizeEbookFile,
 } from './foliate-view-helpers.utils';
@@ -38,7 +39,23 @@ export async function mountFoliateBook(p: MountFoliateBookParams): Promise<boole
     return false;
   }
 
-  const normalizedFile = normalizeEbookFile(p.rawFile, p.name);
+  let normalizedFile = normalizeEbookFile(p.rawFile, p.name);
+  const reflowableFormat = detectReflowableTextFormat(normalizedFile.name, normalizedFile.type);
+  if (reflowableFormat) {
+    const { adaptReflowableDocumentToEpubFile } =
+      await import('./reflowable-document-adapter.utils');
+    if (!p.isCurrentSeq(p.seq)) {
+      return false;
+    }
+    normalizedFile = await adaptReflowableDocumentToEpubFile(
+      normalizedFile,
+      normalizedFile.name,
+      reflowableFormat
+    );
+    if (!p.isCurrentSeq(p.seq)) {
+      return false;
+    }
+  }
   const view = document.createElement('foliate-view') as FoliateViewElement;
   view.style.display = 'block';
   view.style.width = '100%';
