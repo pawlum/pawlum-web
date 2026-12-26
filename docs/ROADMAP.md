@@ -1,8 +1,8 @@
-# Pawlum Product & Architecture Roadmap (Phases 34–37)
+# Pawlum Product & Architecture Roadmap (Phases 35–37)
 
 > **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming Open-Source Local-First web phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases are pruned from this roadmap upon completion and archived in [`docs/TASKS.md`](TASKS.md).
 >
-> **Pre-Phase Protocol:** Before implementing planned or draft-concept phases (`Phases 34–37`), run a focused `/grill-me` alignment pass with the user to finalize design details and priorities. If a phase's scope or complexity warrants splitting into cohesive sub-phases (`XXA`/`XXB`, ~2–4 atomic tasks each under `docs/tasks/phase-XX/`), do so autonomously without asking to optimize reasoning quality, isolation, and token efficiency.
+> **Pre-Phase Protocol:** Before implementing planned or draft-concept phases (`Phases 35–37`), run a focused `/grill-me` alignment pass with the user to finalize design details and priorities. If a phase's scope or complexity warrants splitting into cohesive sub-phases (`XXA`/`XXB`, ~2–4 atomic tasks each under `docs/tasks/phase-XX/`), do so autonomously without asking to optimize reasoning quality, isolation, and token efficiency.
 
 ---
 
@@ -10,20 +10,14 @@
 
 ```mermaid
 flowchart LR
-  P34["Phase 34: Extended eBook Formats & Local Converter"]
-  P34 --> P35["Phase 35: In-Progress Operation Notifications"]
+  P35["Phase 35: In-Progress Operation Notifications"]
   P35 --> P36["Phase 36: Reading Companion (Local Entity Graph)"]
   P36 --> P37["Phase 37: Reading Gamification & Feline Evolution"]
 ```
 
 ---
 
-## 2. Upcoming Major Feature Phases (Phases 34–37)
-
-### [Phase 34A & 34B: Extended eBook Formats, Native PDF Reader & Local Format Converter](tasks/phase-34/phase-34a-extended-formats-and-pdf-reader/index.md)
-
-- **Status:** Planned (`v3.6.0` shared release — split into [Phase 34A](tasks/phase-34/phase-34a-extended-formats-and-pdf-reader/index.md) and [Phase 34B](tasks/phase-34/phase-34b-local-format-converter/index.md))
-- **Summary:** Expand supported DRM-free eBook formats (`.PDF`, `.TXT`, `.MD`, `.HTML`/`.HTM`, `.KF8`/`.AZW`; `.CBR` excluded), integrate a lazy native `pdfjs-dist` viewer inside `/reader/:id` with zoom/outline/search/theme filters, and ship a lazy Web Worker local format converter for reliable pairs (`TXT`/`MD`/`HTML`/`FB2`/`EPUB`/`MOBI`/`AZW3`/`KF8`/`AZW` ↔ `EPUB`/`HTML`/`MD`/`TXT`/`PDF` and `CBZ` → `PDF`; `PDF → EPUB` intentionally excluded) accessible in `BookDetailModal` and `/settings?tab=data`.
+## 2. Upcoming Major Feature Phases (Phases 35–37)
 
 ### [Phase 35: In-Progress Operation Notifications & Background Task Center](tasks/phase-35-in-progress-operation-notifications/index.md)
 

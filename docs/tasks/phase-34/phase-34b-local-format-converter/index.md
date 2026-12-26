@@ -1,6 +1,6 @@
 # Phase 34B: Local Client-Side Format Converter & Web Worker Engine
 
-- **Status:** Planned (Ready for Implementation after Phase 34A)
+- **Status:** Completed (v3.6.0)
 - **Target Version:** `3.6.0` (shared release across Phase 32, Phase 33A, Phase 33B, Phase 34A & Phase 34B — do **NOT** bump `package.json`)
 - **Scope:** 100% Open-Source Local-First Web (`AGPL-3.0`)
 - **Primary Goal:** Deliver a 100% private, client-side, off-main-thread eBook format converter for high-reliability format pairs (explicitly excluding lossy `PDF → EPUB` reflow in the web client), accessible both from `BookDetailModal` (convert & download or convert & replace linked eBook) and from `/settings?tab=data` (standalone converter for arbitrary local files).
@@ -39,4 +39,4 @@
 
 - [x] **[Task 34B.1: Pure Conversion Engines, PDF Writer & Lazy `ebook-converter.worker.ts`](task-34b.1-converter-engines-and-web-worker.md)**
 - [x] **[Task 34B.2: `@defer` Converter Modal in `BookDetailModal` & Standalone Converter Panel in `/settings?tab=data`](task-34b.2-converter-modal-and-settings-panel-ui.md)**
-- [ ] **[Task 34B.3: Phase 34B Multi-Viewport E2E & Tier-2 Closeout (`v3.6.0`)](task-34b.3-34b-e2e-and-tier2-closeout.md)**
+- [x] **[Task 34B.3: Phase 34B Multi-Viewport E2E & Tier-2 Closeout (`v3.6.0`)](task-34b.3-34b-e2e-and-tier2-closeout.md)**
