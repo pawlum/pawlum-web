@@ -9,6 +9,7 @@ Standardize all 22 small & medium modals across Pawlum to open anchored to the b
 ## Target Components (22)
 
 ### Explore & Share (6)
+
 1. `src/app/features/explore/components/explore-book-preview-modal/explore-book-preview-modal.html` (`max-w-2xl`)
 2. `src/app/features/explore/components/explore-saga-preview-modal/explore-saga-preview-modal.html` (`max-w-2xl`)
 3. `src/app/features/explore/components/author-detail-modal/author-detail-modal.html` (`max-w-3xl`)
@@ -17,6 +18,7 @@ Standardize all 22 small & medium modals across Pawlum to open anchored to the b
 6. `src/app/features/analytics/components/modals/reading-card-preview-modal/reading-card-preview-modal.html` (`max-w-2xl`)
 
 ### Activity, Streaks, Sessions & Analytics (7)
+
 7. `src/app/shared/components/reading-streak-modal/reading-streak-modal.html` (`max-w-md`)
 8. `src/app/shared/components/day-activity-modal/day-activity-modal.html` (`max-w-md`)
 9. `src/app/shared/components/reading-sessions-history-modal/reading-sessions-history-modal.html` (`max-w-3xl`)
@@ -26,6 +28,7 @@ Standardize all 22 small & medium modals across Pawlum to open anchored to the b
 13. `src/app/features/analytics/components/modals/analytics-presets-modal/analytics-presets-modal.html` (`max-w-lg`)
 
 ### Quick Actions & Filters (6)
+
 14. `src/app/features/books/components/modals/book-rating-prompt-modal/book-rating-prompt-modal.html` (`max-w-md`)
 15. `src/app/features/books/components/modals/ebook-attach-modal/ebook-attach-modal.html` (`max-w-2xl`)
 16. `src/app/features/books/components/modals/audiobook-attach-modal/audiobook-attach-modal.html` (`max-w-2xl`)
@@ -34,6 +37,7 @@ Standardize all 22 small & medium modals across Pawlum to open anchored to the b
 19. `src/app/features/series/components/series-advanced-filters-modal/series-advanced-filters-modal.html` (`max-w-[var(--modal-width-lg)]`)
 
 ### Tools & Migration (3)
+
 20. `src/app/features/settings/components/ebook-converter-modal/ebook-converter-modal.{ts,html,css}` (`max-w-lg sm:max-w-xl`) — migrate from `.converter-backdrop`/`.converter-sheet` to `.sheet-backdrop`/`.sheet-bottom` and delete redundant `ebook-converter-modal.css` (removing `styleUrl` from `.ts`).
 21. `src/app/features/settings/components/ereader-import-modal/ereader-import-modal.html` (`max-w-3xl`)
 22. `src/app/features/settings/components/legacy-notes-migration-modal/legacy-notes-migration-modal.html` (`max-w-2xl`)

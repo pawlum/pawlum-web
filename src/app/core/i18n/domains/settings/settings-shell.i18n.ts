@@ -89,6 +89,11 @@ export interface SettingsShellI18n {
     contentWidthStandard: string;
     contentWidthWide: string;
     contentWidthFluid: string;
+    modalDrawerSideLabel: string;
+    modalDrawerSideDescription: string;
+    modalDrawerSideAuto: string;
+    modalDrawerSideRight: string;
+    modalDrawerSideLeft: string;
     defaultViewLabel: string;
     viewGrid: string;
     viewDetailed: string;
@@ -211,6 +216,12 @@ export const ES_SETTINGS_SHELL: SettingsShellI18n = {
     contentWidthStandard: 'Estándar',
     contentWidthWide: 'Amplio',
     contentWidthFluid: 'Fluido',
+    modalDrawerSideLabel: 'Lado de los paneles laterales',
+    modalDrawerSideDescription:
+      'Automático abre los paneles grandes (libro, formulario, saga) en el lado opuesto al dock lateral en escritorio.',
+    modalDrawerSideAuto: 'Automático',
+    modalDrawerSideRight: 'Derecha',
+    modalDrawerSideLeft: 'Izquierda',
     defaultViewLabel: 'Vista del catálogo',
     viewGrid: 'Cuadrícula',
     viewDetailed: 'Detallada',

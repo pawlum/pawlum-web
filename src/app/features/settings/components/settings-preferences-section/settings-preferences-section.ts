@@ -15,6 +15,7 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { SupportedLocale } from '../../../../core/i18n/i18n.types';
 import {
   ContentWidthPreference,
+  ModalDrawerSidePreference,
   ReducedMotionPreference,
 } from '../../../../core/models/app-preferences.model';
 import { FamiliarVisibilityMode } from '../../../../core/models/reading-familiar.model';
@@ -111,6 +112,11 @@ export class SettingsPreferencesSectionComponent {
     'standard',
     'wide',
     'fluid',
+  ];
+  protected readonly modalDrawerSideOptions: readonly ModalDrawerSidePreference[] = [
+    'auto',
+    'right',
+    'left',
   ];
   protected readonly readingFamiliarModes: readonly FamiliarVisibilityMode[] = [
     'auto',
@@ -228,6 +234,20 @@ export class SettingsPreferencesSectionComponent {
       fluid: prefs.contentWidthFluid,
     };
     return labels[width];
+  }
+
+  protected setModalDrawerSide(side: ModalDrawerSidePreference): void {
+    this.appPreferences.updatePreferences({ modalDrawerSide: side });
+  }
+
+  protected getModalDrawerSideLabel(side: ModalDrawerSidePreference): string {
+    const prefs = this.i18n.t().settings.preferences;
+    const labels: Record<ModalDrawerSidePreference, string> = {
+      auto: prefs.modalDrawerSideAuto,
+      right: prefs.modalDrawerSideRight,
+      left: prefs.modalDrawerSideLeft,
+    };
+    return labels[side];
   }
 
   protected setDesktopDock(position: DockPosition): void {

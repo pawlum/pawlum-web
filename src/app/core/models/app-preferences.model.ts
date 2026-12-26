@@ -56,6 +56,8 @@ export type ReducedMotionPreference = 'system' | 'reduce';
 
 export type ContentWidthPreference = 'standard' | 'wide' | 'fluid';
 
+export type ModalDrawerSidePreference = 'auto' | 'right' | 'left';
+
 export type CoverMaxDimension = 300 | 360 | 400 | 600;
 
 export type MetadataSearchQuota = 4 | 8 | 12;
@@ -105,6 +107,7 @@ export interface AppPreferences {
   customKeyboardShortcuts: CustomKeyboardShortcuts;
   reducedMotion: ReducedMotionPreference;
   contentWidth: ContentWidthPreference;
+  modalDrawerSide: ModalDrawerSidePreference;
   defaultBookFormat: DefaultBookFormat;
   defaultBookStatus: DefaultBookStatus;
   ratingReminderInterval: RatingReminderInterval;
@@ -164,6 +167,7 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   customKeyboardShortcuts: {},
   reducedMotion: 'system',
   contentWidth: 'standard',
+  modalDrawerSide: 'auto',
   defaultBookFormat: 'physical',
   defaultBookStatus: 'pending',
   ratingReminderInterval: '1d',

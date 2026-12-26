@@ -250,6 +250,31 @@ export const SETTINGS_SEARCH_ENTRIES_CORE: readonly SettingsSearchEntry[] = [
     ],
   },
   {
+    id: 'modal-drawer-side',
+    tab: 'general',
+    settingId: 'pref-modal-drawer-side',
+    titleEs: 'Lado de los paneles laterales y modales',
+    titleEn: 'Side drawer & modal position',
+    descriptionEs:
+      'Elige si los paneles grandes se abren a la derecha, a la izquierda o en el lado opuesto al dock.',
+    descriptionEn:
+      'Choose whether large drawers open on the right, left, or opposite the desktop dock.',
+    keywords: [
+      'drawer',
+      'panel lateral',
+      'modales',
+      'modals',
+      'lado',
+      'side',
+      'sheet',
+      'derecha',
+      'izquierda',
+      'right',
+      'left',
+      'auto',
+    ],
+  },
+  {
     id: 'background-tasks',
     tab: 'general',
     settingId: 'pref-background-tasks',

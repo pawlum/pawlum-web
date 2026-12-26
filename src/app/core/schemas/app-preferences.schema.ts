@@ -48,6 +48,7 @@ const MetadataProviderPreferenceSchema = z.object({
 
 const ReducedMotionPreferenceSchema = z.enum(['system', 'reduce']);
 const ContentWidthPreferenceSchema = z.enum(['standard', 'wide', 'fluid']);
+export const ModalDrawerSidePreferenceSchema = z.enum(['auto', 'right', 'left']);
 const ThemePackIdSchema = z.enum(['editorial', 'minimal', 'feline']);
 const FamiliarVisibilityModeSchema = z.enum(['auto', 'always', 'hidden']);
 const MetadataAutoSyncFrequencySchema = z.enum(['off', 'daily', 'weekly', 'monthly']);
@@ -207,6 +208,7 @@ export const AppPreferencesSchema = z.object({
     .transform((val) => parseCustomKeyboardShortcuts(val)),
   reducedMotion: ReducedMotionPreferenceSchema.catch(DEFAULT_APP_PREFERENCES.reducedMotion),
   contentWidth: ContentWidthPreferenceSchema.catch(DEFAULT_APP_PREFERENCES.contentWidth),
+  modalDrawerSide: ModalDrawerSidePreferenceSchema.catch(DEFAULT_APP_PREFERENCES.modalDrawerSide),
   defaultBookFormat: DefaultBookFormatSchema.catch(DEFAULT_APP_PREFERENCES.defaultBookFormat),
   defaultBookStatus: DefaultBookStatusSchema.catch(DEFAULT_APP_PREFERENCES.defaultBookStatus),
   ratingReminderInterval: RatingReminderIntervalSchema.catch(

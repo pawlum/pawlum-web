@@ -1,0 +1,148 @@
+@keyframes sheetBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheetBackdropOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sheetBottomIn {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sheetBottomOut {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 100%, 0);
+  }
+}
+
+@keyframes sheetDrawerRightIn {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sheetDrawerRightOut {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes sheetDrawerLeftIn {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sheetDrawerLeftOut {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+.sheet-backdrop {
+  animation: sheetBackdropIn 220ms ease-out both;
+}
+
+.sheet-backdrop--closing {
+  pointer-events: none;
+  animation: sheetBackdropOut 180ms ease-in forwards;
+}
+
+.sheet-bottom {
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  animation: sheetBottomIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sheet-backdrop--closing .sheet-bottom {
+  animation: sheetBottomOut 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.sheet-drawer-right,
+.sheet-drawer-left {
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  animation: sheetBottomIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sheet-backdrop--closing .sheet-drawer-right,
+.sheet-backdrop--closing .sheet-drawer-left {
+  animation: sheetBottomOut 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@media (min-width: 768px) {
+  .sheet-drawer-right {
+    animation: sheetDrawerRightIn 250ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .sheet-backdrop--closing .sheet-drawer-right {
+    animation: sheetDrawerRightOut 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+
+  .sheet-drawer-left {
+    animation: sheetDrawerLeftIn 250ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .sheet-backdrop--closing .sheet-drawer-left {
+    animation: sheetDrawerLeftOut 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-backdrop,
+  .sheet-backdrop--closing,
+  .sheet-bottom,
+  .sheet-drawer-right,
+  .sheet-drawer-left,
+  .sheet-backdrop--closing .sheet-bottom,
+  .sheet-backdrop--closing .sheet-drawer-right,
+  .sheet-backdrop--closing .sheet-drawer-left {
+    animation: none !important;
+    transform: none !important;
+    will-change: auto;
+  }
+}
+
+html[data-reduced-motion='reduce'] .sheet-backdrop,
+html[data-reduced-motion='reduce'] .sheet-backdrop--closing,
+html[data-reduced-motion='reduce'] .sheet-bottom,
+html[data-reduced-motion='reduce'] .sheet-drawer-right,
+html[data-reduced-motion='reduce'] .sheet-drawer-left,
+html[data-reduced-motion='reduce'] .sheet-backdrop--closing .sheet-bottom,
+html[data-reduced-motion='reduce'] .sheet-backdrop--closing .sheet-drawer-right,
+html[data-reduced-motion='reduce'] .sheet-backdrop--closing .sheet-drawer-left {
+  animation: none !important;
+  transform: none !important;
+  will-change: auto;
+}

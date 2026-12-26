@@ -61,6 +61,15 @@ describe('app-preferences.schema', () => {
     expect(parseAppPreferences({ contentWidth: 'fluid' }).contentWidth).toBe('fluid');
   });
 
+  it('defaults modalDrawerSide to auto, accepts valid sides, and falls back on invalid values', () => {
+    expect(parseAppPreferences({}).modalDrawerSide).toBe('auto');
+    expect(parseAppPreferences({ modalDrawerSide: 'center' }).modalDrawerSide).toBe('auto');
+    expect(parseAppPreferences({ modalDrawerSide: 123 }).modalDrawerSide).toBe('auto');
+    expect(parseAppPreferences({ modalDrawerSide: 'auto' }).modalDrawerSide).toBe('auto');
+    expect(parseAppPreferences({ modalDrawerSide: 'right' }).modalDrawerSide).toBe('right');
+    expect(parseAppPreferences({ modalDrawerSide: 'left' }).modalDrawerSide).toBe('left');
+  });
+
   it('defaults defaultPurchaseCurrency to EUR, uppercases valid ISO-4217 codes, and falls back on invalid values', () => {
     expect(parseAppPreferences({}).defaultPurchaseCurrency).toBe('EUR');
     expect(parseAppPreferences({ defaultPurchaseCurrency: 'usd' }).defaultPurchaseCurrency).toBe(

@@ -9,6 +9,7 @@ Create the single source of truth for bottom-sheet and edge-anchored side-drawer
 ## Implementation Plan
 
 ### 1. Shared CSS Sheet & Drawer System (`src/styles/sheets.css` + `src/styles.css`)
+
 - Create `src/styles/sheets.css` and import it in `src/styles.css`.
 - Define GPU-composited keyframes (`opacity` and `transform: translate3d(...)` only):
   - `sheetBackdropIn` (`220ms ease-out both`) / `sheetBackdropOut` (`180ms ease-in forwards`).
@@ -25,6 +26,7 @@ Create the single source of truth for bottom-sheet and edge-anchored side-drawer
   - Under BOTH `@media (prefers-reduced-motion: reduce)` and `[data-reduced-motion='reduce']`, force `animation: none !important; transform: none !important; will-change: auto;` for `.sheet-backdrop`, `.sheet-backdrop--closing`, `.sheet-bottom`, `.sheet-drawer-right`, and `.sheet-drawer-left`.
 
 ### 2. Preferences Model, Zod v4 Schema & `AppPreferencesService`
+
 - In `src/app/core/models/app-preferences.model.ts`:
   - Export `type ModalDrawerSidePreference = 'auto' | 'right' | 'left';`.
   - Add `modalDrawerSide: ModalDrawerSidePreference` to `AppPreferences` with default `'auto'` in `DEFAULT_APP_PREFERENCES`.
@@ -34,6 +36,7 @@ Create the single source of truth for bottom-sheet and edge-anchored side-drawer
   - Expose `readonly modalDrawerSide = computed(() => this._preferences().modalDrawerSide);`.
 
 ### 3. `SheetPresentationService` (`src/app/core/services/sheet-presentation.service.ts`)
+
 - `@Injectable({ providedIn: 'root' })`, injecting `AppPreferencesService` and `DockPositionService`.
 - Expose:
   - `readonly preference = computed(() => this.appPreferences.modalDrawerSide());`
@@ -46,6 +49,7 @@ Create the single source of truth for bottom-sheet and edge-anchored side-drawer
 - Provide a small pure helper `src/app/core/utils/sheet-close.utils.ts` (`SHEET_CLOSE_DURATION_MS = 180`) for optional animated closing when components manage `isClosing` state (returning `0` when reduced motion is active).
 
 ### 4. Settings UI, Search Index & Bilingual i18n
+
 - In `src/app/features/settings/components/settings-preferences-section/settings-preferences-section.{ts,html}` (`/settings?tab=general`):
   - Add a symmetric 3-button segmented selector (`Automático` / `Derecha` / `Izquierda`) next to `contentWidth` with `data-testid="settings-drawer-side-auto|right|left"`, `aria-pressed`, `min-h-[44px]`, and concise helper text explaining that Auto opens opposite the desktop lateral dock.
 - Register keywords (`drawer`, `panel lateral`, `modales`, `lado`, `sheet`) in `SETTINGS_SEARCH_ENTRIES_CORE`.

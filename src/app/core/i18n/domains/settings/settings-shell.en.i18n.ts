@@ -103,6 +103,12 @@ export const EN_SETTINGS_SHELL: SettingsShellI18n = {
     contentWidthStandard: 'Standard',
     contentWidthWide: 'Wide',
     contentWidthFluid: 'Fluid',
+    modalDrawerSideLabel: 'Side drawer position',
+    modalDrawerSideDescription:
+      'Auto opens large panels (book, form, series) opposite the desktop lateral dock.',
+    modalDrawerSideAuto: 'Auto',
+    modalDrawerSideRight: 'Right',
+    modalDrawerSideLeft: 'Left',
     defaultViewLabel: 'Catalog view',
     viewGrid: 'Grid',
     viewDetailed: 'Detailed',

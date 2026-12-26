@@ -5,6 +5,7 @@
 @import './styles/themes/editorial.theme.css';
 @import './styles/themes/minimal.theme.css';
 @import './styles/themes/feline.theme.css';
+@import './styles/sheets.css';
 @source not '../tests';
 
 @custom-variant dark (&:where(.dark, .dark *));

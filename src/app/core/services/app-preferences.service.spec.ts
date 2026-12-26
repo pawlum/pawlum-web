@@ -353,6 +353,24 @@ describe('AppPreferencesService', () => {
     expect(document.documentElement.style.getPropertyValue('--page-max-width')).toBe('1720px');
   });
 
+  it('defaults modalDrawerSide to auto, persists updates, and resets cleanly', () => {
+    expect(service.modalDrawerSide()).toBe('auto');
+
+    service.updatePreferences({ modalDrawerSide: 'left' });
+    expect(service.modalDrawerSide()).toBe('left');
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    const freshService = TestBed.inject(AppPreferencesService);
+    expect(freshService.modalDrawerSide()).toBe('left');
+
+    freshService.setPreference('modalDrawerSide', 'right');
+    expect(freshService.modalDrawerSide()).toBe('right');
+
+    freshService.resetToDefaults();
+    expect(freshService.modalDrawerSide()).toBe('auto');
+  });
+
   it('defaults, updates, clamps, persists, and resets folder sync preferences', () => {
     expect(service.folderSyncFrequency()).toBe('off');
     expect(service.folderSyncFileStrategy()).toBe('rolling');

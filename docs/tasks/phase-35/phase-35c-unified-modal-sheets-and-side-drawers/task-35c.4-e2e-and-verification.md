@@ -9,6 +9,7 @@ Add comprehensive multi-viewport Playwright E2E coverage verifying the unified b
 ## E2E Spec (`tests/e2e/phase-35c-unified-modal-sheets-and-side-drawers.spec.ts`)
 
 Cover the following scenarios:
+
 1. **Small/Medium Bottom-Sheets (Desktop `1280×800` & Mobile `375×812`):**
    - Open `reading-streak-modal` (from TopHeader) and `annual-goal-editor-modal` (from Dashboard) and `day-activity-modal`: verify `.sheet-bottom` is present, panel bottom edge is flush with viewport bottom (`Math.abs(box.y + box.height - viewportHeight) <= 2`), and zero horizontal overflow.
 2. **Large Side-Drawers on Desktop (`1280×800`):**

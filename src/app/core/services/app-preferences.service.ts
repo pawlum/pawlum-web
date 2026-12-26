@@ -68,6 +68,7 @@ export class AppPreferencesService {
   );
   readonly reducedMotion = computed(() => this._preferences().reducedMotion);
   readonly contentWidth = computed(() => this._preferences().contentWidth);
+  readonly modalDrawerSide = computed(() => this._preferences().modalDrawerSide);
   readonly defaultBookFormat = computed(() => this._preferences().defaultBookFormat);
   readonly defaultBookStatus = computed(() => this._preferences().defaultBookStatus);
   readonly ratingReminderInterval = computed(() => this._preferences().ratingReminderInterval);

@@ -110,6 +110,7 @@ describe('SettingsPage', () => {
             themePack: signal<'editorial' | 'minimal' | 'feline'>('editorial').asReadonly(),
             reducedMotion: signal<'system' | 'reduce'>('system').asReadonly(),
             contentWidth: signal<'standard' | 'wide' | 'fluid'>('standard').asReadonly(),
+            modalDrawerSide: signal<'auto' | 'right' | 'left'>('auto').asReadonly(),
             adaptiveCoverTint: signal<boolean>(true).asReadonly(),
             keyboardShortcutsEnabled: signal<boolean>(true).asReadonly(),
             customKeyboardShortcuts: signal({}).asReadonly(),
