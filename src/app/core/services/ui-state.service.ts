@@ -18,10 +18,13 @@ export interface CreateBookPrefill {
   status?: BookStatus;
 }
 
+export type ToastTone = 'default' | 'success' | 'info' | 'warning' | 'error';
+
 export interface ToastOptions {
   actionLabel?: string;
   onAction?: () => void | Promise<void>;
   durationMs?: number;
+  tone?: ToastTone;
 }
 
 export interface ToastAction {
@@ -47,6 +50,7 @@ export class UiStateService {
   readonly selectedAuthorName = signal<string | null>(null);
   readonly toastMessage = signal<string | null>(null);
   readonly toastAction = signal<ToastAction | null>(null);
+  readonly toastTone = signal<ToastTone>('default');
 
   constructor() {
     effect(() => {
@@ -137,6 +141,7 @@ export class UiStateService {
     const durationMs = options.durationMs ?? (options.onAction ? 5000 : 4000);
 
     this.toastMessage.set(message);
+    this.toastTone.set(options.tone ?? 'default');
     if (options.actionLabel && options.onAction) {
       this.toastAction.set({
         label: options.actionLabel,
@@ -150,6 +155,7 @@ export class UiStateService {
       this.toastTimeoutId = setTimeout(() => {
         this.toastMessage.set(null);
         this.toastAction.set(null);
+        this.toastTone.set('default');
         this.toastTimeoutId = null;
       }, durationMs);
     }
@@ -172,5 +178,6 @@ export class UiStateService {
     }
     this.toastMessage.set(null);
     this.toastAction.set(null);
+    this.toastTone.set('default');
   }
 }

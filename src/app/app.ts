@@ -38,6 +38,7 @@ import { AudiobookMiniPlayerComponent } from '@features/audiobook/components/aud
 import { TopHeaderComponent, isPrimaryHeaderRoute } from '@shared/components/top-header/top-header';
 import { BackgroundTasksPanelComponent } from '@shared/components/background-tasks-panel/background-tasks-panel';
 import { BackgroundTasksPillComponent } from '@shared/components/background-tasks-pill/background-tasks-pill';
+import { GlobalToastComponent } from '@shared/components/global-toast/global-toast';
 import { ReadingFamiliarComponent } from '@shared/components/reading-familiar/reading-familiar';
 import { ReadingStreakModalComponent } from '@shared/components/reading-streak-modal/reading-streak-modal';
 import { BookCreateModalComponent } from '@features/books/components/modals/book-create-modal/book-create-modal';
@@ -61,6 +62,7 @@ import {
     TopHeaderComponent,
     BackgroundTasksPillComponent,
     BackgroundTasksPanelComponent,
+    GlobalToastComponent,
     ReadingFamiliarComponent,
     ReadingStreakModalComponent,
     BookCreateModalComponent,

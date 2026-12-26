@@ -82,4 +82,25 @@ describe('UiStateService', () => {
     expect(document.body.classList.contains('overflow-hidden')).toBe(false);
     expect(document.body.classList.contains('overscroll-none')).toBe(false);
   });
+
+  it('should manage toast message, optional tone, action, and dismissal cleanly', () => {
+    const service = TestBed.inject(UiStateService);
+    const onAction = vi.fn();
+
+    service.showToast('Guardado', {
+      tone: 'success',
+      actionLabel: 'Deshacer',
+      onAction,
+      durationMs: 0,
+    });
+    expect(service.toastMessage()).toBe('Guardado');
+    expect(service.toastTone()).toBe('success');
+    expect(service.toastAction()?.label).toBe('Deshacer');
+
+    service.triggerToastAction();
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(service.toastMessage()).toBeNull();
+    expect(service.toastTone()).toBe('default');
+    expect(service.toastAction()).toBeNull();
+  });
 });

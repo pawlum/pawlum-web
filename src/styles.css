@@ -482,6 +482,21 @@
   animation: popover-spring-right 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.global-toast-card {
+  animation: toastSlideIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
 @keyframes pageEnter {
   from {
     opacity: 0;
@@ -580,6 +595,7 @@
   .dock-popover-bottom,
   .dock-popover-left,
   .dock-popover-right,
+  .global-toast-card,
   .modal-backdrop,
   .modal-backdrop--closing,
   .modal-panel,
@@ -593,7 +609,8 @@
   .cover-dropzone,
   .book-tint-row,
   .series-fields,
-  .analytics-widget-frame {
+  .analytics-widget-frame,
+  .global-toast-shell {
     transition: none !important;
   }
 
@@ -630,6 +647,7 @@
 [data-reduced-motion='reduce'] .dock-popover-bottom,
 [data-reduced-motion='reduce'] .dock-popover-left,
 [data-reduced-motion='reduce'] .dock-popover-right,
+[data-reduced-motion='reduce'] .global-toast-card,
 [data-reduced-motion='reduce'] .modal-backdrop,
 [data-reduced-motion='reduce'] .modal-backdrop--closing,
 [data-reduced-motion='reduce'] .modal-panel,
@@ -643,7 +661,8 @@
 [data-reduced-motion='reduce'] .cover-dropzone,
 [data-reduced-motion='reduce'] .book-tint-row,
 [data-reduced-motion='reduce'] .series-fields,
-[data-reduced-motion='reduce'] .analytics-widget-frame {
+[data-reduced-motion='reduce'] .analytics-widget-frame,
+[data-reduced-motion='reduce'] .global-toast-shell {
   transition: none !important;
 }
 
