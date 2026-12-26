@@ -8,6 +8,7 @@
 ## Goal
 
 Deliver a first-class, non-destructive bidirectional hybrid sync system between physical/eBook reading and audiobook listening:
+
 1. Maintain **internal decimal precision** for accurate position mapping without cluttering the main UI with decimals.
 2. When syncing into the audiobook, **preserve the previous audiobook position** and let the user choose between continuing where they were, jumping to the linked approximate position, or **reverting to the previous audiobook position** afterward.
 3. Support **bidirectional sync back to physical/eBook pages** via a clear choice prompt, **never counting audiobook-derived pages as physical read pages** in reading logs or page statistics.
@@ -40,6 +41,7 @@ Deliver a first-class, non-destructive bidirectional hybrid sync system between 
 ## Requirements
 
 ### 1. Domain & Zod v4 Schema Extensions (100% Backwards-Compatible)
+
 - **`ReadingLog` (`book.model.ts` & `book.schema.ts`):**
   - Add optional `source?: 'manual' | 'ebook' | 'audiobook'` (`z.enum(['manual', 'ebook', 'audiobook']).optional()`).
   - Add optional `progressPercentDelta?: number` (`z.number().min(0).max(100).optional()`), rounded to 2 decimal places (e.g. `4.25` for `+4.25%`).
@@ -49,6 +51,7 @@ Deliver a first-class, non-destructive bidirectional hybrid sync system between 
   - Add optional `progressFraction?: number` (`z.number().min(0).max(1).optional()`, 4 decimal places) for exact internal comparison without UI decimal clutter.
 
 ### 2. Bidirectional Hybrid Sync with Choice & Rollback (`audiobook-sync.utils.ts`)
+
 - **Internal Decimal Precision:**
   - Compute exact `0..1` fractions rounded to 4 decimal places (`Math.round(fraction * 10_000) / 10_000`) for both audiobook (`positionSeconds / totalDurationSeconds`) and eBook/physical (`ebook.progressFraction` or `currentPage / totalPages`).
   - Main book cards, progress bars, and headers continue displaying clean integer percentages (`Math.round(fraction * 100)`), never cluttering the main UI with decimals.
@@ -63,11 +66,12 @@ Deliver a first-class, non-destructive bidirectional hybrid sync system between 
   - **CRITICAL INVARIANT:** Syncing audiobook progress onto `Book.currentPage` or `Book.ebook.progressFraction` MUST **NEVER** create a `ReadingLog` with `pagesRead > 0` and MUST **NEVER** inflate physical page totals, daily page averages, or annual page goals in `ReadingStatsService` / `AnalyticsService`.
   - When `BookDetailModal` opens for a book that has an attached audiobook whose listening fraction differs from the book's physical/eBook progress by `> 2%` (specifically ahead of physical/eBook, or diverged):
     - Show a clear hybrid-sync card/banner (`detail-hybrid-sync-banner`) explaining:
-      - *"Tu audiolibro está al XX% (~pág. Y de Z). ¿Vincular progreso del libro a esta posición? Estas páginas no se sumarán como páginas leídas."*
+      - _"Tu audiolibro está al XX% (~pág. Y de Z). ¿Vincular progreso del libro a esta posición? Estas páginas no se sumarán como páginas leídas."_
       - Actions: **"Vincular posición (~pág. Y)"** (updates `Book.currentPage` and `Book.ebook.progressFraction` directly via `BooksService.update` with `skipUndo: false` so Undo works, creating **zero** page-reading logs) and **"Mantener pág. actual"** (dismisses for this position).
   - In `applyAudiobookProgressToBook`: when `appPreferences.audiobookSyncWithEbook()` is enabled, keep automatic sync strictly updating `Book.currentPage`/`Book.ebook.progressFraction` without ever creating a `ReadingLog` with `pagesRead > 0`; when disabled, never auto-overwrite `Book.currentPage` and instead rely on the explicit choice prompt in `BookDetailModal`.
 
 ### 3. Activity Logging with Duration & Decimal Percentage Tramo
+
 - **`AudiobookSessionTrackerService`:**
   - Accept/track the audiobook position delta (`startSeconds` → `endSeconds` + `totalDurationSeconds`) during active playback.
   - When flushing to today's `audio-<bookId>-<date>` `ReadingLog`, set `source: 'audiobook'`, `pagesRead: 0`, accumulate `timeSpentMinutes`, and accumulate `progressPercentDelta` (computed from net forward audio seconds / `totalDurationSeconds * 100`, rounded to 2 decimal places, capped at `100`).

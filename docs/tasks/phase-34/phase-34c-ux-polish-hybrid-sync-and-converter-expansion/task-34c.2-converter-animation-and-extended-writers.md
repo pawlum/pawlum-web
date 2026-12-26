@@ -30,6 +30,7 @@ Add a smooth, GPU-composited slide-up-from-bottom + backdrop-blur animation to `
 ## Requirements
 
 ### 1. Converter Modal Bottom-Sheet Entrance & Exit Animation
+
 - Add a dedicated component stylesheet `ebook-converter-modal.css` (kept lazy with the `@defer` modal so **0 bytes** are added to the initial bundle).
 - **Mobile & Desktop (Bottom-Anchored Sheet Trial):** Anchor the modal to the bottom center of the viewport on **both** mobile and desktop (`items-end justify-center`, `p-0`, `rounded-t-2xl`, keeping `w-full max-w-lg` or `sm:max-w-xl` on desktop with `sm:rounded-t-2xl sm:rounded-b-none sm:border-b-0`). Animate the panel sliding smoothly from the bottom (`translate3d(0, 100%, 0)` → `translate3d(0, 0, 0)`) in `240ms cubic-bezier(0.16, 1, 0.3, 1)` while the backdrop fades in (`opacity: 0 → 1`) with `backdrop-blur-xs`.
 - **Closing state (`isClosing` signal):** Play a lightweight `180ms` reverse slide-down + backdrop fade-out before emitting `closed` (instant close with zero delay when `reducedMotion` is active).
@@ -37,6 +38,7 @@ Add a smooth, GPU-composited slide-up-from-bottom + backdrop-blur animation to `
 - Use only GPU-composited properties (`transform`, `opacity`).
 
 ### 2. Expanded Pure-TS Output Writers (Zero External Dependencies)
+
 - Expand `ConvertibleTargetFormat` to: `'epub' | 'fb2' | 'mobi' | 'html' | 'md' | 'txt' | 'rtf' | 'pdf'`.
 - Update `CONVERSION_MATRIX` & `TARGET_FORMAT_MIME_TYPES`:
   - All reflowable source formats (`txt`, `md`, `html`, `fb2`, `epub`, `mobi`, `azw3`, `kf8`, `azw`) can convert to any other supported target format (never offering identical source→target, e.g. `fb2` omits `fb2`, `mobi` omits `mobi`, `epub` omits `epub`).
