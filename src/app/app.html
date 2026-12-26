@@ -46,6 +46,32 @@
     <app-bottom-nav class="md:hidden"></app-bottom-nav>
   }
 
+  <div class="sr-only" role="status" aria-live="polite" data-testid="background-tasks-live-region">
+    {{ backgroundTasks.liveAnnouncement() }}
+  </div>
+
+  @if (showFloatingTasksPill()) {
+    <app-background-tasks-pill
+      variant="floating"
+      [desktopDockPosition]="dockPosition.desktopPosition()"
+      [mobileDockPosition]="dockPosition.mobilePosition()"
+      [hasMiniPlayer]="hasAudiobookSession() && !isImmersiveRoute()"
+      [isImmersiveRoute]="isImmersiveRoute()"
+    />
+  }
+
+  @defer (when backgroundTasks.isPanelOpen()) {
+    @if (backgroundTasks.isPanelOpen()) {
+      <app-background-tasks-panel
+        [anchoredToHeader]="showTopHeader()"
+        [desktopDockPosition]="dockPosition.desktopPosition()"
+        [mobileDockPosition]="dockPosition.mobilePosition()"
+        [hasMiniPlayer]="hasAudiobookSession() && !isImmersiveRoute()"
+        [isImmersiveRoute]="isImmersiveRoute()"
+      />
+    }
+  }
+
   @defer (when hasAudiobookSession() && !isImmersiveRoute()) {
     @if (hasAudiobookSession() && !isImmersiveRoute()) {
       <app-audiobook-mini-player

@@ -20,6 +20,7 @@ import { SidebarComponent } from './core/components/sidebar/sidebar';
 import { LucideDynamicIcon, LucideRefreshCw, LucideX } from './core/icons/lucide-icons';
 import { I18nService } from './core/i18n/i18n.service';
 import { AppPreferencesService } from './core/services/app-preferences.service';
+import { BackgroundTaskService } from './core/services/background-task.service';
 import { ConfirmDialogService } from './core/services/confirm-dialog.service';
 import { DockPositionService } from './core/services/dock-position.service';
 import { KeyboardShortcutsService } from './core/services/keyboard-shortcuts.service';
@@ -35,6 +36,8 @@ import {
 import { isImmersiveRoute } from './core/utils/header-route.utils';
 import { AudiobookMiniPlayerComponent } from '@features/audiobook/components/audiobook-mini-player/audiobook-mini-player';
 import { TopHeaderComponent, isPrimaryHeaderRoute } from '@shared/components/top-header/top-header';
+import { BackgroundTasksPanelComponent } from '@shared/components/background-tasks-panel/background-tasks-panel';
+import { BackgroundTasksPillComponent } from '@shared/components/background-tasks-pill/background-tasks-pill';
 import { ReadingFamiliarComponent } from '@shared/components/reading-familiar/reading-familiar';
 import { ReadingStreakModalComponent } from '@shared/components/reading-streak-modal/reading-streak-modal';
 import { BookCreateModalComponent } from '@features/books/components/modals/book-create-modal/book-create-modal';
@@ -56,6 +59,8 @@ import {
     SidebarComponent,
     BottomNavComponent,
     TopHeaderComponent,
+    BackgroundTasksPillComponent,
+    BackgroundTasksPanelComponent,
     ReadingFamiliarComponent,
     ReadingStreakModalComponent,
     BookCreateModalComponent,
@@ -82,6 +87,7 @@ export class App {
   private readonly readingLogService = inject(ReadingLogService);
   protected readonly readingStats = inject(ReadingStatsService);
   protected readonly confirmDialog = inject(ConfirmDialogService);
+  protected readonly backgroundTasks = inject(BackgroundTaskService);
   protected readonly uiState = inject(UiStateService);
   protected readonly dockPosition = inject(DockPositionService);
   protected readonly keyboardShortcuts = inject(KeyboardShortcutsService);
@@ -96,6 +102,9 @@ export class App {
   protected readonly currentUrl = signal(this.initialRouteUrl);
   protected readonly showTopHeader = computed(
     () => this.appPreferences.showTopHeader() && isPrimaryHeaderRoute(this.currentUrl())
+  );
+  protected readonly showFloatingTasksPill = computed(
+    () => !this.showTopHeader() && this.backgroundTasks.hasVisibleTasks()
   );
   protected readonly isStreakModalOpen = signal(false);
   protected readonly currentStreakInfo = computed(() => this.readingStats.stats().streakInfo);
@@ -112,7 +121,9 @@ export class App {
       Boolean(this.uiState.toastMessage()) ||
       this.isStreakModalOpen() ||
       this.ratingReminder.activePromptBookId() !== null ||
-      this.hasAudiobookSession()
+      this.hasAudiobookSession() ||
+      this.showFloatingTasksPill() ||
+      this.backgroundTasks.isPanelOpen()
   );
   protected readonly readingFamiliarSnapshot = computed<ReadingFamiliarSnapshot>(() => {
     const today = this.formatLocalToday();
