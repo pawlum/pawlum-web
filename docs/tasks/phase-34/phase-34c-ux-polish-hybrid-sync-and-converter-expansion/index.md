@@ -22,7 +22,7 @@ Phase 34C consolidates post-Phase 34 UX polish, rendering performance fixes, exp
 ## Atomic Tasks
 
 - [x] **[Task 34C.1](task-34c.1-scroll-fluidity-modal-widths-and-player-polish.md):** `/books` Scroll Fluidity, Wider Desktop Modals, Audiobook Mini/Full Player Polish & Pre-existing Test Fix
-- [ ] **[Task 34C.2](task-34c.2-converter-animation-and-extended-writers.md):** Converter Modal Bottom-Sheet Animation & Expanded Pure-TS Writers (`.fb2`, `.rtf`, `.mobi`)
+- [x] **[Task 34C.2](task-34c.2-converter-animation-and-extended-writers.md):** Converter Modal Bottom-Sheet Animation & Expanded Pure-TS Writers (`.fb2`, `.rtf`, `.mobi`)
 - [ ] **[Task 34C.3](task-34c.3-hybrid-reading-audiobook-sync-and-activity.md):** Bidirectional Hybrid Reading ↔ Audiobook Sync (With Rollback, Non-Counted Pages & Activity Decimal `%`)
 - [ ] **[Task 34C.4](task-34c.4-e2e-verification-and-tier2-closeout.md):** Multi-Viewport Playwright E2E, Full Verification & Tier-2 Docs Closeout (`v3.6.0`)
 

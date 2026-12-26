@@ -8,7 +8,7 @@ export const EN_EBOOK_CONVERTER_COPY: EbookConverterCopy = {
   closeModalAria: 'Close format converter',
   panelTitle: 'Local eBook format converter',
   panelDescription:
-    'Convert DRM-free files between EPUB, MOBI/AZW3, FB2, HTML, MD, TXT, CBZ, and PDF directly in your browser.',
+    'Convert DRM-free files between EPUB, MOBI/AZW3, FB2, HTML, MD, TXT, CBZ, RTF (download-only), and PDF directly in your browser.',
   sourceLabel: 'Source file',
   targetFormatLabel: 'Target format',
   pdfPageSizeLabel: 'PDF page size',
@@ -22,6 +22,8 @@ export const EN_EBOOK_CONVERTER_COPY: EbookConverterCopy = {
   convertAnotherAction: 'Convert another file',
   doneTitle: 'Conversion complete',
   doneSubtitle: 'Your converted file is ready.',
+  rtfDownloadOnlyNotice:
+    '.RTF files are download-only and cannot replace the linked file in Pawlum’s reader.',
   replacedToast: 'Linked eBook replaced. Physical pages and annotations were preserved.',
   downloadedToast: 'Converted file downloaded.',
   confirmReplaceTitle: 'Replace linked eBook?',
@@ -57,5 +59,5 @@ export const EN_EBOOK_CONVERTER_COPY: EbookConverterCopy = {
   },
   limitationsToggle: 'Formats & limitations',
   limitationsNote:
-    'DRM-free files only (max 100 MB). PDF → EPUB conversion is excluded on web to avoid lossy reflow; .PDF files open natively in the reader.',
+    'DRM-free files only (max 100 MB). PDF → EPUB conversion is excluded on web to avoid lossy reflow; .PDF files open natively in the reader. .RTF outputs are download-only.',
 };

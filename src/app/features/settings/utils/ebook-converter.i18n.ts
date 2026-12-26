@@ -18,6 +18,7 @@ export interface EbookConverterCopy {
   convertAnotherAction: string;
   doneTitle: string;
   doneSubtitle: string;
+  rtfDownloadOnlyNotice: string;
   replacedToast: string;
   downloadedToast: string;
   confirmReplaceTitle: string;
@@ -59,7 +60,7 @@ export const ES_EBOOK_CONVERTER_COPY: EbookConverterCopy = {
   closeModalAria: 'Cerrar conversor de formato',
   panelTitle: 'Conversor local de formatos eBook',
   panelDescription:
-    'Convierte archivos sin DRM entre EPUB, MOBI/AZW3, FB2, HTML, MD, TXT, CBZ y PDF directamente en tu navegador.',
+    'Convierte archivos sin DRM entre EPUB, MOBI/AZW3, FB2, HTML, MD, TXT, CBZ, RTF (solo descarga) y PDF directamente en tu navegador.',
   sourceLabel: 'Archivo de origen',
   targetFormatLabel: 'Formato de destino',
   pdfPageSizeLabel: 'Tamaño de página PDF',
@@ -73,6 +74,8 @@ export const ES_EBOOK_CONVERTER_COPY: EbookConverterCopy = {
   convertAnotherAction: 'Convertir otro archivo',
   doneTitle: 'Conversión completada',
   doneSubtitle: 'Tu archivo convertido está listo.',
+  rtfDownloadOnlyNotice:
+    'El formato .RTF es solo para descarga y no puede reemplazar el archivo vinculado en el lector de Pawlum.',
   replacedToast:
     'eBook vinculado reemplazado. Tus páginas físicas y anotaciones se han conservado.',
   downloadedToast: 'Archivo convertido descargado.',
@@ -110,5 +113,5 @@ export const ES_EBOOK_CONVERTER_COPY: EbookConverterCopy = {
   },
   limitationsToggle: 'Ver formatos y limitaciones',
   limitationsNote:
-    'Solo se admiten archivos sin DRM (máx. 100 MB). La conversión PDF → EPUB se excluye en web para evitar reflujos con pérdida; puedes leer .PDF de forma nativa en el lector.',
+    'Solo se admiten archivos sin DRM (máx. 100 MB). La conversión PDF → EPUB se excluye en web para evitar reflujos con pérdida; puedes leer .PDF de forma nativa en el lector. Los archivos .RTF son solo para descarga.',
 };

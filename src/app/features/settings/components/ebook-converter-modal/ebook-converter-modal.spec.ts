@@ -1,6 +1,8 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
 import { UiStateService } from '@core/services/ui-state.service';
 import { Book } from '@domain/books/models/book.model';
@@ -43,6 +45,7 @@ describe('EbookConverterModalComponent', () => {
   let confirmMock: ReturnType<typeof vi.fn>;
   let navigateMock: ReturnType<typeof vi.fn>;
   let toastMock: ReturnType<typeof vi.fn>;
+  let reducedMotionSignal: ReturnType<typeof signal<'system' | 'reduce'>>;
 
   beforeEach(async () => {
     convertMock = vi.fn();
@@ -52,10 +55,12 @@ describe('EbookConverterModalComponent', () => {
     confirmMock = vi.fn().mockResolvedValue(true);
     navigateMock = vi.fn().mockResolvedValue(true);
     toastMock = vi.fn();
+    reducedMotionSignal = signal<'system' | 'reduce'>('system');
 
     await TestBed.configureTestingModule({
       imports: [EbookConverterModalComponent],
       providers: [
+        { provide: AppPreferencesService, useValue: { reducedMotion: reducedMotionSignal } },
         { provide: EbookConverterService, useValue: { convert: convertMock } },
         {
           provide: EbookStorageService,
@@ -80,6 +85,11 @@ describe('EbookConverterModalComponent', () => {
         },
       ],
     }).compileComponents();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    document.documentElement.removeAttribute('data-reduced-motion');
   });
 
   function mount(book: Book): void {
@@ -213,7 +223,39 @@ describe('EbookConverterModalComponent', () => {
     expect(convertMock).not.toHaveBeenCalled();
   });
 
-  it('emits closed on Escape key press', () => {
+  it('anchors modal as bottom-sheet on mobile and desktop and delays close animation', () => {
+    vi.useFakeTimers();
+    mount(createBook());
+    const el = fixture.nativeElement as HTMLElement;
+    const backdrop = el.querySelector<HTMLElement>(
+      '[data-testid="ebook-converter-modal-backdrop"]'
+    );
+    const sheet = el.querySelector<HTMLElement>('[data-testid="ebook-converter-modal"]');
+
+    expect(backdrop?.className).toContain('items-end');
+    expect(backdrop?.className).toContain('justify-center');
+    expect(backdrop?.className).not.toContain('sm:items-center');
+    expect(sheet?.className).toContain('rounded-t-2xl');
+    expect(sheet?.className).toContain('sm:rounded-b-none');
+    expect(sheet?.className).toContain('sm:border-b-0');
+
+    let closedCount = 0;
+    fixture.componentInstance.closed.subscribe(() => {
+      closedCount++;
+    });
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+
+    expect(backdrop?.classList.contains('converter-backdrop--closing')).toBe(true);
+    expect(closedCount).toBe(0);
+
+    vi.advanceTimersByTime(180);
+    expect(closedCount).toBe(1);
+  });
+
+  it('closes immediately with zero delay when reducedMotion preference is active', () => {
+    reducedMotionSignal.set('reduce');
     mount(createBook());
     let closedCount = 0;
     fixture.componentInstance.closed.subscribe(() => {
@@ -222,5 +264,78 @@ describe('EbookConverterModalComponent', () => {
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(closedCount).toBe(1);
+  });
+
+  it('hides replace button and shows download-only notice for RTF conversion results', async () => {
+    const book = createBook();
+    getFileMock.mockResolvedValue({
+      bookId: book.id,
+      fileName: 'dune.epub',
+      mimeType: 'application/epub+zip',
+      format: 'epub',
+      sizeBytes: 1024,
+      uploadedAt: '2026-01-01T00:00:00.000Z',
+      blob: new Blob(['fake epub'], { type: 'application/epub+zip' }),
+    });
+    convertMock.mockResolvedValue({
+      blob: new Blob(['{\\rtf1}'], { type: 'application/rtf' }),
+      fileName: 'dune.rtf',
+      mimeType: 'application/rtf',
+      targetFormat: 'rtf',
+      sizeBytes: 128,
+      durationMs: 40,
+    });
+
+    mount(book);
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('[data-testid="converter-target-rtf"]')?.click();
+    fixture.detectChanges();
+
+    el.querySelector<HTMLButtonElement>('[data-testid="converter-start-btn"]')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="converter-download-btn"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="converter-replace-btn"]')).toBeNull();
+    expect(el.querySelector('[data-testid="converter-rtf-download-only-notice"]')).not.toBeNull();
+  });
+
+  it('replaces linked eBook seamlessly when target format is MOBI', async () => {
+    const book = createBook();
+    getFileMock.mockResolvedValue({
+      bookId: book.id,
+      fileName: 'dune.epub',
+      mimeType: 'application/epub+zip',
+      format: 'epub',
+      sizeBytes: 1024,
+      uploadedAt: '2026-01-01T00:00:00.000Z',
+      blob: new Blob(['fake epub'], { type: 'application/epub+zip' }),
+    });
+    convertMock.mockResolvedValue({
+      blob: new Blob(['mobi'], { type: 'application/x-mobipocket-ebook' }),
+      fileName: 'dune.mobi',
+      mimeType: 'application/x-mobipocket-ebook',
+      targetFormat: 'mobi',
+      sizeBytes: 512,
+      durationMs: 55,
+    });
+
+    mount(book);
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('[data-testid="converter-target-mobi"]')?.click();
+    fixture.detectChanges();
+
+    el.querySelector<HTMLButtonElement>('[data-testid="converter-start-btn"]')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    el.querySelector<HTMLButtonElement>('[data-testid="converter-replace-btn"]')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(saveFileMock).toHaveBeenCalledOnce();
+    const updatedArg = updateBookMock.mock.calls[0][1] as Book;
+    expect(updatedArg.ebook?.format).toBe('mobi');
+    expect(updatedArg.ebook?.fileName).toBe('dune.mobi');
   });
 });

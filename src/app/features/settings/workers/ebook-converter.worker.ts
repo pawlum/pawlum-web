@@ -11,6 +11,8 @@ import {
   TARGET_FORMAT_MIME_TYPES,
 } from '../models/ebook-converter.model';
 import { parseWorkerSafeSource } from '../utils/converter-parsers.utils';
+import { writeFb2Document, writeRtfDocument } from '../utils/converter-fb2-rtf-writers.utils';
+import { writeMobiDocument } from '../utils/converter-mobi-writer.utils';
 import { writePdfDocument } from '../utils/converter-pdf-writer.utils';
 import {
   writeEpub3,
@@ -70,6 +72,12 @@ async function generateTargetBytes(
     case 'epub':
       bytes = writeEpub3(doc, options);
       break;
+    case 'fb2':
+      bytes = writeFb2Document(doc, options);
+      break;
+    case 'mobi':
+      bytes = writeMobiDocument(doc, options);
+      break;
     case 'html':
       bytes = writeHtmlDocument(doc, options);
       break;
@@ -78,6 +86,9 @@ async function generateTargetBytes(
       break;
     case 'txt':
       bytes = writePlainTextDocument(doc, options);
+      break;
+    case 'rtf':
+      bytes = writeRtfDocument(doc, options);
       break;
     case 'pdf':
       bytes = await writePdfDocument(doc, options);
