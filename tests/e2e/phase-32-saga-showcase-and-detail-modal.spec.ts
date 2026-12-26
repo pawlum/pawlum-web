@@ -322,7 +322,8 @@ test.describe('Phase 32: Saga Visual Showcase, Detail Modal Overhaul & Mobile Do
 
     const modal = page.locator('app-saga-detail-modal [role="dialog"]');
     await expect(modal).toBeVisible();
-    await expect(modal.getByTestId('feline-hero-ears')).toBeVisible();
+    // Feline ears are intentionally hidden on desktop side-drawers (md:h-dvh) so they aren't clipped
+    await expect(modal.getByTestId('feline-hero-ears')).toBeHidden();
     await expect(modal.getByTestId('saga-detail-hero')).toBeVisible();
     await expect(modal.getByTestId('saga-detail-shelf-ledge')).toHaveAttribute(
       'data-shelf-style',
