@@ -10,6 +10,7 @@ import {
 } from '../models/analytics-layout.model';
 import {
   AppPreferences,
+  BackgroundTaskAutoDismiss,
   ConfigurableMetadataProvider,
   ContentWidthPreference,
   DEFAULT_APP_PREFERENCES,
@@ -139,6 +140,12 @@ export class AppPreferencesService {
   readonly exploreRecommendationsEnabled = computed(
     () => this._preferences().exploreRecommendationsEnabled
   );
+  readonly backgroundTaskAutoDismiss = computed(
+    () => this._preferences().backgroundTaskAutoDismiss
+  );
+  readonly backgroundSystemNotifications = computed(
+    () => this._preferences().backgroundSystemNotifications
+  );
 
   readonly isBackupOverdue = computed(() => {
     const exportedAt = this._preferences().lastBackupExportedAt;
@@ -228,6 +235,14 @@ export class AppPreferencesService {
 
   setRatingReminderInterval(interval: RatingReminderInterval): void {
     this.updatePreferences({ ratingReminderInterval: interval });
+  }
+
+  setBackgroundTaskAutoDismiss(mode: BackgroundTaskAutoDismiss): void {
+    this.updatePreferences({ backgroundTaskAutoDismiss: mode });
+  }
+
+  setBackgroundSystemNotifications(enabled: boolean): void {
+    this.updatePreferences({ backgroundSystemNotifications: enabled });
   }
 
   setFolderSyncFileStrategy(strategy: FolderSyncFileStrategy): void {

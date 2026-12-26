@@ -1,0 +1,83 @@
+.bg-tasks-backdrop {
+  animation: bgTasksFadeIn 180ms ease-out both;
+}
+
+.bg-tasks-panel {
+  animation: bgTasksSheetIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (min-width: 768px) {
+  .bg-tasks-panel {
+    animation: bgTasksPopoverIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+.bg-tasks-indeterminate {
+  animation: bgTasksIndeterminate 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes bgTasksFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bgTasksSheetIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes bgTasksPopoverIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes bgTasksIndeterminate {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(260%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-tasks-backdrop,
+  .bg-tasks-panel,
+  .bg-tasks-indeterminate {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .bg-tasks-indeterminate {
+    width: 100%;
+    opacity: 0.45;
+  }
+}
+
+:host-context(html[data-reduced-motion='reduce']) .bg-tasks-backdrop,
+:host-context(html[data-reduced-motion='reduce']) .bg-tasks-panel,
+:host-context(html[data-reduced-motion='reduce']) .bg-tasks-indeterminate {
+  animation: none !important;
+  transform: none !important;
+}
+
+:host-context(html[data-reduced-motion='reduce']) .bg-tasks-indeterminate {
+  width: 100%;
+  opacity: 0.45;
+}

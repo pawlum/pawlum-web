@@ -58,6 +58,7 @@ const ExploreLanguageScopeSchema = z.enum(['app', 'es', 'en', 'global']);
 const DefaultBookFormatSchema = z.enum(['physical', 'ebook', 'audiobook']);
 const DefaultBookStatusSchema = z.enum(['pending', 'reading']);
 const RatingReminderIntervalSchema = z.enum(['off', '1d', '3d', '7d']);
+const BackgroundTaskAutoDismissSchema = z.enum(['5s', '10s', 'manual']);
 const ISO_CURRENCY_CODE_REGEX = /^[A-Z]{3}$/;
 const EbookMetadataMergePolicySchema = z.enum(['ask', 'fill-empty', 'never']);
 const EbookReaderThemeSchema = z.enum(['auto', 'paper', 'sepia', 'night', 'midnight']);
@@ -330,6 +331,12 @@ export const AppPreferencesSchema = z.object({
   exploreRecommendationsEnabled: z
     .boolean()
     .catch(DEFAULT_APP_PREFERENCES.exploreRecommendationsEnabled),
+  backgroundTaskAutoDismiss: BackgroundTaskAutoDismissSchema.catch(
+    DEFAULT_APP_PREFERENCES.backgroundTaskAutoDismiss
+  ),
+  backgroundSystemNotifications: z
+    .boolean()
+    .catch(DEFAULT_APP_PREFERENCES.backgroundSystemNotifications),
 });
 
 export function parseAppPreferences(raw: unknown): AppPreferences {

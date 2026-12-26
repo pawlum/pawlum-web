@@ -2,6 +2,18 @@ import { LucideIconComponent, type LucideIconData } from '@core/icons/lucide-ico
 
 export { LucideIconComponent, LucideIconComponent as LucideDynamicIcon, type LucideIconData };
 
+export const LucideActivity: LucideIconData = {
+  name: 'activity',
+  size: 24,
+  node: [
+    [
+      'path',
+      {
+        d: 'M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2',
+      },
+    ],
+  ],
+};
 export const LucideAlertCircle: LucideIconData = {
   name: 'circle-exclamation-point',
   size: 24,
@@ -78,6 +90,14 @@ export const LucideArrowUpRight: LucideIconData = {
   node: [
     ['path', { d: 'M7 7h10v10' }],
     ['path', { d: 'M7 17 17 7' }],
+  ],
+};
+export const LucideBan: LucideIconData = {
+  name: 'ban',
+  size: 24,
+  node: [
+    ['path', { d: 'M4.929 4.929 19.07 19.071' }],
+    ['circle', { cx: '12', cy: '12', r: '10' }],
   ],
 };
 export const LucideBarChart2: LucideIconData = {

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { BackgroundTaskService } from '@core/services/background-task.service';
 import { DockPositionService } from '@core/services/dock-position.service';
 import { TopHeaderComponent, isPrimaryHeaderRoute } from './top-header';
 
@@ -170,5 +171,28 @@ describe('TopHeaderComponent', () => {
       expect(searchBtn.classList.contains('md:mr-auto')).toBe(false);
       expect(logoWrapper?.classList.contains('md:hidden')).toBe(false);
     }
+  });
+
+  it('hides background tasks pill when idle and displays it when a task is active', () => {
+    const fixture = TestBed.createComponent(TopHeaderComponent);
+    const backgroundTasks = TestBed.inject(BackgroundTaskService);
+    const host = fixture.nativeElement as HTMLElement;
+
+    fixture.detectChanges();
+    expect(host.querySelector('[data-testid="background-tasks-pill-header"]')).toBeNull();
+
+    const handle = backgroundTasks.startTask({
+      category: 'backup',
+      title: 'Exportando biblioteca',
+      progress: 30,
+    });
+    fixture.detectChanges();
+    const pill = host.querySelector('[data-testid="background-tasks-pill-header"]') as HTMLElement;
+    expect(pill).not.toBeNull();
+    expect(pill.textContent).toContain('30%');
+
+    backgroundTasks.dismissTask(handle.id);
+    fixture.detectChanges();
+    expect(host.querySelector('[data-testid="background-tasks-pill-header"]')).toBeNull();
   });
 });

@@ -90,6 +90,8 @@ export type DefaultBookStatus = 'pending' | 'reading';
 
 export type RatingReminderInterval = 'off' | '1d' | '3d' | '7d';
 
+export type BackgroundTaskAutoDismiss = '5s' | '10s' | 'manual';
+
 export const DEFAULT_PURCHASE_CURRENCY = 'EUR';
 
 export const DEFAULT_READING_SPEED_WPM = 250;
@@ -148,6 +150,8 @@ export interface AppPreferences {
   exploreRefreshFrequency: ExploreRefreshFrequency;
   exploreLanguageScope: ExploreLanguageScope;
   exploreRecommendationsEnabled: boolean;
+  backgroundTaskAutoDismiss: BackgroundTaskAutoDismiss;
+  backgroundSystemNotifications: boolean;
 }
 
 export const DEFAULT_METADATA_PROVIDERS: readonly MetadataProviderPreference[] =
@@ -205,4 +209,6 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   exploreRefreshFrequency: 'daily',
   exploreLanguageScope: 'app',
   exploreRecommendationsEnabled: true,
+  backgroundTaskAutoDismiss: '5s',
+  backgroundSystemNotifications: false,
 };

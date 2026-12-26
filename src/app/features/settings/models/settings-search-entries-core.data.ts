@@ -250,6 +250,29 @@ export const SETTINGS_SEARCH_ENTRIES_CORE: readonly SettingsSearchEntry[] = [
     ],
   },
   {
+    id: 'background-tasks',
+    tab: 'general',
+    settingId: 'pref-background-tasks',
+    titleEs: 'Notificaciones de tareas en segundo plano',
+    titleEn: 'Background task notifications',
+    descriptionEs:
+      'Configura el ocultamiento automático de tareas completadas y los avisos nativos opcionales.',
+    descriptionEn:
+      'Configure auto-dismiss timing for completed tasks and opt-in native system notifications.',
+    keywords: [
+      'notificaciones',
+      'tareas',
+      'segundo plano',
+      'progreso',
+      'background',
+      'notifications',
+      'tasks',
+      'progress',
+      'auto-dismiss',
+      'ocultar',
+    ],
+  },
+  {
     id: 'catalog-reading',
     tab: 'catalog',
     settingId: 'catalog-reading',
