@@ -8,7 +8,13 @@
 
 ## Active Phase
 
-_No active phase — ready to plan the next phase or run a Pre-Release Performance & Hardening Sweep._
+### Pre-Release Performance, Modularization & Hardening Sweep (`v3.6.0` — Phases 35D–35H)
+
+- [ ] **[Phase 35D: Scroll Engine 60 FPS Overhaul, Runtime Efficiency & Bundle Halving (< 850 kB)](tasks/phase-35/phase-35d-scroll-engine-runtime-and-bundle-hardening/index.md)** — _Planned_ (`ScrollActivityService` 60 FPS scroll guard for `/books` & `/series` preserving 100% of animations, `CoverColorService` scroll pause, `contain: layout style paint`, removing per-card `@container`, removing `CommonModule`, lazy `SETTINGS_SEARCH_ENTRIES`, splitting 4 co-exported `EN_*` files, route-scoped lazy i18n domains targeting `< 850 kB` with 0 warnings, `src/styles.css` modularization, eliminating 10 `.localeCompare()` sites, Zod bounds, Factory Reset audiobook/tasks parity, 10 `data-setting-id` alignments, and `/about` `v3.6.0` sync).
+- [ ] **[Phase 35E: Monolith Modularization — Core, Shared, Domain, Analytics & Series (`<= 400` Lines)](tasks/phase-35/phase-35e-monolith-modularization-core-domain-analytics-series/index.md)** — _Planned_ (Split 22 `.ts` logic files `> 400` lines across `core`, `shared`, `domain`, `analytics`, and `series` plus decompose `SagaDetailModal` `1,236`-line template into focused subcomponents).
+- [ ] **[Phase 35F: Monolith Modularization — Books Feature (`<= 400` Lines + Templates `<= 600`)](tasks/phase-35/phase-35f-monolith-modularization-books/index.md)** — _Planned_ (Split 16 `.ts` logic files `> 400` lines + decompose `BookDetailModal` `1,148`-line HTML, `BookFormFields` `861`-line HTML, and `CatalogAdvancedFiltersModal` `681`-line HTML).
+- [ ] **[Phase 35G: Monolith Modularization — Explore, Reader, Audiobook & Settings (`<= 400` Lines + Templates `<= 600`)](tasks/phase-35/phase-35g-monolith-modularization-explore-reader-audiobook-settings/index.md)** — _Planned_ (Split all remaining 28 `.ts` logic files `> 400` lines + decompose `explore-page.html`, `settings-catalog-reading-section.html`, `cover-enrichment-section.html`, and `settings-preferences-section.html`, reaching 0 non-static `.ts` files `> 400` lines codebase-wide).
+- [ ] **[Phase 35H: Performance Benchmarks, Critical Regressions & Pre-`v3.6.0` Release Sync](tasks/phase-35/phase-35h-perf-benchmarks-regressions-and-release-sync/index.md)** — _Planned_ (Upgrade `tests/perf/` to IndexedDB v10 + add Chromium CDP `/books` & `/series` Scroll FPS regression suite, add 10 critical direct unit specs + `phase-35-hardening-sweep.spec.ts` E2E, update `AGENTS.md` Section 6 guardrails, and run final Tier-2 doc sync for `v3.6.0`).
 
 ---
 

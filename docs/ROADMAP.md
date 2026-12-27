@@ -2,7 +2,7 @@
 
 > **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming Open-Source Local-First web phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases (including **Phase 35A/35B**) are pruned from this roadmap upon completion and archived in [`docs/TASKS.md`](TASKS.md).
 >
-> **Pre-Release Note (`v3.6.0`):** Before releasing **`v3.6.0`** publicly to `main`, run a dedicated **Pre-Release Performance, Bundle & Hardening Sweep** (`.agents/skills/periodic-project-hardening/SKILL.md`) to audit and re-tighten the initial bundle budget after Phase 35.
+> **Pre-Release Note (`v3.6.0`):** Before releasing **`v3.6.0`** publicly to `main`, execute the fully specified **Pre-Release Performance, Modularization & Hardening Sweep** (**Phases 35D–35H** in [`docs/TASKS.md`](TASKS.md), under `docs/tasks/phase-35/phase-35{d,e,f,g,h}-*`) to lock `/books` & `/series` scroll at 60 FPS, cut the initial bundle `< 850 kB` (0 warnings), split all 66 non-static `.ts` files `> 400` lines + 8 `.html` templates `> 600` lines, and close all 8-pillar audit gaps.
 >
 > **Pre-Phase Protocol:** Before implementing planned or draft-concept phases (`Phases 36–37`), run a focused `/grill-me` alignment pass with the user to finalize design details and priorities. If a phase's scope or complexity warrants splitting into cohesive sub-phases (`XXA`/`XXB`, ~2–4 atomic tasks each under `docs/tasks/phase-XX/`), do so autonomously without asking to optimize reasoning quality, isolation, and token efficiency.
 
