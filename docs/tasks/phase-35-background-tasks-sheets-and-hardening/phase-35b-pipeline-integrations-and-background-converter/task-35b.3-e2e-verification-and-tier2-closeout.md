@@ -8,7 +8,7 @@ Verify all integrated Phase 35B background pipelines end-to-end with multi-viewp
 
 - **New:** `tests/e2e/phase-35b-background-pipelines-and-converter.spec.ts`
 - **Edit (Tier-2 Closeout — Gemini Neon Medium):**
-  - `docs/tasks/phase-35/phase-35b-pipeline-integrations-and-background-converter/index.md` (mark all tasks `[x]` and status `Completed`)
+  - `docs/tasks/phase-35-background-tasks-sheets-and-hardening/phase-35b-pipeline-integrations-and-background-converter/index.md` (mark all tasks `[x]` and status `Completed`)
   - `docs/tasks/phase-35-in-progress-operation-notifications/index.md` (mark `Completed`)
   - `docs/TASKS.md` (move Phase 35A & 35B to `Completed Phases`, document pre-release Hardening Sweep next)
   - `docs/ROADMAP.md` (prune Phase 35; keep Phases 36–37)

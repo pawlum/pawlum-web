@@ -9,7 +9,7 @@ Add comprehensive component unit tests for `<app-background-tasks-pill>` and `<a
 - **New:** `src/app/shared/components/background-tasks-pill/background-tasks-pill.spec.ts`
 - **New:** `src/app/shared/components/background-tasks-panel/background-tasks-panel.spec.ts`
 - **New:** `tests/e2e/phase-35a-background-task-center-shell.spec.ts`
-- **Edit:** `docs/tasks/phase-35/phase-35a-background-task-engine-shell-and-settings/index.md` (mark Phase 35A tasks `[x]` and status `Completed`)
+- **Edit:** `docs/tasks/phase-35-background-tasks-sheets-and-hardening/phase-35a-background-task-engine-shell-and-settings/index.md` (mark Phase 35A tasks `[x]` and status `Completed`)
 
 ## Test Coverage Checklist
 
