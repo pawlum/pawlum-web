@@ -10,8 +10,8 @@ Run the complete end-to-end verification matrix across unit tests, production bu
 
 ### 1. Automated Gate Matrix (All MUST Pass Green)
 
-1. `npm run verify:quiet` (`check` + `lint` + `format` + `test` + `build` — **0 warnings**, initial bundle `< 850 kB`).
-2. `npx ng build --configuration production --stats-json` — record exact before/after initial bundle metrics (`1,024.67 kB` → `< 850 kB`) and confirm zero leaks in `main-*.js`.
+1. Run `npm run verify:quiet` (`check` + `lint` + `format` + `test` + `build`).
+2. Run `npx ng build --configuration production --stats-json` with visible output. Record the raw `Initial total` against the `1,024.67 kB` baseline and confirm it is strictly below `850 kB` with zero build warnings. Inspect the `main-*.js` inputs in `dist/pawlum/browser-stats.json` for unexpected eager dependencies.
 3. Static guardrail verification:
    - `0` non-static `.ts` files `> 400` lines; `0` `.html` templates `> 600` lines.
    - `0` runtime `.localeCompare()` calls; `0` `CommonModule` imports; `0` co-exported `EN_*` i18n files; `0` unregistered `data-setting-id` rows; `0` `npm audit --audit-level=moderate` vulnerabilities.
@@ -35,4 +35,4 @@ Add concise 1-line guardrails to `AGENTS.md` Section 6 (and update `.agents/skil
 - Update `CONTEXT.md` Section 2 & Section 3 (add `ScrollActivityService`, `lazy-i18n.resolver.ts`, modular `src/styles/{base,forms,modals,cards,motion}.css`, and newly split subcomponents/utils with exact structure).
 - Update `docs/DESIGN_SYSTEM.md` (document `src/styles/` modular stylesheets & `html.pawlum-scrolling` scroll-guard tokens).
 - Update `README.md` & `README.es.md` (reflect `v3.6.0` final hardening metrics, 60 FPS scroll engine, `< 850 kB` bundle, and modular architecture).
-- Execute safe branch hygiene (`AGENTS.md` Rule 5 / `.agents/skills/release-lifecycle/SKILL.md`): integrate hardening branches into `develop` and safely delete (`git branch -d`) merged feature branches (never force-delete `-D` and never delete `main`/`develop`).
+- Follow `AGENTS.md` Rule 5 and the release lifecycle skill for phase integration and any authorized branch cleanup.

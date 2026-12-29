@@ -51,13 +51,13 @@ Decompose `src/styles.css` (`687` lines) into cohesive modular stylesheets (`< 2
 
 ### 4. Tighten `angular.json` Bundle Budget
 
-- Verify `ng build --configuration production` emits **0 warnings** with initial bundle `< 850 kB`.
+- Use the production build command in the phase gate and verify the visible output reports a raw `Initial total` below `850 kB` and zero warnings.
 - Tighten `maximumError` from `1050kB` → `950kB` so regressions are caught early.
 
 ---
 
 ## Verification
 
-- Run `npm run verify:quiet` and confirm `0` build warnings and initial bundle `< 850 kB`.
+- Run `npm run verify:quiet` and record the bundle check from the separate production build.
 - Run `grep -rn "\.localeCompare(" src/app/ --include="*.ts" | grep -v "spec.ts"` → 0 matches.
 - Verify `wc -l src/styles.css src/styles/*.css` → every file `< 300` lines.

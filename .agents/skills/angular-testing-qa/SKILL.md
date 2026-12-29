@@ -9,13 +9,13 @@ description: On-demand Vitest + Angular TestBed recipes, fake-indexeddb isolatio
 
 ## 1. Fast Iterative Execution (Token-Saving Commands)
 
-- **Single Spec Run:** `npm run test:file -- src/app/path/to/target.spec.ts` (runs in ~1s with `--no-progress`).
-- **Pre-Commit Gate:** `npm run verify:quiet` (auto-fixes Prettier/ESLint, runs `check` + `lint` + `format` + `test` + `build` with 6-line output).
+- **Single Spec Run:** `npm run test:file -- src/app/path/to/target.spec.ts`.
 - **Single E2E Spec:** `npx playwright test tests/e2e/<spec>.spec.ts`.
+- Follow [the project verification rules](../../../AGENTS.md#7-key-scripts) for the full gate.
 
 ## 2. Vitest + Angular TestBed Isolation Patterns
 
-- **Storage & IndexedDB Reset:** `src/test-setup.ts` loads `fake-indexeddb/auto` and mocks `window.matchMedia`. In specs touching persistence, clear `localStorage.clear()` and reset service signals in `beforeEach`.
+- **Storage & IndexedDB Reset:** `src/test-setup.ts` loads `fake-indexeddb/auto`, resets the IndexedDB factory for each test, and mocks `window.matchMedia` when needed. In specs touching persistence, call `localStorage.clear()` and reset service signals in `beforeEach` as needed.
 - **Router & Signals in Components:**
   - Provide `provideRouter([])` in `TestBed.configureTestingModule` when testing components with `RouterLink`/`RouterOutlet`.
   - Use `fixture.componentRef.setInput('propName', value)` for `input()` signals, followed by `fixture.detectChanges()` and `await fixture.whenStable()`.

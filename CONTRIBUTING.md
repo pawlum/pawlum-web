@@ -16,7 +16,8 @@ Thank you for your interest in contributing to **Pawlum**! Whether you are fixin
 
 **Prerequisites:**
 
-- **Node.js `22+`** and `npm`
+- **Node.js `24.15.0` or later in the Node 24 line** to match CI. The installed Angular version also accepts `^22.22.3` and `>=26.0.0`.
+- **npm `11.17.0`** (see `packageManager` in `package.json`)
 - Git
 
 **Setup:**
@@ -27,7 +28,7 @@ git clone https://github.com/<your-username>/pawlum-web.git
 cd pawlum-web
 
 # 2. Install dependencies
-npm install
+npm ci
 
 # 3. Start the local Angular dev server (http://localhost:4200)
 npm run dev

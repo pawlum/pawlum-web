@@ -1,4 +1,4 @@
-# Task 35D.2 — Initial Bundle Halving (`< 850 kB`, 0 Warnings) & Route-Scoped Lazy i18n
+# Task 35D.2 — Initial Bundle Reduction (`< 850 kB`, 0 Warnings) & Route-Scoped Lazy i18n
 
 ## Objective
 
@@ -15,7 +15,7 @@ Reduce the initial production bundle from **`1,024.67 kB`** (`+174.67 kB` over b
 | 4 co-exported `EN_*` in ES i18n files                                                    |      **~6.0 kB** | `reading-speed`, `sessions-history`, `settings-metadata-cache`, `settings-shortcuts` export `EN_*` inside ES modules | Split into dedicated `*.en.i18n.ts` files                        |
 | Route-only ES i18n in `main.js` (`settings`, `analytics`, `reader`, `explore`, `series`) |  **~110–120 kB** | `ES_TRANSLATIONS` eagerly imports every feature dictionary at boot                                                   | Route-scoped lazy i18n domain loader + `app.routes.ts` resolvers |
 
-**Projected Savings:** `~150–165 kB` off `main.js` (`787.6 kB` → `~625 kB`), bringing total initial bundle (`main.js` + `styles.css`) to **`~830–840 kB < 850 kB` (0 warnings)**!
+**Projected Savings:** Removing `~150–165 kB` from `main.js` would leave the full initial bundle at `~860–875 kB` if the other initial chunks stay the same. The production build must show whether the changes reach the `< 850 kB` target or further reductions are needed.
 
 ---
 
@@ -91,9 +91,9 @@ Reduce the initial production bundle from **`1,024.67 kB`** (`+174.67 kB` over b
 
 ## Verification
 
-- Build production with stats: `npx ng build --configuration production --stats-json`
-  - Confirm **0 warnings** and **initial bundle `< 850 kB`**!
-  - Confirm `settings-search-entries-*`, `settings-*.i18n`, `analytics-*.i18n`, `reader.i18n`, `explore.i18n`, `series.i18n`, and `CommonModule` are **absent** from `main-*.js`.
+- Run `npx ng build --configuration production --stats-json` with visible output.
+  - Record the raw `Initial total` from the build output and confirm it is strictly below `850 kB` with zero build warnings.
+  - Use `dist/pawlum/browser-stats.json` to confirm `settings-search-entries-*`, `settings-*.i18n`, `analytics-*.i18n`, `reader.i18n`, `explore.i18n`, `series.i18n`, and `CommonModule` are **absent** from `main-*.js`.
 - Unit tests:
   - `src/app/core/i18n/i18n.service.spec.ts` (lazy domain load, locale switch reloads active domains, idempotent concurrent `ensureDomain` calls).
   - `src/app/features/books/services/command-palette-data.service.spec.ts` (async `preload()` populates settings entries).

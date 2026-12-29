@@ -7,11 +7,13 @@ description: On-demand 8-pillar project health audit, token-efficiency remediati
 
 > **Mission:** After developing several feature phases (e.g., every 4–6 phases, or whenever explicitly requested by the user), execute a deterministic, token-efficient **Project Hardening & Consolidation Sweep** (modeled after `Phase 12` and `Phase 23`). This protocol scales dynamically to any codebase size, any number of routes/domains, and any project maturity stage.
 
+> **Codex model handoff:** Follow [the project model routing rules](../../../AGENTS.md#codex). Use the deep-analysis setting for the sweep and phase specification. Choose the executor per approved atomic task, using the critical implementation setting for cross-module or high-risk changes.
+
 ---
 
 ## 1. Low-Token Static Diagnostic Sweep (Run First — Never Read Files Blindly)
 
-Before reading full source files or proposing tasks, run **one consolidated, low-token shell diagnostic command** via `run_command` to map the exact state of the codebase across all 8 pillars (plus `ng build --configuration production --stats-json` to inspect `dist/pawlum/browser-stats.json`):
+Before reading full source files or proposing tasks, use the current client's shell tool to collect diagnostic results. Run the production build separately with visible output.
 
 ```bash
 # 1. File size & token monolith radar (flag TS/HTML/CSS/MD files > 350 lines)
@@ -29,18 +31,20 @@ grep -rn "\bany\b" src/app/ --include="*.ts" | grep -v "spec.ts" | grep -v "//" 
 grep -rn "<img " src/app/ --include="*.html" | grep -v 'loading="lazy"' || true
 
 # 4. Security, Zod v4 CSP, bounds, offlineMode & audit radar
-grep -rn "jitless" src/main.ts || echo "WARNING: Missing z.config({ jitless: true }) in src/main.ts"
+sed -n '1p' src/main.ts
+rg -n 'z\.config\(\{ jitless: true \}\)' src/app/core/zod-config.ts src/test-setup.ts
 grep -rn "z\.string()\|z\.array(\|z\.record(" src/app/ --include="*.schema.ts" || true
 grep -rn "fetch(" src/app/ --include="*.ts" | grep -v "spec.ts" || true
 npm audit --audit-level=moderate || true
 ```
 
-Also run these **2 fast Node diagnostic one-liners**:
+Review these diagnostics:
 
 1. **DevTools Form `id`/`name` Check:** Scan all `<input>`, `<select>`, `<textarea>` in `src/app/**/*.html` for elements missing both `id` (`id=`, `[id]=`, `[attr.id]=`) and `name` (`name=`, `[name]=`, `[attr.name]=`).
-2. **Production Bundle Forensics (`browser-stats.json`):** Run `npx ng build --configuration production --stats-json` and group `outputs['main-*.js'].inputs` by package/directory to catch barrel tree-shaking failures (e.g., dead Zod locales, full icon component classes, eager inactive i18n dictionaries, CommonJS warnings, or budget overruns).
+2. **Production Bundle:** Run `npx ng build --configuration production --stats-json`. Record `Initial total` and any warnings from the terminal output. In `dist/pawlum/browser-stats.json`, find the actual `main-*.js` key under `outputs` and inspect its `inputs` to trace eager dependencies and missed tree shaking.
+3. **Zod Bootstrap:** Verify that the first import in `src/main.ts` loads `src/app/core/zod-config.ts`. Check the `jitless` calls in that module and in `src/test-setup.ts`.
 
-Use the output of this diagnostic to read **only** the specific line ranges (`StartLine`/`EndLine`) that require attention.
+Use the diagnostic results to find the relevant source ranges.
 
 ---
 
@@ -50,17 +54,17 @@ Every Periodic Hardening Sweep MUST evaluate the entire application (especially 
 
 ### Pillar 1: AI Token Hygiene, Monolith Splitting, i18n Parity & Tooling Speed (Always Task X.1–X.2)
 
-- **Rule of Token-First Ordering:** If the diagnostic flags any source file, i18n dictionary, or documentation file exceeding **350–450 lines** that agents frequently inspect, **Task X.1–X.2 MUST split it into focused domain modules/pure utils first** (preserving public `@Injectable` facades) so every subsequent task in the phase consumes 60–85% fewer read/edit tokens.
+- **Modularization:** Review frequently edited files flagged by the size scan. Use the TypeScript and template targets in [the project guardrails](../../../AGENTS.md#6-anti-regression-guardrails) and the phase's acceptance criteria. Split a file when the split gives it clearer responsibilities or makes subsequent tasks easier to verify. Preserve public `@Injectable` facades. Treat long dictionaries and historical docs as review candidates.
 - **Component & Modal Deduplication:** Audit sibling components (e.g., create vs edit modals) for >50% structural duplication and consolidate shared form factories/field components while preserving wrapper selectors.
 - **i18n Parity & Hygiene:** Verify 100% `es`/`en` key and `{placeholder}` parity, prune dead unused i18n keys and unused preference fields, and eliminate any hardcoded UI strings or `aria-label` attributes outside `I18nService`.
 - **Verification Gate Caching:** Verify `scripts/verify-quiet.mjs` covers all directories, uses `--cache` for ESLint/Prettier, type-checks unit + spec projects, and emits minimal console output.
-- **Context Map Precision:** Audit `CONTEXT.md` Section 3 line pointers (`L1-XX`) against actual `wc -l` counts and remove stale or duplicated prose between `AGENTS.md`, `CONTEXT.md`, and `.agents/skills/`.
+- **Context Map Precision:** Verify the paths and symbols in `CONTEXT.md`, and check any line pointers in active task specs against the source. Keep policy in `AGENTS.md`, the source map in `CONTEXT.md`, and detailed procedures in skills.
 
 ### Pillar 2: Legal, Privacy, Security, CSP, ZIP & eBook/Zod Hardening
 
-- **`/about` & Transparency Parity:** Ensure `/about` accurately reflects **every** feature shipped up to the current version, strictly matching `src/index.html` CSP `connect-src` external APIs, distinguishing 100% local `IndexedDB`/`LocalStorage` storage (including binary eBooks & strict Offline Mode) from opt-in network calls (`credentials: 'omit'`, `referrerPolicy: 'no-referrer'`), hardware permissions, encryption/ZIP capabilities, MIT license, and third-party open-source attributions (e.g., `foliate-js`, `zxing-wasm`, metadata APIs).
+- **`/about` & Transparency Parity:** Check that `/about` accurately describes shipped features, local storage, Offline Mode, opt-in networking, hardware permissions, and backup capabilities. Compare its statements with the app, the external endpoints in `src/index.html`, the project's AGPL-3.0 `LICENSE`, and the third-party attributions.
 - **Zod v4 Strict CSP (`jitless`) & Schema Bounds (`*.schema.ts`):**
-  - Ensure `z.config({ jitless: true })` runs at startup in `src/main.ts` (and `src/test-setup.ts`) so Zod v4 never probes `new Function()` under a strict CSP without `'unsafe-eval'`.
+  - Verify both entry points using the Zod bootstrap check in Section 1.
   - Every `z.string()` MUST enforce explicit `.max(...)` character bounds (IDs $\le 128$, titles/names $\le 300\text{–}500$, notes $\le 5,000\text{–}20,000$, base64 covers $\le 500,000$, encrypted ciphertext aligned with `MAX_BACKUP_FILE_BYTES`, ISO timestamps $\le 64$).
   - Every `z.number()` MUST enforce realistic `.min(...)` and `.max(...)` bounds (pages $\le 100,000$, years $\le 2100$, binary size $\le 1\text{ GiB}$).
   - Every `z.array()` and `z.record()` (including external API schemas and legacy raw `Book[]` import paths) MUST enforce explicit collection caps (`MAX_BACKUP_RECORDS = 25_000`, API caps $\le 100$) to prevent memory exhaustion / DoS.
@@ -92,8 +96,8 @@ Every Periodic Hardening Sweep MUST evaluate the entire application (especially 
 - **Batch Mutations (1 Transaction + 1 Signal Emission):**
   - Audit all bulk operations (`DataHealthService.applyAllAutoFixes`, `EbookStorageService.cleanupOrphans`, `DataPortabilityService.restoreStagedEbooks` / `applyPreferences`, `SeriesService` bulk link/unlink). Never loop sequential `await storage.set()` or trigger $N$ intermediate Signal emissions; use single-transaction batch helpers (`putMany`, `deleteMany`, `replaceLibraryStores`).
 - **Cross-Domain Portability, Rollback & Factory Reset Matrix:**
-  - Check **every stateful domain store, preference key, and cache** (`books`, `readingLogs`, `seriesMetadata`, `ebookFiles`, `ebookMetadata`, `bookCovers`, `readingGoals`, `appPreferences`, `theme`/`accent`, `dockPosition`, `confirmSuppressions`, `coverColors`, `metadataSessionCache`, UI/reader flags).
-  - Verify Backup Export, Import (`Merge` & `Overwrite` with non-destructive binary rollback), Storage Quota Byte Breakdown, Orphan Cleanup on book delete/dedup, and Danger Zone Factory Reset synchronize **both** persistence and all in-memory Signals live without page reload.
+  - Inventory each app-owned store, preference, and cache from the storage schema and `CONTEXT.md`. Verify factory reset clears each applicable store and resets its in-memory state.
+  - For backup and restore, record included, optional, and excluded data per format. Check merge and overwrite rollback, the storage quota breakdown, and orphan cleanup without requiring a page reload.
 - **Bounded In-Memory & `ObjectURL` Caches:** Ensure every in-memory cache (`BookMetadataService`, `CoverColorService`, `CoverBlobService` `objectUrlCache`, `date-formatter.ts`) enforces an explicit LRU or max-entry cap **in RAM** (revoking evicted `ObjectURL`s safely) and defers reactive blob hydration via `queueMicrotask` to avoid synchronous template read spikes.
 
 ### Pillar 5: Runtime Algorithmic Efficiency, Reactivity Hygiene & Leak Prevention
@@ -112,7 +116,7 @@ Every Periodic Hardening Sweep MUST evaluate the entire application (especially 
   - Clean up every `setTimeout`/`setInterval`/event listener via `DestroyRef.onDestroy()` (including modal close transitions and blur handlers). Remove unused high-frequency timers.
   - Evict detached iframe/chapter `Document` cleanups on chapter navigation, avoid double style/layout effects, guard singleton async lifecycles with monotonic tokens, and defer `URL.revokeObjectURL()` (~1000ms) after `link.click()` for Safari/mobile download safety.
 
-### Pillar 6: Bundle Halving, Dependency Tree-Shaking, `@defer` & CSS Integrity
+### Pillar 6: Bundle Size, Dependency Tree-Shaking, `@defer` & CSS Integrity
 
 - **Dependency Tree-Shaking (`browser-stats.json`):**
   - Audit `main-*.js` inputs: ensure Zod imports tree-shake unused locales/JSON-schema processors, icon libraries emit pure SVG data via `<svg [lucideIcon]>` with cached `DocumentFragment` + `cloneNode(true)` mounts (and zero `CommonModule` imports in standalone components), and inactive i18n locales load lazily on switch.
@@ -140,7 +144,7 @@ Every Periodic Hardening Sweep MUST evaluate the entire application (especially 
   - Audit for any non-model/non-i18n `.ts` file missing a `.spec.ts` (target ~100% file coverage on schemas/services/utils).
   - Every hardened security guard (Zod `jitless`, ZIP bomb, eBook XSS, `offlineMode`, CSV Formula Injection, AES-GCM AAD), batch transaction, rollback fix, or Rule 11 fix MUST include a targeted unit spec and/or Playwright E2E regression test (including zero-CSP/console-error boot check and `/about` parity check).
   - **Opt-In Performance Benchmarks (On-Demand Only):** Maintain dedicated, strictly **opt-in** synthetic Vitest micro-benchmarks (5,000+ books / 15,000+ logs) and single-worker (`--workers=1`) Playwright browser stress tests (LCP/Long Tasks/CLS/JS Heap leak checks). NEVER include them in `npm run verify:quiet` or intermediate `Task X.Y` runs; execute them only on demand during Periodic Hardening sweeps or when explicitly recommended after high-impact data/UI phases.
-- **Full Tier-2 Sync & Anti-Regression Rules:** Bump version in `package.json` / `package-lock.json` (`AGENTS.md` Rule 10), distill any newly fixed easily-regressed pitfalls into `AGENTS.md` Section 6 (`AGENTS.md` Rule 12), update `CONTEXT.md` (with exact new line numbers), `docs/TASKS.md`, `docs/ROADMAP.md`, `docs/DESIGN_SYSTEM.md`, `README.md`, and `README.es.md`, and execute Autonomous Branch Hygiene (`AGENTS.md` Rule 5).
+- **Closeout & Anti-Regression Rules:** Apply [the project rules](../../../AGENTS.md#2-core-rules) for documentation, versioning, branch operations, and targeted regression coverage.
 
 ---
 
@@ -153,8 +157,8 @@ When the user asks to apply the periodic hardening process, determine whether th
 Use when 3+ feature phases have accumulated since the last hardening phase:
 
 1. Run the **Section 1 Low-Token Static Diagnostic Sweep** + `browser-stats.json` forensics + DevTools console audit first.
-2. Present a concise summary of findings grouped by the 8 Pillars and conduct a brief `/grill-me` interview in Spanish via `ask_question` to lock down architectural trade-offs.
-3. Generate `docs/tasks/phase-XX-<name>/index.md` and atomic `task-X.Y-*.md` specs ordered **Token-First** (i18n & Clean Architecture $\to$ Monolith Decomposition $\to$ Component Unification & DevTools Forms $\to$ Security/Zod/ZIP/XSS $\to$ IndexedDB ACID & Portability $\to$ $O(N)$ Runtime & Reader Hardening $\to$ Bundle Halving & `@defer` $\to$ UI/CSS/Rule 11/About/PWA $\to$ Regression E2E & Tier-2 Sync).
+2. Present the findings by pillar. Use the phase planning guidance in [CONTEXT.md](../../../CONTEXT.md#4-phase-planning) for unresolved architectural trade-offs.
+3. Write the phase index and atomic task specs in dependency and risk order. Schedule modularization early when it helps later tasks and define a measurable target for bundle work.
 4. Include exact `## Target Files & Line Pointers` in every `task-X.Y-*.md` file.
 
 ### Mode B: Immediate Post-Phase Hardening Sweep (Direct Execution)
@@ -163,4 +167,4 @@ Use when the user asks to directly audit and fix remaining rough edges right aft
 
 1. Run the **Section 1 Low-Token Static Diagnostic Sweep**.
 2. Group fixes into logical, atomic commits (`refactor`, `perf`, `fix`, `chore(security)`, `test`) following the 5-Step Iteration Loop (`Targeted Edit + Unit/Regression Spec` $\to$ `npm run verify:quiet` / `npm run test:e2e:quiet` $\to$ `Semantic Commit`).
-3. Keep `CONTEXT.md` line pointers and Tier-2 documentation synchronized.
+3. Follow the project documentation sync rules for the scope of the pass.

@@ -1,4 +1,4 @@
-# CONTEXT.md - Pawlum (Single Source of Truth)
+# CONTEXT.md - Pawlum Architecture & Source Map
 
 ## 1. Project Overview
 
@@ -17,7 +17,7 @@
 
 ## 3. Semantic Source Map
 
-Use targeted `StartLine`/`EndLine` reads; never scan `node_modules`, `dist`, or `playwright-report`.
+Use this map to find source files and read the ranges relevant to the task. Inspect generated artifacts or dependency metadata by path when needed.
 
 ```text
 src/
@@ -77,9 +77,8 @@ scripts/verify-quiet.mjs                       # Quiet cached verification gate
 scripts/capture-readme-screenshots.mjs         # Opt-in README screenshot generator
 ```
 
-## 4. Phase Planning & Hardening Protocol
+## 4. Phase Planning
 
-1. **Branch Hygiene:** Follow `.agents/skills/release-lifecycle/SKILL.md` before defining a new phase.
-2. **Interactive Discovery (`/grill-me` in Spanish):** Step-by-step `ask_question` interview with `(Recommended)` options.
-3. **Zero-Ambiguity Artifacts:** Write `docs/tasks/phase-XX-<name>/index.md` + atomic `task-X.Y-*.md` with mandatory `## Target Files & Line Pointers`. Apply Tier-2 sync (`TASKS.md`, `ROADMAP.md`, `README.md`, `README.es.md`, `CONTEXT.md`).
-4. **Hardening Sweeps:** On request or after several feature phases, load `.agents/skills/periodic-project-hardening/SKILL.md`.
+1. **Discovery:** For a `/grill-me` interview, ask questions in Spanish using the current client's question mechanism and identify the recommended option when there is a trade-off.
+2. **Specifications:** Write the phase index and atomic task files under `docs/tasks/`. Give each task a `## Target Files & Line Pointers` section with the relevant files or symbols, the expected behavior, and verification criteria.
+3. **Closeout:** Follow [the project rules](AGENTS.md#2-core-rules) for task checkoffs, phase documentation, versioning, and integration.
