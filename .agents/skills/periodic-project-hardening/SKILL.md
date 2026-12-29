@@ -106,7 +106,7 @@ Every Periodic Hardening Sweep MUST evaluate the entire application (especially 
 - **Single-Pass $O(N)$ Engines, Fast-Paths & Large-Scale Rendering:**
   - Decouple expensive all-time `computed()` datasets from fast-changing filter/period signals (e.g., `baseHybridData` vs `periodDataset`; `booksSearchIndex` + shared `secondaryFilteredBooks` with an **empty-criteria fast-path** returning `books()` directly; `logMetrics` vs `bookMetrics`).
   - Collapse chained `.filter().map().reduce()` multi-pass scans into single-pass `for` loops, hoist string normalization outside loops (including `CommandPalette` item indexing), debounce interactive search inputs, and avoid UTC vs local date mismatches.
-  - Apply progressive windowing + CSS `content-visibility: auto` (`contain-intrinsic-size`) across **all** large galleries (`/books`, `/series`) so 5,000+ items avoid layout/paint bottlenecks.
+  - Apply progressive windowing and paint containment to large galleries. Keep real layout sizes for catalog rows and saga cards, suspend hover and ambient motion without disrupting hit testing, and defer cover tint sampling and writes until scroll idle.
   - Offload heavy CPU pipelines (`.ZIP` compression/decompression, PBKDF2/AES-GCM crypto, massive CSV/JSON parsing) to Web Workers (with safe fallback) to eliminate main-thread freezes on large libraries.
   - Gate and debounce expensive derived maintenance tasks (e.g., `computeStorageBreakdown` only when visible, without stringifying multi-MB base64 covers).
 - **Structural Signal Equality (`equal`) & Effect Discipline:**

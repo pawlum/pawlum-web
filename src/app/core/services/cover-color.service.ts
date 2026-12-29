@@ -1,9 +1,18 @@
-import { Injectable, PLATFORM_ID, WritableSignal, inject, signal } from '@angular/core';
+import {
+  DestroyRef,
+  Injectable,
+  PLATFORM_ID,
+  WritableSignal,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import '../zod-config';
 import * as z from 'zod';
 import { AppPreferencesService } from './app-preferences.service';
 import { CoverBlobService } from './cover-blob.service';
+import { ScrollActivityService } from './scroll-activity.service';
 import { extractIdbCoverBookId, isIdbCoverUrl } from '../utils/cover-blob.utils';
 
 export interface CoverTintBookInput {
@@ -56,20 +65,37 @@ export class CoverColorService {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly preferences = inject(AppPreferencesService);
   private readonly coverBlob = inject(CoverBlobService);
+  private readonly scrollActivity = inject(ScrollActivityService);
   private readonly cache = new Map<string, string>();
   private readonly entrySignals = new Map<string, WritableSignal<string>>();
   private readonly pendingKeys = new Set<string>();
   private readonly resolvedKeys = new Set<string>();
   private readonly queue: ExtractionJob[] = [];
-  private activeExtractions = 0;
-  private drainScheduled = false;
+  private readonly activeExtractions = new Set<ExtractionJob>();
+  private readonly readyExtractions = new Map<ExtractionJob, HTMLImageElement | null>();
   private idleHandle: number | ReturnType<typeof setTimeout> | null = null;
   private persistTimer: ReturnType<typeof setTimeout> | null = null;
   private persistIdleHandle: number | null = null;
+  private persistDeferred = false;
   private sampleCanvas: HTMLCanvasElement | null = null;
 
   constructor() {
     this.hydrateFromStorage();
+    effect(() => {
+      if (!this.scrollActivity.isScrolling()) {
+        this.scheduleDrain();
+        if (this.persistDeferred) {
+          this.schedulePersist();
+        }
+      }
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.cancelScheduledDrain();
+      this.cancelScheduledPersist();
+      this.queue.length = 0;
+      this.activeExtractions.clear();
+      this.readyExtractions.clear();
+    });
   }
 
   /**
@@ -170,22 +196,12 @@ export class CoverColorService {
    * Clears in-memory and persisted tint caches (primarily for testing or reset).
    */
   clearCache(): void {
-    if (this.persistTimer !== null) {
-      clearTimeout(this.persistTimer);
-      this.persistTimer = null;
-    }
+    this.cancelScheduledPersist();
+    this.persistDeferred = false;
     this.cancelScheduledDrain();
     this.queue.length = 0;
-    this.activeExtractions = 0;
-    this.drainScheduled = false;
-    if (this.persistTimer !== null) {
-      clearTimeout(this.persistTimer);
-      this.persistTimer = null;
-    }
-    if (this.persistIdleHandle !== null && typeof cancelIdleCallback === 'function') {
-      cancelIdleCallback(this.persistIdleHandle);
-      this.persistIdleHandle = null;
-    }
+    this.activeExtractions.clear();
+    this.readyExtractions.clear();
     this.cache.clear();
     this.entrySignals.clear();
     this.pendingKeys.clear();
@@ -230,21 +246,21 @@ export class CoverColorService {
 
   private scheduleDrain(): void {
     if (
-      this.drainScheduled ||
-      this.queue.length === 0 ||
-      this.activeExtractions >= MAX_CONCURRENT_EXTRACTIONS
+      this.idleHandle !== null ||
+      this.scrollActivity.isScrolling() ||
+      (this.readyExtractions.size === 0 &&
+        (this.queue.length === 0 || this.activeExtractions.size >= MAX_CONCURRENT_EXTRACTIONS))
     ) {
       return;
     }
 
-    this.drainScheduled = true;
     if (typeof requestIdleCallback === 'function') {
       this.idleHandle = requestIdleCallback(
         () => {
           this.idleHandle = null;
           this.drainQueue();
         },
-        { timeout: 500 }
+        { timeout: 1500 }
       );
     } else {
       this.idleHandle = setTimeout(() => {
@@ -265,37 +281,50 @@ export class CoverColorService {
   }
 
   private drainQueue(): void {
-    this.drainScheduled = false;
-    while (this.activeExtractions < MAX_CONCURRENT_EXTRACTIONS && this.queue.length > 0) {
+    if (this.scrollActivity.isScrolling()) {
+      return;
+    }
+    for (const [job, image] of this.readyExtractions) {
+      this.finishExtraction(job, image);
+    }
+    this.readyExtractions.clear();
+    while (this.activeExtractions.size < MAX_CONCURRENT_EXTRACTIONS && this.queue.length > 0) {
       const job = this.queue.shift()!;
-      this.activeExtractions += 1;
-      void this.extractAndCache(job.cacheKey, job.coverUrl, job.fallback);
+      this.activeExtractions.add(job);
+      void this.prepareExtraction(job);
     }
   }
 
-  private async extractAndCache(
-    cacheKey: string,
-    coverUrl: string,
-    fallback: string
-  ): Promise<void> {
+  private async prepareExtraction(job: ExtractionJob): Promise<void> {
+    let image: HTMLImageElement | null = null;
     try {
-      let targetUrl = coverUrl;
-      if (isIdbCoverUrl(coverUrl)) {
-        const targetBookId = extractIdbCoverBookId(coverUrl);
+      let targetUrl = job.coverUrl;
+      if (isIdbCoverUrl(targetUrl)) {
+        const targetBookId = extractIdbCoverBookId(targetUrl);
         targetUrl = targetBookId ? await this.coverBlob.getObjectUrl(targetBookId) : '';
       }
-      const extracted = targetUrl ? await this.extractDominantHue(targetUrl) : null;
-      this.setCacheEntry(cacheKey, extracted ?? fallback);
-    } catch {
-      this.setCacheEntry(cacheKey, fallback);
-    } finally {
-      this.pendingKeys.delete(cacheKey);
-      this.resolvedKeys.add(cacheKey);
-      this.activeExtractions = Math.max(0, this.activeExtractions - 1);
-      if (this.queue.length > 0) {
-        this.scheduleDrain();
+      if (targetUrl && this.activeExtractions.has(job)) {
+        image = await this.loadImage(targetUrl);
       }
+    } catch {
+      // Unavailable covers keep the fallback tint.
     }
+    if (!this.activeExtractions.has(job)) {
+      return;
+    }
+    if (this.scrollActivity.isScrolling()) {
+      this.readyExtractions.set(job, image);
+      return;
+    }
+    this.finishExtraction(job, image);
+    this.scheduleDrain();
+  }
+
+  private finishExtraction(job: ExtractionJob, image: HTMLImageElement | null): void {
+    const color = image ? this.sampleImage(image) : null;
+    this.setCacheEntry(job.cacheKey, color ?? job.fallback);
+    this.pendingKeys.delete(job.cacheKey);
+    this.activeExtractions.delete(job);
   }
 
   private getSampleCanvas(): HTMLCanvasElement | null {
@@ -308,7 +337,7 @@ export class CoverColorService {
     return this.sampleCanvas;
   }
 
-  private extractDominantHue(coverUrl: string): Promise<string | null> {
+  private loadImage(coverUrl: string): Promise<HTMLImageElement | null> {
     return new Promise((resolve) => {
       if (!this.isBrowser || typeof Image === 'undefined') {
         resolve(null);
@@ -327,7 +356,7 @@ export class CoverColorService {
       }
 
       let settled = false;
-      const finish = (value: string | null): void => {
+      const finish = (value: HTMLImageElement | null): void => {
         if (settled) return;
         settled = true;
         clearTimeout(timeoutId);
@@ -341,28 +370,26 @@ export class CoverColorService {
         finish(null);
       }, EXTRACTION_TIMEOUT_MS);
 
-      img.onload = () => {
-        try {
-          const canvas = this.getSampleCanvas();
-          const ctx = canvas?.getContext('2d', { willReadFrequently: true });
-          if (!ctx) {
-            finish(null);
-            return;
-          }
-
-          ctx.clearRect?.(0, 0, CANVAS_SAMPLE_SIZE, CANVAS_SAMPLE_SIZE);
-          ctx.drawImage(img, 0, 0, CANVAS_SAMPLE_SIZE, CANVAS_SAMPLE_SIZE);
-          const { data } = ctx.getImageData(0, 0, CANVAS_SAMPLE_SIZE, CANVAS_SAMPLE_SIZE);
-          finish(this.computeMutedHexFromPixels(data));
-        } catch {
-          // CORS-tainted canvas or unsupported context falls back cleanly.
-          finish(null);
-        }
-      };
-
+      img.onload = () => finish(img);
       img.onerror = () => finish(null);
       img.src = trimmedUrl;
     });
+  }
+
+  private sampleImage(image: HTMLImageElement): string | null {
+    try {
+      const ctx = this.getSampleCanvas()?.getContext('2d', { willReadFrequently: true });
+      if (!ctx) {
+        return null;
+      }
+      ctx.clearRect?.(0, 0, CANVAS_SAMPLE_SIZE, CANVAS_SAMPLE_SIZE);
+      ctx.drawImage(image, 0, 0, CANVAS_SAMPLE_SIZE, CANVAS_SAMPLE_SIZE);
+      const { data } = ctx.getImageData(0, 0, CANVAS_SAMPLE_SIZE, CANVAS_SAMPLE_SIZE);
+      return this.computeMutedHexFromPixels(data);
+    } catch {
+      // CORS-tainted canvas or unsupported context falls back cleanly.
+      return null;
+    }
   }
 
   private computeMutedHexFromPixels(pixels: Uint8ClampedArray): string | null {
@@ -528,13 +555,8 @@ export class CoverColorService {
 
   private schedulePersist(): void {
     if (!this.isBrowser) return;
-    if (this.persistTimer !== null) {
-      clearTimeout(this.persistTimer);
-    }
-    if (this.persistIdleHandle !== null && typeof cancelIdleCallback === 'function') {
-      cancelIdleCallback(this.persistIdleHandle);
-      this.persistIdleHandle = null;
-    }
+    this.persistDeferred = false;
+    this.cancelScheduledPersist();
     this.persistTimer = setTimeout(() => {
       this.persistTimer = null;
       if (typeof requestIdleCallback === 'function') {
@@ -546,6 +568,17 @@ export class CoverColorService {
         this.persistToStorage();
       }
     }, PERSIST_DEBOUNCE_MS);
+  }
+
+  private cancelScheduledPersist(): void {
+    if (this.persistTimer !== null) {
+      clearTimeout(this.persistTimer);
+      this.persistTimer = null;
+    }
+    if (this.persistIdleHandle !== null && typeof cancelIdleCallback === 'function') {
+      cancelIdleCallback(this.persistIdleHandle);
+      this.persistIdleHandle = null;
+    }
   }
 
   getCachedKeys(): string[] {
@@ -572,6 +605,11 @@ export class CoverColorService {
 
   private persistToStorage(): void {
     if (!this.isBrowser) return;
+    if (this.scrollActivity.isScrolling()) {
+      this.persistDeferred = true;
+      return;
+    }
+    this.persistDeferred = false;
     try {
       const entries = Array.from(this.cache.entries()).slice(-MAX_PERSISTED_ENTRIES);
       localStorage.setItem(COVER_TINT_STORAGE_KEY, JSON.stringify(entries));

@@ -117,11 +117,11 @@ describe('BookGridCardComponent', () => {
     expect(host.lastDeleteBookId).toBe('book-1');
   });
 
-  it('should use @container on the action bar and container-query label visibility without clipping', () => {
+  it('keeps quick actions shrinkable without creating a card-level query container', () => {
     const actionsRow = fixture.debugElement.query(
       By.css('[data-testid="grid-card-quick-actions"]')
     );
-    expect(actionsRow.nativeElement.classList.contains('@container')).toBe(true);
+    expect(actionsRow.nativeElement.classList.contains('@container')).toBe(false);
     expect(actionsRow.nativeElement.classList.contains('min-w-0')).toBe(true);
 
     const logButton = fixture.debugElement.query(
@@ -136,7 +136,7 @@ describe('BookGridCardComponent', () => {
     expect(labelSpan).toBeTruthy();
     expect(labelSpan.nativeElement.classList.contains('hidden')).toBe(true);
     expect(labelSpan.nativeElement.classList.contains('truncate')).toBe(true);
-    expect(labelSpan.nativeElement.classList.contains('@[205px]:inline')).toBe(true);
+    expect(labelSpan.nativeElement.classList.contains('grid-card-log-label')).toBe(true);
   });
 
   it('should hide quick actions and progress bar when disabled in AppPreferencesService', () => {

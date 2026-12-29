@@ -401,8 +401,48 @@ test.describe('Catalog Filtering, Omni-Search & View Modes', () => {
       document.documentElement.setAttribute('data-reduced-motion', 'reduce');
     });
     await article.hover();
-    const reducedTransform = await article.evaluate((el) => getComputedStyle(el).transform);
-    expect(reducedTransform).toBe('none');
+    await expect(article).toHaveCSS('translate', 'none');
+
+    await page.evaluate(() => {
+      document.documentElement.removeAttribute('data-reduced-motion');
+    });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(article).toHaveCSS('translate', 'none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect(article).toHaveCSS('translate', '0px -2px');
+  });
+
+  test('suspends hover lift during scrolling and lets the first native click open a book', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'Vista de cuadrícula' }).click();
+    const cover = page.locator('app-book-grid-card article [role="button"]').first();
+    const card = page.locator('app-book-grid-card article').first();
+    const sleepingFamiliar = page.locator('app-reading-familiar .familiar-sleep-z:visible');
+    await cover.hover();
+    await expect(card).toHaveCSS('translate', '0px -4px');
+    await expect(sleepingFamiliar).toHaveCSS('animation-play-state', 'running');
+    const clickPosition = await cover.boundingBox();
+    if (!clickPosition) throw new Error('Book cover must be visible');
+
+    // Keep the scrolling interval open long enough to make assertions and send a native click.
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('scroll'));
+      window.dispatchEvent(new Event('scroll'));
+      const interval = window.setInterval(() => window.dispatchEvent(new Event('scroll')), 40);
+      window.addEventListener('pointerdown', () => window.clearInterval(interval), { once: true });
+    });
+
+    await expect(page.locator('html')).toHaveClass(/pawlum-scrolling/);
+    await expect(card).toHaveCSS('translate', 'none');
+    await expect(sleepingFamiliar).toHaveCSS('animation-play-state', 'paused');
+    await page.mouse.click(
+      clickPosition.x + clickPosition.width / 2,
+      clickPosition.y + clickPosition.height / 2
+    );
+    await expect(page.locator('html')).not.toHaveClass(/pawlum-scrolling/);
+    await expect(page.locator('app-book-detail-modal').getByRole('dialog')).toBeVisible();
+    await expect(sleepingFamiliar).toHaveCSS('animation-play-state', 'running');
   });
 
   test('should support smart genre expansion, missing cover, publication/reading year, and publisher filters with 1-click chip removal', async ({

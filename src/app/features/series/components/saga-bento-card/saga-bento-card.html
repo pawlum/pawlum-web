@@ -7,7 +7,7 @@
   (click)="onCardClick()"
   (keydown)="onCardKeydown($event)"
   [attr.aria-label]="i18n.t().series.card.openDetailsAria + ': ' + saga().name"
-  class="group book-tint-card card-lift flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-xs hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:hover:translate-y-0"
+  class="group book-tint-card catalog-hover-card card-lift flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-xs focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:shadow-md catalog-motion:catalog-idle:hover:-translate-y-0.5"
 >
   @if (viewMode() === 'showcase') {
     <!-- SHOWCASE: Atmospheric Cover Stage + Fanned Stack + Physical Shelf Ledge -->
@@ -119,7 +119,7 @@
     <div class="flex min-w-0 flex-1 flex-col justify-between gap-4 p-4 sm:p-5">
       <div class="min-w-0">
         <h2
-          class="line-clamp-2 font-editorial text-lg leading-snug font-bold break-words text-ink transition-colors group-hover:text-accent"
+          class="line-clamp-2 font-editorial text-lg leading-snug font-bold break-words text-ink transition-colors catalog-idle:group-hover:text-accent"
         >
           {{ saga().name }}
         </h2>
@@ -188,7 +188,7 @@
           <button
             type="button"
             (click)="onContinueClick($event, nextBook)"
-            class="mt-1 inline-flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl bg-accent px-3.5 py-2 text-left text-xs font-semibold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none sm:text-sm"
+            class="mt-1 inline-flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl bg-accent px-3.5 py-2 text-left text-xs font-semibold text-white shadow-xs transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none sm:text-sm catalog-idle:hover:bg-accent-hover"
           >
             <span class="min-w-0 truncate">{{ nextBookCtaLabel() }}</span>
             <svg [lucideIcon]="Play" size="15" stroke-width="2.4" class="shrink-0"></svg>
@@ -247,7 +247,7 @@
                   ? 'z-10 translate-x-0 rotate-0'
                   : 'z-0 translate-x-3 translate-y-1 rotate-3 opacity-90'
               "
-              class="book-cover-frame absolute top-0 left-0 h-24 w-16 overflow-hidden rounded-lg border border-subtle bg-surface-subtle transition-transform hover:scale-105 focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:hover:scale-100"
+              class="book-cover-frame absolute top-0 left-0 h-24 w-16 overflow-hidden rounded-lg border border-subtle bg-surface-subtle transition-transform focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-motion:catalog-idle:hover:scale-105"
             >
               @if (book.coverUrl | resolveCover: book.id; as resolvedCover) {
                 <img
@@ -282,7 +282,7 @@
         <!-- Title, Author & Volume/Missing Pills -->
         <div class="min-w-0 flex-1">
           <h2
-            class="line-clamp-2 font-editorial text-base leading-snug font-bold break-words text-ink transition-colors group-hover:text-accent"
+            class="line-clamp-2 font-editorial text-base leading-snug font-bold break-words text-ink transition-colors catalog-idle:group-hover:text-accent"
           >
             {{ saga().name }}
           </h2>
@@ -340,7 +340,7 @@
           <button
             type="button"
             (click)="onContinueClick($event, nextBook)"
-            class="mt-0.5 inline-flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl bg-accent px-3 py-2 text-left text-xs font-semibold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            class="mt-0.5 inline-flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl bg-accent px-3 py-2 text-left text-xs font-semibold text-white shadow-xs transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:bg-accent-hover"
           >
             <span class="min-w-0 truncate">{{ nextBookCtaLabel() }}</span>
             <svg [lucideIcon]="Play" size="14" stroke-width="2.4" class="shrink-0"></svg>

@@ -3,7 +3,7 @@
   [attr.data-book-tint-active]="bookTint() ? 'true' : null"
   [class.ring-2]="selectionMode() && isSelected()"
   [class.ring-accent]="selectionMode() && isSelected()"
-  class="group book-tint-card card-lift relative flex h-full min-w-0 flex-col justify-between rounded-2xl border p-2.5 shadow-2xs hover:-translate-y-1 sm:p-3"
+  class="group book-tint-card catalog-hover-card card-lift relative flex h-full min-w-0 flex-col justify-between rounded-2xl border p-2.5 shadow-2xs sm:p-3 catalog-motion:catalog-idle:hover:-translate-y-1"
 >
   <div class="min-w-0">
     <!-- Cover Wrapper with Badges & Base Progress Bar -->
@@ -30,7 +30,7 @@
           [alt]="book().title"
           loading="lazy"
           decoding="async"
-          class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          class="h-full w-full object-cover transition-transform duration-300 catalog-motion:catalog-idle:group-hover:scale-105"
         />
       } @else {
         <div
@@ -110,7 +110,7 @@
         <button
           type="button"
           (click)="onPrimaryClick($event)"
-          class="line-clamp-2 block max-w-full rounded text-left transition-colors hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          class="line-clamp-2 block max-w-full rounded text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:text-accent"
           [attr.aria-label]="
             (selectionMode()
               ? isSelected()
@@ -128,7 +128,7 @@
 
       <button
         type="button"
-        class="mt-0.5 block max-w-full cursor-pointer truncate rounded text-left text-xs text-ink-secondary transition-colors hover:text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        class="mt-0.5 block max-w-full cursor-pointer truncate rounded text-left text-xs text-ink-secondary transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:text-accent catalog-idle:hover:underline"
         [title]="book().author"
         [attr.aria-label]="
           i18n.t().explore.authorModal.openAuthorAria.replace('{author}', book().author)
@@ -188,26 +188,26 @@
   @if (appPreferences.showCardQuickActions()) {
     <div
       data-testid="grid-card-quick-actions"
-      class="@container mt-2.5 flex min-w-0 items-center justify-between gap-1 border-t border-subtle pt-2 @[165px]:gap-1.5"
+      class="grid-card-actions mt-2.5 flex min-w-0 items-center justify-between border-t border-subtle pt-2"
     >
       <button
         type="button"
         (click)="logReading.emit(book().id)"
-        class="inline-flex h-7 max-w-fit min-w-[26px] flex-1 items-center justify-center gap-1 overflow-hidden rounded-lg bg-accent-soft px-1.5 py-1 text-xs font-medium whitespace-nowrap text-accent-soft-text transition-colors hover:brightness-95 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none @[140px]:min-w-7 @[165px]:h-8 @[165px]:min-w-8 @[165px]:px-2"
+        class="grid-card-log inline-flex max-w-fit flex-1 items-center justify-center gap-1 overflow-hidden rounded-lg bg-accent-soft py-1 text-xs font-medium whitespace-nowrap text-accent-soft-text transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:brightness-95"
         [attr.aria-label]="i18n.t().books.logReadingAria + ' ' + book().title"
         [title]="i18n.t().books.logAction"
       >
         <svg [lucideIcon]="Plus" size="13" stroke-width="2.5" class="shrink-0"></svg>
-        <span class="hidden truncate @[205px]:inline">{{ i18n.t().books.logAction }}</span>
+        <span class="grid-card-log-label hidden truncate">{{ i18n.t().books.logAction }}</span>
       </button>
 
-      <div class="flex shrink-0 items-center gap-0.5 @[165px]:gap-1">
+      <div class="grid-card-secondary-actions flex min-w-0 items-center">
         @if (book().ebook) {
           <button
             type="button"
             data-testid="grid-read-ebook-btn"
             (click)="readBook.emit(book().id)"
-            class="inline-flex h-7 w-[26px] shrink-0 items-center justify-center rounded-lg text-accent transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none @[140px]:w-7 @[165px]:h-8 @[165px]:w-8"
+            class="grid-card-action inline-flex min-w-0 items-center justify-center rounded-lg text-accent transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:bg-accent-soft"
             [attr.aria-label]="i18n.t().reader.readNowAria + ': ' + book().title"
             [title]="i18n.t().reader.readNowAction"
           >
@@ -218,7 +218,7 @@
         <button
           type="button"
           (click)="viewDetails.emit(book().id)"
-          class="inline-flex h-7 w-[26px] shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none @[140px]:w-7 @[165px]:h-8 @[165px]:w-8"
+          class="grid-card-action inline-flex min-w-0 items-center justify-center rounded-lg text-ink-muted transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:bg-surface-subtle catalog-idle:hover:text-accent"
           [attr.aria-label]="i18n.t().books.viewDetails + ': ' + book().title"
           [title]="i18n.t().books.viewDetails"
         >
@@ -228,7 +228,7 @@
         <button
           type="button"
           (click)="editBook.emit(book().id)"
-          class="inline-flex h-7 w-[26px] shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none @[140px]:w-7 @[165px]:h-8 @[165px]:w-8"
+          class="grid-card-action inline-flex min-w-0 items-center justify-center rounded-lg text-ink-muted transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:bg-surface-subtle catalog-idle:hover:text-ink"
           [attr.aria-label]="i18n.t().books.edit + ' ' + book().title"
           [title]="i18n.t().books.edit"
         >
@@ -238,7 +238,7 @@
         <button
           type="button"
           (click)="deleteBook.emit(book().id)"
-          class="inline-flex h-7 w-[26px] shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none @[140px]:w-7 @[165px]:h-8 @[165px]:w-8 dark:hover:bg-rose-950/30 dark:hover:text-rose-400"
+          class="grid-card-action inline-flex min-w-0 items-center justify-center rounded-lg text-ink-muted transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:bg-rose-50 catalog-idle:hover:text-rose-600 dark:catalog-idle:hover:bg-rose-950/30 dark:catalog-idle:hover:text-rose-400"
           [attr.aria-label]="i18n.t().books.delete + ' ' + book().title"
           [title]="i18n.t().books.delete"
         >

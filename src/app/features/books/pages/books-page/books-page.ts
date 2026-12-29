@@ -65,7 +65,7 @@ import {
 } from '../../utils/books-shelf-filter.utils';
 
 export const INITIAL_VISIBLE_BOOKS = 36;
-export const VISIBLE_BOOKS_STEP = 36;
+export const VISIBLE_BOOKS_STEP = 24;
 
 @Component({
   selector: 'app-books-page',
@@ -190,6 +190,8 @@ export class BooksPage {
     let sentinelObserver: IntersectionObserver | null = null;
     this.destroyRef.onDestroy(() => sentinelObserver?.disconnect());
     effect(() => {
+      // Reobserve after each batch in case the sentinel is still inside the prefetch margin.
+      this.visibleLimit();
       sentinelObserver?.disconnect();
       sentinelObserver = attachCatalogSentinelObserver(
         this.catalogSentinel()?.nativeElement ?? null,

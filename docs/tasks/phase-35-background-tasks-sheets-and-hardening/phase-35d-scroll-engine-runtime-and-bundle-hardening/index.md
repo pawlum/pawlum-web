@@ -22,7 +22,7 @@
 
 ## Atomic Task Checklist
 
-- [ ] **[Task 35D.1](task-35d.1-scroll-engine-60fps-books-and-series.md)** — 60 FPS Scroll Engine (`ScrollActivityService`, scroll-only hover & ambient animation pause, `contain: layout style paint`, remove per-card `@container`, `CoverColorService` scroll pause, progressive batch tuning for `/books` & `/series`).
+- [x] **[Task 35D.1](task-35d.1-scroll-engine-60fps-books-and-series.md)** — 60 FPS Scroll Engine (`ScrollActivityService`, scroll-only hover & ambient animation pause, `contain: layout style paint`, remove per-card `@container`, `CoverColorService` scroll pause, progressive batch tuning for `/books` & `/series`).
 - [ ] **[Task 35D.2](task-35d.2-bundle-halving-and-route-lazy-i18n.md)** — Initial Bundle Reduction (`< 850 kB`, 0 warnings): remove `CommonModule`, lazy-load `SETTINGS_SEARCH_ENTRIES` in `CommandPaletteDataService`, split 4 co-exported `EN_*` files, and implement route-scoped lazy ES/EN i18n domains (`settings`, `analytics`, `reader`, `explore`, `series`).
 - [ ] **[Task 35D.3](task-35d.3-css-modularization-and-collator-hygiene.md)** — Modularize `src/styles.css` (`687` → `< 80` lines), purge dead `books-page.css` rules, audit Tailwind CSS size & `angular.json` budgets, and replace all 10 runtime `.localeCompare()` call sites with memoized `Intl.Collator` / ISO comparisons.
 - [ ] **[Task 35D.4](task-35d.4-security-zod-reset-settings-and-about-sync.md)** — Harden 3 Zod schema bounds, fix `executeFactoryReset()` audiobook & background-task cleanup, register/align all 10 mismatched `data-setting-id` search entries, update `/about` (`es` + `en`) to full `v3.6.0` parity, and align PWA `theme-color` & manifest description.

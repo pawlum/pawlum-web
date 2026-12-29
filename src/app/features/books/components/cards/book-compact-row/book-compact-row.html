@@ -2,7 +2,7 @@
   [style.--book-tint]="bookTint()"
   [attr.data-book-tint-active]="bookTint() ? 'true' : null"
   [class.bg-accent-soft/40]="selectionMode() && isSelected()"
-  class="group book-tint-row flex items-center justify-between gap-3 px-3 py-2.5 sm:px-4 sm:py-3"
+  class="group book-tint-row catalog-hover-card flex items-center justify-between gap-3 px-3 py-2.5 sm:px-4 sm:py-3"
 >
   <!-- Left: Checkbox (when selecting) + Thumbnail + Title & Author -->
   <div class="flex min-w-0 flex-1 items-center gap-3">
@@ -39,7 +39,7 @@
     <button
       type="button"
       (click)="onPrimaryClick($event)"
-      class="book-cover-frame aspect-[2/3] w-9 shrink-0 overflow-hidden rounded-md border border-subtle bg-surface-subtle transition-transform duration-200 group-hover:scale-[1.03] focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:w-10"
+      class="book-cover-frame aspect-[2/3] w-9 shrink-0 overflow-hidden rounded-md border border-subtle bg-surface-subtle transition-transform duration-200 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:w-10 catalog-motion:catalog-idle:group-hover:scale-[1.03]"
       [attr.aria-label]="i18n.t().books.viewDetails + ': ' + book().title"
       [title]="i18n.t().books.viewDetails + ': ' + book().title"
     >
@@ -68,7 +68,7 @@
           <button
             type="button"
             (click)="onPrimaryClick($event)"
-            class="truncate text-left text-xs font-semibold text-ink transition-colors hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:text-sm"
+            class="truncate text-left text-xs font-semibold text-ink transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:text-sm catalog-idle:hover:text-accent"
             [title]="book().title"
           >
             {{ book().title }}
@@ -89,7 +89,7 @@
       >
         <button
           type="button"
-          class="min-w-0 cursor-pointer truncate rounded text-left transition-colors hover:text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          class="min-w-0 cursor-pointer truncate rounded text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:text-accent catalog-idle:hover:underline"
           [title]="book().author"
           [attr.aria-label]="
             i18n.t().explore.authorModal.openAuthorAria.replace('{author}', book().author)
@@ -178,7 +178,7 @@
           type="button"
           data-testid="compact-read-ebook-btn"
           (click)="readBook.emit(book().id)"
-          class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-accent transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-accent transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:bg-accent-soft"
           [attr.aria-label]="i18n.t().reader.readNowAria + ': ' + book().title"
           [title]="i18n.t().reader.readNowAction"
         >
@@ -189,7 +189,7 @@
       <button
         type="button"
         (click)="logReading.emit(book().id)"
-        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-accent transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-accent transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:bg-accent-soft"
         [attr.aria-label]="i18n.t().books.logReadingAria + ' ' + book().title"
         [title]="i18n.t().books.logAction"
       >
@@ -199,7 +199,7 @@
       <button
         type="button"
         (click)="viewDetails.emit(book().id)"
-        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:bg-surface-subtle catalog-idle:hover:text-accent"
         [attr.aria-label]="i18n.t().books.viewDetails + ': ' + book().title"
         [title]="i18n.t().books.viewDetails"
       >
@@ -209,7 +209,7 @@
       <button
         type="button"
         (click)="editBook.emit(book().id)"
-        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:bg-surface-subtle catalog-idle:hover:text-ink"
         [attr.aria-label]="i18n.t().books.edit + ' ' + book().title"
         [title]="i18n.t().books.edit"
       >
@@ -219,7 +219,7 @@
       <button
         type="button"
         (click)="deleteBook.emit(book().id)"
-        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none dark:hover:bg-rose-950/30 dark:hover:text-rose-400"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:bg-rose-50 catalog-idle:hover:text-rose-600 dark:catalog-idle:hover:bg-rose-950/30 dark:catalog-idle:hover:text-rose-400"
         [attr.aria-label]="i18n.t().books.delete + ' ' + book().title"
         [title]="i18n.t().books.delete"
       >

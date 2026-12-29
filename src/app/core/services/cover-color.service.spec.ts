@@ -1,15 +1,20 @@
-import { computed } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CoverColorService } from './cover-color.service';
 import { AppPreferencesService } from './app-preferences.service';
+import { ScrollActivityService } from './scroll-activity.service';
 
 describe('CoverColorService', () => {
   let service: CoverColorService;
+  const isScrolling = signal(false);
 
   beforeEach(() => {
     localStorage.clear();
-    TestBed.configureTestingModule({});
+    isScrolling.set(false);
+    TestBed.configureTestingModule({
+      providers: [{ provide: ScrollActivityService, useValue: { isScrolling } }],
+    });
     service = TestBed.inject(CoverColorService);
   });
 
@@ -115,6 +120,52 @@ describe('CoverColorService', () => {
     const persisted = localStorage.getItem('bookstack_cover_tints_v1');
     expect(persisted).toContain('book-canvas');
     expect(persisted).toContain(cachedTint);
+  });
+
+  it('defers queued extraction and loaded image sampling until scrolling stops', async () => {
+    vi.useFakeTimers();
+    const mockImage = { src: '', onload: null as (() => void) | null };
+    const createImage = vi.spyOn(globalThis, 'Image').mockImplementation(function () {
+      return mockImage as unknown as HTMLImageElement;
+    });
+    const drawImage = vi.fn();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage,
+      getImageData: () => ({ data: new Uint8ClampedArray([200, 60, 50, 255]) }),
+    } as unknown as CanvasRenderingContext2D);
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+
+    isScrolling.set(true);
+    service.getTint({ id: 'scroll-cover', title: 'Scrolling', coverUrl: '/cover.webp' });
+    await vi.advanceTimersByTimeAsync(1600);
+    expect(createImage).not.toHaveBeenCalled();
+
+    isScrolling.set(false);
+    TestBed.tick();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(createImage).toHaveBeenCalledTimes(1);
+
+    isScrolling.set(true);
+    mockImage.onload?.();
+    await vi.advanceTimersByTimeAsync(1600);
+    expect(drawImage).not.toHaveBeenCalled();
+
+    isScrolling.set(false);
+    TestBed.tick();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(drawImage).toHaveBeenCalledTimes(1);
+
+    isScrolling.set(true);
+    await vi.advanceTimersByTimeAsync(600);
+    expect(setItem).not.toHaveBeenCalledWith('bookstack_cover_tints_v1', expect.any(String));
+
+    isScrolling.set(false);
+    TestBed.tick();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(setItem).toHaveBeenCalledWith(
+      'bookstack_cover_tints_v1',
+      expect.stringContaining('scroll-cover')
+    );
   });
 
   it('falls back gracefully when canvas pixel access throws a CORS SecurityError', async () => {

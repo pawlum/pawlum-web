@@ -32,8 +32,8 @@ import { SeriesToolbarComponent } from '../../components/series-toolbar/series-t
 import { SagaAggregation } from '@domain/series/models/series.model';
 import { SeriesService } from '@domain/series/services/series.service';
 
-export const INITIAL_VISIBLE_SAGAS = 24;
-export const VISIBLE_SAGAS_STEP = 24;
+export const INITIAL_VISIBLE_SAGAS = 16;
+export const VISIBLE_SAGAS_STEP = 16;
 
 @Component({
   selector: 'app-series-page',
@@ -97,6 +97,8 @@ export class SeriesPage {
     });
 
     effect(() => {
+      // Reobserve after each batch in case the sentinel is still inside the prefetch margin.
+      this.visibleLimit();
       const sentinelEl = this.seriesSentinel()?.nativeElement ?? null;
       sentinelObserver?.disconnect();
       sentinelObserver = null;
@@ -118,7 +120,7 @@ export class SeriesPage {
             this.loadMoreSagas();
           }
         },
-        { rootMargin: '400px 0px' }
+        { rootMargin: '700px 0px' }
       );
       sentinelObserver.observe(sentinelEl);
     });

@@ -38,7 +38,7 @@ src/
     │   ├── models/                            # analytics-layout, app-preferences, audiobook-storage, background-task, catalog-preferences, series-preferences, command-palette, confirm-dialog, keyboard-shortcuts (+ lazy capture utils), metadata-cache, reading-familiar, theme-pack
     │   ├── routing/bookstack-title.strategy.ts
     │   ├── schemas/app-preferences.schema.ts
-    │   ├── services/                          # app-preferences (incl. modalDrawerSide), background-task, confirm-dialog, cover-blob, cover-color, dock-position, keyboard-shortcuts, metadata-cache, network-status, pwa-install, sheet-presentation, storage-adapter (+ idb/binary/audiobook/prefs utils), tab-sync, theme, ui-state, undo-history
+    │   ├── services/                          # app-preferences (incl. modalDrawerSide), background-task, confirm-dialog, cover-blob, cover-color, dock-position, keyboard-shortcuts, metadata-cache, network-status, pwa-install, scroll-activity (catalog hover, ambient motion and cover tint scheduling), sheet-presentation, storage-adapter (+ idb/binary/audiobook/prefs utils), tab-sync, theme, ui-state, undo-history
     │   └── utils/                             # audiobook-session.utils.ts, background-notifications.utils.ts, background-task-format.utils.ts, date-formatter.ts, device-input.utils.ts, dock-snap.utils.ts, header-route.utils.ts, sheet-close.utils.ts
     ├── shared/                                # @shared/* — zero feature imports
     │   ├── components/{annual-goal-editor-modal,background-tasks-panel,background-tasks-pill,day-activity-modal,entity-share-modal,global-toast,reading-familiar,reading-sessions-history-modal,reading-speed-test-modal,reading-streak-modal,streak-flame-icon,top-header,ui-select}/

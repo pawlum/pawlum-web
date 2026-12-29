@@ -331,6 +331,7 @@ describe('BooksPage', () => {
     it('renders only INITIAL_VISIBLE_BOOKS cards initially and expands when IntersectionObserver intersects', () => {
       const observers: Array<{
         callback: IntersectionObserverCallback;
+        rootMargin: string;
         disconnect: ReturnType<typeof vi.fn>;
         observe: ReturnType<typeof vi.fn>;
       }> = [];
@@ -338,7 +339,7 @@ describe('BooksPage', () => {
       const originalIO = globalThis.IntersectionObserver;
       class MockIntersectionObserver implements IntersectionObserver {
         readonly root = null;
-        readonly rootMargin = '400px 0px';
+        readonly rootMargin: string;
         readonly scrollMargin = '';
         readonly thresholds = [0];
         disconnect = vi.fn();
@@ -346,9 +347,11 @@ describe('BooksPage', () => {
         takeRecords = vi.fn(() => []);
         unobserve = vi.fn();
 
-        constructor(callback: IntersectionObserverCallback) {
+        constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+          this.rootMargin = options?.rootMargin ?? '';
           observers.push({
             callback,
+            rootMargin: this.rootMargin,
             disconnect: this.disconnect,
             observe: this.observe,
           });
@@ -366,9 +369,10 @@ describe('BooksPage', () => {
         const sentinel = root.querySelector('[data-testid="catalog-load-more-sentinel"]');
         expect(sentinel).not.toBeNull();
         expect(observers.length).toBe(1);
+        expect(observers[0].rootMargin).toBe('800px 0px');
         expect(observers[0].observe).toHaveBeenCalledWith(sentinel);
 
-        // Trigger first intersection -> 36 + 36 = 72
+        // Trigger the first intersection to mount the next batch.
         observers[0].callback(
           [{ isIntersecting: true } as IntersectionObserverEntry],
           observers[0] as unknown as IntersectionObserver
@@ -378,6 +382,9 @@ describe('BooksPage', () => {
           INITIAL_VISIBLE_BOOKS + VISIBLE_BOOKS_STEP
         );
         expect(root.querySelector('[data-testid="catalog-load-more-sentinel"]')).not.toBeNull();
+        expect(observers[0].disconnect).toHaveBeenCalled();
+        expect(observers).toHaveLength(2);
+        expect(observers[1].observe).toHaveBeenCalledWith(sentinel);
 
         // Trigger second intersection -> 80 (all visible, sentinel removed)
         const latestObserver = observers[observers.length - 1];

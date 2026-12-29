@@ -253,6 +253,14 @@ test.describe('Phase 32: Saga Visual Showcase, Detail Modal Overhaul & Mobile Do
     await expect(page.getByTestId('saga-card-feline-paw').first()).toBeVisible();
     await expect(page.getByTestId('saga-more-covers-badge').first()).toBeVisible();
 
+    const stage = page.getByTestId('saga-showcase-stage').first();
+    const fanCover = stage.locator('.saga-fan-cover').first();
+    const restingTransform = await fanCover.evaluate((el) => getComputedStyle(el).transform);
+    await stage.hover({ position: { x: 8, y: 8 } });
+    await expect(fanCover).not.toHaveCSS('transform', restingTransform);
+    await page.mouse.move(0, 0);
+    await expect(fanCover).toHaveCSS('transform', restingTransform);
+
     // Check stacking order: top header & reading familiar stay above showcase cards
     const zCheck = await page.evaluate(() => {
       const header = document.querySelector('app-top-header header');

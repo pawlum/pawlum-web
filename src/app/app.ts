@@ -26,6 +26,7 @@ import { DockPositionService } from './core/services/dock-position.service';
 import { KeyboardShortcutsService } from './core/services/keyboard-shortcuts.service';
 import { NetworkStatusService } from './core/services/network-status.service';
 import { PwaLifecycleService } from './core/services/pwa-lifecycle.service';
+import { ScrollActivityService } from './core/services/scroll-activity.service';
 import { UiStateService } from './core/services/ui-state.service';
 import { getSnapPreviewRect } from './core/utils/dock-snap.utils';
 import {
@@ -163,6 +164,7 @@ export class App {
   };
 
   constructor() {
+    inject(ScrollActivityService);
     effect(() => {
       const launchedFile = this.pwaLifecycle.pendingLaunchEbookFile();
       if (!launchedFile) {

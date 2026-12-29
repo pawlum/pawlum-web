@@ -53,19 +53,23 @@
 
 /* Fanned cover stack discrete transitions (never transition-all) */
 .saga-fan-cover {
-  transform: translate3d(var(--fan-x, 0px), var(--fan-y, 0px), 0) rotate(var(--fan-rot, 0deg));
+  transform: translate(var(--fan-x, 0px), var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg));
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :host-context(html:not([data-reduced-motion='reduce'])) .group:hover .saga-fan-cover {
-    transform: translate3d(var(--fan-hover-x, 0px), var(--fan-hover-y, -4px), 0)
+  :host-context(html:not([data-reduced-motion='reduce']))
+    .catalog-hover-active:hover
+    .saga-fan-cover {
+    transform: translate(var(--fan-hover-x, 0px), var(--fan-hover-y, -4px))
       rotate(var(--fan-hover-rot, 0deg));
   }
 
-  :host-context(html:not([data-reduced-motion='reduce'])) .group:hover .saga-fan-cover:hover {
-    transform: translate3d(var(--fan-hover-x, 0px), calc(var(--fan-hover-y, -4px) - 5px), 0)
-      rotate(0deg) scale(1.04);
+  :host-context(html:not([data-reduced-motion='reduce']))
+    .catalog-hover-active:hover
+    .saga-fan-cover:hover {
+    transform: translate(var(--fan-hover-x, 0px), calc(var(--fan-hover-y, -4px) - 5px)) rotate(0deg)
+      scale(1.04);
     z-index: 20;
   }
 }

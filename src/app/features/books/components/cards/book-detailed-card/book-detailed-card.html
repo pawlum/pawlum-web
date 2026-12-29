@@ -1,9 +1,10 @@
 <article
   [style.--book-tint]="bookTint()"
   [attr.data-book-tint-active]="bookTint() ? 'true' : null"
+  [class.detailed-card-selection]="selectionMode()"
   [class.ring-2]="selectionMode() && isSelected()"
   [class.ring-accent]="selectionMode() && isSelected()"
-  class="book-card-item book-tint-card card-lift relative flex h-full min-w-0 gap-3.5 rounded-2xl border p-3 shadow-xs hover:-translate-y-0.5 max-[359px]:flex-col max-[359px]:gap-3"
+  class="book-card-item book-tint-card catalog-hover-card card-lift relative flex h-full min-w-0 gap-3.5 rounded-2xl border p-3 shadow-xs max-[359px]:flex-col max-[359px]:gap-3 catalog-motion:catalog-idle:hover:-translate-y-0.5"
 >
   @if (selectionMode()) {
     <button
@@ -37,7 +38,7 @@
   <!-- Book Cover on the Left -->
   <button
     type="button"
-    class="group book-cover-frame relative aspect-[2/3] w-20 shrink-0 self-start overflow-hidden rounded-lg border border-subtle bg-surface-subtle transition-transform duration-200 hover:scale-[1.02] focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none max-[359px]:aspect-[5/2] max-[359px]:w-full sm:w-24"
+    class="group book-cover-frame relative aspect-[2/3] w-20 shrink-0 self-start overflow-hidden rounded-lg border border-subtle bg-surface-subtle transition-transform duration-200 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none max-[359px]:aspect-[5/2] max-[359px]:w-full sm:w-24 catalog-motion:catalog-idle:hover:scale-[1.02]"
     [attr.aria-label]="i18n.t().books.viewDetails + ': ' + book().title"
     [attr.title]="i18n.t().books.viewDetails + ': ' + book().title"
     (click)="onPrimaryClick($event)"
@@ -68,7 +69,7 @@
         <h2 class="min-w-0 flex-1 font-editorial">
           <button
             type="button"
-            class="block max-w-full truncate text-left text-sm font-semibold text-ink transition-colors hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            class="block max-w-full truncate text-left text-sm font-semibold text-ink transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:text-accent"
             (click)="onPrimaryClick($event)"
             [attr.aria-label]="i18n.t().books.viewDetails + ': ' + book().title"
             [title]="book().title"
@@ -90,7 +91,7 @@
       <!-- Author -->
       <button
         type="button"
-        class="block max-w-full cursor-pointer truncate rounded text-left text-xs text-ink-secondary transition-colors hover:text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        class="block max-w-full cursor-pointer truncate rounded text-left text-xs text-ink-secondary transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:text-accent catalog-idle:hover:underline"
         [title]="book().author"
         [attr.aria-label]="
           i18n.t().explore.authorModal.openAuthorAria.replace('{author}', book().author)
@@ -178,61 +179,63 @@
     @if (appPreferences.showCardQuickActions()) {
       <div
         data-testid="detailed-card-quick-actions"
-        class="@container flex min-w-0 items-center justify-between gap-2 border-t border-subtle pt-2 max-[359px]:gap-1.5"
+        class="flex min-w-0 items-center justify-between gap-2 border-t border-subtle pt-2 max-[359px]:gap-1.5"
       >
         <button
           type="button"
           (click)="logReading.emit(book().id)"
-          class="inline-flex min-h-9 min-w-9 flex-1 items-center justify-center gap-1 overflow-hidden rounded-lg bg-accent-soft px-2.5 py-1 text-xs font-medium whitespace-nowrap text-accent-soft-text transition-colors hover:brightness-95 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          class="inline-flex min-h-9 min-w-9 flex-1 items-center justify-center gap-1 overflow-hidden rounded-lg bg-accent-soft px-2.5 py-1 text-xs font-medium whitespace-nowrap text-accent-soft-text transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:brightness-95"
           [attr.aria-label]="i18n.t().books.logReadingAria + ' ' + book().title"
           [title]="i18n.t().books.logAction"
         >
           <svg [lucideIcon]="Plus" size="14" stroke-width="2.5" class="shrink-0"></svg>
-          <span class="hidden truncate @[205px]:inline">{{ i18n.t().books.logAction }}</span>
+          <span class="detailed-card-log-label hidden truncate">{{
+            i18n.t().books.logAction
+          }}</span>
         </button>
 
-        <div class="flex shrink-0 items-center gap-1">
+        <div class="flex min-w-0 items-center gap-1">
           @if (book().ebook) {
             <button
               type="button"
               data-testid="detailed-read-ebook-btn"
               (click)="readBook.emit(book().id)"
-              class="rounded-lg p-1.5 text-accent transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              class="min-w-0 rounded-lg p-1.5 text-accent transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:bg-accent-soft"
               [attr.aria-label]="i18n.t().reader.readNowAria + ': ' + book().title"
               [title]="i18n.t().reader.readNowAction"
             >
-              <svg [lucideIcon]="BookOpen" size="18" stroke-width="2"></svg>
+              <svg [lucideIcon]="BookOpen" size="18" stroke-width="2" class="max-w-full"></svg>
             </button>
           }
 
           <button
             type="button"
             (click)="onPrimaryClick($event)"
-            class="rounded-lg p-1.5 text-accent transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            class="min-w-0 rounded-lg p-1.5 text-accent transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:bg-accent-soft"
             [attr.aria-label]="i18n.t().books.viewDetails + ': ' + book().title"
             [title]="i18n.t().books.viewDetails"
           >
-            <svg [lucideIcon]="Eye" size="18" stroke-width="2"></svg>
+            <svg [lucideIcon]="Eye" size="18" stroke-width="2" class="max-w-full"></svg>
           </button>
 
           <button
             type="button"
             (click)="editBook.emit(book().id)"
-            class="rounded-lg p-1.5 text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            class="min-w-0 rounded-lg p-1.5 text-ink-secondary transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:bg-surface-subtle catalog-idle:hover:text-ink"
             [attr.aria-label]="i18n.t().books.edit + ' ' + book().title"
             [title]="i18n.t().books.edit"
           >
-            <svg [lucideIcon]="Edit2" size="18" stroke-width="2"></svg>
+            <svg [lucideIcon]="Edit2" size="18" stroke-width="2" class="max-w-full"></svg>
           </button>
 
           <button
             type="button"
             (click)="deleteBook.emit(book().id)"
-            class="rounded-lg p-1.5 text-rose-600 transition-colors hover:bg-rose-50 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none dark:text-rose-400 dark:hover:bg-rose-950/20"
+            class="min-w-0 rounded-lg p-1.5 text-rose-600 transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none dark:text-rose-400 catalog-idle:hover:bg-rose-50 dark:catalog-idle:hover:bg-rose-950/20"
             [attr.aria-label]="i18n.t().books.delete + ' ' + book().title"
             [title]="i18n.t().books.delete"
           >
-            <svg [lucideIcon]="Trash2" size="18" stroke-width="2"></svg>
+            <svg [lucideIcon]="Trash2" size="18" stroke-width="2" class="max-w-full"></svg>
           </button>
         </div>
       </div>
