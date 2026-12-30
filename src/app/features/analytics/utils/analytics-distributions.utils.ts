@@ -1,4 +1,4 @@
-import { getLocaleCollator } from '../../../core/utils/date-formatter';
+import { compareLexicographic, getLocaleCollator } from '../../../core/utils/date-formatter';
 import { BookStatus } from '@domain/books/models/book.model';
 import { resolveGenreEntry } from '@domain/books/utils/genre-taxonomy.utils';
 import { normalizeBookRating } from '../../books/utils/book-form.utils';
@@ -416,10 +416,10 @@ export function computePublicationEras(
   }
 
   oldestRecords.sort(
-    (a, b) => collator.compare(a.title, b.title) || a.bookId.localeCompare(b.bookId)
+    (a, b) => collator.compare(a.title, b.title) || compareLexicographic(a.bookId, b.bookId)
   );
   newestRecords.sort(
-    (a, b) => collator.compare(a.title, b.title) || a.bookId.localeCompare(b.bookId)
+    (a, b) => collator.compare(a.title, b.title) || compareLexicographic(a.bookId, b.bookId)
   );
 
   const oldestBook: BookPublicationRecord | null =

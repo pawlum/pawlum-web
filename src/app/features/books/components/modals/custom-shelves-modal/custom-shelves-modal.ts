@@ -1,3 +1,4 @@
+import { getLocaleCollator } from '@core/utils/date-formatter';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -135,6 +136,7 @@ export class CustomShelvesModalComponent {
       }
     }
 
+    const collator = getLocaleCollator(this.i18n.intlLocale());
     return Array.from(map.entries())
       .map(([key, value]) => ({
         key,
@@ -142,7 +144,7 @@ export class CustomShelvesModalComponent {
         count: value.count,
         previewBooks: value.previewBooks,
       }))
-      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+      .sort((a, b) => b.count - a.count || collator.compare(a.name, b.name));
   });
 
   constructor() {

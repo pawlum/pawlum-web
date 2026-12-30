@@ -1,3 +1,4 @@
+import { getLocaleCollator } from '@core/utils/date-formatter';
 import { SeriesPublicationStatus } from '@domain/series/models/series.model';
 import { sanitizeSynopsisText } from '../../books/schemas/metadata/metadata-common.schema';
 import {
@@ -137,6 +138,7 @@ function parseYear(raw?: string): number | undefined {
 }
 
 function sortVolumesByOrdinal(volumes: SagaVolumeReference[]): SagaVolumeReference[] {
+  const collator = getLocaleCollator();
   return [...volumes].sort((a, b) => {
     if (a.volumeNumber !== undefined && b.volumeNumber !== undefined) {
       if (a.volumeNumber !== b.volumeNumber) return a.volumeNumber - b.volumeNumber;
@@ -149,7 +151,7 @@ function sortVolumesByOrdinal(volumes: SagaVolumeReference[]): SagaVolumeReferen
     if (a.publicationYear !== undefined && b.publicationYear !== undefined) {
       if (a.publicationYear !== b.publicationYear) return a.publicationYear - b.publicationYear;
     }
-    return a.title.localeCompare(b.title);
+    return collator.compare(a.title, b.title);
   });
 }
 

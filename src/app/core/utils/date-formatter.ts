@@ -1,3 +1,7 @@
+export function compareLexicographic(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 const MAX_INTL_CACHE_SIZE = 64;
 const dateTimeFormatterCache = new Map<string, Intl.DateTimeFormat>();
 const numberFormatterCache = new Map<string, Intl.NumberFormat>();

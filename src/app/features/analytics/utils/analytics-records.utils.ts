@@ -1,4 +1,4 @@
-import { getLocaleCollator } from '../../../core/utils/date-formatter';
+import { compareLexicographic, getLocaleCollator } from '../../../core/utils/date-formatter';
 import { DEFAULT_READING_SPEED_WPM } from '../../../core/models/app-preferences.model';
 import { estimateReadingMinutesFromPages } from '@shared/utils/reading-speed.utils';
 import { Book, ReadingLog } from '@domain/books/models/book.model';
@@ -81,7 +81,7 @@ export function computeAllTimeRecords(
   const maxAllowedYear = refDate.getFullYear() + 2;
   const collator = getLocaleCollator();
   const compareByTitle = (a: Book, b: Book): number =>
-    collator.compare(a.title, b.title) || a.id.localeCompare(b.id);
+    collator.compare(a.title, b.title) || compareLexicographic(a.id, b.id);
 
   let longestPages = -1;
   let longestCandidates: Book[] = [];

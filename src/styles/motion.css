@@ -1,0 +1,113 @@
+html[data-reduced-motion='reduce'] .catalog-scroll-surface [class*='transition-'] {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catalog-scroll-surface [class*='transition-'] {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  .page-enter,
+  .dock-popover-top,
+  .dock-popover-bottom,
+  .dock-popover-left,
+  .dock-popover-right,
+  .global-toast-card,
+  .modal-backdrop,
+  .modal-backdrop--closing,
+  .modal-panel,
+  .modal-backdrop--closing .modal-panel,
+  .animate-pulse,
+  .animate-spin {
+    animation: none !important;
+  }
+
+  .card-lift,
+  .cover-dropzone,
+  .book-tint-row,
+  .series-fields,
+  .analytics-widget-frame,
+  .global-toast-shell {
+    transition: none !important;
+  }
+
+  .card-lift:hover,
+  .cover-dropzone:hover,
+  .cover-dropzone--active,
+  .book-tint-card:hover img,
+  .book-cover-frame:hover,
+  .book-tint-row:hover .book-cover-frame,
+  [class*='hover:-translate-y']:hover,
+  [class*='active:scale']:active,
+  [class*='hover:scale']:hover,
+  .group:hover [class*='group-hover:scale'] {
+    transform: none !important;
+  }
+
+  .book-tint-card[data-book-tint-active='true']:hover,
+  .dark .book-tint-card[data-book-tint-active='true']:hover {
+    background-color: var(--surface-card);
+    border-color: var(--border-strong);
+    box-shadow: none;
+  }
+
+  .book-tint-row[data-book-tint-active='true']:hover,
+  .dark .book-tint-row[data-book-tint-active='true']:hover {
+    background-color: var(--surface-subtle);
+  }
+}
+
+[data-reduced-motion='reduce']::view-transition-old(*),
+[data-reduced-motion='reduce']::view-transition-new(*),
+[data-reduced-motion='reduce'] .page-enter,
+[data-reduced-motion='reduce'] .dock-popover-top,
+[data-reduced-motion='reduce'] .dock-popover-bottom,
+[data-reduced-motion='reduce'] .dock-popover-left,
+[data-reduced-motion='reduce'] .dock-popover-right,
+[data-reduced-motion='reduce'] .global-toast-card,
+[data-reduced-motion='reduce'] .modal-backdrop,
+[data-reduced-motion='reduce'] .modal-backdrop--closing,
+[data-reduced-motion='reduce'] .modal-panel,
+[data-reduced-motion='reduce'] .modal-backdrop--closing .modal-panel,
+[data-reduced-motion='reduce'] .animate-pulse,
+[data-reduced-motion='reduce'] .animate-spin {
+  animation: none !important;
+}
+
+[data-reduced-motion='reduce'] .card-lift,
+[data-reduced-motion='reduce'] .cover-dropzone,
+[data-reduced-motion='reduce'] .book-tint-row,
+[data-reduced-motion='reduce'] .series-fields,
+[data-reduced-motion='reduce'] .analytics-widget-frame,
+[data-reduced-motion='reduce'] .global-toast-shell {
+  transition: none !important;
+}
+
+[data-reduced-motion='reduce'] .card-lift:hover,
+[data-reduced-motion='reduce'] .cover-dropzone:hover,
+[data-reduced-motion='reduce'] .cover-dropzone--active,
+[data-reduced-motion='reduce'] .book-tint-card:hover img,
+[data-reduced-motion='reduce'] .book-cover-frame:hover,
+[data-reduced-motion='reduce'] .book-tint-row:hover .book-cover-frame,
+[data-reduced-motion='reduce'] [class*='hover:-translate-y']:hover,
+[data-reduced-motion='reduce'] [class*='active:scale']:active,
+[data-reduced-motion='reduce'] [class*='hover:scale']:hover,
+[data-reduced-motion='reduce'] .group:hover [class*='group-hover:scale'] {
+  transform: none !important;
+}
+
+[data-reduced-motion='reduce'] .book-tint-card[data-book-tint-active='true']:hover,
+[data-reduced-motion='reduce'].dark .book-tint-card[data-book-tint-active='true']:hover {
+  background-color: var(--surface-card);
+  border-color: var(--border-strong);
+  box-shadow: none;
+}
+
+[data-reduced-motion='reduce'] .book-tint-row[data-book-tint-active='true']:hover,
+[data-reduced-motion='reduce'].dark .book-tint-row[data-book-tint-active='true']:hover {
+  background-color: var(--surface-subtle);
+}

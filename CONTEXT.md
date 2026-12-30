@@ -25,7 +25,7 @@ src/
 ├── main.ts                                    # Entry (zod-config.ts FIRST, then bootstrapApplication)
 ├── test-setup.ts                              # Vitest setup (zod-config.ts, fake-indexeddb, matchMedia)
 ├── styles.css                                 # Tailwind v4 @theme entry importing modular styles/
-├── styles/                                    # fonts.css, tokens.base.css, accents.css, sheets.css, themes/{editorial,minimal,feline}.theme.css
+├── styles/                                    # fonts.css, tokens.base.css, accents.css, sheets.css, base.css, forms.css, modals.css, cards.css, cards-tint.css, motion.css, themes/{editorial,minimal,feline}.theme.css
 └── app/
     ├── app.config.ts / app.routes.ts          # Root config & lazy routes (/, /books, /series, /explore, /stats, /settings, /about, /reader/:id, /listen/:id)
     ├── app.ts / app.html                      # Shell (<app-sidebar>, <app-top-header>, <main>, <app-bottom-nav>, @defer modals)

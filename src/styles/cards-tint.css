@@ -1,0 +1,100 @@
+.book-tint-card {
+  background-color: var(--surface-card);
+  background-image: none;
+  border-color: var(--border-subtle);
+}
+
+.book-tint-card[data-book-tint-active='true'] {
+  background-image: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--book-tint) 10%, transparent) 0%,
+    transparent 62%
+  );
+}
+
+.dark .book-tint-card[data-book-tint-active='true'] {
+  background-image: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--book-tint) 17%, transparent) 0%,
+    transparent 65%
+  );
+}
+
+@media (hover: hover) {
+  .book-tint-card:where(.catalog-hover-active, :not(.catalog-hover-card)):hover {
+    border-color: var(--border-strong);
+  }
+
+  .book-tint-card[data-book-tint-active='true']:where(
+      .catalog-hover-active,
+      :not(.catalog-hover-card)
+    ):hover {
+    background-color: color-mix(in srgb, var(--book-tint) 9%, var(--surface-card));
+    border-color: color-mix(in srgb, var(--book-tint) 58%, var(--border-strong));
+  }
+
+  .dark
+    .book-tint-card[data-book-tint-active='true']:where(
+      .catalog-hover-active,
+      :not(.catalog-hover-card)
+    ):hover {
+    background-color: color-mix(in srgb, var(--book-tint) 16%, var(--surface-card));
+    border-color: color-mix(in srgb, var(--book-tint) 66%, var(--border-strong));
+  }
+}
+
+.book-tint-row {
+  border-left: 2px solid transparent;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+@media (hover: hover) {
+  .book-tint-row:where(.catalog-hover-active):hover {
+    border-left-color: var(--border-strong);
+    background-color: var(--surface-subtle);
+  }
+
+  .book-tint-row[data-book-tint-active='true']:where(.catalog-hover-active):hover {
+    border-left-color: color-mix(in srgb, var(--book-tint) 80%, transparent);
+    background-color: color-mix(in srgb, var(--book-tint) 12%, var(--surface-subtle));
+  }
+
+  .dark .book-tint-row[data-book-tint-active='true']:where(.catalog-hover-active):hover {
+    border-left-color: color-mix(in srgb, var(--book-tint) 88%, transparent);
+    background-color: color-mix(in srgb, var(--book-tint) 18%, var(--surface-subtle));
+  }
+}
+
+.book-tint-hero {
+  background-color: var(--surface-card);
+}
+
+.book-tint-hero[data-book-tint-active='true'] {
+  background-image:
+    radial-gradient(
+      circle at 18% 20%,
+      color-mix(in srgb, var(--book-tint, var(--accent-primary)) 18%, transparent),
+      transparent 58%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--book-tint, var(--accent-primary)) 10%, transparent) 0%,
+      transparent 100%
+    );
+}
+
+.dark .book-tint-hero[data-book-tint-active='true'] {
+  background-image:
+    radial-gradient(
+      circle at 18% 20%,
+      color-mix(in srgb, var(--book-tint, var(--accent-primary)) 24%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--book-tint, var(--accent-primary)) 16%, transparent) 0%,
+      transparent 100%
+    );
+}

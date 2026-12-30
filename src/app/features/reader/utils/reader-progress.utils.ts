@@ -1,3 +1,4 @@
+import { compareLexicographic } from '@core/utils/date-formatter';
 import { Book, BookStatus } from '@domain/books/models/book.model';
 import { EbookPageAnchor } from '@domain/books/models/ebook.model';
 
@@ -58,7 +59,9 @@ export function upsertPageAnchor(
     }));
 
   const combined = [...filtered, candidate].sort((a, b) =>
-    a.fraction !== b.fraction ? a.fraction - b.fraction : a.updatedAt.localeCompare(b.updatedAt)
+    a.fraction !== b.fraction
+      ? a.fraction - b.fraction
+      : compareLexicographic(a.updatedAt, b.updatedAt)
   );
 
   // Preserve the newly added anchor verbatim by clamping older conflicting neighbors.
@@ -91,7 +94,7 @@ export function upsertPageAnchor(
       if (combined[i] === candidate) {
         continue;
       }
-      if (evictIndex === -1 || combined[i].updatedAt.localeCompare(oldestTime) < 0) {
+      if (evictIndex === -1 || compareLexicographic(combined[i].updatedAt, oldestTime) < 0) {
         evictIndex = i;
         oldestTime = combined[i].updatedAt;
       }

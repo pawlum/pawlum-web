@@ -1,3 +1,4 @@
+import { getLocaleCollator } from '@core/utils/date-formatter';
 import * as z from 'zod';
 import type { Book } from '@domain/books/models/book.model';
 import { normalizeSeriesKey } from '@domain/series/utils/series.utils';
@@ -300,6 +301,7 @@ function mergeVolumes(
     });
   }
 
+  const collator = getLocaleCollator();
   return Array.from(byKey.values())
     .sort((a, b) => {
       if (a.volumeNumber !== undefined && b.volumeNumber !== undefined) {
@@ -312,7 +314,7 @@ function mergeVolumes(
       if (a.publicationYear !== undefined && b.publicationYear !== undefined) {
         if (a.publicationYear !== b.publicationYear) return a.publicationYear - b.publicationYear;
       }
-      return a.title.localeCompare(b.title);
+      return collator.compare(a.title, b.title);
     })
     .slice(0, MAX_VOLUMES_PER_SAGA);
 }
