@@ -116,9 +116,7 @@
                 data-testid="detail-author-btn-mobile"
                 class="cursor-pointer rounded text-left text-sm font-medium break-words text-ink-secondary transition-colors hover:text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:text-base"
                 [attr.aria-label]="
-                  i18n
-                    .t()
-                    .explore.authorModal.openAuthorAria.replace('{author}', currentBook.author)
+                  i18n.t().crossFeature.openAuthorAria.replace('{author}', currentBook.author)
                 "
                 (click)="onAuthorClick(currentBook.author)"
               >
@@ -244,10 +242,10 @@
                 (click)="openReader(currentBook.id)"
                 data-testid="detail-read-ebook-cta"
                 class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none lg:w-full"
-                [attr.aria-label]="i18n.t().reader.readNowAria + ': ' + currentBook.title"
-                [title]="i18n.t().reader.readNowAction"
+                [attr.aria-label]="i18n.t().crossFeature.readNowAria + ': ' + currentBook.title"
+                [title]="i18n.t().crossFeature.readNowAction"
               >
-                {{ i18n.t().reader.readNowAction }}
+                {{ i18n.t().crossFeature.readNowAction }}
               </button>
             }
 
@@ -594,9 +592,7 @@
                   data-testid="detail-author-btn-desktop"
                   class="mt-1 cursor-pointer rounded text-left text-base font-medium text-ink-secondary transition-colors hover:text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
                   [attr.aria-label]="
-                    i18n
-                      .t()
-                      .explore.authorModal.openAuthorAria.replace('{author}', currentBook.author)
+                    i18n.t().crossFeature.openAuthorAria.replace('{author}', currentBook.author)
                   "
                   (click)="onAuthorClick(currentBook.author)"
                 >

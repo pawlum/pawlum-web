@@ -292,7 +292,7 @@ export class SeriesAdvancedFiltersModalComponent implements OnInit, OnDestroy {
 
   protected getPublicationStatusLabel(option: SagaPublicationStatusFilter): string {
     const adv = this.i18n.t().series.advancedFilters;
-    const pub = this.i18n.t().series.publicationStatus;
+    const pub = this.i18n.t().crossFeature.publicationStatus;
     switch (option) {
       case 'all':
         return adv.publicationStatusAll;

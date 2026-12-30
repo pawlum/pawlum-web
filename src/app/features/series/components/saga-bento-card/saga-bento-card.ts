@@ -250,7 +250,7 @@ export class SagaBentoCardComponent {
     if (!status) {
       return null;
     }
-    return this.i18n.t().series.publicationStatus[status];
+    return this.i18n.t().crossFeature.publicationStatus[status];
   }
 
   protected onCardClick(): void {

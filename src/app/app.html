@@ -7,7 +7,9 @@
     {{ i18n.t().skipToMain }}
   </a>
   @if (!isImmersiveRoute()) {
-    <app-sidebar class="hidden md:flex"></app-sidebar>
+    @defer (on immediate) {
+      <app-sidebar class="hidden md:flex"></app-sidebar>
+    }
 
     @if (dockPosition.isDragging() && snapPreviewRect(); as rect) {
       <div
@@ -31,19 +33,23 @@
     [style.--sidebar-width]="uiState.isSidebarCollapsed() ? '68px' : '240px'"
   >
     @if (showTopHeader()) {
-      <app-top-header
-        [currentStreak]="currentStreakInfo().currentStreak"
-        [hasReadToday]="currentStreakInfo().hasReadToday"
-        (openSearch)="keyboardShortcuts.openCommandPalette('search')"
-        (openAddBook)="booksService.openCreateModal()"
-        (openStreakModal)="isStreakModalOpen.set(true)"
-      />
+      @defer (on immediate) {
+        <app-top-header
+          [currentStreak]="currentStreakInfo().currentStreak"
+          [hasReadToday]="currentStreakInfo().hasReadToday"
+          (openSearch)="keyboardShortcuts.openCommandPalette('search')"
+          (openAddBook)="booksService.openCreateModal()"
+          (openStreakModal)="isStreakModalOpen.set(true)"
+        />
+      }
     }
     <router-outlet (activate)="onRouteActivate()"></router-outlet>
   </main>
 
   @if (!isImmersiveRoute()) {
-    <app-bottom-nav class="md:hidden"></app-bottom-nav>
+    @defer (on immediate) {
+      <app-bottom-nav class="md:hidden"></app-bottom-nav>
+    }
   }
 
   <div class="sr-only" role="status" aria-live="polite" data-testid="background-tasks-live-region">
@@ -51,13 +57,15 @@
   </div>
 
   @if (showFloatingTasksPill()) {
-    <app-background-tasks-pill
-      variant="floating"
-      [desktopDockPosition]="dockPosition.desktopPosition()"
-      [mobileDockPosition]="dockPosition.mobilePosition()"
-      [hasMiniPlayer]="hasAudiobookSession() && !isImmersiveRoute()"
-      [isImmersiveRoute]="isImmersiveRoute()"
-    />
+    @defer (when showFloatingTasksPill()) {
+      <app-background-tasks-pill
+        variant="floating"
+        [desktopDockPosition]="dockPosition.desktopPosition()"
+        [mobileDockPosition]="dockPosition.mobilePosition()"
+        [hasMiniPlayer]="hasAudiobookSession() && !isImmersiveRoute()"
+        [isImmersiveRoute]="isImmersiveRoute()"
+      />
+    }
   }
 
   @defer (when backgroundTasks.isPanelOpen()) {
@@ -103,13 +111,13 @@
   }
 
   @defer (when booksService.isCreateModalOpen()) {
-    @if (booksService.isCreateModalOpen()) {
+    @if (booksService.isCreateModalOpen() && i18n.isDomainReady('books')) {
       <app-book-create-modal (closed)="booksService.closeCreateModal()"></app-book-create-modal>
     }
   }
 
   @defer (when ratingReminder.activePromptBookId() !== null) {
-    @if (ratingReminder.activePromptBookId() !== null) {
+    @if (ratingReminder.activePromptBookId() !== null && i18n.isDomainReady('books')) {
       <app-book-rating-prompt-modal />
     }
   }
@@ -180,12 +188,14 @@
     </div>
   }
 
-  <app-global-toast
-    [desktopDockPosition]="dockPosition.desktopPosition()"
-    [mobileDockPosition]="dockPosition.mobilePosition()"
-    [sidebarCollapsed]="uiState.isSidebarCollapsed()"
-    [hasMiniPlayer]="hasAudiobookSession() && !isImmersiveRoute()"
-    [hasFloatingTasksPill]="showFloatingTasksPill()"
-    [isImmersiveRoute]="isImmersiveRoute()"
-  />
+  @defer (when uiState.toastMessage()) {
+    <app-global-toast
+      [desktopDockPosition]="dockPosition.desktopPosition()"
+      [mobileDockPosition]="dockPosition.mobilePosition()"
+      [sidebarCollapsed]="uiState.isSidebarCollapsed()"
+      [hasMiniPlayer]="hasAudiobookSession() && !isImmersiveRoute()"
+      [hasFloatingTasksPill]="showFloatingTasksPill()"
+      [isImmersiveRoute]="isImmersiveRoute()"
+    />
+  }
 </div>

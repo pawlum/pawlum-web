@@ -1,5 +1,6 @@
 import { computed, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { EN_TRANSLATIONS } from '../../../../core/i18n/i18n-test-dictionaries';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import {
   CustomKeyboardShortcuts,
@@ -40,6 +41,7 @@ describe('SettingsShortcutsPanelComponent', () => {
           provide: I18nService,
           useValue: {
             locale: signal<'es' | 'en'>('en').asReadonly(),
+            t: signal(EN_TRANSLATIONS).asReadonly(),
           },
         },
         {

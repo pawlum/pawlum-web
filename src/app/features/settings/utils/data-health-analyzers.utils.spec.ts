@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ES_TRANSLATIONS } from '../../../core/i18n/es';
+import { ES_TRANSLATIONS } from '../../../core/i18n/i18n-test-dictionaries';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { DataHealthIssue } from '../models/data-health.model';
 import { collectOrphanAnnotationIssues } from './data-health-analyzers.utils';

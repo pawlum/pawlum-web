@@ -19,7 +19,8 @@ import {
   LucideRotateCcw,
   LucideX,
 } from '../../../core/icons/lucide-icons';
-import { EN_READING_SPEED, ES_READING_SPEED } from '../../../core/i18n/domains/reading-speed.i18n';
+import { ES_READING_SPEED } from '../../../core/i18n/domains/reading-speed.i18n';
+import { EN_READING_SPEED } from '../../../core/i18n/domains/reading-speed.en.i18n';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
 import { UiStateService } from '../../../core/services/ui-state.service';

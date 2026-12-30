@@ -7,7 +7,6 @@ import {
   signal,
 } from '@angular/core';
 import { I18nService } from '../../../../core/i18n/i18n.service';
-import { getSettingsShortcutsCopy } from '../../../../core/i18n/domains/settings/settings-shortcuts.i18n';
 import {
   LucideChevronDown,
   LucideChevronUp,
@@ -59,7 +58,7 @@ export class SettingsShortcutsPanelComponent {
   protected readonly feedbackMessage = signal<string | null>(null);
   protected readonly feedbackTone = signal<'error' | 'hint'>('error');
 
-  protected readonly copy = computed(() => getSettingsShortcutsCopy(this.i18n.locale()));
+  protected readonly copy = computed(() => this.i18n.t().settings.shortcutsCopy);
   protected readonly effectiveBindings = computed(() =>
     this.appPreferences.effectiveKeyboardShortcuts()
   );

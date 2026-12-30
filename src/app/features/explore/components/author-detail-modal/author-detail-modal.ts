@@ -4,7 +4,6 @@ import {
   DestroyRef,
   ElementRef,
   OnDestroy,
-  afterNextRender,
   computed,
   effect,
   inject,
@@ -228,10 +227,13 @@ export class AuthorDetailModal implements OnDestroy {
   });
 
   constructor() {
+    void this.i18n.ensureDomain('explore');
     this.uiState.acquireScrollLock();
 
-    afterNextRender(() => {
-      this.closeButton()?.nativeElement.focus();
+    effect(() => {
+      if (this.i18n.isDomainReady('explore')) {
+        this.closeButton()?.nativeElement.focus();
+      }
     });
 
     effect(() => {

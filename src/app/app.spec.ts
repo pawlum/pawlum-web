@@ -303,6 +303,8 @@ describe('App', () => {
     // Navigate to headerless route (/settings) -> shows floating pill and shifts familiar overlay flag
     await router.navigateByUrl('/settings');
     fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(root.querySelector('[data-testid="background-tasks-pill-header"]')).toBeNull();
     expect(root.querySelector('[data-testid="background-tasks-pill-floating"]')).not.toBeNull();
     expect(

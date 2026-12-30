@@ -197,7 +197,7 @@ export class EntityShareModalComponent {
       return buildSagaShareSummary(currentSaga, {
         volumesLabel: `${currentSaga.ownedCount} ${t.volumesUnit}`,
         publicationStatusLabel: pubStatus
-          ? this.i18n.t().series.publicationStatus[pubStatus]
+          ? this.i18n.t().crossFeature.publicationStatus[pubStatus]
           : undefined,
         includeSynopsis: this.includeSynopsis(),
         synopsisLabel: t.synopsisPrefix,
@@ -509,7 +509,7 @@ export class EntityShareModalComponent {
         kind: 'saga',
         title: saga.name,
         subtitle: saga.authors.join(', '),
-        badgeText: pubStatus ? this.i18n.t().series.publicationStatus[pubStatus] : 'Saga',
+        badgeText: pubStatus ? this.i18n.t().crossFeature.publicationStatus[pubStatus] : 'Saga',
         ratingText:
           typeof saga.averageRating === 'number' ? `★ ${saga.averageRating.toFixed(1)}` : undefined,
         metaLine: `${saga.ownedCount} ${t.volumesUnit}`,

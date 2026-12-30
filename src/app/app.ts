@@ -34,9 +34,9 @@ import {
   AUDIOBOOK_SESSION_CHANGE_EVENT,
   hasPersistedAudiobookSession,
 } from './core/utils/audiobook-session.utils';
-import { isImmersiveRoute } from './core/utils/header-route.utils';
+import { isImmersiveRoute, isPrimaryHeaderRoute } from './core/utils/header-route.utils';
 import { AudiobookMiniPlayerComponent } from '@features/audiobook/components/audiobook-mini-player/audiobook-mini-player';
-import { TopHeaderComponent, isPrimaryHeaderRoute } from '@shared/components/top-header/top-header';
+import { TopHeaderComponent } from '@shared/components/top-header/top-header';
 import { BackgroundTasksPanelComponent } from '@shared/components/background-tasks-panel/background-tasks-panel';
 import { BackgroundTasksPillComponent } from '@shared/components/background-tasks-pill/background-tasks-pill';
 import { GlobalToastComponent } from '@shared/components/global-toast/global-toast';
@@ -337,6 +337,10 @@ export class App {
       this.ratingReminder.refreshDueClock();
       const dueBook = this.ratingReminder.dueReminderBook();
       if (!dueBook || this.surfacedReminderBookIds.has(dueBook.id)) {
+        return;
+      }
+      if (!this.i18n.isDomainReady('books')) {
+        void this.i18n.ensureDomain('books').then(triggerReminderCheck);
         return;
       }
       this.surfacedReminderBookIds.add(dueBook.id);

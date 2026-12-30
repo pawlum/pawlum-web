@@ -1,5 +1,5 @@
-import { EN_TRANSLATIONS } from './en';
-import { ES_TRANSLATIONS } from './es';
+import { EN_TRANSLATIONS } from './i18n-test-dictionaries';
+import { ES_TRANSLATIONS } from './i18n-test-dictionaries';
 
 function collectLeaves(node: unknown, prefix = ''): Map<string, string> {
   const leaves = new Map<string, string>();

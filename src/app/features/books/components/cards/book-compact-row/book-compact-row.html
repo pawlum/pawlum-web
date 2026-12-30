@@ -92,7 +92,7 @@
           class="min-w-0 cursor-pointer truncate rounded text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:text-accent catalog-idle:hover:underline"
           [title]="book().author"
           [attr.aria-label]="
-            i18n.t().explore.authorModal.openAuthorAria.replace('{author}', book().author)
+            i18n.t().crossFeature.openAuthorAria.replace('{author}', book().author)
           "
           (click)="onAuthorClick($event)"
         >
@@ -179,8 +179,8 @@
           data-testid="compact-read-ebook-btn"
           (click)="readBook.emit(book().id)"
           class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-accent transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none catalog-idle:hover:bg-accent-soft"
-          [attr.aria-label]="i18n.t().reader.readNowAria + ': ' + book().title"
-          [title]="i18n.t().reader.readNowAction"
+          [attr.aria-label]="i18n.t().crossFeature.readNowAria + ': ' + book().title"
+          [title]="i18n.t().crossFeature.readNowAction"
         >
           <svg [lucideIcon]="BookOpen" size="16" stroke-width="2"></svg>
         </button>

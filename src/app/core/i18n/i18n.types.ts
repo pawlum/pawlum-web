@@ -23,3 +23,8 @@ export interface TranslationDictionary
     EntityShareI18n,
     ExploreI18n,
     BackgroundTasksI18n {}
+
+export type CoreTranslationDictionary = ShellI18n &
+  DashboardI18n &
+  EntityShareI18n &
+  BackgroundTasksI18n;

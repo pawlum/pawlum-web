@@ -142,9 +142,9 @@ export class SagaDetailModalComponent implements OnDestroy {
 
   protected readonly publicationStatusOptions = computed<readonly UiSelectOption[]>(() => [
     { value: '', label: '—' },
-    { value: 'ongoing', label: this.i18n.t().series.publicationStatus.ongoing },
-    { value: 'completed', label: this.i18n.t().series.publicationStatus.completed },
-    { value: 'hiatus', label: this.i18n.t().series.publicationStatus.hiatus },
+    { value: 'ongoing', label: this.i18n.t().crossFeature.publicationStatus.ongoing },
+    { value: 'completed', label: this.i18n.t().crossFeature.publicationStatus.completed },
+    { value: 'hiatus', label: this.i18n.t().crossFeature.publicationStatus.hiatus },
   ]);
 
   readonly saga = input.required<SagaAggregation>();
@@ -707,7 +707,7 @@ export class SagaDetailModalComponent implements OnDestroy {
   }
 
   protected getPublicationStatusLabel(status: SeriesPublicationStatus): string {
-    return this.i18n.t().series.publicationStatus[status];
+    return this.i18n.t().crossFeature.publicationStatus[status];
   }
 
   protected getPublicationStatusBadgeClass(status: SeriesPublicationStatus): string {

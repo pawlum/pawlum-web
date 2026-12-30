@@ -1,10 +1,10 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import {
   CommandPaletteItem,
   CommandPaletteSource,
 } from '../../../core/models/command-palette.model';
-import { SETTINGS_SEARCH_ENTRIES } from '../../settings/models/settings-navigation.model';
+import type { SettingsSearchEntry } from '../../settings/models/settings-navigation.model';
 import { BooksService } from '@domain/books/services/books.service';
 
 @Injectable({
@@ -13,6 +13,21 @@ import { BooksService } from '@domain/books/services/books.service';
 export class CommandPaletteDataService implements CommandPaletteSource {
   private readonly booksService = inject(BooksService);
   private readonly i18n = inject(I18nService);
+
+  private readonly settingsEntries = signal<readonly SettingsSearchEntry[]>([]);
+  private preloadPromise: Promise<void> | null = null;
+
+  preload(): Promise<void> {
+    this.preloadPromise ??= import('../../settings/models/settings-navigation.model')
+      .then(({ SETTINGS_SEARCH_ENTRIES }) => {
+        this.settingsEntries.set(SETTINGS_SEARCH_ENTRIES);
+      })
+      .catch((error: unknown) => {
+        this.preloadPromise = null;
+        throw error;
+      });
+    return this.preloadPromise;
+  }
 
   getItems(): readonly CommandPaletteItem[] {
     const items: CommandPaletteItem[] = [];
@@ -54,7 +69,7 @@ export class CommandPaletteDataService implements CommandPaletteSource {
       });
     }
 
-    for (const entry of SETTINGS_SEARCH_ENTRIES) {
+    for (const entry of this.settingsEntries()) {
       items.push({
         id: `setting:${entry.id}`,
         category: 'settings',

@@ -249,7 +249,7 @@
                         type="button"
                         class="inline-flex min-h-[32px] cursor-pointer items-center rounded-full border border-subtle bg-surface/80 px-2.5 py-0.5 text-left font-medium text-ink transition-colors hover:border-accent-border hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
                         [attr.aria-label]="
-                          i18n.t().explore.authorModal.openAuthorAria.replace('{author}', author)
+                          i18n.t().crossFeature.openAuthorAria.replace('{author}', author)
                         "
                         (click)="onAuthorClick(author)"
                       >
@@ -850,7 +850,7 @@
                         <span
                           class="pointer-events-none absolute bottom-1.5 left-1.5 rounded-md bg-stone-950/80 px-1.5 py-0.5 text-[10px] leading-none font-bold text-white tabular-nums"
                         >
-                          {{ i18n.t().series.card.volumeShort }} {{ book.series!.volumeNumber }}
+                          {{ i18n.t().crossFeature.volumeShort }} {{ book.series!.volumeNumber }}
                         </span>
                       }
 
@@ -1018,7 +1018,7 @@
                   >
                     <svg [lucideIcon]="Plus" size="20" stroke-width="2.2"></svg>
                     <span class="mt-1 text-xs font-bold tabular-nums">
-                      {{ i18n.t().series.card.volumeShort }} {{ slot.volumeNumber }}
+                      {{ i18n.t().crossFeature.volumeShort }} {{ slot.volumeNumber }}
                     </span>
                   </div>
 
@@ -1030,7 +1030,7 @@
                         {{ i18n.t().series.detail.missingSlotLabel }}
                       </span>
                       <p class="font-editorial text-sm font-bold text-ink sm:text-base">
-                        {{ i18n.t().series.card.volumeShort }} {{ slot.volumeNumber }}
+                        {{ i18n.t().crossFeature.volumeShort }} {{ slot.volumeNumber }}
                       </p>
                     </div>
 

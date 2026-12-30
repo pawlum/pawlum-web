@@ -11,7 +11,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import {
   LucideChevronDown,
   LucideChevronUp,
@@ -74,7 +73,7 @@ const DEFAULT_GENRE_LIMIT = 8;
 @Component({
   selector: 'app-catalog-advanced-filters-modal',
   standalone: true,
-  imports: [CommonModule, UiSelectComponent],
+  imports: [UiSelectComponent],
   templateUrl: './catalog-advanced-filters-modal.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

@@ -22,7 +22,8 @@ import {
   LucideX,
 } from '@core/icons/lucide-icons';
 import { I18nService } from '@core/i18n/i18n.service';
-import { EN_SESSIONS_HISTORY, ES_SESSIONS_HISTORY } from '@core/i18n/domains/sessions-history.i18n';
+import { ES_SESSIONS_HISTORY } from '@core/i18n/domains/sessions-history.i18n';
+import { EN_SESSIONS_HISTORY } from '@core/i18n/domains/sessions-history.en.i18n';
 import { UiStateService } from '@core/services/ui-state.service';
 import { formatLocalizedDate, formatLocalizedNumber } from '@core/utils/date-formatter';
 import { createSheetCloseController } from '@core/utils/sheet-close.utils';

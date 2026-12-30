@@ -33,7 +33,7 @@ src/
     │   ├── zod-config.ts                      # Global Zod jitless: true config
     │   ├── components/{sidebar,bottom-nav,brand-logo,confirm-dialog,command-palette,pwa-update-banner}/
     │   ├── errors/global-error-handler.ts     # Filters benign ResizeObserver loop ErrorEvents
-    │   ├── i18n/                              # i18n.{types,service}.ts, es.ts, en.ts (lazy), domains/
+    │   ├── i18n/                              # i18n.{types,service}.ts, lazy-i18n.resolver.ts, es.ts, en.ts (lazy), domains/ (route-scoped lazy dictionaries)
     │   ├── icons/                             # lucide-icons.ts, lucide-icon.ts
     │   ├── models/                            # analytics-layout, app-preferences, audiobook-storage, background-task, catalog-preferences, series-preferences, command-palette, confirm-dialog, keyboard-shortcuts (+ lazy capture utils), metadata-cache, reading-familiar, theme-pack
     │   ├── routing/bookstack-title.strategy.ts

@@ -113,7 +113,7 @@ export class SeriesToolbarComponent {
   protected readonly activeFilterChips = computed<readonly SeriesActiveFilterChip[]>(() => {
     const state = this.filterState();
     const adv = this.i18n.t().series.advancedFilters;
-    const pub = this.i18n.t().series.publicationStatus;
+    const pub = this.i18n.t().crossFeature.publicationStatus;
     const formats = this.i18n.t().bookForm.formats;
     const chips: SeriesActiveFilterChip[] = [];
 
