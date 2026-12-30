@@ -86,7 +86,11 @@ const OpenLibraryBookDataSchema = z
   })
   .passthrough();
 
-const OpenLibraryBibkeyResponseSchema = z.record(boundedString, OpenLibraryBookDataSchema);
+const OpenLibraryBibkeyResponseSchema = z
+  .record(boundedString, OpenLibraryBookDataSchema)
+  .refine((record) => Object.keys(record).length <= MAX_API_ITEMS, {
+    message: 'Too many bibkey records',
+  });
 
 function mapOpenLibraryBookData(
   entry: z.infer<typeof OpenLibraryBookDataSchema>,

@@ -1,3 +1,7 @@
+import {
+  AUDIOBOOK_PLAYER_STATE_KEY,
+  AUDIOBOOK_SESSION_CHANGE_EVENT,
+} from '@core/utils/audiobook-session.utils';
 import { DEFAULT_SAGA_SORT, DEFAULT_SAGA_VIEW_MODE } from '@core/models/series-preferences.model';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
@@ -39,6 +43,7 @@ export interface PreferenceStoreRefs {
 
 export interface FactoryResetRefs extends PreferenceStoreRefs {
   document: Document;
+  backgroundTaskService?: { clearFinished(): void };
   booksService: BooksService;
   audiobookStorageService?: { clearAll(): Promise<void> };
   readingLogService: ReadingLogService;
@@ -117,6 +122,7 @@ export function notifyLibraryTabSync(tabSync: TabSyncService, includePreferences
 }
 
 export async function executeFactoryReset(refs: FactoryResetRefs): Promise<void> {
+  refs.backgroundTaskService?.clearFinished();
   await refs.booksService.clearAll();
   await refs.audiobookStorageService?.clearAll();
   await refs.readingLogService.clearAll();
@@ -142,12 +148,14 @@ export async function executeFactoryReset(refs: FactoryResetRefs): Promise<void>
   refs.uiStateService.resetSidebarPreference();
   try {
     const ls = refs.document.defaultView?.localStorage;
+    ls?.removeItem(AUDIOBOOK_PLAYER_STATE_KEY);
     ls?.removeItem('bookstack:reader-tap-hint-seen');
     ls?.removeItem(FAMILIAR_POSITION_STORAGE_KEY);
     ls?.removeItem(RATING_REMINDERS_STORAGE_KEY);
   } catch {
     // Ignore storage access errors in restricted environments
   }
+  refs.document.defaultView?.dispatchEvent(new Event(AUDIOBOOK_SESSION_CHANGE_EVENT));
   refs.i18n.setLocale('es');
   refs.catalogFilterService.setViewMode(DEFAULT_CATALOG_VIEW_MODE);
   refs.catalogFilterService.setSortOption(DEFAULT_CATALOG_SORT);

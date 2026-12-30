@@ -39,6 +39,11 @@ describe('book.schema', () => {
     vi.restoreAllMocks();
   });
 
+  it('rejects oversized purchase currencies', () => {
+    expect(BookSchema.safeParse({ ...validBook, purchaseCurrency: 'EURO' }).success).toBe(false);
+    expect(BookSchema.safeParse({ ...validBook, purchaseCurrency: 'EUR' }).success).toBe(true);
+  });
+
   it('should accept valid Book and ReadingLog payloads', () => {
     expect(BookSchema.safeParse(validBook).success).toBe(true);
     expect(ReadingLogSchema.safeParse(validLog).success).toBe(true);

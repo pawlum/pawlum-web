@@ -33,7 +33,26 @@ describe('AboutPage', () => {
     expect(root.textContent).toContain('foliate-js');
     expect(root.textContent).toContain('zxing-wasm');
     expect(root.textContent).toContain('PBKDF2 + AES-GCM-256');
-    expect(root.textContent).toContain('EPUB, MOBI, AZW3, FB2, CBZ');
+    for (const term of [
+      'EPUB',
+      'PDF',
+      'MOBI',
+      'AZW3',
+      'KF8',
+      'AZW',
+      'FB2',
+      'CBZ',
+      'TXT',
+      'MD',
+      'HTML',
+      'pdfjs-dist',
+      'sql.js',
+      'audiobookFiles',
+      'settingsHandles',
+      'es.wikipedia.org',
+    ]) {
+      expect(root.textContent).toContain(term);
+    }
     expect(root.textContent).toContain('Aprende y deja aprender.');
     expect(root.textContent).toContain('Código fuente');
     expect(root.textContent).toContain('Web personal');
@@ -56,7 +75,26 @@ describe('AboutPage', () => {
     expect(root.textContent).toContain('foliate-js');
     expect(root.textContent).toContain('zxing-wasm');
     expect(root.textContent).toContain('PBKDF2 + AES-GCM-256');
-    expect(root.textContent).toContain('EPUB, MOBI, AZW3, FB2, CBZ');
+    for (const term of [
+      'EPUB',
+      'PDF',
+      'MOBI',
+      'AZW3',
+      'KF8',
+      'AZW',
+      'FB2',
+      'CBZ',
+      'TXT',
+      'MD',
+      'HTML',
+      'pdfjs-dist',
+      'sql.js',
+      'audiobookFiles',
+      'settingsHandles',
+      'es.wikipedia.org',
+    ]) {
+      expect(root.textContent).toContain(term);
+    }
     expect(root.textContent).toContain('Learn and let learn.');
     expect(root.textContent).toContain('Source Code');
     expect(root.textContent).toContain('Personal Website');

@@ -2,13 +2,13 @@
   "id": "./",
   "name": "Pawlum",
   "short_name": "Pawlum",
-  "description": "Gestor Local-First de biblioteca personal, sagas, lector eBook integrado y analíticas de lectura.",
+  "description": "Gestor Local-First de biblioteca personal, sagas, lector eBook sin conexión, audiolibros y analíticas de lectura.",
   "lang": "es",
   "categories": ["books", "lifestyle", "productivity"],
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#111010",
+  "background_color": "#161210",
   "theme_color": "#d96846",
   "icons": [
     {

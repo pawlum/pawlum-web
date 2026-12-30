@@ -115,7 +115,13 @@ export const BookSchema = z
     discardReason: OPT_STR_300,
     ownershipStatus: BookOwnershipStatusSchema.optional(),
     purchasePrice: z.number().min(0).max(1_000_000).optional(),
-    purchaseCurrency: z.string().trim().toUpperCase().regex(PURCHASE_CURRENCY_REGEX).optional(),
+    purchaseCurrency: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .max(3)
+      .regex(PURCHASE_CURRENCY_REGEX)
+      .optional(),
     purchaseDate: ISO_DATE_OPT,
     format: z.union([BookFormatSchema, z.string().max(100)]).optional(),
     formats: z

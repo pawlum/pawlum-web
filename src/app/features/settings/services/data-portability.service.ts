@@ -504,6 +504,7 @@ export class DataPortabilityService {
     await executeFactoryReset({
       ...this.prefRefs(),
       document: this.document,
+      backgroundTaskService: this.backgroundTasks,
       booksService: this.booksService,
       audiobookStorageService: this.audiobookStorage ?? undefined,
       readingLogService: this.readingLogService,

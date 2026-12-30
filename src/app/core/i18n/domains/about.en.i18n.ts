@@ -10,7 +10,7 @@ export const EN_ABOUT: AboutI18n = {
     manifestoPoints: {
       localDataTitle: 'Local data:',
       localDataText:
-        'Your library, reading logs, series, and locally attached eBook files (ebookFiles IndexedDB store) live exclusively on your device.',
+        'Your library stays on your device: books, readingLogs, readingAnnotations, ebookFiles, audiobookFiles and bookCovers are stored locally; settingsHandles retains optional access to a folder for local backups. Background task notifications are optional.',
       privacyTitle: 'Zero tracking:',
       privacyText:
         'Zero telemetry, cloud accounts, or trackers. Opt-in metadata lookups run on demand without credentials.',
@@ -37,14 +37,15 @@ export const EN_ABOUT: AboutI18n = {
     feedbackAria: 'Open GitHub issue chooser in a new tab to report a bug or suggest a feature',
     featuresTitle: 'Features',
     features: {
-      catalog: 'Catalog & Sagas management with rich editorial metadata',
+      catalog: 'Editorial catalog, Explore and Sagas Showcase',
       sessions:
-        'Integrated distraction-free eBook reader (EPUB, MOBI, AZW3, FB2, CBZ), bookmarks, and reading session tracking',
+        'DRM-free eBook reader for EPUB, PDF (pdfjs-dist), MOBI, AZW3, KF8, AZW, FB2, CBZ, TXT, MD and HTML; local audiobooks at /listen/:id with Media Session and hybrid progress sync',
       analytics: 'Bento Analytics Studio and shareable editorial reading cards',
-      organization: '5-source metadata lookup and local camera barcode scanner',
-      theme: 'Data Health auditor and automatic cover & metadata enrichment',
+      organization:
+        'Local format converter in a Web Worker and non-blocking Background Tasks Center',
+      theme: 'Local Kobo (SQLite via sql.js) and KOReader import; data health auditing',
       persistence:
-        'Adaptive cover tinting, light/dark themes, and 4-edge Dock shell backed by IndexedDB',
+        'Three theme packs (Feline, Editorial and Minimal), Reading Familiar and adaptive cover tinting',
     },
     privacyTitle: 'Privacy & Device Permissions',
     privacyIntro:
@@ -52,10 +53,10 @@ export const EN_ABOUT: AboutI18n = {
     privacyItems: {
       localStorageTitle: 'Local Storage (IndexedDB & LocalStorage):',
       localStorageText:
-        'All your books, locally attached binary eBooks (ebookFiles store), reading sessions, goals, and preferences stay on your device with zero-telemetry local execution until you export or clear them in Settings.',
+        'Data stays on your device until exported or cleared. Optional File System Access API permission allows local folder snapshots without uploading them; optional local task notifications appear only when the tab is hidden.',
       externalLookupTitle: 'External Metadata Queries (Opt-In):',
       externalLookupText:
-        'Triggered only when you manually run an ISBN/title lookup or enrichment. Sends only your search query and standard HTTP request headers (IP address) to Open Library (Internet Archive), Google Books API, Apple Books (iTunes Search API), Wikidata (SPARQL / Wikimedia Commons), Internet Archive Advanced Search, and Crossref API with credentials: "omit" and referrerPolicy: "no-referrer".',
+        'Triggered only when you manually run an ISBN/title lookup or enrichment. Sends only your search query and standard HTTP request headers (IP address) to Open Library (Internet Archive), Google Books API, Apple Books (iTunes Search API), Wikidata (SPARQL / Wikimedia Commons), Internet Archive Advanced Search, Crossref API, and es.wikipedia.org / en.wikipedia.org with credentials: "omit" and referrerPolicy: "no-referrer".',
       cameraAccessTitle: 'Camera Access (Opt-In):',
       cameraAccessText:
         'Used exclusively in-browser via native BarcodeDetector or local zxing-wasm to decode ISBN barcodes locally. Video frames are never transmitted or stored.',
@@ -68,7 +69,7 @@ export const EN_ABOUT: AboutI18n = {
       'The software is provided "as is", without warranty of any kind. Remember to export periodic backups (JSON, CSV, .ZIP, or PBKDF2 + AES-GCM-256 encrypted .enc.json) from Settings.',
     attributionsHeading: 'Third-Party APIs & Open-Source Stack',
     attributionsText:
-      'Optional metadata provided by Open Library (Internet Archive), Google Books API, Apple Books (iTunes Search API), Wikidata (SPARQL / Wikimedia Commons), Internet Archive Advanced Search, and Crossref API. Built with Angular, Tailwind CSS v4, Zod, foliate-js, and barcode-detector (zxing-wasm).',
+      'Optional metadata provided by Open Library (Internet Archive), Google Books API, Apple Books (iTunes Search API), Wikidata (SPARQL / Wikimedia Commons), Internet Archive Advanced Search, and Crossref API. Built with Angular, Tailwind CSS v4, Zod, foliate-js, barcode-detector (zxing-wasm), pdfjs-dist (Mozilla PDF.js), and sql.js (SQLite WASM).',
     trademarkDisclaimer:
       'Goodreads, The StoryGraph, and Calibre are trademarks of their respective owners. Pawlum is an independent open-source project with no affiliation or endorsement.',
     ossTitle: 'Open Source & Community',

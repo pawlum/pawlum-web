@@ -575,11 +575,23 @@ describe('DataPortabilityService', () => {
       localeSignal.set('en');
       viewModeSignal.set('compact');
       sortOptionSignal.set('title-asc');
+      const backgroundTasks = TestBed.inject(BackgroundTaskService);
+      const finishedTask = backgroundTasks.startTask({
+        category: 'import',
+        title: 'Finished task',
+      });
+      finishedTask.complete();
+      localStorage.setItem('pawlum_audiobook_player_state', '{}');
+      const sessionChanged = vi.fn();
+      window.addEventListener('pawlum:audiobook-session-change', sessionChanged, { once: true });
       localStorage.setItem('bookstack:reader-tap-hint-seen', '1');
       localStorage.setItem('pawlum_familiar_position', JSON.stringify({ x: 120, y: 240 }));
 
       await service.factoryResetAllData();
 
+      expect(backgroundTasks.tasks().some((task) => task.id === finishedTask.id)).toBe(false);
+      expect(localStorage.getItem('pawlum_audiobook_player_state')).toBeNull();
+      expect(sessionChanged).toHaveBeenCalledOnce();
       expect(booksSignal()).toEqual([]);
       expect(logsSignal()).toEqual([]);
       expect(goalsSignal()).toEqual({

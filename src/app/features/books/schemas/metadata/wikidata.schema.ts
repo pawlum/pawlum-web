@@ -25,7 +25,15 @@ const WikidataSparqlResponseSchema = z
   .object({
     results: z
       .object({
-        bindings: z.array(z.record(boundedString, WikidataBindingValueSchema)).max(MAX_API_ITEMS),
+        bindings: z
+          .array(
+            z
+              .record(boundedString, WikidataBindingValueSchema)
+              .refine((record) => Object.keys(record).length <= 32, {
+                message: 'Too many SPARQL binding columns',
+              })
+          )
+          .max(MAX_API_ITEMS),
       })
       .passthrough(),
   })
