@@ -91,7 +91,10 @@ test.describe('Phase 27B: Power Library (Rereads, Bulk Edit, Shelves, Lending & 
 
     await seedBooksInIndexedDb(page, [book], '/books');
 
-    await page.getByText('Dune Reread').first().click();
+    const rereadCard = page
+      .getByRole('heading', { name: 'Ver detalles: Dune Reread', exact: true })
+      .getByRole('button', { name: 'Ver detalles: Dune Reread', exact: true });
+    await rereadCard.click();
     await expect(page.getByTestId('detail-start-reread-btn')).toBeVisible();
     await page.getByTestId('detail-start-reread-btn').click();
 
@@ -100,8 +103,6 @@ test.describe('Phase 27B: Power Library (Rereads, Bulk Edit, Shelves, Lending & 
 
     // Reload and verify readHistory persists in IndexedDB
     await page.reload();
-    const rereadCard = page.getByText('Dune Reread').first();
-    await expect(rereadCard).toBeVisible({ timeout: 10000 });
     await rereadCard.click();
     await expect(page.getByTestId('detail-read-history-section')).toBeVisible({ timeout: 10000 });
     await expect(page.getByTestId('detail-read-history-count')).toContainText('1');

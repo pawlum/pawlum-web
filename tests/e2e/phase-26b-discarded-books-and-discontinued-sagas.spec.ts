@@ -201,6 +201,7 @@ test.describe('Phase 26B: Discarded Books & Discontinued Sagas', () => {
 
     await expect(page.getByRole('button', { name: 'Retomar saga' })).toBeVisible();
     await page.keyboard.press('Escape');
+    await expect(page.locator('#saga-detail-modal-title')).toBeHidden();
 
     // Filter to Discontinued chip
     await page.getByRole('tab', { name: /No continuadas/i }).click();

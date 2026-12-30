@@ -528,7 +528,7 @@ test.describe('Catalog Filtering, Omni-Search & View Modes', () => {
     await expect(page.locator('app-book-detailed-card')).toHaveCount(10);
   });
 
-  test('unifies E-Book/Ebook format chip, shows visible Filtros label, and keeps mobile modal margins', async ({
+  test('unifies E-Book/Ebook format chip, shows visible Filtros label, and uses a mobile bottom sheet', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
@@ -568,12 +568,15 @@ test.describe('Catalog Filtering, Omni-Search & View Modes', () => {
     await expect(modal).toBeVisible();
 
     const panel = modal.locator('.modal-panel');
-    const box = await panel.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.x).toBeGreaterThanOrEqual(11);
-    expect(box!.y).toBeGreaterThanOrEqual(11);
-    expect(375 - (box!.x + box!.width)).toBeGreaterThanOrEqual(11);
-    expect(812 - (box!.y + box!.height)).toBeGreaterThanOrEqual(11);
+    await expect(panel).toHaveClass(/sheet-bottom/);
+    await panel.evaluate(async (el) => {
+      await Promise.allSettled(el.getAnimations().map((animation) => animation.finished));
+    });
+    const settledBox = await panel.boundingBox();
+    expect(settledBox).not.toBeNull();
+    expect(Math.abs(settledBox!.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(settledBox!.width - 375)).toBeLessThanOrEqual(2);
+    expect(Math.abs(settledBox!.y + settledBox!.height - 812)).toBeLessThanOrEqual(2);
 
     const hasOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth

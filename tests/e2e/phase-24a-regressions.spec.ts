@@ -188,6 +188,7 @@ test.describe('Phase 24A Regressions', () => {
     await expect(filterModal).toBeVisible();
     await filterModal.getByRole('button', { name: 'Ebook', exact: true }).click();
     await filterModal.getByRole('button', { name: /Ver 1 libro/i }).click();
+    await expect(filterModal).toBeHidden();
     await expect(page.getByRole('heading', { name: 'Multi-Format Odyssey' })).toBeVisible();
 
     // Clear and filter by Físico -> also matches
@@ -196,6 +197,7 @@ test.describe('Phase 24A Regressions', () => {
     await expect(filterModal).toBeVisible();
     await filterModal.getByRole('button', { name: 'Físico', exact: true }).click();
     await filterModal.getByRole('button', { name: /Ver 1 libro/i }).click();
+    await expect(filterModal).toBeHidden();
     await expect(page.getByRole('heading', { name: 'Multi-Format Odyssey' })).toBeVisible();
 
     // Check /stats format distribution counts both formats

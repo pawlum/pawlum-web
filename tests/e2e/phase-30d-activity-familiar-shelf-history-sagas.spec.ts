@@ -25,7 +25,7 @@ async function createBookAndLogSession(
     await expect(pageInput).toBeVisible();
     await pageInput.fill('45');
     await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
-    await expect(pageInput).toHaveValue('45');
+    await expect(page.getByRole('button', { name: 'Actualizar', exact: true })).toBeDisabled();
   }
 }
 

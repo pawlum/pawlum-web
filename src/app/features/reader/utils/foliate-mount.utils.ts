@@ -26,7 +26,7 @@ export interface MountFoliateBookParams {
     onRelocate: (event: Event) => void,
     onLoad: (event: Event) => void
   ) => void;
-  onLocationUpdated: (state: ReaderLocationState, emitChanged: boolean) => void;
+  onLocationUpdated: (state: ReaderLocationState, emitChanged: boolean, reason?: string) => void;
   onDocLoaded: (doc: Document, index?: number) => void;
   onFixedLayoutDetected: (fixed: boolean) => void;
   onTocLoaded: (toc: ReaderTocItem[]) => void;
@@ -75,7 +75,7 @@ export async function mountFoliateBook(p: MountFoliateBookParams): Promise<boole
       p.onLocationUpdated(nextState, false);
       return;
     }
-    p.onLocationUpdated(nextState, true);
+    p.onLocationUpdated(nextState, true, detail.reason);
   };
 
   const onLoad = (event: Event): void => {
@@ -141,7 +141,7 @@ export async function mountFoliateBook(p: MountFoliateBookParams): Promise<boole
 
   isBootstrapping = false;
   if (lastBootstrapLocation) {
-    p.onLocationUpdated(lastBootstrapLocation, true);
+    p.onLocationUpdated(lastBootstrapLocation, true, 'anchor');
   }
   return true;
 }

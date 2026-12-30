@@ -329,6 +329,11 @@ test.describe('Phase 22C Reader HUD Ergonomics & Mobile Immersion E2E', () => {
     await page.addInitScript(() => {
       const win = window as Window & { __bookstackCspViolations?: string[] };
       win.__bookstackCspViolations = [];
+      window.addEventListener('error', (event) => {
+        if (event.message.startsWith('ResizeObserver loop')) {
+          document.documentElement.dataset['resizeObserverError'] = event.message;
+        }
+      });
       document.addEventListener('securitypolicyviolation', (event) => {
         win.__bookstackCspViolations?.push(
           `${event.violatedDirective}:${event.blockedURI || event.sourceFile || 'inline'}`
@@ -363,6 +368,7 @@ test.describe('Phase 22C Reader HUD Ergonomics & Mobile Immersion E2E', () => {
     await page.getByTestId('reader-back-btn').click();
     await expect(page).toHaveURL(/\/books/);
     await page.waitForTimeout(400);
+    await expect(page.locator('html[data-resize-observer-error]')).toHaveCount(0);
 
     const cspViolations = await page.evaluate(() => {
       const win = window as Window & { __bookstackCspViolations?: string[] };

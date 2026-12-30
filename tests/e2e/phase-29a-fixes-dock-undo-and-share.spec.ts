@@ -220,9 +220,9 @@ test.describe('Phase 29A: Storage Inspector, Dock Undo/Redo & Symmetric Share Mo
       await page.setViewportSize({ width, height: 800 });
       await expect(bookLink).toBeVisible();
       await assertNoHorizontalOverflow(page);
-      const box = await bookLink.boundingBox();
-      expect(box).not.toBeNull();
-      expect(box!.width).toBeGreaterThan(100);
+      await expect
+        .poll(async () => (await bookLink.boundingBox())?.width ?? 0)
+        .toBeGreaterThan(100);
     }
 
     // Navigate via deep-link to /books?bookId=<id>

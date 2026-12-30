@@ -319,6 +319,9 @@ test.describe('Phase 35C: Unified Bottom-Sheet & Side-Drawer Modal System', () =
     await page.goto('/');
     await expect(page.getByTestId('top-header-add-book-btn')).toBeVisible();
 
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollHeight))
+      .toBeGreaterThan(500);
     const beforeMetrics = await page.evaluate(() => ({
       scrollbarWidth: getComputedStyle(document.documentElement).scrollbarWidth,
       innerWidth: window.innerWidth,
