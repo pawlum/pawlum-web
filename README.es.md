@@ -102,6 +102,8 @@ npm run dev
 <details>
 <summary><strong>Stack Tecnológico y Arquitectura</strong></summary>
 
+Los cajones y formularios de libros, metadatos, escáner y analizadores se organizan en módulos específicos con interfaces públicas estables.
+
 - **Framework:** Angular 22+ (Standalone Components, Signals, `@if`/`@for`, `OnPush`, `@defer`, Lazy Routes)
 - **Estilos:** Tailwind CSS v4 (`@tailwindcss/postcss`) y tokens semánticos `@theme`
 - **Validación y Seguridad:** `zod` (`jitless` compatible con CSP), Política de Seguridad de Contenidos estricta, sanitizador XHTML/HTML para eBooks (`script-src 'none'`), Web Crypto (`PBKDF2` + `AES-GCM-256`)

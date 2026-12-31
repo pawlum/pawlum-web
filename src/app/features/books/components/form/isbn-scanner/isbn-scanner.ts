@@ -1,3 +1,11 @@
+import { decodeScannerImage } from './isbn-scanner-image.utils';
+import {
+  IsbnScannerLoop,
+  isPermissionDeniedError,
+  waitForVideoReady,
+  resolveCurrentFacing,
+  resolveNextToggleFacing,
+} from './isbn-scanner-loop.utils';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -27,7 +35,6 @@ import { AppPreferencesService } from '../../../../../core/services/app-preferen
 import { UiStateService } from '../../../../../core/services/ui-state.service';
 import { BarcodeDecoderService } from '../../../services/barcode-decoder.service';
 import {
-  CameraStreamError,
   CameraStreamService,
   type StartCameraStreamOptions,
 } from '../../../services/camera-stream.service';
@@ -43,17 +50,6 @@ export type { ScannerCameraDevice };
 
 export type IsbnScannerState =
   'idle' | 'starting' | 'scanning' | 'processing-file' | 'error' | 'permission-denied';
-
-const LIVE_DECODE_INTERVAL_MS = 120;
-const VIDEO_READY_TIMEOUT_MS = 1500;
-
-function isPermissionDeniedError(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null || !('name' in error)) {
-    return false;
-  }
-  const name = (error as { name?: unknown }).name;
-  return name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError';
-}
 
 @Component({
   selector: 'app-isbn-scanner',
@@ -110,22 +106,9 @@ export class IsbnScannerComponent implements AfterViewInit, OnDestroy {
     buildCameraSwitchPlan(this.availableCameras(), this.selectedCameraId() || null)
   );
 
-  protected readonly nextToggleFacing = computed<'rear' | 'front' | null>(() => {
-    const plan = this.cameraSwitchPlan();
-    if (plan.mode !== 'facing-toggle' || !plan.rearCamera || !plan.frontCamera) {
-      return null;
-    }
-
-    const currentFacing = this.activeFacing();
-    if (currentFacing === 'front') {
-      return 'rear';
-    }
-    if (currentFacing === 'rear') {
-      return 'front';
-    }
-
-    return this.selectedCameraId() === plan.frontCamera.id ? 'rear' : 'front';
-  });
+  protected readonly nextToggleFacing = computed(() =>
+    resolveNextToggleFacing(this.cameraSwitchPlan(), this.activeFacing(), this.selectedCameraId())
+  );
 
   protected readonly toggleCameraLabel = computed(() => {
     const lookup = this.i18n.t().bookForm.lookup;
@@ -136,8 +119,17 @@ export class IsbnScannerComponent implements AfterViewInit, OnDestroy {
 
   private destroyed = false;
   private startToken = 0;
-  private decodeSessionToken = 0;
-  private decodeTimerId: ReturnType<typeof setTimeout> | null = null;
+  private readonly decodeLoop = new IsbnScannerLoop(
+    () => !this.destroyed && this.scannerState() === 'scanning',
+    () => this.videoEl()?.nativeElement,
+    (video) => this.barcodeDecoder.decodeFromVideo(video),
+    (isbn) => {
+      if (this.hasEmittedCurrentSession) return;
+      this.hasEmittedCurrentSession = true;
+      this.stopCamera();
+      this.isbnDetected.emit(isbn);
+    }
+  );
   private hasEmittedCurrentSession = false;
 
   constructor() {
@@ -154,7 +146,7 @@ export class IsbnScannerComponent implements AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroyed = true;
     this.startToken++;
-    this.stopDecodeLoop();
+    this.decodeLoop.stop();
     this.detachVideoElement();
     this.cameraStream.stopStream();
     this.uiState.releaseScrollLock();
@@ -163,7 +155,7 @@ export class IsbnScannerComponent implements AfterViewInit, OnDestroy {
   /** Starts or restarts the live camera stream, attaches it to `<video>`, and begins decoding. */
   async startCamera(options?: StartCameraStreamOptions): Promise<void> {
     const token = ++this.startToken;
-    this.stopDecodeLoop();
+    this.decodeLoop.stop();
     this.hasEmittedCurrentSession = false;
     this.errorMessage.set(null);
     this.scannerState.set('starting');
@@ -187,7 +179,7 @@ export class IsbnScannerComponent implements AfterViewInit, OnDestroy {
 
       video.srcObject = stream;
       await video.play();
-      await this.waitForVideoReady(video);
+      await waitForVideoReady(video);
 
       if (this.destroyed || token !== this.startToken) {
         if (this.destroyed) {
@@ -200,7 +192,12 @@ export class IsbnScannerComponent implements AfterViewInit, OnDestroy {
       const trackSettings = this.cameraStream.activeTrackSettings();
       const resolvedDeviceId = trackSettings?.deviceId ?? '';
       this.selectedCameraId.set(resolvedDeviceId);
-      const currentFacing = this.resolveCurrentFacing(options?.facingMode, resolvedDeviceId);
+      const currentFacing = resolveCurrentFacing(
+        options?.facingMode,
+        resolvedDeviceId,
+        this.cameraStream.activeTrackSettings()?.facingMode,
+        this.availableCameras()
+      );
       this.activeFacing.set(currentFacing);
       this.cameraStream.grantCameraConsent();
 
@@ -218,7 +215,7 @@ export class IsbnScannerComponent implements AfterViewInit, OnDestroy {
       }
 
       this.scannerState.set('scanning');
-      this.startDecodeLoop();
+      this.decodeLoop.start();
     } catch (error: unknown) {
       if (this.destroyed || token !== this.startToken) {
         return;
@@ -234,11 +231,7 @@ export class IsbnScannerComponent implements AfterViewInit, OnDestroy {
       }
 
       this.scannerState.set('error');
-      this.errorMessage.set(
-        error instanceof CameraStreamError && error.code === 'unavailable'
-          ? this.i18n.t().bookForm.lookup.cameraUnavailableError
-          : this.i18n.t().bookForm.lookup.cameraUnavailableError
-      );
+      this.errorMessage.set(this.i18n.t().bookForm.lookup.cameraUnavailableError);
     }
   }
 
@@ -257,7 +250,7 @@ export class IsbnScannerComponent implements AfterViewInit, OnDestroy {
   /** Stops the decode loop, detaches the `<video>` element, and releases all camera tracks. */
   stopCamera(): void {
     this.startToken++;
-    this.stopDecodeLoop();
+    this.decodeLoop.stop();
     this.detachVideoElement();
     this.cameraStream.stopStream();
     this.scannerState.set('idle');
@@ -290,7 +283,6 @@ export class IsbnScannerComponent implements AfterViewInit, OnDestroy {
     }))
   );
 
-  /** Handles camera selection changes for switching cameras. */
   protected onCameraSelectChange(cameraId: string): void {
     if (cameraId) {
       this.onCameraChange(cameraId);
@@ -304,118 +296,29 @@ export class IsbnScannerComponent implements AfterViewInit, OnDestroy {
 
   /** Decodes a barcode from a user-selected static image file. */
   async onFileSelected(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement | null;
-    const file = input?.files?.[0];
-    if (input) {
-      input.value = '';
-    }
-    if (!file) {
-      return;
-    }
-
-    this.errorMessage.set(null);
-    this.stopDecodeLoop();
-    this.detachVideoElement();
-    this.cameraStream.stopStream();
-    this.scannerState.set('processing-file');
-
-    try {
-      const result = await this.barcodeDecoder.decodeFromImageFile(file);
-      if (this.destroyed) {
-        return;
-      }
-
-      if (result.status === 'isbn') {
+    await decodeScannerImage(event, {
+      prepare: () => {
+        this.errorMessage.set(null);
+        this.decodeLoop.stop();
+        this.detachVideoElement();
+        this.cameraStream.stopStream();
+        this.scannerState.set('processing-file');
+      },
+      decode: (file) => this.barcodeDecoder.decodeFromImageFile(file),
+      isDestroyed: () => this.destroyed,
+      onIsbn: (isbn) => {
         this.scannerState.set('idle');
         if (!this.hasEmittedCurrentSession) {
           this.hasEmittedCurrentSession = true;
-          this.isbnDetected.emit(result.isbn);
+          this.isbnDetected.emit(isbn);
         }
-        return;
-      }
-
-      this.scannerState.set('error');
-      this.errorMessage.set(
-        result.status === 'invalid-barcode'
-          ? this.i18n.t().bookForm.lookup.invalidBarcodeError
-          : this.i18n.t().bookForm.lookup.noBarcodeInImageError
-      );
-    } catch {
-      if (this.destroyed) {
-        return;
-      }
-      this.scannerState.set('error');
-      this.errorMessage.set(this.i18n.t().bookForm.lookup.noBarcodeInImageError);
-    }
-  }
-
-  private startDecodeLoop(): void {
-    this.stopDecodeLoop();
-    const sessionToken = ++this.decodeSessionToken;
-    this.scheduleNextDecode(sessionToken, 0);
-  }
-
-  private stopDecodeLoop(): void {
-    this.decodeSessionToken++;
-    if (this.decodeTimerId !== null) {
-      clearTimeout(this.decodeTimerId);
-      this.decodeTimerId = null;
-    }
-  }
-
-  private scheduleNextDecode(sessionToken: number, delayMs: number): void {
-    if (
-      this.destroyed ||
-      sessionToken !== this.decodeSessionToken ||
-      this.scannerState() !== 'scanning'
-    ) {
-      return;
-    }
-
-    this.decodeTimerId = setTimeout(() => {
-      this.decodeTimerId = null;
-      void this.runDecodeTick(sessionToken);
-    }, delayMs);
-  }
-
-  private async runDecodeTick(sessionToken: number): Promise<void> {
-    if (
-      this.destroyed ||
-      sessionToken !== this.decodeSessionToken ||
-      this.scannerState() !== 'scanning'
-    ) {
-      return;
-    }
-
-    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
-      this.scheduleNextDecode(sessionToken, LIVE_DECODE_INTERVAL_MS);
-      return;
-    }
-
-    const video = this.videoEl()?.nativeElement;
-    if (!video) {
-      this.scheduleNextDecode(sessionToken, LIVE_DECODE_INTERVAL_MS);
-      return;
-    }
-
-    try {
-      const detection = await this.barcodeDecoder.decodeFromVideo(video);
-      if (
-        detection &&
-        !this.hasEmittedCurrentSession &&
-        !this.destroyed &&
-        sessionToken === this.decodeSessionToken
-      ) {
-        this.hasEmittedCurrentSession = true;
-        this.stopCamera();
-        this.isbnDetected.emit(detection.normalizedIsbn);
-        return;
-      }
-    } catch {
-      // Transient frame decode errors are ignored while live scanning continues
-    }
-
-    this.scheduleNextDecode(sessionToken, LIVE_DECODE_INTERVAL_MS);
+      },
+      onError: (invalid) => {
+        this.scannerState.set('error');
+        const lookup = this.i18n.t().bookForm.lookup;
+        this.errorMessage.set(invalid ? lookup.invalidBarcodeError : lookup.noBarcodeInImageError);
+      },
+    });
   }
 
   private detachVideoElement(): void {
@@ -423,65 +326,5 @@ export class IsbnScannerComponent implements AfterViewInit, OnDestroy {
     if (video) {
       video.srcObject = null;
     }
-  }
-
-  private resolveCurrentFacing(
-    requestedFacing: StartCameraStreamOptions['facingMode'],
-    deviceId: string
-  ): 'rear' | 'front' | null {
-    if (requestedFacing === 'user') {
-      return 'front';
-    }
-    if (requestedFacing === 'environment') {
-      return 'rear';
-    }
-
-    const trackFacing = this.cameraStream.activeTrackSettings()?.facingMode;
-    if (trackFacing === 'user') {
-      return 'front';
-    }
-    if (trackFacing === 'environment') {
-      return 'rear';
-    }
-
-    const matched = this.availableCameras().find((camera) => camera.id === deviceId);
-    if (matched?.facing === 'front' || matched?.facing === 'rear') {
-      return matched.facing;
-    }
-
-    return null;
-  }
-
-  private waitForVideoReady(video: HTMLVideoElement): Promise<void> {
-    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0) {
-      return Promise.resolve();
-    }
-
-    return new Promise((resolve) => {
-      let settled = false;
-      const cleanup = () => {
-        video.removeEventListener('loadeddata', onReady);
-        video.removeEventListener('canplay', onReady);
-        video.removeEventListener('playing', onReady);
-        clearTimeout(timeoutId);
-      };
-      const finish = () => {
-        if (settled) {
-          return;
-        }
-        settled = true;
-        cleanup();
-        resolve();
-      };
-      const onReady = () => {
-        if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0) {
-          finish();
-        }
-      };
-      const timeoutId = setTimeout(finish, VIDEO_READY_TIMEOUT_MS);
-      video.addEventListener('loadeddata', onReady);
-      video.addEventListener('canplay', onReady);
-      video.addEventListener('playing', onReady);
-    });
   }
 }

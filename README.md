@@ -102,6 +102,8 @@ npm run dev
 <details>
 <summary><strong>Tech Stack &amp; Architecture</strong></summary>
 
+Books drawers, forms, metadata, scanner, and parsers are organized into focused modules with stable public interfaces.
+
 - **Framework:** Angular 22+ (Standalone Components, Signals, `@if`/`@for`, `OnPush`, `@defer`, Lazy Routes)
 - **Styling:** Tailwind CSS v4 (`@tailwindcss/postcss`) + semantic `@theme` tokens
 - **Validation & Security:** `zod` (`jitless` CSP-safe), strict Content Security Policy, XHTML/HTML eBook sanitizer (`script-src 'none'`), Web Crypto (`PBKDF2` + `AES-GCM-256`)

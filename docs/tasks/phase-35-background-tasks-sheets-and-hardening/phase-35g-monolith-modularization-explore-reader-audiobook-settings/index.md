@@ -1,6 +1,6 @@
 # Phase 35G: Monolith Modularization — Explore, Reader, Audiobook & Settings (`<= 400` Lines + Templates `<= 600`)
 
-- **Status:** Planned (Ready for Execution after Phase 35F)
+- **Status:** Planned (Ready for Execution)
 - **Target Version:** `v3.6.0` (shared pre-release hardening sweep — do **NOT** bump `package.json` / `package-lock.json`)
 - **Branch:** `refactor/phase-35g-modularize-explore-reader-audiobook-settings` (from `develop`)
 - **Recommended Model:** **Gemini 4 Neon (Medium)** for `35G.1`, `35G.2`, `35G.3` (`ExplorePage`, `AudiobookPlayerService`, large Settings templates); **Gemini Helium (High)** for `35G.4` & `35G.5` (Settings schemas, parsers, portability, sync & enrichment pure-util splits).

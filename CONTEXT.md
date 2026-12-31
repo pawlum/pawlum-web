@@ -8,6 +8,8 @@
 
 ## 2. Architecture Decisions (ADR Summary)
 
+- **Books modularization (35F):** Detail and form drawers compose focused sections; metadata, scanner, camera, quote rendering and binary parsing delegate to feature-local helpers while retaining their public facades.
+
 - **Modularization (35E):** Core, shared, domain and analytics facades delegate focused helpers; the saga detail drawer composes OnPush sections and scoped metadata/status controllers while preserving cover retention and the public outputs.
 
 - **Scroll and bundle hardening (35D):** `ScrollActivityService` gates catalog hover transitions and defers `CoverColorService` work during active scroll without disabling native hit testing; route-scoped translation domains and Settings Search entries load lazily. The production initial bundle measured `813.79 kB` at closeout.
@@ -61,7 +63,7 @@ src/
         │   ├── schemas/                       # book-metadata.schema.ts facade + metadata/
         │   ├── services/                      # barcode-decoder, camera-stream, reading-stats, catalog-filter, image-optimizer, command-palette-data, book-metadata, ebook-metadata-extractor, audiobook-metadata-extractor (lazy)
         │   ├── types/foliate-js.d.ts
-        │   ├── utils/                         # audio-mp4-parser, audio-tag-parser, audiobook-attach, book-form (facade + validation/payload/actions/format), book-modal-enrichment, book-edit-diff, camera-selection, catalog-filter (barrel, matchers, indexed filtering, counts and sorting), ebook-metadata-merge, ebook-text-document, isbn, metadata-fusion, metadata-providers, pdf-metadata (lazy), tag-normalization
+        │   ├── utils/                         # audio-mp4-parser/atoms/text, audio-tag-parser, book-metadata-cache/batch, camera-constraints/track, quote-card-export/themes/text, ebook-metadata-merge/diff, audiobook-attach, book-form (facade + validation/payload/actions/format), book-modal-enrichment, book-edit-diff, camera-selection, catalog-filter (barrel, matchers, indexed filtering, counts and sorting), ebook-metadata-merge, ebook-text-document, isbn, metadata-fusion, metadata-providers, pdf-metadata (lazy), tag-normalization
         │   ├── pages/books-page/              # books-page + books-page-actions.service + books-bulk/books-shelf-filter utils
         │   ├── components/modals/book-detail-modal/ # drawer shell, media controller, progress/session utils, and cover-rail/media-cards/metadata/sessions sections
         │   ├── components/modals/book-{create,edit}-modal/ # create operations and edit media controller

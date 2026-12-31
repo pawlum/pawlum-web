@@ -1,3 +1,11 @@
+import { lookupBatchByIsbns } from '../utils/book-metadata-batch.utils';
+import {
+  BookMetadataError,
+  isBookMetadataCandidate,
+  searchByQuery,
+} from '../utils/book-metadata-cache.utils';
+export { BookMetadataError } from '../utils/book-metadata-cache.utils';
+export type { BookMetadataErrorCode } from '../utils/book-metadata-cache.utils';
 import { Injectable, inject } from '@angular/core';
 import { ConfigurableMetadataProvider } from '../../../core/models/app-preferences.model';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
@@ -9,30 +17,21 @@ import {
   MetadataProviderSource,
   MetadataSearchOptions,
 } from '../models/book-metadata.model';
-import { isValidIsbn, normalizeIsbn } from '../utils/isbn.utils';
+import { normalizeIsbn } from '../utils/isbn.utils';
 import {
   findDuplicateBookInLibrary,
-  fuseEquivalentCandidates,
   hasAllKeyFields,
   mergeCandidates,
-  parseStructuredSearchHint,
-  rankBalancedCandidates,
   SearchQueryHints,
   verifyStrictTitleAuthorCandidate,
 } from '../utils/metadata-fusion.utils';
 import {
-  fetchAppleBooksSearchCandidates,
-  fetchArchiveAndCrossrefCandidates,
   fetchCrossrefIsbnCandidates,
   fetchGoogleBooksIsbnCandidate,
-  fetchGoogleBooksSearchCandidates,
-  fetchOpenLibraryIsbnBatch,
   fetchOpenLibraryIsbnCandidate,
-  fetchOpenLibrarySearchCandidates,
   fetchOpenLibraryWorkDetails,
   fetchOpenLibraryWorkEditions,
   fetchWikidataIsbnCandidates,
-  fetchWikidataSearchCandidates,
   probeOpenLibraryIsbnCover,
 } from '../utils/metadata-providers.utils';
 import { BooksService } from '@domain/books/services/books.service';
@@ -41,33 +40,7 @@ import { ImageOptimizerService } from './image-optimizer.service';
 export { mergeCandidates } from '../utils/metadata-fusion.utils';
 export type { SearchQueryHints } from '../utils/metadata-fusion.utils';
 
-export type BookMetadataErrorCode = 'INVALID_ISBN' | 'LOOKUP_FAILED' | 'OFFLINE_MODE';
-
-export class BookMetadataError extends Error {
-  constructor(
-    public readonly code: BookMetadataErrorCode,
-    message: string
-  ) {
-    super(message);
-    this.name = 'BookMetadataError';
-  }
-}
-
 const MAX_CACHE_ENTRIES = 50;
-const MAX_OPEN_LIBRARY_BATCH_SIZE = 20;
-
-function isBookMetadataCandidate(value: unknown): value is BookMetadataCandidate {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as { title?: unknown }).title === 'string' &&
-    typeof (value as { author?: unknown }).author === 'string'
-  );
-}
-
-function isBookMetadataCandidateArray(value: unknown): value is BookMetadataCandidate[] {
-  return Array.isArray(value) && value.every(isBookMetadataCandidate);
-}
 
 @Injectable({ providedIn: 'root' })
 export class BookMetadataService {
@@ -221,97 +194,7 @@ export class BookMetadataService {
   async lookupBatchByIsbns(
     rawIsbns: readonly string[]
   ): Promise<Map<string, BookMetadataCandidate>> {
-    const enabledProviders = this.getEnabledOrderedProviders();
-    const enabledSet = new Set(enabledProviders);
-    const result = new Map<string, BookMetadataCandidate>();
-    if (enabledProviders.length === 0) {
-      this.assertOnline();
-      return result;
-    }
-
-    const providerSignature = enabledProviders.join(',');
-    const preferredLanguage = this.i18n.locale();
-    const uncachedIsbns: string[] = [];
-    const seen = new Set<string>();
-
-    for (const rawIsbn of rawIsbns) {
-      const normalized = normalizeIsbn(rawIsbn);
-      if (!normalized || seen.has(normalized)) continue;
-      seen.add(normalized);
-
-      const cacheKey = `${normalized}|${providerSignature}`;
-      const cached = this.getFromCache(this.isbnCache, cacheKey);
-      if (cached) {
-        result.set(normalized, cached);
-        continue;
-      }
-
-      const persisted = await this.metadataCache.get<BookMetadataCandidate>(
-        'book',
-        `isbn:${cacheKey}`,
-        preferredLanguage,
-        isBookMetadataCandidate
-      );
-      if (persisted) {
-        this.setInCache(this.isbnCache, cacheKey, persisted);
-        result.set(normalized, persisted);
-      } else {
-        uncachedIsbns.push(normalized);
-      }
-    }
-
-    if (uncachedIsbns.length === 0) {
-      return result;
-    }
-
-    this.assertOnline();
-
-    for (let i = 0; i < uncachedIsbns.length; i += MAX_OPEN_LIBRARY_BATCH_SIZE) {
-      const chunk = uncachedIsbns.slice(i, i + MAX_OPEN_LIBRARY_BATCH_SIZE);
-
-      if (enabledSet.has('openlibrary')) {
-        try {
-          const parsedMap = await fetchOpenLibraryIsbnBatch(chunk);
-          for (const [isbn, candidate] of parsedMap.entries()) {
-            result.set(isbn, candidate);
-            if (candidate.coverUrl && candidate.totalPages) {
-              const cacheKey = `${isbn}|${providerSignature}`;
-              this.setInCache(this.isbnCache, cacheKey, candidate);
-              void this.metadataCache.set('book', `isbn:${cacheKey}`, candidate, preferredLanguage);
-            }
-          }
-        } catch {
-          // Ignore transient batch chunk failures so per-ISBN fallback can recover
-        }
-      }
-
-      const incompleteInChunk = chunk.filter((isbn) => {
-        const current = result.get(isbn);
-        return !current || !current.coverUrl || !current.totalPages;
-      });
-
-      if (incompleteInChunk.length > 0) {
-        const fallbackResults = await Promise.allSettled(
-          incompleteInChunk.map(async (isbn) => ({
-            isbn,
-            candidate: await this.lookupByIsbn(isbn),
-          }))
-        );
-
-        for (const settled of fallbackResults) {
-          if (settled.status !== 'fulfilled' || !settled.value.candidate) continue;
-          const { isbn, candidate } = settled.value;
-          const existing = result.get(isbn);
-          const merged = existing ? mergeCandidates(existing, candidate) : candidate;
-          const cacheKey = `${isbn}|${providerSignature}`;
-          this.setInCache(this.isbnCache, cacheKey, merged);
-          void this.metadataCache.set('book', `isbn:${cacheKey}`, merged, preferredLanguage);
-          result.set(isbn, merged);
-        }
-      }
-    }
-
-    return result;
+    return lookupBatchByIsbns(this.metadataContext(), rawIsbns);
   }
 
   verifyStrictTitleAuthorCandidate(
@@ -326,168 +209,7 @@ export class BookMetadataService {
     hints?: SearchQueryHints,
     options?: MetadataSearchOptions
   ): Promise<BookMetadataCandidate[]> {
-    const signal = options?.signal;
-    const onProgress = options?.onProgress;
-    if (signal?.aborted) return [];
-
-    const parsedHint = parseStructuredSearchHint(rawQuery, hints);
-    const { query } = parsedHint;
-    if (query.length < 2) {
-      this.assertOnline();
-      return [];
-    }
-
-    const enabledProviders = this.getEnabledOrderedProviders();
-
-    if (isValidIsbn(query)) {
-      const match = await this.lookupByIsbn(query, signal);
-      if (signal?.aborted) return [];
-      const results = match ? [match] : [];
-      onProgress?.({
-        candidates: results,
-        completedProviders: enabledProviders.length,
-        totalProviders: enabledProviders.length,
-        isFinal: true,
-      });
-      return results;
-    }
-
-    if (enabledProviders.length === 0) {
-      this.assertOnline();
-      return [];
-    }
-
-    const quotaLimit = this.appPreferences.metadataSearchQuota();
-    const preferredLanguage = this.i18n.locale();
-    const baseKey =
-      hints?.title || hints?.author
-        ? `${query.toLowerCase()}|t:${parsedHint.title?.toLowerCase() ?? ''}|a:${parsedHint.author?.toLowerCase() ?? ''}`
-        : query.toLowerCase();
-    const cacheKey = `${baseKey}|p:${enabledProviders.join(',')}|q:${quotaLimit}|l:${preferredLanguage}`;
-    const rankingContext = {
-      query,
-      title: parsedHint.title,
-      author: parsedHint.author,
-      preferredLanguage,
-    };
-    const cached = this.getFromCache(this.queryCache, cacheKey);
-    if (cached) {
-      onProgress?.({
-        candidates: cached,
-        completedProviders: enabledProviders.length,
-        totalProviders: enabledProviders.length,
-        isFinal: true,
-      });
-      return cached;
-    }
-
-    const persisted = await this.metadataCache.get<BookMetadataCandidate[]>(
-      'book',
-      `query:${cacheKey}`,
-      preferredLanguage,
-      isBookMetadataCandidateArray
-    );
-    if (persisted && persisted.length > 0) {
-      this.setInCache(this.queryCache, cacheKey, persisted);
-      onProgress?.({
-        candidates: persisted,
-        completedProviders: enabledProviders.length,
-        totalProviders: enabledProviders.length,
-        isFinal: true,
-      });
-      return persisted;
-    }
-
-    this.assertOnline();
-    if (signal?.aborted) return [];
-
-    const providerRequests: Record<
-      ConfigurableMetadataProvider,
-      () => Promise<BookMetadataCandidate[]>
-    > = {
-      openlibrary: () => fetchOpenLibrarySearchCandidates(parsedHint, signal),
-      googlebooks: () => fetchGoogleBooksSearchCandidates(parsedHint, signal),
-      applebooks: () => fetchAppleBooksSearchCandidates(query, signal),
-      wikidata: () => fetchWikidataSearchCandidates(query, signal),
-      archive: () => fetchArchiveAndCrossrefCandidates(query, signal),
-    };
-
-    const fetchOrder: readonly ConfigurableMetadataProvider[] = [
-      'openlibrary',
-      'googlebooks',
-      'applebooks',
-      'wikidata',
-      'archive',
-    ];
-    const enabledSet = new Set(enabledProviders);
-    const providersToQuery = fetchOrder.filter((provider) => enabledSet.has(provider));
-    const expandedOrder = this.expandProviderQuotaOrder(enabledProviders);
-    const totalProviders = providersToQuery.length;
-
-    let completedProviders = 0;
-    let failedProviders = 0;
-    const collected: BookMetadataCandidate[] = [];
-
-    const providerPromises = providersToQuery.map((provider) =>
-      providerRequests[provider]().then(
-        (candidates) => {
-          completedProviders++;
-          if (candidates.length > 0) {
-            collected.push(...candidates);
-          }
-          if (
-            !signal?.aborted &&
-            (candidates.length > 0 || completedProviders === totalProviders)
-          ) {
-            const fused = fuseEquivalentCandidates(collected, preferredLanguage);
-            const ranked = rankBalancedCandidates(fused, quotaLimit, expandedOrder, rankingContext);
-            onProgress?.({
-              candidates: ranked,
-              completedProviders,
-              totalProviders,
-              isFinal: completedProviders === totalProviders,
-            });
-          }
-          return candidates;
-        },
-        (err) => {
-          completedProviders++;
-          failedProviders++;
-          if (
-            !signal?.aborted &&
-            completedProviders === totalProviders &&
-            failedProviders < totalProviders
-          ) {
-            const fused = fuseEquivalentCandidates(collected, preferredLanguage);
-            const ranked = rankBalancedCandidates(fused, quotaLimit, expandedOrder, rankingContext);
-            onProgress?.({
-              candidates: ranked,
-              completedProviders,
-              totalProviders,
-              isFinal: true,
-            });
-          }
-          throw err;
-        }
-      )
-    );
-
-    await Promise.allSettled(providerPromises);
-
-    if (signal?.aborted) return [];
-
-    if (failedProviders === totalProviders) {
-      throw new BookMetadataError('LOOKUP_FAILED', 'All metadata providers failed during search.');
-    }
-
-    const fused = fuseEquivalentCandidates(collected, preferredLanguage);
-    const ranked = rankBalancedCandidates(fused, quotaLimit, expandedOrder, rankingContext);
-
-    this.setInCache(this.queryCache, cacheKey, ranked);
-    if (ranked.length > 0) {
-      void this.metadataCache.set('book', `query:${cacheKey}`, ranked, preferredLanguage);
-    }
-    return ranked;
+    return searchByQuery(this.metadataContext(), rawQuery, hints, options);
   }
 
   /**
@@ -559,6 +281,24 @@ export class BookMetadataService {
     }
 
     return enriched;
+  }
+
+  private metadataContext() {
+    return {
+      appPreferences: this.appPreferences,
+      i18n: this.i18n,
+      metadataCache: this.metadataCache,
+      isbnCache: this.isbnCache,
+      queryCache: this.queryCache,
+      getEnabledOrderedProviders: () => this.getEnabledOrderedProviders(),
+      assertOnline: () => this.assertOnline(),
+      lookupByIsbn: (isbn: string, signal?: AbortSignal) => this.lookupByIsbn(isbn, signal),
+      expandProviderQuotaOrder: (providers: readonly ConfigurableMetadataProvider[]) =>
+        this.expandProviderQuotaOrder(providers),
+      getFromCache: <T>(cache: Map<string, T>, key: string) => this.getFromCache(cache, key),
+      setInCache: <T>(cache: Map<string, T>, key: string, value: T) =>
+        this.setInCache(cache, key, value),
+    };
   }
 
   private getFromCache<T>(cache: Map<string, T>, key: string): T | undefined {
