@@ -1,11 +1,6 @@
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist';
 import type { EbookReaderTheme } from '@core/models/app-preferences.model';
-import {
-  PdfZoomMode,
-  ReaderLoadError,
-  ReaderSearchMatch,
-  ReaderTocItem,
-} from '../models/reader.model';
+import { PdfZoomMode, ReaderLoadError } from '../models/reader.model';
 import { resolveReaderThemePalette } from './reader-stylesheet.utils';
 
 export const PDF_WORKER_SRC = './assets/pdfjs/pdf.worker.min.mjs';
@@ -15,24 +10,11 @@ export const PDF_ZOOM_MAX = 2.5;
 export const PDF_ZOOM_STEP = 0.25;
 const PDF_AUTO_SCALE_MIN = 0.25;
 const PDF_AUTO_SCALE_MAX = 4;
-const PDF_OUTLINE_MAX_ITEMS = 150;
-const PDF_SEARCH_MAX_MATCHES_PER_PAGE = 5;
-const PDF_SEARCH_EXCERPT_RADIUS = 42;
 
 export interface LoadedPdfHandle {
   pdfjs: typeof import('pdfjs-dist');
   loadingTask: PDFDocumentLoadingTask;
   pdf: PDFDocumentProxy;
-}
-
-interface RawPdfOutlineNode {
-  title?: string;
-  dest?: string | Array<unknown> | null;
-  items?: RawPdfOutlineNode[];
-}
-
-interface RawPdfTextItem {
-  str?: string;
 }
 
 /**
@@ -207,147 +189,8 @@ export function classifyPdfLoadError(error: unknown): ReaderLoadError {
   return { code: 'RENDER_FAILED', message };
 }
 
-async function resolveOutlineDestPage(
-  pdf: PDFDocumentProxy,
-  dest: string | Array<unknown> | null | undefined
-): Promise<number | null> {
-  if (!dest) {
-    return null;
-  }
-  try {
-    const resolved = typeof dest === 'string' ? await pdf.getDestination(dest) : dest;
-    if (!Array.isArray(resolved) || resolved.length === 0) {
-      return null;
-    }
-    const target = resolved[0];
-    if (typeof target === 'number' && Number.isFinite(target)) {
-      return clampPdfPage(target + 1, pdf.numPages);
-    }
-    if (target && typeof target === 'object' && 'num' in target && 'gen' in target) {
-      const pageIndex = await pdf.getPageIndex(target as { num: number; gen: number });
-      return clampPdfPage(pageIndex + 1, pdf.numPages);
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Flattens a PDF outline tree into `ReaderTocItem[]` backed by `pdf-page:<N>` hrefs.
- */
-export async function flattenPdfOutline(
-  pdf: PDFDocumentProxy,
-  maxItems = PDF_OUTLINE_MAX_ITEMS
-): Promise<ReaderTocItem[]> {
-  const outline = await pdf.getOutline().catch(() => null);
-  if (!Array.isArray(outline) || outline.length === 0) {
-    return [];
-  }
-
-  let count = 0;
-  const convert = async (nodes: readonly RawPdfOutlineNode[]): Promise<ReaderTocItem[]> => {
-    const result: ReaderTocItem[] = [];
-    for (const node of nodes) {
-      if (count >= maxItems) {
-        break;
-      }
-      const label = typeof node?.title === 'string' ? node.title.trim() : '';
-      const pageNum = await resolveOutlineDestPage(pdf, node?.dest);
-      const subitems =
-        Array.isArray(node?.items) && node.items.length > 0 ? await convert(node.items) : undefined;
-      if (label) {
-        count++;
-        result.push({
-          label,
-          href: encodePdfPageCfi(pageNum ?? 1),
-          ...(subitems && subitems.length > 0 ? { subitems } : {}),
-        });
-      } else if (subitems && subitems.length > 0) {
-        result.push(...subitems);
-      }
-    }
-    return result;
-  };
-
-  return convert(outline as RawPdfOutlineNode[]);
-}
-
-/**
- * Builds a concise match excerpt around a character offset inside normalized page text.
- */
-export function buildPdfSearchExcerpt(
-  text: string,
-  matchStart: number,
-  matchLength: number,
-  radius = PDF_SEARCH_EXCERPT_RADIUS
-): string {
-  const start = Math.max(0, matchStart - radius);
-  const end = Math.min(text.length, matchStart + matchLength + radius);
-  const prefix = start > 0 ? '…' : '';
-  const suffix = end < text.length ? '…' : '';
-  return `${prefix}${text.slice(start, end).trim()}${suffix}`;
-}
-
-/**
- * Streams case-insensitive text search matches across all PDF pages with cancellation support.
- */
-export async function* searchPdfDocument(
-  pdf: PDFDocumentProxy,
-  query: string,
-  signal?: AbortSignal,
-  pageLabelPrefix = 'p.'
-): AsyncGenerator<ReaderSearchMatch[]> {
-  const trimmed = query.trim();
-  if (!trimmed || pdf.numPages < 1) {
-    return;
-  }
-  const needle = trimmed.toLowerCase();
-
-  for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-    if (signal?.aborted) {
-      return;
-    }
-    let pageText = '';
-    try {
-      const page = await pdf.getPage(pageNum);
-      if (signal?.aborted) {
-        return;
-      }
-      const content = await page.getTextContent();
-      const rawItems = (content?.items ?? []) as RawPdfTextItem[];
-      pageText = rawItems
-        .map((item) => (typeof item?.str === 'string' ? item.str : ''))
-        .join(' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-    } catch {
-      continue;
-    }
-
-    if (!pageText) {
-      continue;
-    }
-
-    const haystack = pageText.toLowerCase();
-    const matches: ReaderSearchMatch[] = [];
-    let searchFrom = 0;
-
-    while (matches.length < PDF_SEARCH_MAX_MATCHES_PER_PAGE) {
-      const idx = haystack.indexOf(needle, searchFrom);
-      if (idx === -1) {
-        break;
-      }
-      matches.push({
-        cfi: encodePdfPageCfi(pageNum),
-        excerpt: buildPdfSearchExcerpt(pageText, idx, needle.length),
-        chapterLabel: `${pageLabelPrefix} ${pageNum}`,
-      });
-      searchFrom = idx + needle.length;
-    }
-
-    if (matches.length > 0) {
-      yield matches;
-    }
-  }
-}
+export {
+  buildPdfSearchExcerpt,
+  flattenPdfOutline,
+  searchPdfDocument,
+} from './pdf-search-outline.utils';

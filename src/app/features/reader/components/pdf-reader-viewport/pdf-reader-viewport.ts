@@ -1,31 +1,6 @@
+import { ChangeDetectionStrategy, Component, untracked } from '@angular/core';
+import { PdfZoomMode, ReaderSearchMatch, ReaderViewportHandle } from '../../models/reader.model';
 import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  ElementRef,
-  computed,
-  effect,
-  inject,
-  input,
-  output,
-  signal,
-  untracked,
-  viewChild,
-} from '@angular/core';
-import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask, TextLayer } from 'pdfjs-dist';
-import { I18nService } from '@core/i18n/i18n.service';
-import type { EbookReaderTheme } from '@core/models/app-preferences.model';
-import {
-  PdfZoomMode,
-  ReaderLoadError,
-  ReaderLocationState,
-  ReaderSearchMatch,
-  ReaderTextSelection,
-  ReaderTocItem,
-  ReaderViewportHandle,
-} from '../../models/reader.model';
-import {
-  LoadedPdfHandle,
   clampPdfPage,
   classifyPdfLoadError,
   computePdfProgressFraction,
@@ -34,15 +9,12 @@ import {
   loadPdfDocument,
   parsePdfPageCfi,
   pdfPageFromFraction,
-  resolvePdfThemeFilter,
   searchPdfDocument,
 } from '../../utils/pdf-reader-helpers.utils';
-import {
-  capturePdfTextSelection,
-  observePdfContainerResize,
-  renderPdfPageToCanvas,
-} from '../../utils/pdf-reader-render.utils';
+import { renderPdfPageToCanvas } from '../../utils/pdf-reader-render.utils';
 import { hasActiveSelectionText, resolveReaderTapZone } from '../../utils/reader-tap-zone.utils';
+
+import { PdfReaderViewportState } from './pdf-reader-viewport-state';
 
 @Component({
   selector: 'app-pdf-reader-viewport',
@@ -52,117 +24,10 @@ import { hasActiveSelectionText, resolveReaderTapZone } from '../../utils/reader
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'relative block h-full w-full overflow-hidden' },
 })
-export class PdfReaderViewportComponent implements ReaderViewportHandle {
-  private readonly destroyRef = inject(DestroyRef);
-  protected readonly i18n = inject(I18nService);
-
-  private readonly scrollHost = viewChild<ElementRef<HTMLElement>>('scrollHost');
-  private readonly canvasEl = viewChild<ElementRef<HTMLCanvasElement>>('pdfCanvas');
-  private readonly textLayerEl = viewChild<ElementRef<HTMLElement>>('textLayer');
-
-  readonly file = input<File | Blob | null>(null);
-  readonly fileName = input<string>('document.pdf');
-  readonly initialLocation = input<string | null>(null);
-  readonly initialFraction = input<number | null>(null);
-  readonly zoomMode = input<PdfZoomMode>('fit-width');
-  readonly customZoom = input<number>(1);
-  readonly reducedMotion = input<boolean>(false);
-  readonly readerTheme = input<EbookReaderTheme>('paper');
-  readonly appIsDark = input<boolean>(false);
-
-  readonly locationChanged = output<ReaderLocationState>();
-  readonly tocLoaded = output<ReaderTocItem[]>();
-  readonly loadFailed = output<ReaderLoadError>();
-  readonly readyChanged = output<boolean>();
-  readonly centerTapped = output<void>();
-  readonly pageTurned = output<void>();
-  readonly viewportKeyDown = output<KeyboardEvent>();
-  readonly textSelectionChanged = output<ReaderTextSelection | null>();
-  readonly effectiveScaleChanged = output<number>();
-
-  readonly isReady = signal<boolean>(false);
-  readonly isFixedLayout = signal<boolean>(true);
-  readonly currentPage = signal<number>(1);
-  readonly totalPages = signal<number>(0);
-  readonly isRendering = signal<boolean>(false);
-  readonly pageWidthPx = signal<number>(0);
-  readonly pageHeightPx = signal<number>(0);
-
-  protected readonly themeFilter = computed<string>(() =>
-    resolvePdfThemeFilter(this.readerTheme(), this.appIsDark())
-  );
-  protected readonly pageBadgeText = computed<string>(() =>
-    this.formatPageLabel(this.currentPage(), Math.max(1, this.totalPages()))
-  );
-
-  private pdfjsModule: LoadedPdfHandle['pdfjs'] | null = null;
-  private loadingTask: PDFDocumentLoadingTask | null = null;
-  private pdfDoc: PDFDocumentProxy | null = null;
-  private activeRenderTask: RenderTask | null = null;
-  private activeTextLayer: TextLayer | null = null;
-  private cleanupResizeObserver: (() => void) | null = null;
-  private loadSequence = 0;
-  private renderSequence = 0;
-  private hasEmittedSelection = false;
-
-  private readonly onDocumentSelectionChange = (): void => {
-    const captured = capturePdfTextSelection(
-      this.textLayerEl()?.nativeElement,
-      this.currentPage(),
-      this.totalPages(),
-      this.formatPageLabel(this.currentPage(), Math.max(1, this.totalPages()))
-    );
-    if (!captured) {
-      this.emitSelectionCleared();
-      return;
-    }
-    this.hasEmittedSelection = true;
-    this.textSelectionChanged.emit(captured);
-  };
-
-  constructor() {
-    effect(() => {
-      const currentFile = this.file();
-      if (!currentFile) {
-        this.teardownDocument();
-        return;
-      }
-      void this.mountDocument(currentFile);
-    });
-    effect(() => {
-      const page = this.currentPage();
-      const mode = this.zoomMode();
-      const custom = this.customZoom();
-      if (this.isReady() && this.pdfDoc) {
-        void this.renderPage(page, mode, custom);
-      }
-    });
-    effect(() => {
-      const host = this.scrollHost()?.nativeElement;
-      this.cleanupResizeObserver?.();
-      this.cleanupResizeObserver = host
-        ? observePdfContainerResize(host, () => {
-            if (this.zoomMode() !== 'custom' && this.isReady() && this.pdfDoc) {
-              void this.renderPage(this.currentPage(), this.zoomMode(), this.customZoom());
-            }
-          })
-        : null;
-    });
-    if (typeof document !== 'undefined') {
-      document.addEventListener('selectionchange', this.onDocumentSelectionChange);
-    }
-    this.destroyRef.onDestroy(() => {
-      this.loadSequence++;
-      this.renderSequence++;
-      if (typeof document !== 'undefined') {
-        document.removeEventListener('selectionchange', this.onDocumentSelectionChange);
-      }
-      this.cleanupResizeObserver?.();
-      this.cleanupResizeObserver = null;
-      this.teardownDocument(false);
-    });
-  }
-
+export class PdfReaderViewportComponent
+  extends PdfReaderViewportState
+  implements ReaderViewportHandle
+{
   async next(): Promise<void> {
     if (this.pdfDoc) {
       await this.goToPage(this.currentPage() + 1);
@@ -255,7 +120,7 @@ export class PdfReaderViewportComponent implements ReaderViewportHandle {
     this.emitLocation(target, total);
   }
 
-  private async mountDocument(rawFile: File | Blob): Promise<void> {
+  protected async mountDocument(rawFile: File | Blob): Promise<void> {
     const seq = ++this.loadSequence;
     this.teardownDocument();
     try {
@@ -297,7 +162,11 @@ export class PdfReaderViewportComponent implements ReaderViewportHandle {
     }
   }
 
-  private async renderPage(pageNum: number, mode: PdfZoomMode, customZoom: number): Promise<void> {
+  protected async renderPage(
+    pageNum: number,
+    mode: PdfZoomMode,
+    customZoom: number
+  ): Promise<void> {
     const canvas = this.canvasEl()?.nativeElement;
     const textLayerContainer = this.textLayerEl()?.nativeElement;
     const hostEl = this.scrollHost()?.nativeElement;
@@ -359,7 +228,7 @@ export class PdfReaderViewportComponent implements ReaderViewportHandle {
     this.activeTextLayer = null;
   }
 
-  private teardownDocument(emitReady = true): void {
+  protected teardownDocument(emitReady = true): void {
     this.cancelActiveRender();
     this.emitSelectionCleared();
     const task = this.loadingTask;
@@ -377,7 +246,7 @@ export class PdfReaderViewportComponent implements ReaderViewportHandle {
     }
   }
 
-  private formatPageLabel(page: number, total: number): string {
+  protected formatPageLabel(page: number, total: number): string {
     return this.i18n
       .t()
       .reader.pdfPageLabel.replace('{current}', String(page))
@@ -394,7 +263,7 @@ export class PdfReaderViewportComponent implements ReaderViewportHandle {
     });
   }
 
-  private emitSelectionCleared(): void {
+  protected emitSelectionCleared(): void {
     if (this.hasEmittedSelection) {
       this.hasEmittedSelection = false;
       this.textSelectionChanged.emit(null);
