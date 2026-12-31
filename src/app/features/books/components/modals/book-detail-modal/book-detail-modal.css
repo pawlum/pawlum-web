@@ -1,8 +1,3 @@
 :host {
   display: block;
 }
-
-:host-context(html[data-reduced-motion='reduce']) .detail-progress-fill,
-:host-context(html[data-reduced-motion='reduce']) .detail-synopsis-text {
-  transition: none !important;
-}

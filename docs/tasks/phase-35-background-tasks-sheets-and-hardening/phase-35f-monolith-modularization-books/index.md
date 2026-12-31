@@ -11,7 +11,7 @@
 
 ## Atomic Task Checklist
 
-- [ ] **[Task 35F.1](task-35f.1-book-detail-modal-decomposition.md)** — Decompose `BookDetailModal` (`816` TS / `1,148` HTML) into focused subcomponents (`<= 400` TS, `<= 450` HTML) + pure helper utils.
+- [x] **[Task 35F.1](task-35f.1-book-detail-modal-decomposition.md)** — Decompose `BookDetailModal` (`816` TS / `1,148` HTML) into focused subcomponents (`<= 400` TS, `<= 450` HTML) + pure helper utils.
 - [ ] **[Task 35F.2](task-35f.2-book-form-fields-and-create-edit-modals-split.md)** — Decompose `BookFormFields` (`425` TS / `861` HTML) into 3 tab subcomponents + split `BookCreateModal` (`453`), `BookEditModal` (`556`), and `book-form.utils.ts` (`742`).
 - [ ] **[Task 35F.3](task-35f.3-catalog-filters-toolbar-and-ebook-attach-split.md)** — Decompose `CatalogAdvancedFiltersModal` (`522` TS / `681` HTML) + split `EbookAttachModal` (`409`), `CatalogToolbar` (`408`), and `catalog-filter.utils.ts` (`509`).
 - [ ] **[Task 35F.4](task-35f.4-books-metadata-scanner-and-parsers-split.md)** — Split Books Metadata, Scanner & Parser Modules (`book-metadata.service.ts`, `camera-stream.service.ts`, `isbn-scanner.ts`, `quote-card-export.utils.ts`, `audio-mp4-parser.utils.ts`, `open-library.schema.ts`, `ebook-metadata-merge.utils.ts` — `7` `.ts` files → `<= 400` lines each).

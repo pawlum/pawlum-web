@@ -1,0 +1,3 @@
+:host-context(html[data-reduced-motion='reduce']) .detail-synopsis-text {
+  transition: none !important;
+}
