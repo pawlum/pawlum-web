@@ -23,8 +23,6 @@ import { normalizeSeriesKey } from '@domain/series/utils/series.utils';
 import { Book, BookStatus } from '@domain/books/models/book.model';
 import { BookMetadataApplyMode, BookMetadataCandidate } from '../../../models/book-metadata.model';
 import { BooksService } from '@domain/books/services/books.service';
-import { AudiobookStorageService } from '@domain/books/services/audiobook-storage.service';
-import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { RatingReminderService } from '@domain/books/services/rating-reminder.service';
 import { LucideDynamicIcon, LucideHeadphones } from '@core/icons/lucide-icons';
 import {
@@ -37,12 +35,6 @@ import {
   normalizeTranslatorList,
   patchBookToForm,
 } from '../../../utils/book-form.utils';
-import { withAddedBookFormat } from '@domain/books/utils/book-format.utils';
-import {
-  applyEbookMetadataMergePlan,
-  buildEbookAttachment,
-  formatEbookFileSize,
-} from '../../../utils/ebook-metadata-merge.utils';
 import {
   normalizeGenreList,
   normalizeShelfList,
@@ -51,19 +43,9 @@ import { formatLocalIsoDate } from '@core/utils/date-formatter';
 import { shouldAutofocusTextInput } from '@core/utils/device-input.utils';
 import { getMaxAllowedIsoDate, getMaxAllowedYear } from '../../../utils/temporal-bounds.utils';
 import { BookFormFieldsComponent } from '../../form/book-form-fields/book-form-fields';
-import {
-  AudiobookAttachConfirmEvent,
-  AudiobookAttachModalComponent,
-} from '../audiobook-attach-modal/audiobook-attach-modal';
-import {
-  buildAudiobookAttachment,
-  formatAudioDuration,
-  formatAudioFileSize,
-} from '../../../utils/audiobook-attach.utils';
-import {
-  EbookAttachConfirmEvent,
-  EbookAttachModalComponent,
-} from '../ebook-attach-modal/ebook-attach-modal';
+import { AudiobookAttachModalComponent } from '../audiobook-attach-modal/audiobook-attach-modal';
+import { EbookAttachModalComponent } from '../ebook-attach-modal/ebook-attach-modal';
+import { BookEditMediaController } from './book-edit-media.controller';
 import { IsbnScannerComponent } from '../../form/isbn-scanner/isbn-scanner';
 
 @Component({
@@ -91,8 +73,6 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
   protected readonly i18n = inject(I18nService);
   private readonly appPreferences = inject(AppPreferencesService);
   private readonly booksService = inject(BooksService);
-  private readonly audiobookStorage = inject(AudiobookStorageService);
-  private readonly ebookStorage = inject(EbookStorageService);
   private readonly ratingReminder = inject(RatingReminderService);
   private readonly seriesService = inject(SeriesService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
@@ -113,12 +93,6 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
   protected readonly isSaving = signal<boolean>(false);
   protected readonly isClosing = signal<boolean>(false);
   protected readonly isScannerOpen = signal<boolean>(false);
-  protected readonly isEbookAttachOpen = signal<boolean>(false);
-  protected readonly ebookAttachMode = signal<'attach' | 'replace'>('attach');
-  protected readonly isEbookBusy = signal<boolean>(false);
-  protected readonly isAudiobookAttachOpen = signal<boolean>(false);
-  protected readonly audiobookAttachMode = signal<'attach' | 'replace'>('attach');
-  protected readonly isAudiobookBusy = signal<boolean>(false);
   protected readonly Headphones = LucideHeadphones;
   protected readonly selectedGenres = signal<string[]>([]);
   protected readonly selectedShelves = signal<string[]>([]);
@@ -134,6 +108,13 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
     requireCurrentPage: true,
     maxAllowedYear: this.maxAllowedYear,
   });
+
+  protected readonly media = new BookEditMediaController(
+    this.book,
+    this.editForm,
+    this.selectedGenres,
+    this.providerApprovedYear
+  );
 
   constructor() {
     this.uiState.acquireScrollLock();
@@ -317,239 +298,11 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
     if (
       this.confirmDialogService.activeDialog() !== null ||
       this.isScannerOpen() ||
-      this.isEbookAttachOpen() ||
-      this.isAudiobookAttachOpen()
+      this.media.isEbookAttachOpen() ||
+      this.media.isAudiobookAttachOpen()
     ) {
       return;
     }
     this.cancel();
-  }
-
-  protected openEbookAttach(): void {
-    this.ebookAttachMode.set('attach');
-    this.isEbookAttachOpen.set(true);
-  }
-
-  protected async requestReplaceEbook(): Promise<void> {
-    const t = this.i18n.t().ebookAttach;
-    const confirmed = await this.confirmDialogService.confirm({
-      title: t.confirmReplaceTitle,
-      message: t.confirmReplaceMessage,
-      confirmLabel: t.replaceAction,
-      cancelLabel: this.i18n.t().confirmDialog.cancel,
-      severity: 'warning',
-    });
-    if (!confirmed) {
-      return;
-    }
-    this.ebookAttachMode.set('replace');
-    this.isEbookAttachOpen.set(true);
-  }
-
-  protected async requestRemoveEbook(): Promise<void> {
-    const currentBook = this.book();
-    if (!currentBook?.ebook || this.isEbookBusy()) {
-      return;
-    }
-    const t = this.i18n.t().ebookAttach;
-    const confirmed = await this.confirmDialogService.confirm({
-      title: t.confirmRemoveTitle,
-      message: t.confirmRemoveMessage,
-      confirmLabel: this.i18n.t().confirmDialog.delete,
-      cancelLabel: this.i18n.t().confirmDialog.cancel,
-      severity: 'danger',
-    });
-    if (!confirmed) {
-      return;
-    }
-    this.isEbookBusy.set(true);
-    try {
-      await this.ebookStorage.detachFromBook(currentBook.id);
-    } finally {
-      this.isEbookBusy.set(false);
-    }
-  }
-
-  protected closeEbookAttachModal(): void {
-    this.isEbookAttachOpen.set(false);
-  }
-
-  protected formatEbookSize(bytes: number): string {
-    return formatEbookFileSize(bytes);
-  }
-
-  protected formatAudioDuration(seconds: number): string {
-    return formatAudioDuration(seconds);
-  }
-
-  protected formatAudioSize(bytes: number): string {
-    return formatAudioFileSize(bytes);
-  }
-
-  protected openAudiobookAttach(): void {
-    this.audiobookAttachMode.set('attach');
-    this.isAudiobookAttachOpen.set(true);
-  }
-
-  protected async requestReplaceAudiobook(): Promise<void> {
-    const t = this.i18n.t().audiobookAttach;
-    const confirmed = await this.confirmDialogService.confirm({
-      title: t.confirmReplaceTitle,
-      message: t.confirmReplaceMessage,
-      confirmLabel: t.replaceAction,
-      cancelLabel: this.i18n.t().confirmDialog.cancel,
-      severity: 'warning',
-    });
-    if (!confirmed) return;
-    this.audiobookAttachMode.set('replace');
-    this.isAudiobookAttachOpen.set(true);
-  }
-
-  protected async requestRemoveAudiobook(): Promise<void> {
-    const currentBook = this.book();
-    if (!currentBook?.audiobook || this.isAudiobookBusy()) return;
-    const t = this.i18n.t().audiobookAttach;
-    const confirmed = await this.confirmDialogService.confirm({
-      title: t.confirmRemoveTitle,
-      message: t.confirmRemoveMessage,
-      confirmLabel: this.i18n.t().confirmDialog.delete,
-      cancelLabel: this.i18n.t().confirmDialog.cancel,
-      severity: 'danger',
-    });
-    if (!confirmed) return;
-    this.isAudiobookBusy.set(true);
-    try {
-      await this.audiobookStorage.detachFromBook(currentBook.id);
-    } finally {
-      this.isAudiobookBusy.set(false);
-    }
-  }
-
-  protected closeAudiobookAttachModal(): void {
-    this.isAudiobookAttachOpen.set(false);
-  }
-
-  protected async onAudiobookAttachConfirmed(event: AudiobookAttachConfirmEvent): Promise<void> {
-    const currentBook = this.book();
-    this.isAudiobookAttachOpen.set(false);
-    if (!currentBook || this.isAudiobookBusy()) return;
-
-    this.isAudiobookBusy.set(true);
-    try {
-      const now = new Date().toISOString();
-      const { trackRecords, metadata, summary } = buildAudiobookAttachment(
-        currentBook.id,
-        event.tracks,
-        { narrator: event.narrator, uploadedAt: now }
-      );
-      await this.audiobookStorage.saveBundle(trackRecords, metadata);
-
-      const mergedPatch: Partial<Book> = {};
-      const formPatch: Record<string, unknown> = {};
-      for (const key of event.selectedFields) {
-        if (key === 'coverUrl' && event.extracted.coverDataUrl) {
-          mergedPatch.coverUrl = event.extracted.coverDataUrl;
-          formPatch['coverUrl'] = event.extracted.coverDataUrl;
-        } else if (key === 'title' && event.extracted.title) {
-          mergedPatch.title = event.extracted.title;
-          formPatch['title'] = event.extracted.title;
-        } else if (key === 'author' && event.extracted.author) {
-          mergedPatch.author = event.extracted.author;
-          formPatch['author'] = event.extracted.author;
-        } else if (key === 'publicationYear' && event.extracted.publicationYear !== undefined) {
-          mergedPatch.publicationYear = event.extracted.publicationYear;
-          formPatch['publicationYear'] = String(event.extracted.publicationYear);
-          this.providerApprovedYear.set(event.extracted.publicationYear);
-        }
-      }
-
-      const updatedBook = withAddedBookFormat(
-        {
-          ...currentBook,
-          ...mergedPatch,
-          audiobook: summary,
-          updatedAt: now,
-        },
-        'Audiolibro'
-      );
-      await this.booksService.update(currentBook.id, updatedBook);
-      formPatch['format'] = updatedBook.format;
-      formPatch['formats'] = updatedBook.formats;
-      this.editForm.patchValue(formPatch);
-    } finally {
-      this.isAudiobookBusy.set(false);
-    }
-  }
-
-  protected async onEbookAttachConfirmed(event: EbookAttachConfirmEvent): Promise<void> {
-    const currentBook = this.book();
-    this.isEbookAttachOpen.set(false);
-    if (!currentBook || this.isEbookBusy()) {
-      return;
-    }
-
-    this.isEbookBusy.set(true);
-    try {
-      const now = new Date().toISOString();
-      const { record, summary } = buildEbookAttachment(
-        currentBook.id,
-        event.file,
-        event.extracted,
-        now
-      );
-      await this.ebookStorage.saveFile(record);
-
-      const merged = applyEbookMetadataMergePlan(
-        currentBook,
-        event.plan,
-        event.selectedFields,
-        event.extracted
-      );
-
-      const updatedBook: Book = withAddedBookFormat(
-        {
-          ...currentBook,
-          ...merged,
-          ebook: summary,
-          updatedAt: now,
-        },
-        'Ebook'
-      );
-      await this.booksService.update(currentBook.id, updatedBook);
-
-      const formPatch: Record<string, unknown> = {
-        format: updatedBook.format,
-        formats: updatedBook.formats,
-      };
-      if (merged.title !== undefined && merged.title !== currentBook.title)
-        formPatch['title'] = merged.title;
-      if (merged.author !== undefined && merged.author !== currentBook.author)
-        formPatch['author'] = merged.author;
-      if (merged.isbn !== undefined) formPatch['isbn'] = merged.isbn;
-      if (merged.publisher !== undefined) formPatch['publisher'] = merged.publisher;
-      if (merged.publicationYear !== undefined) {
-        formPatch['publicationYear'] = String(merged.publicationYear);
-        this.providerApprovedYear.set(merged.publicationYear);
-      }
-      if (merged.totalPages !== undefined) formPatch['totalPages'] = String(merged.totalPages);
-      if (merged.coverUrl !== undefined) formPatch['coverUrl'] = merged.coverUrl;
-      if (merged.synopsis !== undefined) formPatch['synopsis'] = merged.synopsis;
-      if (merged.notes !== undefined) formPatch['notes'] = merged.notes;
-      if (merged.series) {
-        formPatch['seriesEnabled'] = true;
-        formPatch['seriesName'] = merged.series.name;
-        if (merged.series.volumeNumber !== undefined) {
-          formPatch['seriesVolumeNumber'] = String(merged.series.volumeNumber);
-        }
-      }
-      if (merged.genre !== undefined) {
-        this.selectedGenres.set(normalizeGenreList(merged.genre));
-      }
-      if (Object.keys(formPatch).length > 0) {
-        this.editForm.patchValue(formPatch);
-      }
-    } finally {
-      this.isEbookBusy.set(false);
-    }
   }
 }

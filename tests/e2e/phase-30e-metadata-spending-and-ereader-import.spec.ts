@@ -293,5 +293,11 @@ test.describe('Phase 30E: 3-Tab Metadata Sheet, Ownership Spending & Local eRead
       await page.getByTestId('book-form-tab-advanced').click();
       await assertNoOverflow(page, `Create Book Advanced tab @ ${vp.label}`);
     }
+
+    await page.locator('#create-book-purchase-price').fill('-1');
+    const badge = page.getByTestId('book-form-tab-error-advanced');
+    await expect(badge).toHaveText('1');
+    await expect(badge).toHaveAttribute('aria-label', /1/);
+    await assertNoOverflow(page, 'Create Book validation badge');
   });
 });

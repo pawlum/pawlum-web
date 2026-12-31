@@ -98,7 +98,7 @@
                         {{ ebook.fileName }}
                       </p>
                       <p class="text-[11px] text-ink-muted tabular-nums">
-                        {{ formatEbookSize(ebook.sizeBytes) }}
+                        {{ media.formatEbookSize(ebook.sizeBytes) }}
                       </p>
                     </div>
                   </div>
@@ -109,8 +109,8 @@
                     <button
                       type="button"
                       data-testid="edit-replace-ebook-btn"
-                      [disabled]="isEbookBusy()"
-                      (click)="requestReplaceEbook()"
+                      [disabled]="media.isEbookBusy()"
+                      (click)="media.requestReplaceEbook()"
                       class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-strong bg-surface-elevated px-3.5 py-1.5 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 sm:w-auto"
                     >
                       {{ i18n.t().ebookAttach.replaceAction }}
@@ -118,8 +118,8 @@
                     <button
                       type="button"
                       data-testid="edit-remove-ebook-btn"
-                      [disabled]="isEbookBusy()"
-                      (click)="requestRemoveEbook()"
+                      [disabled]="media.isEbookBusy()"
+                      (click)="media.requestRemoveEbook()"
                       class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-rose-300 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50 sm:w-auto dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/50"
                     >
                       {{ i18n.t().ebookAttach.removeAction }}
@@ -130,8 +130,8 @@
                 <button
                   type="button"
                   data-testid="edit-attach-ebook-btn"
-                  [disabled]="isEbookBusy()"
-                  (click)="openEbookAttach()"
+                  [disabled]="media.isEbookBusy()"
+                  (click)="media.openEbookAttach()"
                   class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-strong bg-surface px-4 py-2.5 text-xs font-bold text-ink transition-colors hover:border-accent hover:bg-accent-soft/30 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
                 >
                   <svg
@@ -188,8 +188,8 @@
                         </p>
                       }
                       <p class="truncate text-[11px] text-ink-muted tabular-nums">
-                        {{ formatAudioDuration(audiobook.totalDurationSeconds) }} ·
-                        {{ formatAudioSize(audiobook.totalSizeBytes) }} ·
+                        {{ media.formatAudioDuration(audiobook.totalDurationSeconds) }} ·
+                        {{ media.formatAudioSize(audiobook.totalSizeBytes) }} ·
                         {{ audiobook.trackCount }}
                         {{ i18n.t().audiobookAttach.tracksLabel.toLowerCase() }}
                       </p>
@@ -202,8 +202,8 @@
                     <button
                       type="button"
                       data-testid="edit-replace-audiobook-btn"
-                      [disabled]="isAudiobookBusy()"
-                      (click)="requestReplaceAudiobook()"
+                      [disabled]="media.isAudiobookBusy()"
+                      (click)="media.requestReplaceAudiobook()"
                       class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-strong bg-surface-elevated px-3.5 py-1.5 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 sm:w-auto"
                     >
                       {{ i18n.t().audiobookAttach.replaceAction }}
@@ -211,8 +211,8 @@
                     <button
                       type="button"
                       data-testid="edit-remove-audiobook-btn"
-                      [disabled]="isAudiobookBusy()"
-                      (click)="requestRemoveAudiobook()"
+                      [disabled]="media.isAudiobookBusy()"
+                      (click)="media.requestRemoveAudiobook()"
                       class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-rose-300 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50 sm:w-auto dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/50"
                     >
                       {{ i18n.t().audiobookAttach.removeAction }}
@@ -223,8 +223,8 @@
                 <button
                   type="button"
                   data-testid="edit-attach-audiobook-btn"
-                  [disabled]="isAudiobookBusy()"
-                  (click)="openAudiobookAttach()"
+                  [disabled]="media.isAudiobookBusy()"
+                  (click)="media.openAudiobookAttach()"
                   class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-strong bg-surface px-4 py-2.5 text-xs font-bold text-ink transition-colors hover:border-accent hover:bg-accent-soft/30 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
                 >
                   <svg
@@ -271,24 +271,24 @@
   }
 }
 
-@defer (when isEbookAttachOpen()) {
-  @if (isEbookAttachOpen() && book(); as currentBook) {
+@defer (when media.isEbookAttachOpen()) {
+  @if (media.isEbookAttachOpen() && book(); as currentBook) {
     <app-ebook-attach-modal
-      [mode]="ebookAttachMode()"
+      [mode]="media.ebookAttachMode()"
       [existingBook]="currentBook"
-      (confirmed)="onEbookAttachConfirmed($event)"
-      (closed)="closeEbookAttachModal()"
+      (confirmed)="media.onEbookAttachConfirmed($event)"
+      (closed)="media.closeEbookAttachModal()"
     />
   }
 }
 
-@defer (when isAudiobookAttachOpen()) {
-  @if (isAudiobookAttachOpen() && book(); as currentBook) {
+@defer (when media.isAudiobookAttachOpen()) {
+  @if (media.isAudiobookAttachOpen() && book(); as currentBook) {
     <app-audiobook-attach-modal
-      [mode]="audiobookAttachMode()"
+      [mode]="media.audiobookAttachMode()"
       [existingBook]="currentBook"
-      (confirmed)="onAudiobookAttachConfirmed($event)"
-      (closed)="closeAudiobookAttachModal()"
+      (confirmed)="media.onAudiobookAttachConfirmed($event)"
+      (closed)="media.closeAudiobookAttachModal()"
     />
   }
 }

@@ -11,25 +11,18 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../../../core/services/confirm-dialog.service';
 import { PwaLifecycleService } from '../../../../../core/services/pwa-lifecycle.service';
 import { SheetPresentationService } from '../../../../../core/services/sheet-presentation.service';
 import { UiStateService } from '../../../../../core/services/ui-state.service';
-import { SeriesService } from '@domain/series/services/series.service';
-import { normalizeSeriesKey } from '@domain/series/utils/series.utils';
 import { Book, BookStatus } from '@domain/books/models/book.model';
 import { BookMetadataApplyMode, BookMetadataCandidate } from '../../../models/book-metadata.model';
 import { EbookExtractedMetadata } from '@domain/books/models/ebook.model';
 import { BooksService } from '@domain/books/services/books.service';
-import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import {
   applyMetadataCandidateToForm,
-  applyStatusAutofillToForm,
-  buildBookPayloadFromForm,
-  checkAntiqueYearForForm,
   createBookFormGroup,
   extractFormFormats,
   mapDefaultBookFormat,
@@ -37,11 +30,12 @@ import {
 import { deduplicateBookFormats } from '@domain/books/utils/book-format.utils';
 import {
   applyEbookMetadataMergePlan,
-  buildEbookAttachment,
   formatEbookFileSize,
 } from '../../../utils/ebook-metadata-merge.utils';
-import { normalizeGenreList } from '@domain/books/utils/tag-normalization.utils';
-import { formatLocalIsoDate } from '@core/utils/date-formatter';
+import {
+  buildCreatePrefillPatch,
+  ebookMetadataFormPatch,
+} from '../../../utils/book-modal-enrichment.utils';
 import { shouldAutofocusTextInput } from '@core/utils/device-input.utils';
 import { getMaxAllowedIsoDate, getMaxAllowedYear } from '../../../utils/temporal-bounds.utils';
 import { BookFormFieldsComponent } from '../../form/book-form-fields/book-form-fields';
@@ -50,6 +44,7 @@ import {
   EbookAttachModalComponent,
 } from '../ebook-attach-modal/ebook-attach-modal';
 import { IsbnScannerComponent } from '../../form/isbn-scanner/isbn-scanner';
+import { BookCreateOperations } from './book-create-operations';
 
 @Component({
   selector: 'app-book-create-modal',
@@ -75,11 +70,8 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
   protected readonly i18n = inject(I18nService);
   private readonly appPreferences = inject(AppPreferencesService);
   private readonly booksService = inject(BooksService);
-  private readonly ebookStorage = inject(EbookStorageService);
-  private readonly seriesService = inject(SeriesService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly fb = inject(FormBuilder);
-  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private closeTimerId: ReturnType<typeof setTimeout> | null = null;
 
@@ -92,7 +84,6 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
   protected readonly maxAllowedIsoDate = getMaxAllowedIsoDate();
   private readonly providerApprovedYear = signal<number | null>(null);
 
-  protected readonly isSaving = signal<boolean>(false);
   protected readonly isClosing = signal<boolean>(false);
   protected readonly isScannerOpen = signal<boolean>(false);
   protected readonly isEbookAttachOpen = signal<boolean>(false);
@@ -112,6 +103,18 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
     initialTotalPages: null,
     maxAllowedYear: this.maxAllowedYear,
   });
+
+  protected readonly operations = new BookCreateOperations(
+    this.createForm,
+    this.formFields,
+    this.providerApprovedYear,
+    this.selectedGenres,
+    this.selectedShelves,
+    this.selectedTranslators,
+    this.stagedEbook,
+    this.saved,
+    this.closed
+  );
 
   constructor() {
     this.uiState.acquireScrollLock();
@@ -144,24 +147,10 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
         });
       }
 
-      const metadataPatch: Record<string, unknown> = {};
-      if (prefill.title !== undefined) metadataPatch['title'] = prefill.title;
-      if (prefill.author !== undefined) metadataPatch['author'] = prefill.author;
-      if (prefill.isbn !== undefined) metadataPatch['isbn'] = prefill.isbn;
-      if (prefill.publisher !== undefined) metadataPatch['publisher'] = prefill.publisher;
-      if (prefill.publicationYear !== undefined) {
-        metadataPatch['publicationYear'] = prefill.publicationYear;
+      const metadataPatch = buildCreatePrefillPatch(prefill);
+      if (prefill.publicationYear !== undefined)
         this.providerApprovedYear.set(prefill.publicationYear);
-      }
-      if (prefill.totalPages !== undefined && prefill.totalPages > 0) {
-        metadataPatch['totalPages'] = String(prefill.totalPages);
-      }
-      if (prefill.synopsis !== undefined) metadataPatch['synopsis'] = prefill.synopsis;
-      if (prefill.coverUrl !== undefined) metadataPatch['coverUrl'] = prefill.coverUrl;
-      if (prefill.status !== undefined) metadataPatch['status'] = prefill.status;
-      if (Object.keys(metadataPatch).length > 0) {
-        this.createForm.patchValue(metadataPatch);
-      }
+      if (Object.keys(metadataPatch).length > 0) this.createForm.patchValue(metadataPatch);
       if (prefill.genres?.length) {
         this.selectedGenres.set([...prefill.genres]);
       }
@@ -187,7 +176,7 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
   }
 
   protected handleBeforeUnload(event: BeforeUnloadEvent): void {
-    if (this.createForm.dirty && !this.isClosing() && !this.isSaving()) {
+    if (this.createForm.dirty && !this.isClosing() && !this.operations.isSaving()) {
       event.preventDefault();
     }
   }
@@ -236,28 +225,9 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
       event.extracted
     );
 
-    const formPatch: Record<string, unknown> = {};
-    if (merged.title !== undefined) formPatch['title'] = merged.title;
-    if (merged.author !== undefined) formPatch['author'] = merged.author;
-    if (merged.isbn !== undefined) formPatch['isbn'] = merged.isbn;
-    if (merged.publisher !== undefined) formPatch['publisher'] = merged.publisher;
-    if (merged.publicationYear !== undefined) {
-      formPatch['publicationYear'] = String(merged.publicationYear);
-      this.providerApprovedYear.set(merged.publicationYear);
-    }
-    if (merged.coverUrl !== undefined) formPatch['coverUrl'] = merged.coverUrl;
-    if (merged.synopsis !== undefined) formPatch['synopsis'] = merged.synopsis;
-    if (merged.notes !== undefined) formPatch['notes'] = merged.notes;
-    if (merged.series) {
-      formPatch['seriesEnabled'] = true;
-      formPatch['seriesName'] = merged.series.name;
-      if (merged.series.volumeNumber !== undefined) {
-        formPatch['seriesVolumeNumber'] = String(merged.series.volumeNumber);
-      }
-    }
-    if (merged.genre !== undefined) {
-      this.selectedGenres.set(normalizeGenreList(merged.genre));
-    }
+    const { formPatch, genres, approvedYear } = ebookMetadataFormPatch(merged);
+    if (genres !== undefined) this.selectedGenres.set(genres);
+    if (approvedYear !== undefined) this.providerApprovedYear.set(approvedYear);
 
     if (event.pageStrategy === 'manual-physical' && event.manualTotalPages) {
       formPatch['totalPages'] = String(event.manualTotalPages);
@@ -327,105 +297,8 @@ export class BookCreateModalComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  protected async save(): Promise<void> {
-    if (this.isSaving()) return;
-    if (this.createForm.invalid) {
-      this.formFields()?.focusFirstInvalidTab();
-      return;
-    }
-
-    const status = this.createForm.get('status')?.value as BookStatus | null;
-    applyStatusAutofillToForm(this.createForm, status);
-
-    const antiqueCheck = checkAntiqueYearForForm(this.createForm, this.providerApprovedYear());
-    if (antiqueCheck.required) {
-      const t = this.i18n.t();
-      const confirmed = await this.confirmDialogService.confirm({
-        title: t.bookForm.antiqueYearConfirmTitle,
-        message: t.bookForm.antiqueYearConfirmMessage.replace(
-          '{years}',
-          antiqueCheck.anomalousYears.join(', ')
-        ),
-        confirmLabel: t.bookForm.antiqueYearConfirmAction,
-        cancelLabel: t.bookForm.antiqueYearCancelAction,
-        severity: 'warning',
-        suppressibleKey: 'manualAntiqueYear',
-        suppressCheckboxLabel: t.confirmDialog.dontAskAgainMinor,
-      });
-      if (!confirmed) {
-        this.formFields()?.focusAntiqueYearInput(antiqueCheck.startDate, antiqueCheck.endDate);
-        return;
-      }
-    }
-
-    this.isSaving.set(true);
-    const val = this.createForm.getRawValue();
-    const now = new Date().toISOString();
-
-    const normalizedSeriesKey = normalizeSeriesKey(val.seriesName ?? '');
-    const matchedSeries = normalizedSeriesKey
-      ? this.seriesService
-          .existingSeriesOptions()
-          .find((opt) => opt.normalizedKey === normalizedSeriesKey)
-      : undefined;
-
-    const bookId = crypto.randomUUID();
-    const staged = this.stagedEbook();
-    const ebookAttachment = staged
-      ? buildEbookAttachment(bookId, staged.file, staged.extracted, now)
-      : null;
-
-    const payload = buildBookPayloadFromForm(this.createForm, {
-      genres: this.selectedGenres(),
-      shelves: this.selectedShelves(),
-      translators: this.selectedTranslators(),
-      fallbackLentDate: formatLocalIsoDate(),
-      existingSeriesId: matchedSeries?.id,
-    });
-
-    const newBook: Book = {
-      id: bookId,
-      ...payload,
-      ...(ebookAttachment ? { ebook: ebookAttachment.summary } : {}),
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    try {
-      await this.booksService.add(newBook);
-      if (ebookAttachment) {
-        await this.ebookStorage.saveFile(ebookAttachment.record);
-      }
-      this.createForm.markAsPristine();
-      this.saved.emit(newBook);
-      this.closed.emit();
-    } catch (error) {
-      console.error('[BookCreateModal] Failed to create book:', error);
-    } finally {
-      this.isSaving.set(false);
-    }
-  }
-
-  protected async reconsiderAndOpenDuplicate(bookId: string): Promise<void> {
-    const existing = this.booksService.books().find((book) => book.id === bookId);
-    if (!existing) {
-      return;
-    }
-
-    try {
-      await this.booksService.update(bookId, {
-        ...existing,
-        status: 'pending',
-        discardReason: undefined,
-        updatedAt: new Date().toISOString(),
-      });
-      this.uiState.showToast(this.i18n.t().bookDetail.reconsiderToPendingAction);
-      this.createForm.markAsPristine();
-      this.closed.emit();
-      void this.router.navigate(['/books'], { queryParams: { bookId } });
-    } catch (error) {
-      console.error('[BookCreateModal] Failed to reconsider discarded duplicate:', error);
-    }
+  protected save(): Promise<void> {
+    return this.operations.save();
   }
 
   protected cancel(): void {

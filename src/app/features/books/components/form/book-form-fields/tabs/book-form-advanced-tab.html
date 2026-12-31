@@ -1,0 +1,243 @@
+<div [formGroup]="form()" class="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+  <div class="space-y-5">
+    <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-indigo-500"></span>
+        <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
+          {{ i18n.t().bookForm.classificationSection }}
+        </h3>
+      </div>
+
+      <div>
+        <span [id]="idPrefix() + '-book-literary-category-label'" class="field-label">{{
+          i18n.t().bookForm.literaryCategoryLabel
+        }}</span>
+        <div
+          role="group"
+          [attr.aria-labelledby]="idPrefix() + '-book-literary-category-label'"
+          class="grid grid-cols-3 gap-1.5 pt-0.5"
+        >
+          <button
+            type="button"
+            data-testid="literary-category-unspecified"
+            [attr.aria-pressed]="!form().controls.literaryCategory.value"
+            (click)="onLiteraryCategoryChange('')"
+            class="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border px-2 py-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+            [class]="
+              !form().controls.literaryCategory.value
+                ? 'border-accent bg-accent/15 text-accent shadow-xs'
+                : 'border-subtle bg-surface text-ink-secondary hover:bg-surface-subtle'
+            "
+          >
+            <span class="truncate">{{ i18n.t().bookForm.literaryCategories.unspecified }}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="literary-category-fiction"
+            [attr.aria-pressed]="form().controls.literaryCategory.value === 'fiction'"
+            (click)="onLiteraryCategoryChange('fiction')"
+            class="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border px-2 py-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+            [class]="
+              form().controls.literaryCategory.value === 'fiction'
+                ? 'border-accent bg-accent/15 text-accent shadow-xs'
+                : 'border-subtle bg-surface text-ink-secondary hover:bg-surface-subtle'
+            "
+          >
+            <span class="truncate">{{ i18n.t().bookForm.literaryCategories.fiction }}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="literary-category-non-fiction"
+            [attr.aria-pressed]="form().controls.literaryCategory.value === 'non-fiction'"
+            (click)="onLiteraryCategoryChange('non-fiction')"
+            class="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border px-2 py-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+            [class]="
+              form().controls.literaryCategory.value === 'non-fiction'
+                ? 'border-accent bg-accent/15 text-accent shadow-xs'
+                : 'border-subtle bg-surface text-ink-secondary hover:bg-surface-subtle'
+            "
+          >
+            <span class="truncate">{{ i18n.t().bookForm.literaryCategories['non-fiction'] }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <label [for]="idPrefix() + '-book-shelves'" class="field-label">{{
+          i18n.t().bookForm.shelvesLabel
+        }}</label>
+        <app-tag-chips-input
+          [inputId]="idPrefix() + '-book-shelves'"
+          [(tags)]="selectedShelves"
+          [suggestions]="existingShelfSuggestions()"
+          [includeGenreSuggestions]="false"
+          [maxTags]="20"
+          [placeholder]="i18n.t().bookForm.shelvesPlaceholder"
+          [hint]="i18n.t().bookForm.shelvesHint"
+          [listAriaLabel]="i18n.t().bookForm.shelvesLabel"
+        />
+      </div>
+    </section>
+  </div>
+
+  <div class="space-y-5">
+    <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+        <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
+          {{ i18n.t().bookForm.ownershipSection }}
+        </h3>
+      </div>
+
+      <div>
+        <span [id]="idPrefix() + '-book-ownership-label'" class="field-label">{{
+          i18n.t().bookForm.ownershipStatusLabel
+        }}</span>
+        <app-ui-select
+          [id]="idPrefix() + '-book-ownership'"
+          name="ownershipStatus"
+          class="block w-full"
+          [ariaLabelledBy]="idPrefix() + '-book-ownership-label'"
+          [options]="ownershipSelectOptions()"
+          [value]="form().controls.ownershipStatus.value ?? ''"
+          (valueChange)="onOwnershipSelectChange($event)"
+        />
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label [for]="idPrefix() + '-book-purchase-price'" class="field-label">{{
+            i18n.t().bookForm.purchasePriceLabel
+          }}</label>
+          <input
+            [id]="idPrefix() + '-book-purchase-price'"
+            name="purchasePrice"
+            type="number"
+            min="0"
+            step="0.01"
+            formControlName="purchasePrice"
+            [placeholder]="i18n.t().bookForm.purchasePricePlaceholder"
+            class="field-input tabular-nums"
+          />
+          @if (form().controls.purchasePrice.invalid && form().controls.purchasePrice.touched) {
+            <p class="mt-1 text-xs font-medium text-rose-500">
+              {{ i18n.t().bookForm.purchasePriceError }}
+            </p>
+          }
+        </div>
+
+        <div>
+          <span [id]="idPrefix() + '-book-purchase-currency-label'" class="field-label">{{
+            i18n.t().bookForm.purchaseCurrencyLabel
+          }}</span>
+          <app-ui-select
+            [id]="idPrefix() + '-book-purchase-currency'"
+            name="purchaseCurrency"
+            class="block w-full"
+            [ariaLabelledBy]="idPrefix() + '-book-purchase-currency-label'"
+            [options]="currencyOptions"
+            [value]="form().controls.purchaseCurrency.value ?? 'EUR'"
+            (valueChange)="onCurrencySelectChange($event)"
+          />
+          @if (
+            form().controls.purchaseCurrency.invalid && form().controls.purchaseCurrency.touched
+          ) {
+            <p class="mt-1 text-xs font-medium text-rose-500">
+              {{ i18n.t().bookForm.purchaseCurrencyError }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <div>
+        <label [for]="idPrefix() + '-book-purchase-date'" class="field-label">{{
+          i18n.t().bookForm.purchaseDateLabel
+        }}</label>
+        <input
+          [id]="idPrefix() + '-book-purchase-date'"
+          name="purchaseDate"
+          type="date"
+          [attr.min]="'1900-01-01'"
+          [attr.max]="maxAllowedIsoDate()"
+          formControlName="purchaseDate"
+          class="field-input"
+        />
+        @if (form().hasError('purchaseDateExceedsMaxYear')) {
+          <p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+            {{ i18n.t().bookForm.dateMaxError.replace('{max}', '' + maxAllowedYear()) }}
+          </p>
+        }
+      </div>
+    </section>
+
+    <section class="space-y-3 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex h-2.5 w-2.5 rounded-full bg-amber-500"></span>
+          <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
+            {{ i18n.t().bookForm.lendingSectionTitle }}
+          </h3>
+        </div>
+        <label
+          [for]="idPrefix() + '-book-loan-enabled'"
+          class="inline-flex min-h-[36px] cursor-pointer items-center gap-2 text-xs font-medium text-ink"
+        >
+          <input
+            [id]="idPrefix() + '-book-loan-enabled'"
+            name="loanEnabled"
+            type="checkbox"
+            formControlName="loanEnabled"
+            class="h-4 w-4 rounded border-strong text-accent focus:ring-2 focus:ring-accent"
+          />
+          <span>{{ i18n.t().bookForm.lendingActiveLabel }}</span>
+        </label>
+      </div>
+
+      @if (form().controls.loanEnabled.value) {
+        <div class="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
+          <div>
+            <label [for]="idPrefix() + '-book-loan-borrower'" class="field-label">{{
+              i18n.t().bookForm.loanBorrowerLabel
+            }}</label>
+            <input
+              [id]="idPrefix() + '-book-loan-borrower'"
+              name="loanBorrower"
+              type="text"
+              formControlName="loanBorrower"
+              [placeholder]="i18n.t().bookForm.loanBorrowerPlaceholder"
+              class="field-input"
+            />
+          </div>
+
+          <div>
+            <label [for]="idPrefix() + '-book-loan-date'" class="field-label">{{
+              i18n.t().bookForm.loanDateLabel
+            }}</label>
+            <input
+              [id]="idPrefix() + '-book-loan-date'"
+              name="loanLentDate"
+              type="date"
+              formControlName="loanLentDate"
+              [max]="maxAllowedIsoDate()"
+              class="field-input"
+            />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label [for]="idPrefix() + '-book-loan-notes'" class="field-label">{{
+              i18n.t().bookForm.loanNotesLabel
+            }}</label>
+            <input
+              [id]="idPrefix() + '-book-loan-notes'"
+              name="loanNotes"
+              type="text"
+              formControlName="loanNotes"
+              [placeholder]="i18n.t().bookForm.loanNotesPlaceholder"
+              class="field-input"
+            />
+          </div>
+        </div>
+      }
+    </section>
+  </div>
+</div>

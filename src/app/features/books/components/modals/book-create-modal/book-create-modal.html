@@ -135,7 +135,7 @@
           [maxAllowedIsoDate]="maxAllowedIsoDate"
           (scanRequested)="openScanner()"
           (candidateApplied)="onMetadataCandidateApplied($event)"
-          (reconsiderDuplicateRequested)="reconsiderAndOpenDuplicate($event)"
+          (reconsiderDuplicateRequested)="operations.reconsiderAndOpenDuplicate($event)"
         />
       </div>
 
@@ -152,11 +152,11 @@
         </button>
         <button
           type="submit"
-          [disabled]="createForm.invalid || isSaving()"
+          [disabled]="createForm.invalid || operations.isSaving()"
           class="min-h-[44px] rounded-full bg-accent px-5 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
           [title]="i18n.t().bookForm.createSubmit"
         >
-          {{ isSaving() ? i18n.t().common.saving : i18n.t().bookForm.createSubmit }}
+          {{ operations.isSaving() ? i18n.t().common.saving : i18n.t().bookForm.createSubmit }}
         </button>
       </div>
     </form>

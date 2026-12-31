@@ -179,6 +179,36 @@ describe('BookFormFieldsComponent', () => {
     );
   });
 
+  it('counts visible invalid fields on each tab', () => {
+    host.form.patchValue({
+      title: 'Dune',
+      author: 'Frank Herbert',
+      totalPages: 412,
+      purchasePrice: -1,
+      purchaseCurrency: '12',
+    });
+    host.form.controls.purchasePrice.markAsTouched();
+    host.form.controls.purchaseCurrency.markAsTouched();
+    fixture.detectChanges();
+    const badge = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      '[data-testid="book-form-tab-error-advanced"]'
+    );
+    expect(badge?.textContent?.trim()).toBe('2');
+    expect(badge?.getAttribute('aria-label')).toContain('2');
+  });
+
+  it('forwards title and publication-year focus to the tab components', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    const title = root.querySelector<HTMLInputElement>('#create-book-title')!;
+    const year = root.querySelector<HTMLInputElement>('#create-book-publication-year')!;
+    const titleFocus = vi.spyOn(title, 'focus');
+    const yearFocus = vi.spyOn(year, 'focus');
+    host.fields().focusTitle();
+    expect(titleFocus).toHaveBeenCalledWith({ preventScroll: true });
+    host.fields().focusAntiqueYearInput();
+    expect(yearFocus).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
   it('should support translator chips and literary category selection', () => {
     const el = fixture.nativeElement as HTMLElement;
     el.querySelector<HTMLButtonElement>('[data-testid="book-form-tab-publishing"]')!.click();
