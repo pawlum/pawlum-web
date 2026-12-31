@@ -1,0 +1,131 @@
+<section
+  class="flex min-w-0 flex-col gap-3"
+  aria-labelledby="explore-trending-title"
+  [attr.aria-busy]="page.exploreDiscovery.isLoadingTrending()"
+>
+  <header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div class="min-w-0">
+      <h2 id="explore-trending-title" class="font-editorial text-xl font-bold text-ink sm:text-2xl">
+        {{ page.i18n.t().explore.sections.trending.title }}
+      </h2>
+      <p class="text-sm text-ink-secondary">
+        {{
+          page.state.isTrendingExpanded()
+            ? page.i18n.t().explore.sections.trending.subtitleTop50
+            : page.i18n.t().explore.sections.trending.subtitleTop10
+        }}
+      </p>
+    </div>
+
+    @if (page.state.canExpandTrending()) {
+      <button
+        type="button"
+        class="inline-flex min-h-11 w-fit shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-subtle bg-surface px-4 text-sm font-medium text-ink transition-colors duration-150 hover:border-strong hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        [attr.aria-expanded]="page.state.isTrendingExpanded()"
+        (click)="page.onToggleTrendingExpanded()"
+      >
+        <span>
+          {{
+            page.state.isTrendingExpanded()
+              ? page.i18n.t().explore.actions.collapseTop10
+              : page.i18n.t().explore.actions.expandTop50
+          }}
+        </span>
+        <svg
+          [lucideIcon]="page.state.isTrendingExpanded() ? page.ChevronUp : page.ChevronDown"
+          [size]="16"
+          stroke-width="2"
+          aria-hidden="true"
+        ></svg>
+      </button>
+    }
+  </header>
+
+  <div
+    class="no-scrollbar flex w-full min-w-0 gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0"
+  >
+    <button
+      type="button"
+      class="min-h-11 shrink-0 cursor-pointer rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      [class]="
+        page.state.selectedGenre() === null
+          ? 'border-accent-border bg-accent-soft text-accent-soft-text'
+          : 'border-subtle bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+      "
+      [attr.aria-pressed]="page.state.selectedGenre() === null"
+      (click)="page.onGenreSelect(null)"
+    >
+      {{ page.i18n.t().explore.actions.allGenres }}
+    </button>
+    @for (pill of page.state.genrePills(); track pill.key) {
+      <button
+        type="button"
+        class="min-h-11 shrink-0 cursor-pointer rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        [class]="
+          page.state.selectedGenre() === pill.key
+            ? 'border-accent-border bg-accent-soft text-accent-soft-text'
+            : 'border-subtle bg-surface text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+        "
+        [attr.aria-pressed]="page.state.selectedGenre() === pill.key"
+        (click)="page.onGenreSelect(pill.key)"
+      >
+        {{ pill.label }}
+      </button>
+    }
+  </div>
+
+  @if (page.exploreDiscovery.isLoadingTrending()) {
+    <div
+      class="flex flex-col gap-3"
+      role="status"
+      aria-live="polite"
+      data-testid="explore-trending-loading"
+    >
+      <div
+        class="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-subtle bg-surface px-3.5 py-2 text-sm text-ink-secondary shadow-xs"
+      >
+        <svg
+          [lucideIcon]="page.Loader"
+          [size]="16"
+          stroke-width="2"
+          class="shrink-0 text-accent motion-safe:animate-spin"
+          aria-hidden="true"
+        ></svg>
+        <span class="truncate">{{ page.state.trendingLoadingLabel() }}</span>
+      </div>
+      <div
+        class="grid grid-cols-2 gap-3 @[520px]:grid-cols-3 @[760px]:grid-cols-4 @[1020px]:grid-cols-5 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7"
+        aria-hidden="true"
+      >
+        @for (idx of page.state.trendingSkeletonIndices; track idx) {
+          <div class="flex min-w-0 flex-col gap-2">
+            <div
+              class="aspect-[2/3] w-full rounded-xl border border-subtle bg-surface-subtle motion-safe:animate-pulse"
+            ></div>
+            <div class="h-3.5 w-4/5 rounded-md bg-surface-subtle motion-safe:animate-pulse"></div>
+            <div class="h-3 w-3/5 rounded-md bg-surface-subtle motion-safe:animate-pulse"></div>
+          </div>
+        }
+      </div>
+    </div>
+  } @else if (page.state.visibleTrending().length > 0) {
+    <div
+      class="grid grid-cols-2 gap-3 @[520px]:grid-cols-3 @[760px]:grid-cols-4 @[1020px]:grid-cols-5 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7"
+      [style.content-visibility]="page.state.isTrendingExpanded() ? 'auto' : null"
+    >
+      @for (book of page.state.visibleTrending(); track book.id; let idx = $index) {
+        <app-explore-book-card
+          [book]="book"
+          [rank]="book.rank ?? idx + 1"
+          [libraryStatus]="page.getLibraryStatus(book)"
+          (selectBook)="page.onSelectBook($event)"
+          (selectAuthor)="page.onSelectAuthor($event)"
+        />
+      }
+    </div>
+  } @else {
+    <p class="rounded-2xl border border-subtle bg-surface px-4 py-6 text-sm text-ink-secondary">
+      {{ page.i18n.t().explore.sections.trending.empty }}
+    </p>
+  }
+</section>

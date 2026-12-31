@@ -11,7 +11,7 @@
 
 ## Atomic Task Checklist
 
-- [ ] **[Task 35G.1](task-35g.1-explore-page-and-discovery-services-split.md)** — Split Explore Page & Discovery Stack (`9` `.ts` files + `explore-page.html` `843` lines → `<= 400` TS / `<= 450` HTML).
+- [x] **[Task 35G.1](task-35g.1-explore-page-and-discovery-services-split.md)** — Split Explore Page & Discovery Stack (`9` `.ts` files + `explore-page.html` `843` lines → `<= 400` TS / `<= 450` HTML).
 - [ ] **[Task 35G.2](task-35g.2-reader-and-audiobook-monoliths-split.md)** — Split Reader & Audiobook Monoliths (`audiobook-player.service.ts` `804`, `reflowable-document-adapter.utils.ts`, `reader-persistence.service.ts`, `reader-page.ts`, `pdf-reader-viewport.ts` — `5` `.ts` files → `<= 400` lines).
 - [ ] **[Task 35G.3](task-35g.3-settings-templates-and-panels-split.md)** — Decompose Settings Large Panels & Templates (`settings-catalog-reading-section.{ts,html}` `592/1,039`, `cover-enrichment-section.html` `728`, `settings-preferences-section.html` `676`).
 - [ ] **[Task 35G.4](task-35g.4-settings-portability-and-health-split.md)** — Split Settings Portability, Backup, CSV, ZIP & Data Health (`backup.schema.ts`, `data-portability.service.ts`, `backup-merge.utils.ts`, `csv-external-presets.utils.ts`, `zip-archive.utils.ts`, `data-health.service.ts`, `data-health-analyzers.utils.ts` — `7` `.ts` files → `<= 400` lines).
