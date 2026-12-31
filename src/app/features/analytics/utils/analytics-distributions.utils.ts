@@ -1,29 +1,21 @@
-import { compareLexicographic, getLocaleCollator } from '../../../core/utils/date-formatter';
 import { BookStatus } from '@domain/books/models/book.model';
-import { resolveGenreEntry } from '@domain/books/utils/genre-taxonomy.utils';
+import { getLocaleCollator } from '../../../core/utils/date-formatter';
 import { normalizeBookRating } from '../../books/utils/book-form.utils';
 import {
   AnalyticsFormatKey,
-  AuthorRankItem,
   BookDurationRecord,
-  BookPublicationRecord,
   FormatDistributionItem,
-  GenreStatItem,
   LengthAndLongevitySummary,
   LengthBucketKey,
-  PublicationEraKey,
-  PublicationErasSummary,
   RatingDistributionSummary,
   StatusDistributionSummary,
 } from '../models/analytics.model';
 import {
   classifyCriticProfile,
   classifyLengthBucket,
-  classifyPublicationEra,
   computeMedian,
   computeStandardDeviation,
   LENGTH_BUCKET_ORDER,
-  PUBLICATION_ERA_ORDER,
 } from './analytics-metrics.utils';
 import {
   extractIsoDate,
@@ -34,77 +26,6 @@ import {
 
 const FORMAT_KEYS: readonly AnalyticsFormatKey[] = ['physical', 'ebook', 'audiobook'];
 const STATUS_ORDER: readonly BookStatus[] = ['completed', 'reading', 'pending', 'abandoned'];
-
-export function computeGenreDistribution(
-  dataset: HybridDataset,
-  locale: 'es' | 'en' = 'es'
-): GenreStatItem[] {
-  const { periodBooks, pagesByBookInPeriod } = dataset;
-  const totalBooks = periodBooks.length;
-  const map = new Map<
-    string,
-    {
-      genre: string;
-      booksCount: number;
-      pagesRead: number;
-      ratingSum: number;
-      ratedBooksCount: number;
-    }
-  >();
-
-  for (const book of periodBooks) {
-    const genres = book.genre ?? [];
-    if (genres.length === 0) continue;
-    const seenForBook = new Set<string>();
-    const bookPages = pagesByBookInPeriod.get(book.id) ?? 0;
-    const rating = normalizeBookRating(book.rating);
-
-    for (const rawGenre of genres) {
-      const entry = resolveGenreEntry(rawGenre, locale);
-      if (!entry.rootLabel) continue;
-      const key = entry.rootId ? `root:${entry.rootId}` : `raw:${entry.normalizedRawKey}`;
-      if (seenForBook.has(key)) continue;
-      seenForBook.add(key);
-
-      const existing = map.get(key);
-      if (existing) {
-        existing.booksCount += 1;
-        existing.pagesRead += bookPages;
-        if (rating !== undefined && rating > 0) {
-          existing.ratingSum += rating;
-          existing.ratedBooksCount += 1;
-        }
-      } else {
-        map.set(key, {
-          genre: entry.rootLabel,
-          booksCount: 1,
-          pagesRead: bookPages,
-          ratingSum: rating !== undefined && rating > 0 ? rating : 0,
-          ratedBooksCount: rating !== undefined && rating > 0 ? 1 : 0,
-        });
-      }
-    }
-  }
-
-  return Array.from(map.values())
-    .map((item) => ({
-      genre: item.genre,
-      booksCount: item.booksCount,
-      pagesRead: item.pagesRead,
-      percentage: totalBooks > 0 ? Math.round((item.booksCount / totalBooks) * 100) : 0,
-      averageRating:
-        item.ratedBooksCount > 0
-          ? Math.round((item.ratingSum / item.ratedBooksCount) * 10) / 10
-          : 0,
-      ratedBooksCount: item.ratedBooksCount,
-    }))
-    .sort(
-      (a, b) =>
-        b.booksCount - a.booksCount ||
-        b.pagesRead - a.pagesRead ||
-        getLocaleCollator().compare(a.genre, b.genre)
-    );
-}
 
 export function computeFormatDistribution(dataset: HybridDataset): FormatDistributionItem[] {
   const { periodBooks, pagesByBookInPeriod } = dataset;
@@ -210,69 +131,6 @@ export function computeRatingDistribution(dataset: HybridDataset): RatingDistrib
   };
 }
 
-export function computeAuthorRankings(dataset: HybridDataset): AuthorRankItem[] {
-  const { periodBooks, pagesByBookInPeriod } = dataset;
-  const authorsMap = new Map<
-    string,
-    {
-      author: string;
-      booksCount: number;
-      completedBooksCount: number;
-      pagesRead: number;
-      ratingSum: number;
-      ratedBooksCount: number;
-    }
-  >();
-
-  for (const book of periodBooks) {
-    const authorName = book.author.trim();
-    if (!authorName) continue;
-    const existing = authorsMap.get(authorName);
-    const bookPages = pagesByBookInPeriod.get(book.id) ?? 0;
-    const rating = normalizeBookRating(book.rating);
-    const isRated = rating !== undefined && rating > 0;
-    const isCompleted = book.status === 'completed' ? 1 : 0;
-
-    if (existing) {
-      existing.booksCount += 1;
-      existing.completedBooksCount += isCompleted;
-      existing.pagesRead += bookPages;
-      if (isRated) {
-        existing.ratingSum += rating;
-        existing.ratedBooksCount += 1;
-      }
-    } else {
-      authorsMap.set(authorName, {
-        author: authorName,
-        booksCount: 1,
-        completedBooksCount: isCompleted,
-        pagesRead: bookPages,
-        ratingSum: isRated ? rating : 0,
-        ratedBooksCount: isRated ? 1 : 0,
-      });
-    }
-  }
-
-  return Array.from(authorsMap.values())
-    .map((item) => ({
-      author: item.author,
-      booksCount: item.booksCount,
-      completedBooksCount: item.completedBooksCount,
-      pagesRead: item.pagesRead,
-      averageRating:
-        item.ratedBooksCount > 0
-          ? Math.round((item.ratingSum / item.ratedBooksCount) * 10) / 10
-          : 0,
-      ratedBooksCount: item.ratedBooksCount,
-    }))
-    .sort(
-      (a, b) =>
-        b.booksCount - a.booksCount ||
-        b.pagesRead - a.pagesRead ||
-        getLocaleCollator().compare(a.author, b.author)
-    );
-}
-
 export function computeLengthAndLongevity(dataset: HybridDataset): LengthAndLongevitySummary {
   const { periodBooks, completedBooksInPeriod } = dataset;
   const bucketMap = new Map<
@@ -366,92 +224,9 @@ export function computeLengthAndLongevity(dataset: HybridDataset): LengthAndLong
   };
 }
 
-export function computePublicationEras(
-  dataset: HybridDataset,
-  refDate: Date
-): PublicationErasSummary {
-  const { periodBooks } = dataset;
-  const maxAllowedYear = refDate.getFullYear() + 2;
-  const eraCounts = new Map<PublicationEraKey, number>();
-  for (const era of PUBLICATION_ERA_ORDER) eraCounts.set(era, 0);
+export {
+  computeAuthorRankings,
+  computeGenreDistribution,
+} from './analytics-author-genre-dist.utils';
 
-  const collator = getLocaleCollator();
-  let sampleSize = 0;
-  let yearSum = 0;
-  let oldestYear = Infinity;
-  let oldestRecords: BookPublicationRecord[] = [];
-  let newestYear = -Infinity;
-  let newestRecords: BookPublicationRecord[] = [];
-
-  for (const book of periodBooks) {
-    const year = book.publicationYear;
-    if (year === undefined || !Number.isFinite(year) || year <= 0 || year > maxAllowedYear)
-      continue;
-    sampleSize += 1;
-    yearSum += year;
-    const era = classifyPublicationEra(year);
-    eraCounts.set(era, (eraCounts.get(era) ?? 0) + 1);
-
-    const record: BookPublicationRecord = {
-      bookId: book.id,
-      title: book.title,
-      author: book.author,
-      publicationYear: year,
-      coverUrl: book.coverUrl,
-      tiedCount: 1,
-      tiedBookIds: [book.id],
-    };
-    if (year < oldestYear) {
-      oldestYear = year;
-      oldestRecords = [record];
-    } else if (year === oldestYear) {
-      oldestRecords.push(record);
-    }
-    if (year > newestYear) {
-      newestYear = year;
-      newestRecords = [record];
-    } else if (year === newestYear) {
-      newestRecords.push(record);
-    }
-  }
-
-  oldestRecords.sort(
-    (a, b) => collator.compare(a.title, b.title) || compareLexicographic(a.bookId, b.bookId)
-  );
-  newestRecords.sort(
-    (a, b) => collator.compare(a.title, b.title) || compareLexicographic(a.bookId, b.bookId)
-  );
-
-  const oldestBook: BookPublicationRecord | null =
-    oldestRecords.length > 0
-      ? {
-          ...oldestRecords[0],
-          tiedCount: oldestRecords.length,
-          tiedBookIds: oldestRecords.map((r) => r.bookId),
-        }
-      : null;
-
-  const newestBook: BookPublicationRecord | null =
-    newestRecords.length > 0
-      ? {
-          ...newestRecords[0],
-          tiedCount: newestRecords.length,
-          tiedBookIds: newestRecords.map((r) => r.bookId),
-        }
-      : null;
-
-  return {
-    eras: PUBLICATION_ERA_ORDER.map((era) => {
-      const count = eraCounts.get(era) ?? 0;
-      return {
-        era,
-        count,
-        percentage: sampleSize > 0 ? Math.round((count / sampleSize) * 100) : 0,
-      };
-    }),
-    oldestBook,
-    newestBook,
-    averagePublicationYear: sampleSize > 0 ? Math.round(yearSum / sampleSize) : null,
-    sampleSize,
-  };
-}
+export { computePublicationEras } from './analytics-publication-eras.utils';
