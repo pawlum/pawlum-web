@@ -1,0 +1,226 @@
+<!-- Card 2: New Book & Reading Session Defaults -->
+<section
+  class="flex flex-col gap-[var(--space-group-gap)] rounded-[var(--radius-card)] border border-subtle bg-surface p-[var(--space-card-padding)] shadow-sm"
+  aria-labelledby="settings-reading-defaults-heading"
+>
+  <div class="space-y-1">
+    <h2
+      id="settings-reading-defaults-heading"
+      class="font-editorial text-xl leading-snug font-bold text-ink"
+    >
+      {{ i18n.t().settings.catalogReading.readingCardTitle }}
+    </h2>
+    <p class="max-w-2xl text-sm text-ink-secondary">
+      {{ i18n.t().settings.catalogReading.readingCardDescription }}
+    </p>
+  </div>
+
+  <div class="divide-y divide-subtle">
+    <!-- Default New Book Format -->
+    <div
+      data-setting-id="pref-default-format"
+      class="flex flex-col gap-[var(--space-field-gap)] py-[var(--space-row-py)] sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+    >
+      <span id="settings-default-format-label" class="field-label mb-0 block truncate">
+        {{ i18n.t().settings.catalogReading.defaultFormatLabel }}
+      </span>
+      <div class="w-full sm:w-72 sm:shrink-0">
+        <app-ui-select
+          id="settings-default-format"
+          testId="default-book-format-select"
+          class="block w-full"
+          [ariaLabelledBy]="'settings-default-format-label'"
+          [options]="formatSelectOptions()"
+          [value]="appPreferences.defaultBookFormat()"
+          (valueChange)="onDefaultFormatChange($event)"
+        />
+      </div>
+    </div>
+
+    <!-- Default New Book Status -->
+    <div
+      data-setting-id="pref-default-status"
+      class="flex flex-col gap-[var(--space-field-gap)] py-[var(--space-row-py)] sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+    >
+      <span id="settings-default-status-label" class="field-label mb-0 block truncate">
+        {{ i18n.t().settings.catalogReading.defaultStatusLabel }}
+      </span>
+      <div class="w-full sm:w-72 sm:shrink-0">
+        <app-ui-select
+          id="settings-default-status"
+          testId="default-book-status-select"
+          class="block w-full"
+          [ariaLabelledBy]="'settings-default-status-label'"
+          [options]="statusSelectOptions()"
+          [value]="appPreferences.defaultBookStatus()"
+          (valueChange)="onDefaultStatusChange($event)"
+        />
+      </div>
+    </div>
+
+    <!-- Completion Rating Reminder -->
+    <div
+      data-setting-id="pref-rating-reminder"
+      class="flex flex-col gap-[var(--space-field-gap)] py-[var(--space-row-py)] sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+    >
+      <div class="min-w-0 space-y-0.5">
+        <span id="settings-rating-reminder-label" class="field-label mb-0 block truncate">
+          {{ i18n.t().settings.catalogReading.ratingReminderLabel }}
+        </span>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.catalogReading.ratingReminderDescription }}
+        </p>
+      </div>
+      <div class="w-full sm:w-72 sm:shrink-0">
+        <app-ui-select
+          id="settings-rating-reminder"
+          testId="rating-reminder-interval-select"
+          class="block w-full"
+          [ariaLabelledBy]="'settings-rating-reminder-label'"
+          [options]="ratingReminderOptions()"
+          [value]="appPreferences.ratingReminderInterval()"
+          (valueChange)="onRatingReminderIntervalChange($event)"
+        />
+      </div>
+    </div>
+
+    <!-- Default Purchase Currency -->
+    <div
+      data-setting-id="pref-default-purchase-currency"
+      class="flex flex-col gap-[var(--space-field-gap)] py-[var(--space-row-py)] sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+    >
+      <div class="min-w-0 space-y-0.5">
+        <span id="settings-default-purchase-currency-label" class="field-label mb-0 block truncate">
+          {{ i18n.t().settings.catalogReading.defaultPurchaseCurrencyLabel }}
+        </span>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.catalogReading.defaultPurchaseCurrencyDescription }}
+        </p>
+      </div>
+      <div class="w-full sm:w-72 sm:shrink-0">
+        <app-ui-select
+          id="settings-default-purchase-currency"
+          testId="default-purchase-currency-select"
+          class="block w-full"
+          [ariaLabelledBy]="'settings-default-purchase-currency-label'"
+          [options]="purchaseCurrencyOptions()"
+          [value]="appPreferences.defaultPurchaseCurrency()"
+          (valueChange)="onDefaultPurchaseCurrencyChange($event)"
+        />
+      </div>
+    </div>
+
+    <!-- Track Reading Time Toggle -->
+    <div
+      data-setting-id="pref-track-time"
+      class="flex items-center justify-between gap-4 pt-[var(--space-row-py)]"
+    >
+      <div class="min-w-0 space-y-0.5">
+        <span id="settings-track-time-label" class="block text-sm font-semibold text-ink">
+          {{ i18n.t().settings.catalogReading.trackReadingTimeLabel }}
+        </span>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.catalogReading.trackReadingTimeDescription }}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        data-testid="toggle-track-reading-time"
+        aria-labelledby="settings-track-time-label"
+        [attr.aria-checked]="appPreferences.trackReadingTime()"
+        (click)="toggleTrackReadingTime()"
+        [class]="
+          appPreferences.trackReadingTime()
+            ? 'border-accent bg-accent'
+            : 'border-strong bg-surface-subtle'
+        "
+        class="relative inline-flex h-7 w-12 min-w-[48px] shrink-0 cursor-pointer items-center rounded-full border p-0.5 transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      >
+        <span class="sr-only">{{ i18n.t().settings.catalogReading.trackReadingTimeLabel }}</span>
+        <span
+          [class]="
+            appPreferences.trackReadingTime()
+              ? 'translate-x-5 bg-white'
+              : 'translate-x-0 bg-ink-muted'
+          "
+          class="pointer-events-none inline-block h-5 w-5 rounded-full shadow-xs transition-transform"
+        ></span>
+      </button>
+    </div>
+
+    <!-- Reading Speed (WPM) & Speed Test -->
+    <div
+      data-setting-id="pref-reading-speed"
+      class="flex flex-col gap-[var(--space-field-gap)] pt-[var(--space-row-py)] sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+    >
+      <div class="min-w-0 space-y-0.5">
+        <label for="settings-reading-speed-wpm" class="block text-sm font-semibold text-ink">
+          {{ i18n.t().settings.catalogReading.readingSpeedLabel }}
+        </label>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.catalogReading.readingSpeedDescription }}
+        </p>
+      </div>
+      <div
+        data-testid="reading-speed-controls"
+        class="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:items-center"
+      >
+        <div class="flex w-full items-center gap-2 sm:w-auto">
+          <input
+            id="settings-reading-speed-wpm"
+            name="readingSpeedWpm"
+            data-testid="settings-reading-speed-input"
+            type="number"
+            [min]="minReadingSpeedWpm"
+            [max]="maxReadingSpeedWpm"
+            step="5"
+            [value]="appPreferences.readingSpeedWpm()"
+            (change)="onReadingSpeedInput($event)"
+            class="field-input h-11 min-w-0 flex-1 text-right font-semibold tabular-nums sm:w-24 sm:flex-none"
+          />
+          <span class="shrink-0 text-xs font-semibold text-ink-secondary">
+            {{ i18n.t().settings.catalogReading.readingSpeedUnit }}
+          </span>
+        </div>
+
+        <div
+          data-testid="reading-speed-actions"
+          class="grid w-full gap-2 sm:flex sm:w-auto sm:items-center"
+          [class.grid-cols-2]="appPreferences.readingSpeedWpm() !== defaultReadingSpeedWpm"
+          [class.grid-cols-1]="appPreferences.readingSpeedWpm() === defaultReadingSpeedWpm"
+        >
+          <button
+            type="button"
+            data-testid="open-reading-speed-test-btn"
+            (click)="openSpeedTest()"
+            class="text-on-accent inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold whitespace-nowrap hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:w-auto"
+            [class.transition-colors]="reducedMotion() !== 'reduce'"
+          >
+            <svg [lucideIcon]="Clock" size="14" stroke-width="2" aria-hidden="true"></svg>
+            <span>{{ i18n.t().settings.catalogReading.readingSpeedTestAction }}</span>
+          </button>
+
+          @if (appPreferences.readingSpeedWpm() !== defaultReadingSpeedWpm) {
+            <button
+              type="button"
+              data-testid="reset-reading-speed-btn"
+              (click)="resetReadingSpeed()"
+              class="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-strong bg-surface-elevated px-3 py-2 text-xs font-semibold whitespace-nowrap text-ink hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:w-auto"
+              [class.transition-colors]="reducedMotion() !== 'reduce'"
+            >
+              <svg [lucideIcon]="RotateCcw" size="14" stroke-width="2" aria-hidden="true"></svg>
+              <span>{{ i18n.t().settings.catalogReading.readingSpeedResetAction }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+@if (hasOpenedSpeedTest()) {
+  @defer {
+    <app-reading-speed-test-modal [isOpen]="isSpeedTestOpen()" (closed)="closeSpeedTest()" />
+  }
+}

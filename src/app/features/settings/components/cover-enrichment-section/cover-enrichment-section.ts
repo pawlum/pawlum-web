@@ -1,3 +1,7 @@
+import { CoverEnrichmentResultsPanelComponent } from './cover-enrichment-results-panel';
+import { CoverEnrichmentAssistantPanelComponent } from './cover-enrichment-assistant-panel';
+import { CoverEnrichmentActionsPanelComponent } from './cover-enrichment-actions-panel';
+import { CoverEnrichmentAuditPanelComponent } from './cover-enrichment-audit-panel';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BooksService } from '@domain/books/services/books.service';
@@ -20,13 +24,18 @@ import {
   buildMissingFieldAuditItems,
   detectLegacyNotesCandidates,
 } from '../../utils/metadata-audit.utils';
-import { LegacyNotesMigrationModalComponent } from '../legacy-notes-migration-modal/legacy-notes-migration-modal';
-import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
+import { UiSelectOption } from '@shared/components/ui-select/ui-select';
 
 @Component({
   selector: 'app-cover-enrichment-section',
   standalone: true,
-  imports: [RouterLink, LegacyNotesMigrationModalComponent, UiSelectComponent],
+  imports: [
+    RouterLink,
+    CoverEnrichmentAuditPanelComponent,
+    CoverEnrichmentActionsPanelComponent,
+    CoverEnrichmentAssistantPanelComponent,
+    CoverEnrichmentResultsPanelComponent,
+  ],
   templateUrl: './cover-enrichment-section.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -40,7 +49,7 @@ export class CoverEnrichmentSectionComponent {
   protected readonly coverEnrichmentService = inject(CoverEnrichmentService);
   private readonly booksService = inject(BooksService);
   private readonly uiState = inject(UiStateService);
-  protected readonly i18n = inject(I18nService);
+  readonly i18n = inject(I18nService);
 
   readonly offlineMode = this.appPreferences.offlineMode;
   readonly isBrowserOffline = this.networkStatus.isOffline;

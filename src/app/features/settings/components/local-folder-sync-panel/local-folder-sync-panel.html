@@ -19,7 +19,6 @@
         </p>
       </div>
     </div>
-
     <span
       data-testid="folder-sync-permission-badge"
       class="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium"
@@ -35,7 +34,6 @@
       <span>{{ permissionBadgeLabel() }}</span>
     </span>
   </div>
-
   <!-- Unsupported Browser State -->
   @if (!folderSync.isSupported()) {
     <div
@@ -69,7 +67,6 @@
           </p>
         </div>
       </div>
-
       @if (canShareZipBackup()) {
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button
@@ -91,7 +88,6 @@
             }
             <span>{{ i18n.t().settings.folderSync.fallbackShareBtn }}</span>
           </button>
-
           <button
             type="button"
             data-testid="folder-sync-fallback-download-btn"
@@ -183,7 +179,6 @@
         </button>
       </div>
     }
-
     <!-- Linked Metadata Row -->
     <div
       class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-subtle bg-surface/80 px-3.5 py-2.5 text-xs"
@@ -209,7 +204,6 @@
         <span> {{ i18n.t().settings.folderSync.lastSyncLabel }}: {{ formattedLastSync() }} </span>
       </div>
     </div>
-
     <!-- Primary Actions (Symmetric) -->
     <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
       <button
@@ -232,7 +226,6 @@
           <span>{{ i18n.t().settings.folderSync.syncNowBtn }}</span>
         }
       </button>
-
       <button
         type="button"
         data-testid="folder-sync-restore-btn"
@@ -254,7 +247,6 @@
         }
       </button>
     </div>
-
     <!-- Inline Passphrase Prompt (Ephemeral, never persisted) -->
     @if (showPassphrasePrompt()) {
       <div
@@ -273,7 +265,6 @@
             {{ i18n.t().settings.folderSync.passphraseHint }}
           </p>
         </div>
-
         <div class="flex items-center gap-2">
           <input
             id="folder-sync-passphrase"
@@ -305,7 +296,6 @@
             ></svg>
           </button>
         </div>
-
         <div class="grid grid-cols-2 gap-2">
           <button
             type="button"
@@ -328,7 +318,6 @@
         </div>
       </div>
     }
-
     <!-- Secondary Actions (Symmetric) -->
     <div class="grid grid-cols-2 gap-2">
       <button
@@ -341,7 +330,6 @@
         <svg [lucideIcon]="folderOpenIcon" [size]="14" aria-hidden="true"></svg>
         <span class="truncate">{{ i18n.t().settings.folderSync.changeFolderBtn }}</span>
       </button>
-
       <button
         type="button"
         data-testid="folder-sync-unlink-btn"
@@ -353,7 +341,6 @@
         <span class="truncate">{{ i18n.t().settings.folderSync.unlinkFolderBtn }}</span>
       </button>
     </div>
-
     <!-- Configuration Controls -->
     <div class="space-y-3 rounded-xl border border-subtle bg-surface/80 p-3.5">
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -372,7 +359,6 @@
             (valueChange)="onFrequencyChange($event)"
           />
         </div>
-
         <div class="space-y-1.5">
           <label for="folder-sync-strategy" class="block text-xs font-semibold text-ink">
             {{ i18n.t().settings.folderSync.strategyLabel }}
@@ -388,7 +374,6 @@
             (valueChange)="onStrategyChange($event)"
           />
         </div>
-
         @if (showMaxSnapshots()) {
           <div class="space-y-1.5 sm:col-span-2">
             <label for="folder-sync-max-snapshots" class="block text-xs font-semibold text-ink">
@@ -407,7 +392,6 @@
           </div>
         }
       </div>
-
       <!-- Toggles -->
       <div class="space-y-2.5 border-t border-subtle pt-3">
         <div class="flex min-h-[44px] items-center justify-between gap-3">
@@ -439,7 +423,6 @@
             ></span>
           </button>
         </div>
-
         <div
           class="flex min-h-[44px] items-center justify-between gap-3 border-t border-subtle pt-2.5"
         >
@@ -473,7 +456,6 @@
             ></span>
           </button>
         </div>
-
         <div
           class="flex min-h-[44px] items-center justify-between gap-3 border-t border-subtle pt-2.5"
         >

@@ -1,0 +1,139 @@
+<!-- Card 1: Catalog Defaults & Card Display -->
+<section
+  class="flex flex-col gap-[var(--space-group-gap)] rounded-[var(--radius-card)] border border-subtle bg-surface p-[var(--space-card-padding)] shadow-sm"
+  aria-labelledby="settings-catalog-display-heading"
+>
+  <div class="space-y-1">
+    <h2
+      id="settings-catalog-display-heading"
+      class="font-editorial text-xl leading-snug font-bold text-ink"
+    >
+      {{ i18n.t().settings.catalogReading.displayCardTitle }}
+    </h2>
+    <p class="max-w-2xl text-sm text-ink-secondary">
+      {{ i18n.t().settings.catalogReading.displayCardDescription }}
+    </p>
+  </div>
+
+  <div class="divide-y divide-subtle">
+    <!-- Default Catalog View -->
+    <div
+      data-setting-id="pref-default-view"
+      class="flex flex-col gap-[var(--space-field-gap)] py-[var(--space-row-py)] sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+    >
+      <span id="settings-default-view-label" class="field-label mb-0 block truncate">
+        {{ i18n.t().settings.catalogReading.defaultViewLabel }}
+      </span>
+      <div class="w-full sm:w-72 sm:shrink-0">
+        <app-ui-select
+          id="settings-default-view"
+          testId="catalog-default-view-select"
+          class="block w-full"
+          [ariaLabelledBy]="'settings-default-view-label'"
+          [options]="viewModeOptions()"
+          [value]="catalogFilter.viewMode()"
+          (valueChange)="onViewModeChange($event)"
+        />
+      </div>
+    </div>
+
+    <!-- Default Catalog Sort -->
+    <div
+      data-setting-id="pref-default-sort"
+      class="flex flex-col gap-[var(--space-field-gap)] py-[var(--space-row-py)] sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+    >
+      <span id="settings-default-sort-label" class="field-label mb-0 block truncate">
+        {{ i18n.t().settings.catalogReading.defaultSortLabel }}
+      </span>
+      <div class="w-full sm:w-72 sm:shrink-0">
+        <app-ui-select
+          id="settings-default-sort"
+          testId="catalog-default-sort-select"
+          class="block w-full"
+          [ariaLabelledBy]="'settings-default-sort-label'"
+          [options]="sortSelectOptions()"
+          [value]="catalogFilter.sortOption()"
+          (valueChange)="onSortByChange($event)"
+        />
+      </div>
+    </div>
+
+    <!-- Show Card Quick Actions Toggle -->
+    <div
+      data-setting-id="pref-card-actions"
+      class="flex items-center justify-between gap-4 py-[var(--space-row-py)]"
+    >
+      <div class="min-w-0 space-y-0.5">
+        <span id="settings-card-actions-label" class="block text-sm font-semibold text-ink">
+          {{ i18n.t().settings.catalogReading.showCardActionsLabel }}
+        </span>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.catalogReading.showCardActionsDescription }}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        data-testid="toggle-card-actions"
+        aria-labelledby="settings-card-actions-label"
+        [attr.aria-checked]="appPreferences.showCardQuickActions()"
+        (click)="toggleShowCardQuickActions()"
+        [class]="
+          appPreferences.showCardQuickActions()
+            ? 'border-accent bg-accent'
+            : 'border-strong bg-surface-subtle'
+        "
+        class="relative inline-flex h-7 w-12 min-w-[48px] shrink-0 cursor-pointer items-center rounded-full border p-0.5 transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      >
+        <span class="sr-only">{{ i18n.t().settings.catalogReading.showCardActionsLabel }}</span>
+        <span
+          [class]="
+            appPreferences.showCardQuickActions()
+              ? 'translate-x-5 bg-white'
+              : 'translate-x-0 bg-ink-muted'
+          "
+          class="pointer-events-none inline-block h-5 w-5 rounded-full shadow-xs transition-transform"
+        ></span>
+      </button>
+    </div>
+
+    <!-- Show Card Progress Bar Toggle -->
+    <div
+      data-setting-id="pref-card-progress"
+      class="flex items-center justify-between gap-4 pt-[var(--space-row-py)]"
+    >
+      <div class="min-w-0 space-y-0.5">
+        <span id="settings-card-progress-label" class="block text-sm font-semibold text-ink">
+          {{ i18n.t().settings.catalogReading.showCardProgressLabel }}
+        </span>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.catalogReading.showCardProgressDescription }}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        data-testid="toggle-card-progress"
+        aria-labelledby="settings-card-progress-label"
+        [attr.aria-checked]="appPreferences.showCardProgressBar()"
+        (click)="toggleShowCardProgressBar()"
+        [class]="
+          appPreferences.showCardProgressBar()
+            ? 'border-accent bg-accent'
+            : 'border-strong bg-surface-subtle'
+        "
+        class="relative inline-flex h-7 w-12 min-w-[48px] shrink-0 cursor-pointer items-center rounded-full border p-0.5 transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      >
+        <span class="sr-only">{{ i18n.t().settings.catalogReading.showCardProgressLabel }}</span>
+        <span
+          [class]="
+            appPreferences.showCardProgressBar()
+              ? 'translate-x-5 bg-white'
+              : 'translate-x-0 bg-ink-muted'
+          "
+          class="pointer-events-none inline-block h-5 w-5 rounded-full shadow-xs transition-transform"
+        ></span>
+      </button>
+    </div>
+  </div>
+</section>

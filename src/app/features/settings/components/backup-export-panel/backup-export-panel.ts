@@ -1,3 +1,4 @@
+import { BackupSecondaryExportPanelComponent } from './backup-secondary-export-panel';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -29,7 +30,7 @@ import { evaluatePassphraseStrength } from '../../utils/passphrase-strength.util
 @Component({
   selector: 'app-backup-export-panel',
   standalone: true,
-  imports: [LucideDynamicIcon],
+  imports: [LucideDynamicIcon, BackupSecondaryExportPanelComponent],
   templateUrl: './backup-export-panel.html',
   styles: [
     `
@@ -66,12 +67,12 @@ export class BackupExportPanelComponent {
   private readonly ebookStorage = inject(EbookStorageService);
   private readonly audiobookStorage = inject(AudiobookStorageService, { optional: true });
   protected readonly appPreferences = inject(AppPreferencesService);
-  protected readonly i18n = inject(I18nService);
+  readonly i18n = inject(I18nService);
 
   protected readonly downloadIcon = LucideDownload;
   protected readonly fileArchiveIcon = LucideFileArchive;
   protected readonly headphonesIcon = LucideHeadphones;
-  protected readonly chevronDownIcon = LucideChevronDown;
+  readonly chevronDownIcon = LucideChevronDown;
   protected readonly eyeIcon = LucideEye;
   protected readonly eyeOffIcon = LucideEyeOff;
   protected readonly lockIcon = LucideLock;
