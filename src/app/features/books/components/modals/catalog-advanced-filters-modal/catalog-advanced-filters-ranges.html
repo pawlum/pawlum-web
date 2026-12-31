@@ -1,0 +1,127 @@
+<!-- 5. Publication Year & Reading Year (Left) & Page Length & Publisher (Right) -->
+<section class="flex min-w-0 flex-col gap-3 border-t border-subtle pt-4">
+  <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+    {{ i18n.t().catalog.advancedModal.yearsTitle }}
+  </span>
+
+  <div class="grid grid-cols-2 gap-3">
+    <div class="flex min-w-0 flex-col gap-1">
+      <label for="advanced-filters-pub-year-min" class="text-xs font-medium text-ink-secondary">
+        {{ i18n.t().catalog.advancedModal.pubYearFromLabel }}
+      </label>
+      <input
+        id="advanced-filters-pub-year-min"
+        type="number"
+        inputmode="numeric"
+        min="0"
+        [value]="criteria().publicationYearMin ?? ''"
+        (input)="onPubYearMinInput($event)"
+        [placeholder]="publicationYearBounds().min?.toString() ?? '1900'"
+        class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
+      />
+    </div>
+
+    <div class="flex min-w-0 flex-col gap-1">
+      <label for="advanced-filters-pub-year-max" class="text-xs font-medium text-ink-secondary">
+        {{ i18n.t().catalog.advancedModal.pubYearToLabel }}
+      </label>
+      <input
+        id="advanced-filters-pub-year-max"
+        type="number"
+        inputmode="numeric"
+        min="0"
+        [value]="criteria().publicationYearMax ?? ''"
+        (input)="onPubYearMaxInput($event)"
+        [placeholder]="publicationYearBounds().max?.toString() ?? '2026'"
+        class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
+      />
+    </div>
+  </div>
+
+  <div class="flex min-w-0 flex-col gap-1">
+    <span id="advanced-filters-reading-year-label" class="text-xs font-medium text-ink-secondary">
+      {{ i18n.t().catalog.advancedModal.readingYearLabel }}
+    </span>
+    <app-ui-select
+      id="advanced-filters-reading-year"
+      class="block w-full"
+      [ariaLabelledBy]="'advanced-filters-reading-year-label'"
+      [options]="readingYearSelectOptions()"
+      [value]="criteria().readingYear !== undefined ? '' + criteria().readingYear : ''"
+      (valueChange)="onReadingYearChange($event)"
+    />
+  </div>
+</section>
+
+<!-- Page Length & Publisher -->
+<section class="flex min-w-0 flex-col gap-3 border-t border-subtle pt-4">
+  <span class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+    {{ i18n.t().catalog.advancedModal.pagesAndPublisherTitle }}
+  </span>
+
+  <!-- Quick Page Presets -->
+  <div class="flex flex-wrap gap-1.5">
+    @for (preset of pagePresets; track preset.key) {
+      <button
+        type="button"
+        (click)="onPagePresetSelect(preset)"
+        [class]="
+          isPagePresetActive(preset)
+            ? 'bg-accent text-white shadow-2xs'
+            : 'border border-subtle bg-surface-elevated text-ink-secondary hover:bg-surface-subtle hover:text-ink'
+        "
+        class="inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 text-xs font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:min-h-[36px] sm:rounded-lg"
+      >
+        {{ getPagePresetLabel(preset) }}
+      </button>
+    }
+  </div>
+
+  <div class="grid grid-cols-2 gap-3">
+    <div class="flex min-w-0 flex-col gap-1">
+      <label for="advanced-filters-pages-min" class="text-xs font-medium text-ink-secondary">
+        {{ i18n.t().catalog.advancedModal.pagesMinLabel }}
+      </label>
+      <input
+        id="advanced-filters-pages-min"
+        type="number"
+        inputmode="numeric"
+        min="0"
+        [value]="criteria().pagesMin ?? ''"
+        (input)="onPagesMinInput($event)"
+        placeholder="0"
+        class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
+      />
+    </div>
+
+    <div class="flex min-w-0 flex-col gap-1">
+      <label for="advanced-filters-pages-max" class="text-xs font-medium text-ink-secondary">
+        {{ i18n.t().catalog.advancedModal.pagesMaxLabel }}
+      </label>
+      <input
+        id="advanced-filters-pages-max"
+        type="number"
+        inputmode="numeric"
+        min="0"
+        [value]="criteria().pagesMax ?? ''"
+        (input)="onPagesMaxInput($event)"
+        placeholder="1200"
+        class="min-h-[44px] w-full rounded-xl border border-strong bg-surface-elevated px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:min-h-[38px] sm:text-sm"
+      />
+    </div>
+  </div>
+
+  <div class="flex min-w-0 flex-col gap-1">
+    <span id="advanced-filters-publisher-label" class="text-xs font-medium text-ink-secondary">
+      {{ i18n.t().catalog.advancedModal.publisherLabel }}
+    </span>
+    <app-ui-select
+      id="advanced-filters-publisher"
+      class="block w-full"
+      [ariaLabelledBy]="'advanced-filters-publisher-label'"
+      [options]="publisherSelectOptions()"
+      [value]="criteria().publisher ?? ''"
+      (valueChange)="onPublisherChange($event)"
+    />
+  </div>
+</section>
