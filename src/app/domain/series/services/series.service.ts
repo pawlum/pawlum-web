@@ -1,3 +1,11 @@
+import {
+  initializeSeriesMetadata,
+  rehydrateSeriesMetadata,
+  countSagaStatuses,
+  collectSagaMinutes,
+  upsertSeriesMetadata,
+  UpsertSeriesMetadataPayload,
+} from '@domain/series/utils/series-filter-state.utils';
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
 import { StorageAdapterService } from '@core/services/storage-adapter.service';
@@ -20,15 +28,11 @@ import {
   SagaViewMode,
   SagaVolumeRangeFilter,
   SeriesMetadata,
-  SeriesPublicationStatus,
-  SeriesUserStatus,
 } from '@domain/series/models/series.model';
-import { parseStoredSeriesMetadata } from '@domain/series/schemas/series.schema';
 import {
   buildExistingSeriesOptions,
   buildLinkedSeriesBooks,
   buildSagaAggregations,
-  buildUpsertedSeriesMetadata,
   computeSagaFacetCounts,
   ExistingSeriesOption,
 } from '@domain/series/utils/series-aggregation.utils';
@@ -43,16 +47,7 @@ import {
 
 export type { ExistingSeriesOption } from '@domain/series/utils/series-aggregation.utils';
 
-export interface UpsertSeriesMetadataPayload {
-  normalizedKey?: string;
-  id?: string;
-  name: string;
-  expectedVolumes?: number | null;
-  publicationStatus?: SeriesPublicationStatus | null;
-  userStatus?: SeriesUserStatus | null;
-  description?: string | null;
-  notes?: string | null;
-}
+export type { UpsertSeriesMetadataPayload } from '@domain/series/utils/series-filter-state.utils';
 
 @Injectable({ providedIn: 'root' })
 export class SeriesService {
@@ -113,45 +108,16 @@ export class SeriesService {
 
   async rehydrateFromStorage(): Promise<void> {
     await this.ensureInitialized();
-    try {
-      const stored = await this.storage.getAll<unknown>(this.storeName);
-      this.metadata.set(parseStoredSeriesMetadata(stored));
-    } catch (error: unknown) {
-      console.error('[SeriesService] Failed to rehydrate series metadata from storage:', error);
-    }
+    await rehydrateSeriesMetadata(this.storage, this.storeName, this.metadata);
   }
 
   ensureInitialized(): Promise<void> {
-    this.initPromise ??= this.storage
-      .getAll<unknown>(this.storeName)
-      .then((stored) => {
-        this.metadata.set(parseStoredSeriesMetadata(stored));
-      })
-      .catch((error: unknown) => {
-        console.error('[SeriesService] Failed to initialize series metadata:', error);
-        this.metadata.set([]);
-      });
+    this.initPromise ??= initializeSeriesMetadata(this.storage, this.storeName, this.metadata);
     return this.initPromise;
   }
 
   private readonly sagaTimedMinutesByBook = computed<ReadonlyMap<string, number>>(
-    () => {
-      const sagaBookIds = new Set<string>();
-      for (const book of this.booksService.books()) {
-        if (book.series?.name?.trim()) {
-          sagaBookIds.add(book.id);
-        }
-      }
-
-      const minutesByBook = new Map<string, number>();
-      for (const log of this.readingLogService.readingLogs()) {
-        if (!log.timeSpentMinutes || log.timeSpentMinutes <= 0 || !sagaBookIds.has(log.bookId)) {
-          continue;
-        }
-        minutesByBook.set(log.bookId, (minutesByBook.get(log.bookId) ?? 0) + log.timeSpentMinutes);
-      }
-      return minutesByBook;
-    },
+    () => collectSagaMinutes(this.booksService.books(), this.readingLogService.readingLogs()),
     {
       equal: (a, b) => {
         if (a.size !== b.size) return false;
@@ -184,24 +150,7 @@ export class SeriesService {
   });
 
   readonly statusCounts = computed<SagaStatusCounts>(
-    () => {
-      const counts: SagaStatusCounts = {
-        all: 0,
-        reading: 0,
-        completed: 0,
-        pending: 0,
-        hasGaps: 0,
-        dropped: 0,
-      };
-      for (const saga of this.secondaryFilteredSagas()) {
-        counts.all++;
-        counts[saga.statusCategory]++;
-        if (!saga.isDropped && saga.missingVolumes.length > 0) {
-          counts.hasGaps++;
-        }
-      }
-      return counts;
-    },
+    () => countSagaStatuses(this.secondaryFilteredSagas()),
     {
       equal: (a, b) =>
         a.all === b.all &&
@@ -333,112 +282,15 @@ export class SeriesService {
 
   async upsertSeriesMetadata(payload: UpsertSeriesMetadataPayload): Promise<SeriesMetadata> {
     await this.ensureInitialized();
-
-    const trimmedName = payload.name.trim();
-    if (!trimmedName) {
-      throw new Error('Series name cannot be empty.');
-    }
-
-    const targetNormalizedKey = normalizeSeriesKey(trimmedName);
-    const lookupKeys = new Set<string>(
-      [payload.normalizedKey, targetNormalizedKey].filter((k): k is string => Boolean(k))
-    );
-
-    const existing = this.metadata().find(
-      (item) => (payload.id && item.id === payload.id) || lookupKeys.has(item.normalizedKey)
-    );
-
-    const matchingBooks = this.booksService.books().filter((book) => {
-      const bookKey = normalizeSeriesKey(book.series?.name);
-      return (
-        (payload.id && book.series?.id === payload.id) ||
-        (existing && book.series?.id === existing.id) ||
-        (bookKey && lookupKeys.has(bookKey))
-      );
+    return upsertSeriesMetadata(payload, {
+      metadata: this.metadata,
+      booksService: this.booksService,
+      storage: this.storage,
+      storeName: this.storeName,
+      undoHistory: this.undoHistory,
+      i18n: this.i18n,
+      tabSync: this.tabSync,
     });
-
-    const canonicalId =
-      existing?.id ??
-      payload.id ??
-      matchingBooks.find((b) => b.series?.id)?.series?.id ??
-      crypto.randomUUID();
-
-    const now = new Date().toISOString();
-    const nextMetadata = buildUpsertedSeriesMetadata(
-      payload,
-      existing,
-      canonicalId,
-      targetNormalizedKey,
-      trimmedName,
-      now
-    );
-
-    await this.storage.set(this.storeName, nextMetadata);
-
-    this.metadata.update((current) => {
-      const filtered = current.filter(
-        (item) =>
-          item.id !== nextMetadata.id &&
-          item.normalizedKey !== targetNormalizedKey &&
-          (!payload.normalizedKey || item.normalizedKey !== payload.normalizedKey)
-      );
-      return [...filtered, nextMetadata];
-    });
-
-    const modifiedBooksBefore: Book[] = [];
-    const modifiedBooks: Book[] = [];
-    for (const book of matchingBooks) {
-      if (book.series?.name !== trimmedName || book.series?.id !== canonicalId) {
-        modifiedBooksBefore.push(book);
-        modifiedBooks.push({
-          ...book,
-          series: {
-            ...book.series,
-            id: canonicalId,
-            name: trimmedName,
-          },
-          updatedAt: now,
-        });
-      }
-    }
-
-    if (modifiedBooks.length > 0) {
-      await this.booksService.updateMany(modifiedBooks);
-    }
-
-    this.undoHistory.record({
-      label: this.i18n.t().undo.seriesUpdated.replace('{name}', trimmedName),
-      undo: async () => {
-        if (existing) {
-          await this.storage.set(this.storeName, existing);
-          this.metadata.update((current) => [
-            ...current.filter((item) => item.id !== nextMetadata.id && item.id !== existing.id),
-            existing,
-          ]);
-        } else {
-          await this.storage.remove(this.storeName, nextMetadata.id);
-          this.metadata.update((current) => current.filter((item) => item.id !== nextMetadata.id));
-        }
-        if (modifiedBooksBefore.length > 0) {
-          await this.booksService.updateMany(modifiedBooksBefore);
-        }
-        this.tabSync.notify('seriesMetadata');
-      },
-      redo: async () => {
-        await this.storage.set(this.storeName, nextMetadata);
-        this.metadata.update((current) => [
-          ...current.filter((item) => item.id !== nextMetadata.id),
-          nextMetadata,
-        ]);
-        if (modifiedBooks.length > 0) {
-          await this.booksService.updateMany(modifiedBooks);
-        }
-        this.tabSync.notify('seriesMetadata');
-      },
-    });
-
-    this.tabSync.notify('seriesMetadata');
-    return nextMetadata;
   }
 
   async linkBooksToSeries(
