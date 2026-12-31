@@ -1,3 +1,5 @@
+import { buildReadingFamiliarSnapshot, formatLocalToday } from './app-shell.utils';
+import { getMainOffsetClasses } from './core/utils/app-shell-layout.utils';
 import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -128,24 +130,14 @@ export class App {
       this.showFloatingTasksPill() ||
       this.backgroundTasks.isPanelOpen()
   );
-  protected readonly readingFamiliarSnapshot = computed<ReadingFamiliarSnapshot>(() => {
-    const today = this.formatLocalToday();
-    let todayPages = 0;
-    let todayMinutes = 0;
-    for (const log of this.readingLogService.readingLogs()) {
-      if (log.date.slice(0, 10) === today) {
-        todayPages += Math.max(0, log.pagesRead);
-        todayMinutes += Math.max(0, log.timeSpentMinutes ?? 0);
-      }
-    }
-    const activeBook = this.booksService.books().find((b) => b.status === 'reading') ?? null;
-    return {
-      todayPages,
-      todayMinutes,
-      activeBookTitle: activeBook?.title ?? null,
-      streakDays: this.currentStreakInfo().currentStreak,
-    };
-  });
+  protected readonly readingFamiliarSnapshot = computed<ReadingFamiliarSnapshot>(() =>
+    buildReadingFamiliarSnapshot(
+      this.readingLogService.readingLogs(),
+      this.booksService.books(),
+      formatLocalToday(),
+      this.currentStreakInfo().currentStreak
+    )
+  );
   private fallbackRafId: number | null = null;
   private autoSyncIdleHandle: number | null = null;
   private autoSyncFallbackTimerId: ReturnType<typeof setTimeout> | null = null;
@@ -221,14 +213,6 @@ export class App {
         window.removeEventListener('storage', this.onWindowStorage);
       }
     });
-  }
-
-  private formatLocalToday(): string {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
   }
 
   private scheduleMetadataAutoSyncCheck(): void {
@@ -399,23 +383,12 @@ export class App {
     return pos ? getSnapPreviewRect(pos, this.uiState.isSidebarCollapsed()) : null;
   });
 
-  protected readonly mainOffsetClasses = computed(() => {
-    const enterClass = this.isFallbackTransitionActive() ? ' page-enter' : '';
-    if (this.isImmersiveRoute()) {
-      return enterClass.trim();
-    }
-
-    const mobileClass = this.dockPosition.mobilePosition() === 'top' ? 'pt-24 pb-6' : 'pt-4 pb-24';
-
-    switch (this.dockPosition.desktopPosition()) {
-      case 'left':
-        return `${mobileClass} md:ml-[var(--sidebar-width)] md:mr-0 md:pt-4 md:pb-6${enterClass}`;
-      case 'right':
-        return `${mobileClass} md:mr-[var(--sidebar-width)] md:ml-0 md:pt-4 md:pb-6${enterClass}`;
-      case 'top':
-        return `${mobileClass} md:ml-0 md:mr-0 md:pt-24 md:pb-6${enterClass}`;
-      case 'bottom':
-        return `${mobileClass} md:ml-0 md:mr-0 md:pt-4 md:pb-24${enterClass}`;
-    }
-  });
+  protected readonly mainOffsetClasses = computed(() =>
+    getMainOffsetClasses(
+      this.isFallbackTransitionActive(),
+      this.isImmersiveRoute(),
+      this.dockPosition.mobilePosition(),
+      this.dockPosition.desktopPosition()
+    )
+  );
 }

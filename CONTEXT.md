@@ -30,7 +30,7 @@ src/
 ├── styles/                                    # fonts.css, tokens.base.css, accents.css, sheets.css, base.css, forms.css, modals.css, cards.css, cards-tint.css, motion.css, themes/{editorial,minimal,feline}.theme.css
 └── app/
     ├── app.config.ts / app.routes.ts          # Root config & lazy routes (/, /books, /series, /explore, /stats, /settings, /about, /reader/:id, /listen/:id)
-    ├── app.ts / app.html                      # Shell (<app-sidebar>, <app-top-header>, <main>, <app-bottom-nav>, @defer modals)
+    ├── app.ts / app.html / app-shell.utils.ts # Shell (<app-sidebar>, <app-top-header>, <main>, <app-bottom-nav>, @defer modals)
     ├── core/                                  # @core/* — zero domain/feature imports
     │   ├── zod-config.ts                      # Global Zod jitless: true config
     │   ├── components/{sidebar,bottom-nav,brand-logo,confirm-dialog,command-palette,pwa-update-banner}/
@@ -41,7 +41,7 @@ src/
     │   ├── routing/bookstack-title.strategy.ts
     │   ├── schemas/app-preferences.schema.ts
     │   ├── services/                          # app-preferences (incl. modalDrawerSide), background-task, confirm-dialog, cover-blob, cover-color, dock-position, keyboard-shortcuts, metadata-cache, network-status, pwa-install, scroll-activity (catalog hover, ambient motion and cover tint scheduling), sheet-presentation, storage-adapter (+ idb/binary/audiobook/prefs utils), tab-sync, theme, ui-state, undo-history
-    │   └── utils/                             # audiobook-session.utils.ts, background-notifications.utils.ts, background-task-format.utils.ts, date-formatter.ts, device-input.utils.ts, dock-snap.utils.ts, header-route.utils.ts, sheet-close.utils.ts
+    │   └── utils/                             # app-preferences-mutations, app-shell-layout, audiobook-session, background-notifications, background-task-{format,lifecycle}, cover-blob-migration, cover-color-sampling, date-formatter, device-input, dock-snap, header-route, indexeddb-{client,schema}, metadata-cache, sheet-close, storage-adapter-stores utils
     ├── shared/                                # @shared/* — zero feature imports
     │   ├── components/{annual-goal-editor-modal,background-tasks-panel,background-tasks-pill,day-activity-modal,entity-share-modal,global-toast,reading-familiar,reading-sessions-history-modal,reading-speed-test-modal,reading-streak-modal,streak-flame-icon,top-header,ui-select}/
     │   ├── data/reading-speed-passages.ts     # Curated bilingual es/en passages + 3 MCQs each

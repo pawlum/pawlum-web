@@ -1,3 +1,10 @@
+import {
+  computeStats,
+  EMPTY_STATS,
+  isValidEntry,
+  normalizeMetadataCacheKey,
+} from '../utils/metadata-cache.utils';
+export { normalizeMetadataCacheKey } from '../utils/metadata-cache.utils';
 import { Injectable, inject, signal } from '@angular/core';
 import {
   METADATA_CACHE_L1_MAX_ENTRIES,
@@ -17,47 +24,6 @@ import {
   idbPutMany,
   idbRunMultiStoreWrite,
 } from '../utils/indexeddb-client.utils';
-
-function isValidEntry(raw: unknown): raw is MetadataCacheEntry<unknown> {
-  if (!raw || typeof raw !== 'object') {
-    return false;
-  }
-  const e = raw as Record<string, unknown>;
-  return (
-    typeof e['key'] === 'string' &&
-    e['key'].length >= 1 &&
-    e['key'].length <= 512 &&
-    (e['namespace'] === 'book' ||
-      e['namespace'] === 'saga' ||
-      e['namespace'] === 'explore' ||
-      e['namespace'] === 'author') &&
-    typeof e['createdAt'] === 'number' &&
-    Number.isFinite(e['createdAt']) &&
-    e['createdAt'] >= 0 &&
-    typeof e['lastAccessedAt'] === 'number' &&
-    Number.isFinite(e['lastAccessedAt']) &&
-    e['lastAccessedAt'] >= 0 &&
-    typeof e['expiresAt'] === 'number' &&
-    Number.isFinite(e['expiresAt']) &&
-    e['expiresAt'] >= 0
-  );
-}
-
-const EMPTY_STATS: MetadataCacheStats = {
-  entryCount: 0,
-  bookCount: 0,
-  sagaCount: 0,
-};
-
-export function normalizeMetadataCacheKey(
-  namespace: MetadataCacheNamespace,
-  rawKey: string,
-  locale = 'es'
-): string {
-  const normalizedKey = rawKey.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 480);
-  const normalizedLocale = locale.trim().toLowerCase().slice(0, 16) || 'es';
-  return `${namespace}:${normalizedKey}:${normalizedLocale}`;
-}
 
 @Injectable({ providedIn: 'root' })
 export class MetadataCacheService {
@@ -390,7 +356,7 @@ export class MetadataCacheService {
       liveEntries.push({ key: raw.key, namespace: raw.namespace });
     }
 
-    const next = this.computeStats(liveEntries);
+    const next = computeStats(liveEntries);
     this._stats.set(next);
     return next;
   }
@@ -411,29 +377,7 @@ export class MetadataCacheService {
     this.l1.set(key, entry);
   }
 
-  private computeStats(
-    entries: ReadonlyArray<{ namespace: MetadataCacheNamespace }>
-  ): MetadataCacheStats {
-    let bookCount = 0;
-    let sagaCount = 0;
-    let otherCount = 0;
-    for (const entry of entries) {
-      if (entry.namespace === 'book') {
-        bookCount++;
-      } else if (entry.namespace === 'saga') {
-        sagaCount++;
-      } else {
-        otherCount++;
-      }
-    }
-    return {
-      entryCount: bookCount + sagaCount + otherCount,
-      bookCount,
-      sagaCount,
-    };
-  }
-
   private applyStatsFromList(entries: ReadonlyArray<{ namespace: MetadataCacheNamespace }>): void {
-    this._stats.set(this.computeStats(entries));
+    this._stats.set(computeStats(entries));
   }
 }

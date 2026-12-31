@@ -1,12 +1,8 @@
+import { StorageAdapterPreferencesFacade } from '../utils/storage-adapter-stores.utils';
 import { Injectable, OnDestroy } from '@angular/core';
-import { AppPreferences } from '../models/app-preferences.model';
 import { AudiobookMetadataRecord, AudiobookTrackRecord } from '../models/audiobook-storage.model';
-import { CatalogSortOption, CatalogViewMode } from '../models/catalog-preferences.model';
-import { ConfirmSuppressionKey } from '../models/confirm-dialog.model';
 import { BookCoverRecord, BookCoverStorageStats } from '../models/cover-blob.model';
 import { EbookFileInfo, EbookFileRecord } from '../models/ebook-storage.model';
-import { SagaSortOption, SagaViewMode } from '../models/series-preferences.model';
-import { parseAppPreferences } from '../schemas/app-preferences.schema';
 import {
   estimateBrowserStorageQuota,
   idbClear,
@@ -23,7 +19,6 @@ import {
   getFromLocalStorageStore,
   getJsonItem,
   hasLocalStorageStoreKeys,
-  removeStorageKey,
   setJsonItem,
 } from '../utils/local-storage-prefs.utils';
 import {
@@ -52,17 +47,9 @@ import {
   replaceStoreWithFallback,
   setWithFallback,
 } from '../utils/storage-adapter-idb.utils';
-import {
-  normalizeSuppressedConfirmKeys,
-  resolveCatalogSort,
-  resolveCatalogViewMode,
-  resolveSagaSort,
-  resolveSagaViewMode,
-  toggleSuppressedConfirmKey,
-} from '../utils/storage-adapter-prefs.utils';
 
 @Injectable({ providedIn: 'root' })
-export class StorageAdapterService implements OnDestroy {
+export class StorageAdapterService extends StorageAdapterPreferencesFacade implements OnDestroy {
   private readonly dbName = 'bookstackDB';
   private readonly dbVersion = 10;
   private dbPromise: Promise<IDBDatabase> | null = null;
@@ -386,92 +373,6 @@ export class StorageAdapterService implements OnDestroy {
     return setJsonItem(key, value);
   }
 
-  getReadingGoals(): unknown | null {
-    return this.getItem<unknown>(this.goalsStorageKey);
-  }
-
-  saveReadingGoals(goals: unknown): boolean {
-    return this.setItem(this.goalsStorageKey, goals);
-  }
-
-  getCatalogViewMode(): CatalogViewMode {
-    return resolveCatalogViewMode(this.getItem<unknown>(this.catalogViewModeKey));
-  }
-
-  setCatalogViewMode(viewMode: CatalogViewMode): boolean {
-    return this.setItem(this.catalogViewModeKey, viewMode);
-  }
-
-  getCatalogSort(): CatalogSortOption {
-    return resolveCatalogSort(this.getItem<unknown>(this.catalogSortKey));
-  }
-
-  setCatalogSort(sort: CatalogSortOption): boolean {
-    return this.setItem(this.catalogSortKey, sort);
-  }
-
-  getSagaSort(): SagaSortOption {
-    return resolveSagaSort(this.getItem<unknown>(this.sagaSortKey));
-  }
-
-  setSagaSort(sort: SagaSortOption): boolean {
-    return this.setItem(this.sagaSortKey, sort);
-  }
-
-  clearSagaSort(): void {
-    removeStorageKey(this.sagaSortKey, 'clear saga sort');
-  }
-
-  getSagaViewMode(): SagaViewMode {
-    return resolveSagaViewMode(this.getItem<unknown>(this.sagaViewModeKey));
-  }
-
-  setSagaViewMode(viewMode: SagaViewMode): boolean {
-    return this.setItem(this.sagaViewModeKey, viewMode);
-  }
-
-  clearSagaViewMode(): void {
-    removeStorageKey(this.sagaViewModeKey, 'clear saga view mode');
-  }
-
-  getSuppressedConfirms(): ConfirmSuppressionKey[] {
-    return normalizeSuppressedConfirmKeys(this.getItem<unknown>(this.suppressedConfirmsKey));
-  }
-
-  isConfirmSuppressed(key: ConfirmSuppressionKey): boolean {
-    return this.getSuppressedConfirms().includes(key);
-  }
-
-  setConfirmSuppressed(key: ConfirmSuppressionKey, suppressed: boolean): void {
-    this.setSuppressedConfirms(
-      toggleSuppressedConfirmKey(this.getSuppressedConfirms(), key, suppressed)
-    );
-  }
-
-  resetSuppressedConfirms(): void {
-    removeStorageKey(this.suppressedConfirmsKey, 'reset suppressed confirms');
-  }
-
-  setSuppressedConfirms(keys: ConfirmSuppressionKey[]): void {
-    const validKeys = normalizeSuppressedConfirmKeys(keys);
-    if (validKeys.length === 0) {
-      this.resetSuppressedConfirms();
-      return;
-    }
-    this.setItem(this.suppressedConfirmsKey, validKeys);
-  }
-
-  loadAppPreferences(): AppPreferences {
-    return parseAppPreferences(this.getItem<unknown>(this.appPreferencesKey));
-  }
-
-  saveAppPreferences(preferences: AppPreferences): boolean {
-    return this.setItem(this.appPreferencesKey, parseAppPreferences(preferences));
-  }
-
-  clearAppPreferences(): void {
-    removeStorageKey(this.appPreferencesKey, 'clear app preferences');
-  }
   async getSettingsHandle<T = unknown>(id: string): Promise<T | null> {
     try {
       const rec = await idbGet<{ id: string; handle: T }>(

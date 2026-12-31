@@ -1,10 +1,16 @@
+import {
+  moveAnalyticsWidget,
+  moveMetadataProvider,
+  reorderAnalyticsWidgets,
+  setWidgetVisibility,
+  toggleMetadataProvider,
+} from '../utils/app-preferences-mutations.utils';
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import {
   ANALYTICS_WIDGET_REGISTRY,
   AnalyticsBuiltinPresetId,
   AnalyticsWidgetId,
-  AnalyticsWidgetSlot,
   AnalyticsWidgetSpan,
   getAnalyticsLayoutPreset,
 } from '../models/analytics-layout.model';
@@ -205,24 +211,14 @@ export class AppPreferencesService {
   }
 
   toggleMetadataProvider(id: ConfigurableMetadataProvider): void {
-    const nextProviders = this._preferences().metadataProviders.map((provider) =>
-      provider.id === id ? { ...provider, enabled: !provider.enabled } : provider
-    );
+    const nextProviders = toggleMetadataProvider(this._preferences().metadataProviders, id);
     this.updatePreferences({ metadataProviders: nextProviders });
   }
 
   moveMetadataProvider(id: ConfigurableMetadataProvider, direction: 'up' | 'down'): void {
-    const list = [...this._preferences().metadataProviders];
-    const index = list.findIndex((provider) => provider.id === id);
-    if (index === -1) {
-      return;
-    }
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= list.length) {
-      return;
-    }
-    const [moved] = list.splice(index, 1);
-    list.splice(targetIndex, 0, moved);
+    const list = moveMetadataProvider(this._preferences().metadataProviders, id, direction);
+    if (!list) return;
+
     this.updatePreferences({ metadataProviders: list });
   }
 
@@ -279,65 +275,28 @@ export class AppPreferencesService {
   }
 
   setAnalyticsWidgetVisible(id: AnalyticsWidgetId, visible: boolean): void {
-    const nextWidgets = this._preferences().analyticsLayout.widgets.map((slot) =>
-      slot.id === id ? { ...slot, visible } : slot
+    const nextWidgets = setWidgetVisibility(
+      this._preferences().analyticsLayout.widgets,
+      id,
+      visible
     );
-    this.updatePreferences({
-      analyticsLayout: {
-        preset: 'custom',
-        widgets: nextWidgets,
-      },
-    });
+    this.setCustomAnalyticsWidgets(nextWidgets);
   }
 
   moveAnalyticsWidget(id: AnalyticsWidgetId, direction: 'up' | 'down'): void {
-    const list = [...this._preferences().analyticsLayout.widgets];
-    const index = list.findIndex((slot) => slot.id === id);
-    if (index === -1) {
-      return;
-    }
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= list.length) {
-      return;
-    }
-    const [moved] = list.splice(index, 1);
-    list.splice(targetIndex, 0, moved);
-    this.updatePreferences({
-      analyticsLayout: {
-        preset: 'custom',
-        widgets: list,
-      },
-    });
+    const list = moveAnalyticsWidget(this._preferences().analyticsLayout.widgets, id, direction);
+    if (!list) return;
+
+    this.setCustomAnalyticsWidgets(list);
   }
 
   reorderAnalyticsWidgets(orderedIds: readonly AnalyticsWidgetId[]): void {
-    const currentWidgets = this._preferences().analyticsLayout.widgets;
-    const slotMap = new Map<AnalyticsWidgetId, AnalyticsWidgetSlot>(
-      currentWidgets.map((slot) => [slot.id, slot])
+    const reordered = reorderAnalyticsWidgets(
+      this._preferences().analyticsLayout.widgets,
+      orderedIds
     );
-    const seen = new Set<AnalyticsWidgetId>();
-    const reordered: AnalyticsWidgetSlot[] = [];
 
-    for (const id of orderedIds) {
-      const slot = slotMap.get(id);
-      if (slot && !seen.has(id)) {
-        seen.add(id);
-        reordered.push(slot);
-      }
-    }
-
-    for (const slot of currentWidgets) {
-      if (!seen.has(slot.id)) {
-        reordered.push(slot);
-      }
-    }
-
-    this.updatePreferences({
-      analyticsLayout: {
-        preset: 'custom',
-        widgets: reordered,
-      },
-    });
+    this.setCustomAnalyticsWidgets(reordered);
   }
 
   setAnalyticsWidgetSpan(id: AnalyticsWidgetId, span: AnalyticsWidgetSpan): void {
@@ -347,12 +306,11 @@ export class AppPreferencesService {
     const nextWidgets = this._preferences().analyticsLayout.widgets.map((slot) =>
       slot.id === id ? { ...slot, span } : slot
     );
-    this.updatePreferences({
-      analyticsLayout: {
-        preset: 'custom',
-        widgets: nextWidgets,
-      },
-    });
+    this.setCustomAnalyticsWidgets(nextWidgets);
+  }
+
+  private setCustomAnalyticsWidgets(widgets: AppPreferences['analyticsLayout']['widgets']): void {
+    this.updatePreferences({ analyticsLayout: { preset: 'custom', widgets } });
   }
 
   applyAnalyticsPreset(preset: AnalyticsBuiltinPresetId): void {

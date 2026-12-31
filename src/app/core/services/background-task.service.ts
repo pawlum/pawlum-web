@@ -1,3 +1,4 @@
+import { createBackgroundTask, evictExcessTasks } from '../utils/background-task-lifecycle.utils';
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { I18nService } from '../i18n/i18n.service';
 import {
@@ -7,7 +8,6 @@ import {
   BackgroundTaskPatch,
   CompleteBackgroundTaskOptions,
   FailBackgroundTaskOptions,
-  MAX_BACKGROUND_TASK_HISTORY,
   StartBackgroundTaskOptions,
   clampBackgroundTaskProgress,
 } from '../models/background-task.model';
@@ -97,18 +97,7 @@ export class BackgroundTaskService {
   startTask(options: StartBackgroundTaskOptions): BackgroundTaskHandle {
     const id = `bg-task-${++nextTaskId}-${Date.now()}`;
     const abortController = options.abortController;
-    const cancellable = Boolean(abortController || options.onCancel);
-    const item: BackgroundTaskItem = {
-      id,
-      category: options.category,
-      title: options.title,
-      subtitle: options.subtitle,
-      status: 'running',
-      progress: clampBackgroundTaskProgress(options.progress),
-      cancellable,
-      startedAt: Date.now(),
-      hasRetry: Boolean(options.onRetry),
-    };
+    const item = createBackgroundTask(id, options);
 
     const record: TaskInternalRecord = {
       abortController,
@@ -333,17 +322,7 @@ export class BackgroundTaskService {
   }
 
   private updateTasksWithEviction(nextList: BackgroundTaskItem[]): void {
-    const evicted: BackgroundTaskItem[] = [];
-    while (nextList.length > MAX_BACKGROUND_TASK_HISTORY) {
-      const evictIndex = this.findEvictionIndex(nextList);
-      if (evictIndex < 0) {
-        break;
-      }
-      const [removed] = nextList.splice(evictIndex, 1);
-      if (removed) {
-        evicted.push(removed);
-      }
-    }
+    const evicted = evictExcessTasks(nextList);
 
     for (const removed of evicted) {
       const record = this.internals.get(removed.id);
@@ -355,21 +334,6 @@ export class BackgroundTaskService {
     }
 
     this._tasks.set(nextList);
-  }
-
-  private findEvictionIndex(list: readonly BackgroundTaskItem[]): number {
-    for (let i = list.length - 1; i >= 0; i--) {
-      const status = list[i].status;
-      if (status === 'completed' || status === 'cancelled') {
-        return i;
-      }
-    }
-    for (let i = list.length - 1; i >= 0; i--) {
-      if (list[i].status === 'failed') {
-        return i;
-      }
-    }
-    return -1;
   }
 
   private rescheduleAllAutoDismiss(mode: '5s' | '10s' | 'manual', panelOpen: boolean): void {

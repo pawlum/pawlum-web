@@ -1,3 +1,4 @@
+import type {} from './app/core/i18n/i18n.service';
 import { ES_BOOKS } from './app/core/i18n/domains/books.i18n';
 import { EN_BOOKS } from './app/core/i18n/domains/books.en.i18n';
 import { ES_ANALYTICS } from './app/core/i18n/domains/analytics.i18n';
