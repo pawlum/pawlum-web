@@ -1,6 +1,6 @@
 # Phase 35E: Monolith Modularization — Core, Shared, Domain, Analytics & Series (`<= 400` Lines)
 
-- **Status:** Planned (Ready for Execution)
+- **Status:** Completed (2026-12)
 - **Target Version:** `v3.6.0` (shared pre-release hardening sweep — do **NOT** bump `package.json` / `package-lock.json`)
 - **Branch:** `refactor/phase-35e-modularize-core-domain-analytics-series` (from `develop`)
 - **Recommended Model:** **Gemini Helium (High)** for `35E.1`, `35E.2`, `35E.3` (clear mechanical pure-util extraction preserving `@Injectable` facades); **Gemini 4 Neon (Medium)** for `35E.4` (`SagaDetailModal` 1,236-line template + 730-line component decomposition).
@@ -14,7 +14,7 @@
 - [x] **[Task 35E.1](task-35e.1-core-services-and-app-shell-split.md)** — Split Core Services, Utils & `App` Shell (`8` `.ts` files → `<= 400` lines each).
 - [x] **[Task 35E.2](task-35e.2-shared-and-domain-services-split.md)** — Split Shared Components (`entity-share-modal.ts`, `reading-familiar.ts`) & Domain Services/Utils (`books.service.ts`, `reading-stats.service.ts`, `series.service.ts`, `series.utils.ts`, `series-aggregation.utils.ts` — `7` `.ts` files → `<= 400` lines each).
 - [x] **[Task 35E.3](task-35e.3-analytics-engine-and-export-split.md)** — Split Analytics Service & Pure Utils (`analytics.service.ts`, `analytics-period.utils.ts`, `analytics-distributions.utils.ts`, `analytics-records.utils.ts`, `analytics-kpi.utils.ts`, `reading-card-export.utils.ts` — `6` `.ts` files → `<= 400` lines each).
-- [ ] **[Task 35E.4](task-35e.4-saga-detail-modal-decomposition.md)** — Decompose `SagaDetailModal` (`saga-detail-modal.ts` `730` lines + `saga-detail-modal.html` `1,236` lines) into focused subcomponents (`<= 400` lines `.ts`, `<= 500` lines `.html`).
+- [x] **[Task 35E.4](task-35e.4-saga-detail-modal-decomposition.md)** — Decompose `SagaDetailModal` (`saga-detail-modal.ts` `730` lines + `saga-detail-modal.html` `1,236` lines) into focused subcomponents (`<= 400` lines `.ts`, `<= 500` lines `.html`).
 
 ---
 

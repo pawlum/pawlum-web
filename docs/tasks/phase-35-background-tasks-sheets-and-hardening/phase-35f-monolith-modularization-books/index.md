@@ -1,6 +1,6 @@
 # Phase 35F: Monolith Modularization — Books Feature (`<= 400` Lines + Templates `<= 600`)
 
-- **Status:** Planned (Ready for Execution after Phase 35E)
+- **Status:** Planned (Ready for Execution)
 - **Target Version:** `v3.6.0` (shared pre-release hardening sweep — do **NOT** bump `package.json` / `package-lock.json`)
 - **Branch:** `refactor/phase-35f-modularize-books` (from `develop`)
 - **Recommended Model:** **Gemini 4 Neon (Medium)** for `35F.1` & `35F.2` (large modal & 3-tab form template decomposition); **Gemini Helium (High)** for `35F.3` & `35F.4` (filters/toolbar/services/utils extraction).

@@ -81,6 +81,8 @@ Centralized layout and geometry custom properties allow future themes and densit
 
 ## 3. Modals, Focus & Accessibility (WCAG 2.1 AA)
 
+- **Saga detail composition:** The drawer keeps focus and scroll-lock ownership in its shell; OnPush hero, summary, lookup, metadata, volumes, linker and discontinue sections preserve the showcase and sheet presentation.
+
 - **Scroll Lock:** Opening any modal increments `UiStateService.acquireScrollLock()` (adding `overflow-hidden` to `document.body` while active locks > 0) and calls `releaseScrollLock()` in `ngOnDestroy()` so stacked modals never unlock prematurely.
 - **Unified Bottom-Sheet & Side-Drawer Modal System (`Phase 35C`, `src/styles/sheets.css`):** All 26 non-system modals share a single GPU-composited (`translate3d` + `opacity`) presentation engine backed by `SheetPresentationService` (`@core/services/sheet-presentation.service.ts`) and `sheet-close.utils.ts` (`SHEET_CLOSE_DURATION_MS = 180` / `0ms` under reduced motion):
   - **22 Small & Medium Modals → Bottom Sheet (`.sheet-backdrop` + `.sheet-bottom`):** Anchored to the viewport bottom on both mobile and desktop (`items-end justify-center`, `rounded-t-2xl rounded-b-none border-b-0`) with `backdrop-blur-xs`, `env(safe-area-inset-bottom)` clearance, and `.sheet-backdrop--closing` exit keyframes.

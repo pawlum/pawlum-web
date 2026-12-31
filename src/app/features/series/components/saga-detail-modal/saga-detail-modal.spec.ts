@@ -13,6 +13,7 @@ import { SagaAggregation } from '@domain/series/models/series.model';
 import { SeriesService } from '@domain/series/services/series.service';
 import { SeriesMetadataLookupService } from '../../services/series-metadata-lookup.service';
 import { SagaDetailModalComponent } from './saga-detail-modal';
+import { filterLinkableBooks, getMetadataVolumeUpdates } from './saga-detail-modal.utils';
 
 function makeBook(overrides: Partial<Book> = {}): Book {
   return {
@@ -859,5 +860,50 @@ describe('SagaDetailModalComponent', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     vi.advanceTimersByTime(180);
     expect(closedSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('saga detail helpers', () => {
+  it('filters standalone books by title or author and leaves the input intact', () => {
+    const books = [
+      makeBook({ id: 'a', title: 'Dune', author: 'Frank Herbert' }),
+      makeBook({ id: 'b', title: 'Other', series: { id: 's1', name: 'Saga' } }),
+    ];
+    expect(filterLinkableBooks(books, ' HERBERT ').map((book) => book.id)).toEqual(['a']);
+    expect(filterLinkableBooks(books, '').map((book) => book.id)).toEqual(['a']);
+    expect(books).toHaveLength(2);
+  });
+
+  it('matches lookup volumes without overwriting an existing volume number', () => {
+    const saga = makeSaga({
+      books: [
+        makeBook({ id: 'a', title: 'El héroe', series: { id: 's1', name: 'Saga' } }),
+        makeBook({
+          id: 'b',
+          title: 'Existing',
+          series: { id: 's1', name: 'Saga', volumeNumber: 8 },
+        }),
+      ],
+    });
+    const updates = getMetadataVolumeUpdates(
+      saga,
+      {
+        id: 'c',
+        source: 'wikidata',
+        title: 'Saga',
+        authors: [],
+        matchScore: 1,
+        volumes: [
+          { title: 'El heroe', volumeNumber: 2 },
+          { title: 'El héroe', volumeNumber: 3 },
+          { title: 'Existing', volumeNumber: 1 },
+        ],
+      },
+      '2026-01-03T00:00:00.000Z'
+    );
+    expect(updates).toHaveLength(1);
+    expect(updates[0].series?.volumeNumber).toBe(2);
+    expect(updates[0].updatedAt).toBe('2026-01-03T00:00:00.000Z');
+    expect(saga.books[0].series?.volumeNumber).toBeUndefined();
   });
 });

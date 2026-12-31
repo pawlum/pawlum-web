@@ -1,0 +1,89 @@
+<!-- Link Existing Standalone Books Picker -->
+<section class="rounded-2xl border border-subtle">
+  <button
+    type="button"
+    (click)="toggled.emit()"
+    [attr.aria-expanded]="showBulkLinker()"
+    class="flex min-h-[44px] w-full items-center justify-between px-4 py-3 text-left text-sm font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+  >
+    <span class="flex items-center gap-2">
+      <svg [lucideIcon]="Link2" size="16" stroke-width="2"></svg>
+      <span>{{ i18n.t().series.detail.bulkLinkerTitle }}</span>
+    </span>
+    <svg [lucideIcon]="showBulkLinker() ? ChevronUp : ChevronDown" size="16" stroke-width="2"></svg>
+  </button>
+
+  @if (showBulkLinker()) {
+    <div class="border-t border-subtle p-4">
+      <div class="relative mb-3">
+        <svg
+          [lucideIcon]="Search"
+          size="16"
+          stroke-width="2"
+          class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-muted"
+        ></svg>
+        <input
+          id="saga-bulk-linker-search"
+          name="bulkLinkerQuery"
+          type="search"
+          class="field-input pl-10"
+          [placeholder]="i18n.t().series.detail.bulkLinkerPlaceholder"
+          [ngModel]="bulkLinkerQuery()"
+          (ngModelChange)="queryChanged.emit($event)"
+        />
+      </div>
+
+      @if (linkableBooks().length === 0) {
+        <p class="py-4 text-center text-xs text-ink-muted">
+          {{ i18n.t().series.detail.bulkLinkerEmpty }}
+        </p>
+      } @else {
+        <div class="max-h-64 space-y-2 overflow-y-auto pr-1">
+          @for (book of linkableBooks(); track book.id) {
+            <div
+              class="flex items-center justify-between gap-3 rounded-xl border border-subtle bg-surface-subtle/60 px-3 py-2"
+            >
+              <div class="flex min-w-0 flex-1 items-center gap-3">
+                <div
+                  class="relative isolate h-[52px] w-9 shrink-0 overflow-hidden rounded-md border border-subtle bg-surface"
+                >
+                  @if (book.coverUrl | resolveCover: book.id; as resolvedCover) {
+                    <img
+                      [src]="resolvedCover"
+                      [alt]="book.title"
+                      loading="lazy"
+                      decoding="async"
+                      class="h-full w-full object-cover"
+                    />
+                  } @else {
+                    <div class="flex h-full w-full items-center justify-center text-ink-muted">
+                      <svg [lucideIcon]="BookOpen" size="14" stroke-width="1.8"></svg>
+                    </div>
+                  }
+                </div>
+
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-xs font-bold text-ink">
+                    {{ book.title }}
+                  </p>
+                  <p class="truncate text-[11px] text-ink-muted">
+                    {{ book.author }}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                (click)="bookLinked.emit(book.id)"
+                class="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl bg-accent px-3 text-xs font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+              >
+                <svg [lucideIcon]="Plus" size="14" stroke-width="2.2"></svg>
+                <span>{{ i18n.t().series.detail.linkBookAction }}</span>
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</section>

@@ -88,6 +88,8 @@
 
 ---
 
+El panel de detalle de sagas utiliza secciones independientes para la presentación, la organización de volúmenes y la edición de metadatos.
+
 ## Inicio Rápido
 
 ```bash

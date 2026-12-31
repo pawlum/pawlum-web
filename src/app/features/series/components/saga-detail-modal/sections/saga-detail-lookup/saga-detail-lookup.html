@@ -1,0 +1,123 @@
+<!-- External Saga Metadata Lookup Panel -->
+@if (lookupStatus() !== 'idle') {
+  <section
+    data-testid="saga-lookup-panel"
+    class="rounded-2xl border border-subtle bg-surface-subtle/75 p-4"
+  >
+    <div class="mb-2 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-xs font-bold tracking-wide text-ink uppercase">
+        <svg [lucideIcon]="Globe" size="14" stroke-width="2"></svg>
+        <span>{{ i18n.t().series.detail.lookupButton }}</span>
+      </div>
+      <button
+        type="button"
+        (click)="dismissed.emit()"
+        [attr.aria-label]="i18n.t().series.detail.lookupDismissAria"
+        class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-elevated hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+      >
+        <svg [lucideIcon]="X" size="16" stroke-width="2"></svg>
+      </button>
+    </div>
+
+    @if (lookupAppliedFeedback()) {
+      <p
+        data-testid="saga-lookup-applied-feedback"
+        class="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-200"
+      >
+        {{ i18n.t().series.detail.lookupApplied }}
+      </p>
+    }
+
+    @switch (lookupStatus()) {
+      @case ('offline') {
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().series.detail.lookupOfflineNotice }}
+        </p>
+      }
+      @case ('empty') {
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().series.detail.lookupEmpty }}
+        </p>
+      }
+      @case ('error') {
+        <p class="text-xs text-red-600 dark:text-red-400">
+          {{ i18n.t().series.detail.lookupError }}
+        </p>
+      }
+      @case ('success') {
+        <div class="space-y-2.5">
+          @for (candidate of lookupCandidates(); track candidate.id) {
+            <article
+              data-testid="saga-lookup-candidate"
+              class="flex flex-col justify-between gap-3 rounded-xl border border-subtle bg-surface p-3 sm:flex-row sm:items-start"
+            >
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span
+                    class="inline-flex items-center rounded-md border border-strong bg-surface-subtle px-2 py-0.5 text-[11px] font-semibold text-ink-secondary"
+                  >
+                    {{
+                      candidate.source === 'wikidata'
+                        ? i18n.t().series.detail.providerWikidata
+                        : i18n.t().series.detail.providerOpenLibrary
+                    }}
+                  </span>
+                  <h4 class="text-sm font-bold break-words text-ink">
+                    {{ candidate.title }}
+                  </h4>
+                  @if (candidate.publicationStatus; as candStatus) {
+                    <span
+                      class="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold"
+                      [class]="getPublicationStatusBadgeClass(candStatus)"
+                    >
+                      {{ getPublicationStatusLabel(candStatus) }}
+                    </span>
+                  }
+                </div>
+
+                @if (candidate.authors.length > 0) {
+                  <p class="text-xs text-ink-secondary">
+                    {{ candidate.authors.join(', ') }}
+                  </p>
+                }
+
+                @if (candidate.description) {
+                  <p class="line-clamp-2 text-xs leading-relaxed text-ink-secondary">
+                    {{ candidate.description }}
+                  </p>
+                }
+
+                <div
+                  class="flex flex-wrap items-center gap-3 pt-0.5 text-[11px] text-ink-muted tabular-nums"
+                >
+                  @if (candidate.expectedVolumes !== undefined) {
+                    <span>
+                      {{ i18n.t().series.detail.expectedVolumesLabel }}:
+                      <strong class="text-ink-secondary">{{ candidate.expectedVolumes }}</strong>
+                    </span>
+                  }
+                  @if (candidate.volumes.length > 0) {
+                    <span>
+                      {{ candidate.volumes.length }}
+                      {{ i18n.t().series.detail.lookupVolumesPreview }}
+                    </span>
+                  }
+                </div>
+              </div>
+
+              <button
+                type="button"
+                data-testid="saga-lookup-apply-btn"
+                (click)="candidateApplied.emit(candidate)"
+                class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+              >
+                <svg [lucideIcon]="Check" size="14" stroke-width="2.2"></svg>
+                <span>{{ i18n.t().series.detail.lookupApply }}</span>
+              </button>
+            </article>
+          }
+        </div>
+      }
+    }
+  </section>
+}

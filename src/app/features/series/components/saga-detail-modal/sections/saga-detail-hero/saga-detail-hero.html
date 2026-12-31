@@ -1,0 +1,154 @@
+<!-- Atmospheric Editorial Hero -->
+<section
+  data-testid="saga-detail-hero"
+  [style.--book-tint]="sagaTint()"
+  [attr.data-book-tint-active]="sagaTint() ? 'true' : null"
+  class="group saga-showcase-stage relative isolate overflow-hidden rounded-2xl border border-subtle"
+>
+  <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:gap-7 sm:px-6 sm:pt-6">
+    <!-- Left: Fanned Cover Stack + Shelf Ledge -->
+    <div class="flex w-full shrink-0 flex-col justify-end px-4 pt-6 sm:w-[232px] sm:px-0 sm:pt-2">
+      <div class="relative isolate flex h-[132px] w-full items-end justify-center sm:h-[148px]">
+        @for (item of fannedCovers(); track item.book.id) {
+          <button
+            type="button"
+            (click)="openBook.emit(item.book.id)"
+            [attr.aria-label]="item.book.title"
+            [title]="item.book.title"
+            [style.z-index]="item.zIndex"
+            [style.--fan-x]="item.fanX"
+            [style.--fan-y]="item.fanY"
+            [style.--fan-rot]="item.fanRot"
+            [style.--fan-hover-x]="item.fanHoverX"
+            [style.--fan-hover-y]="item.fanHoverY"
+            [style.--fan-hover-rot]="item.fanHoverRot"
+            class="saga-fan-cover book-cover-frame absolute bottom-0 h-[120px] w-[80px] overflow-hidden rounded-lg border border-white/60 bg-surface-elevated shadow-md focus-visible:z-30 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:h-[136px] sm:w-[92px] dark:border-white/15"
+          >
+            @if (item.book.coverUrl | resolveCover: item.book.id; as resolvedCover) {
+              <img
+                [src]="resolvedCover"
+                [alt]="item.book.title"
+                loading="lazy"
+                decoding="async"
+                class="h-full w-full object-cover"
+              />
+            } @else {
+              <div
+                class="flex h-full w-full flex-col items-center justify-center bg-surface-subtle p-1.5 text-center"
+              >
+                <svg [lucideIcon]="BookOpen" size="18" class="text-ink-muted"></svg>
+                <span
+                  class="mt-1 line-clamp-3 text-[9px] leading-tight font-semibold text-ink-secondary"
+                >
+                  {{ item.book.title }}
+                </span>
+              </div>
+            }
+          </button>
+        } @empty {
+          <div
+            class="flex h-[120px] w-[80px] items-center justify-center rounded-lg border border-dashed border-strong bg-surface/60 text-ink-muted sm:h-[136px] sm:w-[92px]"
+          >
+            <svg [lucideIcon]="Library" size="26"></svg>
+          </div>
+        }
+
+        @if (extraCoversCount() > 0) {
+          <span
+            data-testid="saga-detail-more-covers-badge"
+            class="pointer-events-none absolute right-0 bottom-2 z-10 inline-flex items-center rounded-full border border-subtle bg-surface px-2 py-0.5 text-[11px] font-bold text-ink tabular-nums shadow-xs"
+          >
+            {{ moreVolumesLabel() }}
+          </span>
+        }
+      </div>
+
+      <!-- Physical Shelf Ledge -->
+      <div
+        data-testid="saga-detail-shelf-ledge"
+        [attr.data-shelf-style]="isFeline() ? 'feline' : 'clean'"
+        [class]="
+          isFeline()
+            ? 'saga-shelf-ledge-feline -mx-4 h-3 rounded-t-[2px] sm:mx-0 sm:rounded-full'
+            : 'saga-shelf-ledge-clean -mx-4 h-1.5 sm:mx-0 sm:rounded-full'
+        "
+        aria-hidden="true"
+      ></div>
+    </div>
+
+    <!-- Right: Editorial Title, Authors & Primary CTA -->
+    <div class="flex min-w-0 flex-1 flex-col gap-3 px-4 pb-5 sm:px-0 sm:pb-6">
+      <div class="min-w-0 space-y-1.5">
+        <h2
+          id="saga-detail-modal-title"
+          class="font-editorial text-xl leading-tight font-bold break-words text-ink sm:text-2xl lg:text-3xl"
+        >
+          {{ saga().name }}
+        </h2>
+
+        @if (saga().authors.length > 0) {
+          <div
+            class="flex flex-wrap items-center gap-1.5 text-xs leading-snug text-ink-secondary sm:text-sm"
+          >
+            @for (author of saga().authors; track author) {
+              <button
+                type="button"
+                class="inline-flex min-h-[32px] cursor-pointer items-center rounded-full border border-subtle bg-surface/80 px-2.5 py-0.5 text-left font-medium text-ink transition-colors hover:border-accent-border hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+                [attr.aria-label]="i18n.t().crossFeature.openAuthorAria.replace('{author}', author)"
+                (click)="authorClicked.emit(author)"
+              >
+                {{ author }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 pt-1">
+        @if (saga().nextBookToRead; as nextBook) {
+          <button
+            type="button"
+            data-testid="saga-hero-continue-cta"
+            (click)="continueBook.emit(nextBook)"
+            class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none motion-reduce:transition-none sm:w-auto"
+          >
+            <svg [lucideIcon]="Play" size="16" stroke-width="2.4" class="shrink-0"></svg>
+            <span class="truncate">{{ nextBookCtaLabel() }}</span>
+          </button>
+        } @else if (saga().isDropped) {
+          <span
+            class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-subtle bg-surface px-4 py-2 text-xs font-semibold text-ink-muted"
+          >
+            {{ i18n.t().series.detail.discontinuedBadge }}
+          </span>
+        } @else {
+          <span
+            data-testid="saga-hero-completed-badge"
+            class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700 sm:text-sm dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300"
+          >
+            @if (isFeline()) {
+              <svg
+                data-testid="saga-detail-feline-paw"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                class="h-4 w-4 shrink-0"
+                aria-hidden="true"
+              >
+                <ellipse cx="6.2" cy="10.2" rx="2.1" ry="2.7" transform="rotate(-18 6.2 10.2)" />
+                <ellipse cx="10.1" cy="6.6" rx="2.0" ry="2.8" transform="rotate(-6 10.1 6.6)" />
+                <ellipse cx="14.2" cy="6.6" rx="2.0" ry="2.8" transform="rotate(6 14.2 6.6)" />
+                <ellipse cx="18.0" cy="10.2" rx="2.1" ry="2.7" transform="rotate(18 18.0 10.2)" />
+                <path
+                  d="M12.1 11.4c-3.1 0-5.4 2.5-5.4 5.1 0 1.8 1.3 3 2.9 3 1 0 1.8-.5 2.5-.5s1.5.5 2.5.5c1.6 0 2.9-1.2 2.9-3 0-2.6-2.3-5.1-5.4-5.1Z"
+                />
+              </svg>
+            } @else {
+              <svg [lucideIcon]="CheckCircle2" size="16" stroke-width="2.2"></svg>
+            }
+            <span>{{ i18n.t().series.card.upToDate }}</span>
+          </span>
+        }
+      </div>
+    </div>
+  </div>
+</section>

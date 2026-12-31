@@ -88,6 +88,8 @@
 
 ---
 
+The saga detail drawer uses focused sections for its showcase, volume organization and metadata editing.
+
 ## Quick Start
 
 ```bash
