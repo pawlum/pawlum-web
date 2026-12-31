@@ -1,6 +1,6 @@
 # Phase 35D: Scroll Engine 60 FPS Overhaul, Runtime Efficiency & Initial Bundle Reduction (< 850 kB)
 
-- **Status:** Planned (Ready for Execution)
+- **Status:** Completed (2026-12-31)
 - **Target Version:** `v3.6.0` (shared pre-release hardening sweep — do **NOT** bump `package.json` / `package-lock.json`)
 - **Branch:** `perf/phase-35d-scroll-bundle-and-hardening` (from `develop`)
 - **Recommended Model:** **Gemini 4 Neon (Medium/High)** for `35D.1` & `35D.2` (complex browser compositing, CDP scroll physics, route-lazy i18n architecture); **Gemini Helium (High)** for `35D.3` & `35D.4` (CSS split, collator cleanup, Zod/Settings/About sync).
@@ -34,3 +34,9 @@
 - **Zero Lost Animations:** Every card hover lift (`hover:-translate-y-1`), cover zoom (`group-hover:scale-105`), adaptive cover tint glow, streak flame flicker, and Reading Familiar animation MUST remain 100% functional whenever the user is not actively mid-scroll.
 - **Reduced Motion (`AGENTS.md` Rule 11):** Every new CSS rule MUST remain neutralized under both `@media (prefers-reduced-motion: reduce)` and `html[data-reduced-motion='reduce']`.
 - **Gate:** Run `npm run verify:quiet` after each task. After `35D.2` and `35D.3`, run `npx ng build --configuration production --stats-json` with visible output and confirm `Initial total` is strictly below `850 kB` raw with zero build warnings. Use `dist/pawlum/browser-stats.json` to trace module contributions.
+
+## Closeout Verification
+
+- Production initial bundle: `813.79 kB` raw, without build warnings; version remains `3.6.0`.
+- Chromium production sampling with 360 WebP covers, 4× CPU throttling, and already-mounted cards: Grid and Compact averaged approximately `16.7 ms` per frame on repeat passes, with 1–2 layouts. The first Grid downward pass recorded 3 layouts while images entered view.
+- Unit, integration, and full Playwright E2E gates are recorded at closeout; the permanent broader CDP benchmark remains planned for Phase 35H.

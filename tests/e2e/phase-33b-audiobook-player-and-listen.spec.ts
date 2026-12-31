@@ -38,7 +38,7 @@ function trackRuntimeErrors(page: Page): {
   const cspViolations: string[] = [];
 
   page.on('console', (msg) => {
-    if (msg.type() === 'error') {
+    if (msg.type() === 'error' || (msg.type() === 'warning' && /NG0953/.test(msg.text()))) {
       const text = msg.text();
       consoleErrors.push(text);
       if (/content security policy|csp/i.test(text)) {

@@ -183,6 +183,7 @@ const PHASE_29A_LOGS: ReadingLog[] = [
     date: '2026-03-01',
     pagesRead: 40,
     durationMinutes: 60,
+    createdAt: '2026-03-01T10:00:00.000Z',
   },
 ];
 

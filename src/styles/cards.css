@@ -29,6 +29,12 @@
   contain: layout style paint;
 }
 
+/* Stop hover transitions while cards move under a stationary pointer. */
+.catalog-hover-suspended,
+.catalog-hover-suspended * {
+  transition: none !important;
+}
+
 .grid-card-actions {
   --grid-action-width: 26px;
   --grid-action-height: 28px;

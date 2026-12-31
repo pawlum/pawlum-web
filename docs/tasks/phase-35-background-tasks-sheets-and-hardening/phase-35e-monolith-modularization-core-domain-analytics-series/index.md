@@ -1,6 +1,6 @@
 # Phase 35E: Monolith Modularization — Core, Shared, Domain, Analytics & Series (`<= 400` Lines)
 
-- **Status:** Planned (Ready for Execution after Phase 35D)
+- **Status:** Planned (Ready for Execution)
 - **Target Version:** `v3.6.0` (shared pre-release hardening sweep — do **NOT** bump `package.json` / `package-lock.json`)
 - **Branch:** `refactor/phase-35e-modularize-core-domain-analytics-series` (from `develop`)
 - **Recommended Model:** **Gemini Helium (High)** for `35E.1`, `35E.2`, `35E.3` (clear mechanical pure-util extraction preserving `@Injectable` facades); **Gemini 4 Neon (Medium)** for `35E.4` (`SagaDetailModal` 1,236-line template + 730-line component decomposition).

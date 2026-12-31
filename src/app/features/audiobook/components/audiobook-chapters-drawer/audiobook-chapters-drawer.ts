@@ -50,7 +50,7 @@ export class AudiobookChaptersDrawerComponent {
 
   protected async selectChapter(index: number): Promise<void> {
     await this.player.jumpToChapter(index);
-    this.closed.emit();
+    if (!this.destroyRef.destroyed) this.closed.emit();
   }
 
   protected onBackdropClick(event: Event): void {

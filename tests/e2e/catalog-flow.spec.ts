@@ -421,6 +421,7 @@ test.describe('Catalog Filtering, Omni-Search & View Modes', () => {
     const sleepingFamiliar = page.locator('app-reading-familiar .familiar-sleep-z:visible');
     await cover.hover();
     await expect(card).toHaveCSS('translate', '0px -4px');
+    await expect(card).not.toHaveCSS('transition-duration', '0s');
     await expect(sleepingFamiliar).toHaveCSS('animation-play-state', 'running');
     const clickPosition = await cover.boundingBox();
     if (!clickPosition) throw new Error('Book cover must be visible');
@@ -435,12 +436,14 @@ test.describe('Catalog Filtering, Omni-Search & View Modes', () => {
 
     await expect(page.locator('html')).toHaveClass(/pawlum-scrolling/);
     await expect(card).toHaveCSS('translate', 'none');
+    await expect(card).toHaveCSS('transition-duration', '0s');
     await expect(sleepingFamiliar).toHaveCSS('animation-play-state', 'paused');
     await page.mouse.click(
       clickPosition.x + clickPosition.width / 2,
       clickPosition.y + clickPosition.height / 2
     );
     await expect(page.locator('html')).not.toHaveClass(/pawlum-scrolling/);
+    await expect(card).not.toHaveCSS('transition-duration', '0s');
     await expect(page.locator('app-book-detail-modal').getByRole('dialog')).toBeVisible();
     await expect(sleepingFamiliar).toHaveCSS('animation-play-state', 'running');
   });

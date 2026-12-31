@@ -73,7 +73,16 @@ describe('ScrollActivityService', () => {
       first.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
       expect(first.classList.contains('catalog-hover-active')).toBe(true);
 
+      // Browsers can dispatch pointerover for the newly exposed card before scroll.
+      scrollY = 20;
+      second.dispatchEvent(
+        new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })
+      );
+      expect(first.classList.contains('catalog-hover-active')).toBe(true);
+      expect(second.classList.contains('catalog-hover-active')).toBe(false);
+
       scrollTo(20);
+      expect(first.classList.contains('catalog-hover-suspended')).toBe(true);
       second.dispatchEvent(
         new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })
       );
@@ -82,6 +91,7 @@ describe('ScrollActivityService', () => {
       second.dispatchEvent(
         new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })
       );
+      expect(first.classList.contains('catalog-hover-suspended')).toBe(false);
       expect(document.querySelector('.catalog-hover-active')).toBe(second);
 
       second.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse' }));

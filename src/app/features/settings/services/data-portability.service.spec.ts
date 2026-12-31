@@ -942,12 +942,15 @@ describe('DataPortabilityService', () => {
       const originalRevokeObjectUrl = URL.revokeObjectURL;
       URL.createObjectURL = vi.fn().mockReturnValue('blob:mock');
       URL.revokeObjectURL = vi.fn();
+      const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
       try {
         expect(prefsService.lastBackupExportedAt()).toBeNull();
         await service.downloadJsonBackup();
+        expect(clickSpy).toHaveBeenCalledOnce();
         expect(prefsService.lastBackupExportedAt()).not.toBeNull();
       } finally {
+        clickSpy.mockRestore();
         URL.createObjectURL = originalCreateObjectUrl;
         URL.revokeObjectURL = originalRevokeObjectUrl;
       }

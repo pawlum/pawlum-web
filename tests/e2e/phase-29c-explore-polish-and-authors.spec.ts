@@ -523,12 +523,17 @@ test.describe('Phase 29C: Explore Resilience, Author Profiles, Layout Polish & M
       await expect
         .poll(async () => (await removeBtn.boundingBox())?.height ?? 0)
         .toBeGreaterThanOrEqual(44);
-      const imgBox = await coverImg.boundingBox();
-      const btnBox = await removeBtn.boundingBox();
-      expect(imgBox).not.toBeNull();
-      expect(btnBox).not.toBeNull();
-      expect(btnBox!.y).toBeGreaterThanOrEqual(imgBox!.y + imgBox!.height - 1);
-      expect(btnBox!.x + btnBox!.width).toBeLessThanOrEqual(viewport.width + 1);
+      await expect(async () => {
+        const bounds = await dialog.locator('app-cover-picker').evaluate((picker) => {
+          const image = picker.querySelector('img')!.getBoundingClientRect();
+          const button = Array.from(picker.querySelectorAll('button'))
+            .find((element) => /eliminar|remove/i.test(element.textContent ?? ''))!
+            .getBoundingClientRect();
+          return { imageBottom: image.bottom, buttonTop: button.top, buttonRight: button.right };
+        });
+        expect(bounds.buttonTop).toBeGreaterThanOrEqual(bounds.imageBottom - 1);
+        expect(bounds.buttonRight).toBeLessThanOrEqual(viewport.width + 1);
+      }).toPass();
       await assertNoHorizontalOverflow(page);
     }
   });

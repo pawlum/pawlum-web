@@ -89,7 +89,7 @@ export class AudiobookBookmarksDrawerComponent implements AfterViewInit {
 
   protected async jumpToBookmark(bookmarkId: string): Promise<void> {
     await this.player.jumpToBookmark(bookmarkId);
-    this.closed.emit();
+    if (!this.destroyRef.destroyed) this.closed.emit();
   }
 
   protected async deleteBookmark(bookmarkId: string): Promise<void> {

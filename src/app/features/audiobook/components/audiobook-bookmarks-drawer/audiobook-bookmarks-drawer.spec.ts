@@ -77,4 +77,21 @@ describe('AudiobookBookmarksDrawerComponent', () => {
     expect(jumpToBookmark).toHaveBeenCalledWith('bm-1');
     expect(closedSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('does not emit after being destroyed while a bookmark seek is pending', async () => {
+    let finish!: (value: boolean) => void;
+    jumpToBookmark.mockImplementationOnce(
+      () => new Promise<boolean>((resolve) => (finish = resolve))
+    );
+    const fixture = TestBed.createComponent(AudiobookBookmarksDrawerComponent);
+    const emit = vi.spyOn(fixture.componentInstance.closed, 'emit');
+    fixture.detectChanges();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('[data-testid="bookmark-jump-bm-1"]')!
+      .click();
+    fixture.destroy();
+    finish(true);
+    await Promise.resolve();
+    expect(emit).not.toHaveBeenCalled();
+  });
 });

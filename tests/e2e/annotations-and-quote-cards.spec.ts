@@ -57,12 +57,12 @@ async function openBookDetail(page: Page, title: string): Promise<void> {
   const placeholder = page.getByTestId('detail-annotations-placeholder');
   const section = page.getByTestId('book-annotations-section');
   await expect(placeholder.or(section)).toBeVisible();
-  if ((await section.count()) === 0 && (await placeholder.isVisible())) {
-    await placeholder
-      .evaluate((el) => el.scrollIntoView({ block: 'center' }))
-      .catch(() => undefined);
-  }
-  await expect(section).toBeVisible();
+  await expect(async () => {
+    if ((await section.count()) === 0) {
+      await placeholder.scrollIntoViewIfNeeded({ timeout: 1000 });
+    }
+    await expect(section).toBeVisible({ timeout: 1000 });
+  }).toPass();
 }
 
 test.describe('Phase 25B: Unified Annotations, Recall Widget & Quote Cards E2E', () => {

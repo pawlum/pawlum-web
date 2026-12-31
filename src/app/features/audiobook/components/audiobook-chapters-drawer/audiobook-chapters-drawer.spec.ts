@@ -10,7 +10,7 @@ describe('AudiobookChaptersDrawerComponent', () => {
     { id: 'ch-1', title: 'Prologue', startSeconds: 0, endSeconds: 300, trackIndex: 0 },
     { id: 'ch-2', title: 'Chapter One', startSeconds: 300, endSeconds: 900, trackIndex: 0 },
   ]);
-  const jumpToChapter = vi.fn(async () => undefined);
+  const jumpToChapter = vi.fn(async (): Promise<void> => undefined);
 
   beforeEach(async () => {
     jumpToChapter.mockClear();
@@ -47,5 +47,20 @@ describe('AudiobookChaptersDrawerComponent', () => {
     await fixture.whenStable();
     expect(jumpToChapter).toHaveBeenCalledWith(1);
     expect(closedSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not emit after being destroyed while a chapter seek is pending', async () => {
+    let finish!: () => void;
+    jumpToChapter.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
+    const fixture = TestBed.createComponent(AudiobookChaptersDrawerComponent);
+    const emit = vi.spyOn(fixture.componentInstance.closed, 'emit');
+    fixture.detectChanges();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('[data-testid="chapter-item-0"]')!
+      .click();
+    fixture.destroy();
+    finish();
+    await Promise.resolve();
+    expect(emit).not.toHaveBeenCalled();
   });
 });

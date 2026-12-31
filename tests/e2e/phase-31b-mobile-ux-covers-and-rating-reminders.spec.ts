@@ -291,34 +291,19 @@ test.describe('Phase 31B: Mobile UX Fixes, CORS Covers, Folder Sync & Rating Rem
       await expect(page.getByTestId('explore-saga-card').first()).toBeVisible({ timeout: 10000 });
       await assertNoHorizontalOverflow(page, `/explore @ ${width}px`);
 
-      const stacking = await page.evaluate(() => {
-        const sagaCard = document.querySelector('[data-testid="explore-saga-card"]');
-        const coverBox = sagaCard?.firstElementChild as HTMLElement | null;
-        const badge = sagaCard?.querySelector('span.z-40') as HTMLElement | null;
-        const familiar = document.querySelector('app-reading-familiar');
-        const familiarBtn = familiar?.querySelector('button') as HTMLElement | null;
-        const coverIsolation = coverBox ? getComputedStyle(coverBox).isolation : '';
-        const coverClass = coverBox ? coverBox.className : '';
-        const badgeZ = badge ? getComputedStyle(badge).zIndex : '';
-        const familiarZ = familiar?.firstElementChild
-          ? getComputedStyle(familiar.firstElementChild).zIndex
-          : '';
-        return {
-          hasIsolate: coverIsolation === 'isolate',
-          coverIsolation,
-          coverClass,
-          badgeZ,
-          familiarZ,
-          hasFamiliar: Boolean(familiarBtn),
-        };
-      });
-
-      expect(
-        stacking.hasIsolate,
-        `Expected isolation: isolate @ ${width}px (got "${stacking.coverIsolation}", class="${stacking.coverClass}")`
-      ).toBe(true);
-      expect(stacking.hasFamiliar).toBe(true);
-      expect(Number(stacking.familiarZ || '0')).toBeGreaterThanOrEqual(30);
+      const card = page.getByTestId('explore-saga-card').first();
+      await expect(card.locator(':scope > :first-child')).toHaveCSS('isolation', 'isolate');
+      const familiar = page.locator('app-reading-familiar');
+      await expect(familiar.locator('button').first()).toBeAttached();
+      await expect
+        .poll(async () =>
+          Number(
+            await familiar
+              .locator(':scope > :first-child')
+              .evaluate((el) => getComputedStyle(el).zIndex)
+          )
+        )
+        .toBeGreaterThanOrEqual(30);
     }
   });
 

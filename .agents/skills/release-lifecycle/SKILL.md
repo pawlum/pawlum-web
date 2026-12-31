@@ -20,7 +20,7 @@ For an authorized release:
 
 ## 2. Completed Phase Integration
 
-When integration is in scope, verify the phase branch and required checks, integrate it into `develop`, and push `develop` if the integration includes updating the remote.
+Once every phase task is complete and required checks pass without warnings, close and commit the phase, push its branch, integrate it directly into `develop`, push `develop`, and clean up the verified merged phase branch without further confirmation.
 
 ## 3. Completed Branch Cleanup
 
@@ -30,7 +30,7 @@ When cleanup is in scope:
 2. For each phase branch in scope, verify both conditions:
    - Its phase is marked `Completed` and its tasks are checked off in the phase index under `docs/tasks/`.
    - All commits from the branch tip being deleted are reachable from `develop` and `origin/develop`. Verify the local and remote tips separately when both exist.
-3. Delete a verified local branch with `git branch -d <branch>`. With explicit authorization for remote cleanup, delete the verified remote branch with `git push origin --delete <branch>`.
+3. Delete a verified local branch with `git branch -d <branch>`. The standing phase-closeout instruction authorizes remote cleanup; delete the verified remote branch with `git push origin --delete <branch>`.
 
 ### Deletion Safety Guard
 

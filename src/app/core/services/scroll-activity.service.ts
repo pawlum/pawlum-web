@@ -23,6 +23,7 @@ export class ScrollActivityService {
     let lastScrollTime = -Infinity;
     let idleTimer: number | undefined;
     let hoveredCard: Element | null = null;
+    let suspendedCard: Element | null = null;
 
     // Update only the affected card so scroll activation does not invalidate the entire gallery.
     const setHoveredCard = (card: Element | null): void => {
@@ -39,6 +40,8 @@ export class ScrollActivityService {
       if (this.scrolling()) {
         root.classList.remove('pawlum-scrolling');
         this.scrolling.set(false);
+        suspendedCard?.classList.remove('catalog-hover-suspended');
+        suspendedCard = null;
         if (restoreHover) {
           setHoveredCard(document.querySelector('.catalog-hover-card:hover'));
         }
@@ -57,6 +60,8 @@ export class ScrollActivityService {
       if (!this.scrolling() && (displacement > SCROLL_ACTIVATION_PX || consecutive)) {
         root.classList.add('pawlum-scrolling');
         this.scrolling.set(true);
+        suspendedCard = hoveredCard;
+        suspendedCard?.classList.add('catalog-hover-suspended');
         setHoveredCard(null);
       }
 
@@ -65,7 +70,7 @@ export class ScrollActivityService {
     };
 
     const onPointerOver = (event: PointerEvent): void => {
-      if (!this.scrolling() && event.pointerType !== 'touch') {
+      if (!this.scrolling() && window.scrollY === lastScrollY && event.pointerType !== 'touch') {
         const target = event.target;
         setHoveredCard(target instanceof Element ? target.closest('.catalog-hover-card') : null);
       }

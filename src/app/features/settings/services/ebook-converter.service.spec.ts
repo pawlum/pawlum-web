@@ -17,6 +17,7 @@ import { createZipArchive } from '../utils/zip-archive.utils';
 
 describe('EbookConverterService', () => {
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
     TestBed.resetTestingModule();
   });
@@ -332,6 +333,7 @@ describe('EbookConverterService', () => {
     it('cancels background conversion cleanly and disposes cached result/URLs on dismiss', async () => {
       const createUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-url');
       const revokeUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+      const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
       TestBed.configureTestingModule({
         providers: [
@@ -366,6 +368,7 @@ describe('EbookConverterService', () => {
 
       await bgTasks.runAction(doneHandle.taskId, 'download');
       expect(createUrlSpy).toHaveBeenCalledOnce();
+      expect(clickSpy).toHaveBeenCalledOnce();
 
       bgTasks.dismissTask(doneHandle.taskId);
       expect(onDispose).toHaveBeenCalledOnce();
