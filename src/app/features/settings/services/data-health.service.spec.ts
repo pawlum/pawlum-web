@@ -50,18 +50,15 @@ describe('DataHealthService', () => {
   let annotationsSignal: ReturnType<typeof signal<ReadingAnnotation[]>>;
   let metadataSignal: ReturnType<typeof signal<SeriesMetadata[]>>;
   let deleteManyAnnotationsMock: ReturnType<typeof vi.fn>;
-  const commitOrphansMock =
-    vi.fn<
-      (
-        plan: OrphanCleanupPlan
-      ) => Promise<{
-        ebookIds: string[];
-        audiobookIds: string[];
-        coverIds: string[];
-        annotationIds: string[];
-        protectedBookIds: string[];
-      } | null>
-    >();
+  const commitOrphansMock = vi.fn<
+    (plan: OrphanCleanupPlan) => Promise<{
+      ebookIds: string[];
+      audiobookIds: string[];
+      coverIds: string[];
+      annotationIds: string[];
+      protectedBookIds: string[];
+    } | null>
+  >();
   const revokeCoverMock = vi.fn<(id: string) => void>();
 
   const updateBookMock = vi.fn<(id: string, book: Book) => Promise<void>>();
