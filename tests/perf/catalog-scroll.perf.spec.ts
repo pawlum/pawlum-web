@@ -191,7 +191,10 @@ test('measures mounted wheel scrolling and hover recovery in all catalog views',
         (window as Window & { perfRecording?: boolean }).perfRecording = false;
         return (window as Window & { perfFrames?: number[] }).perfFrames ?? [];
       });
-      const average = (frames.at(-1)! - frames[0]) / (frames.length - 1);
+      expect(frames.length).toBeGreaterThanOrEqual(20);
+      const intervals = frames.slice(1).map((time, index) => time - frames[index]);
+      const average = (frames.at(-1)! - frames[0]) / intervals.length;
+      const p95 = intervals.sort((a, b) => a - b)[Math.ceil(0.95 * intervals.length) - 1];
       const metric = (name: string) =>
         (after.metrics.find((m) => m.name === name)?.value ?? 0) -
         (before.metrics.find((m) => m.name === name)?.value ?? 0);
@@ -203,9 +206,8 @@ test('measures mounted wheel scrolling and hover recovery in all catalog views',
       const styleCount = metric('RecalcStyleCount');
       const styles = metric('RecalcStyleDuration') * 1000;
       console.info(
-        `[scroll-perf] ${view.name} ${direction}: frame=${average.toFixed(2)}ms layouts=${layouts} styleCount=${styleCount} recalc=${styles.toFixed(2)}ms`
+        `[scroll-perf] ${view.name} ${direction}: frame=${average.toFixed(2)}ms p95=${p95.toFixed(2)}ms layouts=${layouts} styleCount=${styleCount} recalc=${styles.toFixed(2)}ms`
       );
-      expect(frames.length).toBeGreaterThanOrEqual(20);
       expect.soft(average).toBeLessThanOrEqual(18.5);
       expect.soft(layouts).toBeLessThanOrEqual(3);
       expect.soft(styleCount).toBeLessThanOrEqual(25);

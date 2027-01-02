@@ -25,7 +25,8 @@
     "verify": "npm run verify:fast && npm run build",
     "verify:fast:quiet": "node scripts/verify-quiet.mjs --fast",
     "verify:quiet": "node scripts/verify-quiet.mjs",
-    "postinstall": "node scripts/patch-foliate-sandbox.mjs"
+    "postinstall": "node scripts/patch-foliate-sandbox.mjs",
+    "test:e2e:pwa": "ng build --configuration production --base-href /pawlum-web/ --output-path dist/pwa-smoke && playwright test --config=playwright.pwa.config.ts"
   },
   "private": true,
   "packageManager": "npm@11.17.0",

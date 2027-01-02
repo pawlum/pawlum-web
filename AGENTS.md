@@ -12,7 +12,7 @@ Build and maintain **Pawlum**, a minimalist, visual, private, **Local-First** re
 2. **SSOT & Strict Typing:** Domain models/bounds live in `src/app/domain/books/models/book.model.ts` and `src/app/features/books/models/catalog-filter.model.ts`. Validate persistent/external data with **Zod** schemas. **NO `any`** (use explicit types/generics/`unknown`) and **NO `// TODO`** or mocked implementations.
 3. **Two-Tier Doc Sync:**
    - **Tier 1 (Per-Task):** Mark `[x]` in `docs/tasks/phase-XX-<name>/index.md` only (update `CONTEXT.md` only if new files/services were added). Do NOT edit `README*.md`, `docs/TASKS.md`, or `docs/DESIGN_SYSTEM.md` on intermediate subtasks.
-   - **Tier 2 (Phase Closeout):** Apply Rule 10, mark the phase index as `Completed`, move the phase to `Completed Phases` in `docs/TASKS.md`, promote the next phase when applicable, remove completed milestones from `docs/ROADMAP.md`, and sync `CONTEXT.md`, `docs/DESIGN_SYSTEM.md`, `README.md`, and `README.es.md`. Apply Rule 5 for integration and branch cleanup.
+   - **Tier 2 (Phase Closeout):** Apply Rule 10, mark the phase index as `Completed`, move the phase to `docs/COMPLETED_PHASES.md`, promote the next phase when applicable, remove completed milestones from `docs/ROADMAP.md`, and sync `CONTEXT.md`, `docs/DESIGN_SYSTEM.md`, `README.md`, and `README.es.md`. Apply Rule 5 for integration and branch cleanup.
 4. **Tests:** Every feature/service/pipe/component requires Vitest + TestBed unit/component tests. Every bug fix requires a regression test. UI/navigation/responsive/flow changes require Playwright E2E (`tests/e2e/`). Load [angular-testing-qa](.agents/skills/angular-testing-qa/SKILL.md) when writing or debugging complex tests.
    For every task, update the exact existing tests affected by intentional behavior changes, investigate failures for implementation defects, and pass the applicable targeted tests and full verification gate before marking the task complete. Never weaken assertions merely to make a test pass.
 5. **Branching & Releases:** Use `develop` for integration and `main` for production on GitHub Pages. When all phase tasks are complete and required checks pass without warnings, automatically close the phase, commit and push it, integrate it directly into `develop`, push `develop`, and delete the verified merged phase branch locally and remotely without asking again. Load [release-lifecycle](.agents/skills/release-lifecycle/SKILL.md) for integration, an authorized release, or authorized cleanup. During planning, inspect branch state as needed. This standing instruction authorizes cleanup of the completed phase branch, including remote deletion after verifying both tips are merged. Never force-delete (`-D`) or delete `main`/`develop`.
@@ -25,15 +25,7 @@ Build and maintain **Pawlum**, a minimalist, visual, private, **Local-First** re
 12. **Living Guardrails:** When fixing easily regressed DevTools, CSP, IndexedDB, portability, bundle, or runtime issues, add a 1-line rule to Section 6 (and update `periodic-project-hardening` if relevant) plus a regression test.
 13. **Autonomous Phase Splitting:** When planning or documenting a complex phase where splitting it into cohesive sub-phases (`XXA`/`XXB`, ~2–4 atomic tasks each under `docs/tasks/phase-XX/`) improves reasoning quality, architectural isolation, and token efficiency, perform the split autonomously without asking first (sharing the same target version when appropriate).
 
-## 3. Dynamic Model Routing & Quota Optimization
-
-### Antigravity
-
-- **Tier 1 — Fast Implementation (`Gemini Helium` Low/Medium/High; supersedes legacy `Hydrogen`):** Default for well-specified `Task X.Y` specs, i18n, Tailwind v4 UI tweaks, simple unit specs, Tier-1 checkboxes, and lightweight workers (~half the per-token rate of Neon; use **Helium High** for medium logic with clear specs).
-- **Tier 2 — Architecture, Docs & Complex Engineering (`Gemini 4 Neon` Medium/High / `Orchestrator (Neon)`):** Default for `/grill-me`, task specs, Tier-2 syncs, debugging, complex Signals/IndexedDB/Zod/crypto/Worker logic, multi-file refactors, Playwright E2E, and visual/CSS reviews (**Neon High/XHigh** for deep architecture only).
-- **Tier 3 — Escalation (`Carbon` / `Claude`):** Reserve strictly for rare bottlenecks when Neon is insufficient.
-- **`invoke_subagent`:** Accepts `'inherit' | 'flash_lite' | 'flash' | 'pro'` only. On Neon/Helium, pass `Model: "inherit"` for `research`/`self`; on heavy weekly models, pass `"flash"`/`"flash_lite"`. Always pass `Model: "flash"` for `browser` unless requested otherwise.
-- **Session Hygiene:** Proactively give 1-line UI model switch tips at phase/task transitions and recommend fresh chat or `/compact` after each atomic `Task X.Y`.
+## 3. Model Routing
 
 ### Codex
 
@@ -71,24 +63,11 @@ Commit each completed and verified task on the appropriate working branch as par
 
 ## 6. Anti-Regression Guardrails
 
-- **Form A11y:** Every `<input>`, `<select>`, and `<textarea>` MUST declare `id` or `name`.
-- **CSP & Zod v4:** Keep `import './app/core/zod-config'` first in `src/main.ts`. Keep the direct `z.config({ jitless: true })` call in `src/test-setup.ts` before specs load. Always use `import * as z from 'zod'` (never `import { z } from 'zod'`, enforced by ESLint). Cap externally supplied strings and collections, and give numbers explicit lower and upper bounds. Use lower string and collection bounds where the domain requires them. Never add `'unsafe-eval'`, `'unsafe-inline'` to `script-src`, or inline `<script>` tags (`inlineCritical: false` in `angular.json`).
-- **Bundle, Icons & i18n:** Register icons in `src/app/core/icons/lucide-icons.ts` via `<svg [lucideIcon]>` (never import `@lucide/angular` classes or `CommonModule`). Keep `en.ts` lazy-loaded inside `I18nService` with `EN_*` dictionaries in dedicated `*.en.i18n.ts` files (never co-exported with `ES_*`). Wrap secondary modals, non-default tabs, and below-the-fold widgets in `@defer`.
-- Load settings search entries on demand when the command palette opens; do not import them eagerly into the app shell. Keep search targets aligned with their settings rows and honor the `setting` query parameter by highlighting the target.
-- Resolve lazy translation domains before rendering their routes and guard cross-route modals until their dictionaries are ready; keep shared copy in the eager shell.
-- Ignore catalog pointerover events when the scroll position has changed before the scroll event; suspend only the previously hovered card's transitions and restore them on idle or pointerdown.
-- **Security, Offline & eBooks:** Gate every `fetch()` and remote `new Image()` on `appPreferences.offlineMode()`. Sanitize `blob:` iframe HTML via `foliate-sanitizer.utils.ts` + `<meta CSP script-src 'none'>`. Enforce ZIP bounds, MIME/size limits, and CSV formula-injection neutralization (`=`, `+`, `-`, `@`). Encrypted backups: PBKDF2-SHA256 `>= 600_000` + AES-GCM `additionalData` (AAD), preserving legacy decryption.
-- **IndexedDB, Memory & ACID:** Never `getAll()` binary stores (`ebookFiles`, `bookCovers`, `audiobookFiles`) at startup. Use single-transaction batch helpers (`putMany`, `deleteMany`, multi-store ACID) with 1 signal emission. Enforce ref-counted LRU caps in `CoverBlobService` (never evict `refCount > 0`), and ALWAYS resolve `Book.coverUrl` through `ResolveCoverPipe` or `CoverBlobService`. Cascade-delete dependent logs/covers/eBooks/annotations. Cover all app-owned stores, preferences, and caches in `factoryResetAllData()`. For backup export/import, verify which data is included, optional, or excluded. Keep `metadataCache` and `settingsHandles` local and keep audiobook binaries opt-in.
-- Commit health repairs and orphan cleanup in one IndexedDB transaction; recheck owners and publish state only after success, failing closed for legacy localStorage records.
-- **Runtime & Frame Budget:** Never call `new Intl.*`, `toLocaleDateString('sv')`, or un-memoized `.localeCompare()` inside templates, `computed()`, or `.sort()` loops — use `src/app/core/utils/date-formatter.ts`. No side effects inside `computed()`. Clean up timers/listeners/observers via `DestroyRef.onDestroy()`. Short-circuit empty filters, debounce search inputs, use progressive windowing on galleries, and offload heavy CPU tasks (ZIP, crypto, massive CSV/JSON) to Web Workers when feasible.
-- **Perf Benchmarks (Opt-In):** NEVER run `test:perf` or `test:e2e:perf` inside `verify:quiet` or intermediate tasks; run on demand or during hardening phases only.
-- Keep Foliate pagination writes outside ResizeObserver delivery and preserve active text selections during anchor relocations from reflow.
-- Gate catalog hover and ambient motion on `ScrollActivityService` / `html.pawlum-scrolling` while preserving native hit testing; release on pointerdown, use real-size `contain: layout style paint` on windowed cards, avoid nested card containers, and defer cover tint work until scroll idle. Track the idle deadline without re-reading the scroll offset on each active event.
-- Keep route-scoped feature dictionaries and `SETTINGS_SEARCH_ENTRIES` outside the eager main bundle; verify a raw production initial total below `850 kB` with zero build warnings at phase closeout.
-- **Architecture & CSS:** Enforce `@core/*`, `@shared/*`, `@domain/*`, `@features/*` boundaries (`core`/`shared` never import `domain`/`features`; `domain` never imports `features`). No undefined Tailwind tokens or `transition-all`. Aim for at most 400 lines in TypeScript logic files and 600 lines in HTML templates. Apply stricter or mandatory size criteria when the task spec defines them.
-- **Brand, Theme Defaults & Shell Deduplication:** Keep `feline` as the default Theme Pack, keep `<app-brand-logo>` permanently full-color across all themes (never auto-monochrome), allow the Reading Familiar in any theme pack (respecting `/settings` hide & `/reader/:id`), and keep `+ Add Book` exclusively in `<app-top-header>` (never duplicate it in the desktop or mobile dock).
-- **Symmetry, Clickable Entities & Cover Fallbacks:** Enforce full-width button/toolbar symmetry down to `320px–412px` (Pixel 10) with zero orphan wraps (see `responsive-mobile-design` skill), make book references clickable to open the book in lists/histories, and fall back to the first book's cover whenever a saga/collection lacks its own cover.
-- **Card Stacking & Touch-Safe Autofocus:** Add `isolate` to card cover containers so internal badges/layers never paint over `<app-reading-familiar>` or `<app-top-header>`, and gate modal text-input autofocus behind `shouldAutofocusTextInput()` (`src/app/core/utils/device-input.utils.ts`) to prevent unsolicited mobile virtual keyboards.
+Follow the [engineering guardrails](docs/ENGINEERING_GUARDRAILS.md) for touched areas. Before changing storage, import/export, the reader, network behavior, the shell, or catalog performance, read the matching rules there.
+
+- Keep initial production output below 850 kB with zero warnings at phase closeout. Keep feature translations and Settings Search lazy.
+- Preserve first-use offline routes and reader assets. Run the production PWA smoke suite when touching cache policy, deployment, or the update flow.
+- Keep layer boundaries enforced by ESLint. Core cannot depend on domain, shared or features. Domain cannot depend on shared or features. Shared can use domain services and types, and cannot depend on features.
 
 ## 7. Key Scripts
 
@@ -98,3 +77,4 @@ Commit each completed and verified task on the appropriate working branch as par
 - `npm run test:e2e` — Playwright E2E suite.
 - `npm run test:perf` / `npm run test:e2e:perf` — Opt-in synthetic micro-benchmarks / `--workers=1` browser stress & CDP telemetry.
 - `npm run verify` / `npm run verify:fast` — Verbose CI gates.
+- `npm run test:e2e:pwa` — Production PWA smoke in Chromium and WebKit, served at the Pages base path.

@@ -58,7 +58,10 @@ describe('pdf-metadata.utils', () => {
 
     expect(mockGlobalWorkerOptions.workerSrc).toBe(PDF_WORKER_SRC);
     expect(getDocumentMock).toHaveBeenCalledWith(
-      expect.objectContaining({ useSystemFonts: false })
+      expect.objectContaining({
+        useSystemFonts: false,
+        standardFontDataUrl: './assets/pdfjs/standard_fonts/',
+      })
     );
     expect(result).toEqual({
       format: 'pdf',

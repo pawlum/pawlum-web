@@ -25,7 +25,7 @@ Defined across modular stylesheets under `src/styles/` (`fonts.css`, `tokens.bas
 | **`feline` (default)**         | `#faf5eb` / `#fffdf8` | `#161210` / `#211c18` | `#000000` (keeps `.dark`) | `amber` (`#b45309`)  | `Plus Jakarta Sans Variable` + `Fraunces Variable` + `IBM Plex Mono`   |
 
 - **Color Mode (`data-color-mode`):** `light` | `dark` | `amoled` | `system`. Pure AMOLED keeps `html.dark` active for Tailwind `dark:` utilities while overriding surfaces to true black.
-- **Offline Fonts:** 5 Latin `.woff2` subsets vendored locally in `public/fonts/` (`font-display: swap`, CSP `font-src 'self'`, cached via `ngsw-config.json`). Zero external Google Fonts requests.
+- **Offline Fonts:** 5 Latin `.woff2` subsets vendored in `src/styles/fonts/` (`font-display: swap`, CSP `font-src 'self'`). Angular emits relative URLs to hashed font files, which the service worker precaches. Zero external Google Fonts requests.
 - **Brand Mark:** `<app-brand-logo>` renders the permanent full-color Cat-Reading-Book vector emblem (`viewBox="0 0 64 64"`) identically across every Theme Pack (never auto-monochrome).
 - **Pre-Paint Anti-FOUC:** `public/theme-init.js` synchronously restores `themePack`, `colorMode`, `accent`, `reducedMotion`, and `contentWidth` before first paint.
 

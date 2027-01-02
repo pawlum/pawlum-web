@@ -1,9 +1,10 @@
+import { PDF_STANDARD_FONT_DATA_URL, PDF_WORKER_SRC } from '@core/utils/pdf-assets';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist';
 import type { EbookReaderTheme } from '@core/models/app-preferences.model';
 import { PdfZoomMode, ReaderLoadError } from '../models/reader.model';
 import { resolveReaderThemePalette } from './reader-stylesheet.utils';
 
-export const PDF_WORKER_SRC = './assets/pdfjs/pdf.worker.min.mjs';
+export { PDF_WORKER_SRC } from '@core/utils/pdf-assets';
 export const PDF_PAGE_CFI_PREFIX = 'pdf-page:';
 export const PDF_ZOOM_MIN = 0.5;
 export const PDF_ZOOM_MAX = 2.5;
@@ -163,6 +164,7 @@ export async function loadPdfDocument(file: Blob | File): Promise<LoadedPdfHandl
   const loadingTask = pdfjs.getDocument({
     data: bytes,
     useSystemFonts: false,
+    standardFontDataUrl: PDF_STANDARD_FONT_DATA_URL,
   });
 
   try {

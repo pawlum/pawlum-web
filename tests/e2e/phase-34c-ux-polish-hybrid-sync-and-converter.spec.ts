@@ -377,14 +377,26 @@ test.describe('Phase 34C: UX Polish, Expanded Converter Formats & Hybrid Sync E2
     await assertNoHorizontalOverflow(page, 'BookEditModal @ 1280px');
     await page.keyboard.press('Escape');
 
-    // Mobile viewports check
+    // Start each mobile session at its target size, independently of desktop transitions.
     for (const vp of [
       { width: 375, height: 812 },
       { width: 320, height: 568 },
     ]) {
-      await page.setViewportSize(vp);
-      await page.goto('/books');
-      await assertNoHorizontalOverflow(page, `/books @ ${vp.width}px`);
+      const mobile = await page.context().newPage();
+      const mobileErrors = trackRuntimeErrors(mobile);
+      try {
+        await mobile.setViewportSize(vp);
+        await mobile.goto('/books');
+        await expect(
+          mobile.locator('app-book-grid-card article, app-book-detailed-card article').first()
+        ).toBeVisible();
+        await assertNoHorizontalOverflow(mobile, `/books @ ${vp.width}px`);
+        expect(mobileErrors.consoleErrors).toEqual([]);
+        expect(mobileErrors.pageErrors).toEqual([]);
+        expect(mobileErrors.cspViolations).toEqual([]);
+      } finally {
+        await mobile.close();
+      }
     }
 
     expect(errors.consoleErrors).toEqual([]);

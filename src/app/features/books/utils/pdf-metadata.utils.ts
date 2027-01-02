@@ -1,3 +1,4 @@
+import { PDF_STANDARD_FONT_DATA_URL, PDF_WORKER_SRC } from '@core/utils/pdf-assets';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import {
   EbookExtractedMetadata,
@@ -7,7 +8,7 @@ import {
 import { ImageOptimizerService } from '../services/image-optimizer.service';
 import { isValidPublicationYear } from './temporal-bounds.utils';
 
-export const PDF_WORKER_SRC = './assets/pdfjs/pdf.worker.min.mjs';
+export { PDF_WORKER_SRC } from '@core/utils/pdf-assets';
 
 const MAX_TOC_PREVIEW_ITEMS = 60;
 const MAX_COVER_DIMENSION = 400;
@@ -130,6 +131,7 @@ export async function extractPdfMetadata(
   const loadingTask = pdfjs.getDocument({
     data: bytes,
     useSystemFonts: false,
+    standardFontDataUrl: PDF_STANDARD_FONT_DATA_URL,
   });
 
   let pdf: PDFDocumentProxy | undefined;

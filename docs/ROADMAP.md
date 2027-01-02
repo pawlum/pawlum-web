@@ -1,6 +1,6 @@
 # Pawlum Product & Architecture Roadmap (Phases 36–37)
 
-> **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming Open-Source Local-First web phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases are pruned from this roadmap upon completion and archived in [`docs/TASKS.md`](TASKS.md).
+> **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming Open-Source Local-First web phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases are pruned from this roadmap upon completion and archived in [Completed Phases](COMPLETED_PHASES.md).
 >
 > **Pre-Phase Protocol:** Before implementing planned or draft-concept phases (`Phases 36–37`), run a focused `/grill-me` alignment pass with the user to finalize design details and priorities. If a phase's scope or complexity warrants splitting into cohesive sub-phases (`XXA`/`XXB`, ~2–4 atomic tasks each under `docs/tasks/phase-XX/`), do so autonomously without asking to optimize reasoning quality, isolation, and token efficiency.
 

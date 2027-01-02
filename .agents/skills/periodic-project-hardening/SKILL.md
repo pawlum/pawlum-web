@@ -83,7 +83,7 @@ Every Periodic Hardening Sweep MUST evaluate the entire application (especially 
 ### Pillar 3: Local-First PWA, Offline App Shell & Brand Asset Parity
 
 - **Service Worker & Manifest (`ngsw-config.json` & `public/manifest.webmanifest`):**
-  - Verify all lazy route chunks, `/favicon.svg`, `/favicon.ico`, icons, fonts, and local WASM (`assets/wasm/*.wasm`) are covered by the offline app shell cache while external API URLs remain uncached.
+  - Run `npm run test:e2e:pwa` against the production Pages base path in Chromium and WebKit. Verify lazy route chunks, fonts and the PDF worker are precached for first offline use. Optional WASM tools may populate their cache on first use; review external cache groups separately. Set `PWA_PROFILE_CONNECTION=1` for the optional 10 Mbps / 80 ms shell installation profile, and compare the reported gzip bytes and time to cache readiness. Keep the JavaScript precache for unvisited offline routes.
   - Verify `public/manifest.webmanifest` includes installability-required raster PNG icons (`192x192`, `512x512`, and `maskable`), `id`, `scope`, `description`, `lang`, and palette-aligned `background_color`/`theme_color`.
 - **Brand Assets & Document Head (`src/index.html`):**
   - Verify `public/favicon.svg`, `public/favicon.ico`, `<link rel="apple-touch-icon">`, and light/dark `<meta name="theme-color">` tags match Pawlum's active design tokens with no conflicting duplicates or framework placeholders.
@@ -143,7 +143,7 @@ Every Periodic Hardening Sweep MUST evaluate the entire application (especially 
 - **Unit, Playwright E2E & Opt-In Performance Regression Specs:**
   - Audit for any non-model/non-i18n `.ts` file missing a `.spec.ts` (target ~100% file coverage on schemas/services/utils).
   - Every hardened security guard (Zod `jitless`, ZIP bomb, eBook XSS, `offlineMode`, CSV Formula Injection, AES-GCM AAD), batch transaction, rollback fix, or Rule 11 fix MUST include a targeted unit spec and/or Playwright E2E regression test (including zero-CSP/console-error boot check and `/about` parity check).
-  - **Opt-In Performance Benchmarks (On-Demand Only):** Maintain dedicated, strictly **opt-in** synthetic Vitest micro-benchmarks (5,000+ books / 15,000+ logs) and single-worker (`--workers=1`) Playwright browser stress tests (LCP/Long Tasks/CLS/JS Heap leak checks). NEVER include them in `npm run verify:quiet` or intermediate `Task X.Y` runs; execute them only on demand during Periodic Hardening sweeps or when explicitly recommended after high-impact data/UI phases.
+  - **Opt-In Performance Benchmarks (On-Demand Only):** Maintain dedicated, strictly **opt-in** synthetic Vitest micro-benchmarks (5,000+ books / 15,000+ logs) and single-worker (`--workers=1`) Playwright browser stress tests (frame average and p95, LCP/Long Tasks/CLS/JS Heap leak checks). NEVER include them in `npm run verify:quiet` or intermediate `Task X.Y` runs; execute them only on demand during Periodic Hardening sweeps or when explicitly recommended after high-impact data/UI phases.
 - **Closeout & Anti-Regression Rules:** Apply [the project rules](../../../AGENTS.md#2-core-rules) for documentation, versioning, branch operations, and targeted regression coverage.
 
 ---
@@ -157,7 +157,7 @@ When the user asks to apply the periodic hardening process, determine whether th
 Use when 3+ feature phases have accumulated since the last hardening phase:
 
 1. Run the **Section 1 Low-Token Static Diagnostic Sweep** + `browser-stats.json` forensics + DevTools console audit first.
-2. Present the findings by pillar. Use the phase planning guidance in [CONTEXT.md](../../../CONTEXT.md#4-phase-planning) for unresolved architectural trade-offs.
+2. Present the findings by pillar. Use the phase planning guidance in [CONTEXT.md](../../../CONTEXT.md#phase-planning) for unresolved architectural trade-offs.
 3. Write the phase index and atomic task specs in dependency and risk order. Schedule modularization early when it helps later tasks and define a measurable target for bundle work.
 4. Include exact `## Target Files & Line Pointers` in every `task-X.Y-*.md` file.
 

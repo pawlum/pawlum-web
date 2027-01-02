@@ -69,8 +69,15 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['@domain/*', '**/domain/*', '@features/*', '**/features/*'],
-              message: 'Core layer must not import from domain or features.',
+              group: [
+                '@domain/*',
+                '**/domain/*',
+                '@shared/*',
+                '**/shared/*',
+                '@features/*',
+                '**/features/*',
+              ],
+              message: 'Core layer must not import from domain, shared or features.',
             },
           ],
         },
@@ -101,8 +108,8 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['@features/*', '**/features/*'],
-              message: 'Domain layer must not import from features.',
+              group: ['@shared/*', '**/shared/*', '@features/*', '**/features/*'],
+              message: 'Domain layer must not import from shared UI or features.',
             },
           ],
         },
