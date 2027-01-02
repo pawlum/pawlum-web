@@ -6,12 +6,14 @@ import { ScrollActivityService } from './scroll-activity.service';
 describe('ScrollActivityService', () => {
   let scrollY: number;
   let timeStamp: number;
+  const readScrollY = vi.fn(() => scrollY);
 
   beforeEach(() => {
     vi.useFakeTimers();
     scrollY = 0;
     timeStamp = 0;
-    vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scrollY);
+    readScrollY.mockClear();
+    vi.spyOn(window, 'scrollY', 'get').mockImplementation(readScrollY);
   });
 
   afterEach(() => {
@@ -50,6 +52,21 @@ describe('ScrollActivityService', () => {
     vi.advanceTimersByTime(1);
     expect(service.isScrolling()).toBe(false);
     expect(document.documentElement.classList.contains('pawlum-scrolling')).toBe(false);
+  });
+
+  it('skips scroll position reads during a sustained gesture', () => {
+    const service = TestBed.inject(ScrollActivityService);
+    scrollTo(20);
+    const readsOnActivation = readScrollY.mock.calls.length;
+
+    scrollTo(52, 60);
+    scrollTo(84, 60);
+    expect(readScrollY).toHaveBeenCalledTimes(readsOnActivation);
+    expect(service.isScrolling()).toBe(true);
+
+    vi.advanceTimersByTime(110);
+    expect(service.isScrolling()).toBe(false);
+    expect(readScrollY).toHaveBeenCalledTimes(readsOnActivation + 1);
   });
 
   it('releases immediately on pointerdown and resets the activation window', () => {

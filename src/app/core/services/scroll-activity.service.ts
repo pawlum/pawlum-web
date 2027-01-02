@@ -22,6 +22,7 @@ export class ScrollActivityService {
     let lastScrollY = window.scrollY;
     let lastScrollTime = -Infinity;
     let idleTimer: number | undefined;
+    let idleDeadline = 0;
     let hoveredCard: Element | null = null;
     let suspendedCard: Element | null = null;
 
@@ -48,25 +49,39 @@ export class ScrollActivityService {
       }
     };
 
-    const onIdle = (): void => release(true);
+    const onIdle = (): void => {
+      const remaining = idleDeadline - window.performance.now();
+      if (remaining > 0) {
+        idleTimer = window.setTimeout(onIdle, Math.ceil(remaining));
+        return;
+      }
+
+      lastScrollY = window.scrollY;
+      release(true);
+    };
 
     const onScroll = (event: Event): void => {
+      // Hot path: no layout-dependent reads or timer allocation while the gesture is active.
+      idleDeadline = window.performance.now() + SCROLL_IDLE_MS;
+      if (this.scrolling()) {
+        lastScrollTime = event.timeStamp;
+        return;
+      }
+
       const scrollY = window.scrollY;
       const displacement = Math.abs(scrollY - lastScrollY);
       const consecutive = event.timeStamp - lastScrollTime <= SCROLL_ACTIVATION_WINDOW_MS;
       lastScrollY = scrollY;
       lastScrollTime = event.timeStamp;
 
-      if (!this.scrolling() && (displacement > SCROLL_ACTIVATION_PX || consecutive)) {
+      if (displacement > SCROLL_ACTIVATION_PX || consecutive) {
         root.classList.add('pawlum-scrolling');
         this.scrolling.set(true);
         suspendedCard = hoveredCard;
         suspendedCard?.classList.add('catalog-hover-suspended');
         setHoveredCard(null);
+        idleTimer = window.setTimeout(onIdle, SCROLL_IDLE_MS);
       }
-
-      window.clearTimeout(idleTimer);
-      idleTimer = window.setTimeout(onIdle, SCROLL_IDLE_MS);
     };
 
     const onPointerOver = (event: PointerEvent): void => {

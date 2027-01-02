@@ -1,8 +1,6 @@
 # Pawlum Product & Architecture Roadmap (Phases 36–37)
 
-> **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming Open-Source Local-First web phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases (including **Phase 35A/35B**) are pruned from this roadmap upon completion and archived in [`docs/TASKS.md`](TASKS.md).
->
-> **Pre-Release Note (`v3.6.0`):** Before releasing **`v3.6.0`** publicly to `main`, execute the fully specified **Pre-Release Performance, Modularization & Hardening Sweep** (**Phase 35H** in [`docs/TASKS.md`](TASKS.md), under `docs/tasks/phase-35-background-tasks-sheets-and-hardening/phase-35h-*`) to extend performance benchmarks and regression coverage and close the remaining audit gaps. Phase 35G completed the Explore, Reader, Audiobook and Settings modularization.
+> **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming Open-Source Local-First web phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases are pruned from this roadmap upon completion and archived in [`docs/TASKS.md`](TASKS.md).
 >
 > **Pre-Phase Protocol:** Before implementing planned or draft-concept phases (`Phases 36–37`), run a focused `/grill-me` alignment pass with the user to finalize design details and priorities. If a phase's scope or complexity warrants splitting into cohesive sub-phases (`XXA`/`XXB`, ~2–4 atomic tasks each under `docs/tasks/phase-XX/`), do so autonomously without asking to optimize reasoning quality, isolation, and token efficiency.
 
@@ -12,8 +10,7 @@
 
 ```mermaid
 flowchart LR
-  H36["Pre-Release Hardening Sweep (v3.6.0)"]
-  H36 --> P36["Phase 36: Reading Companion (Local Entity Graph)"]
+  P36["Phase 36: Reading Companion (Local Entity Graph)"]
   P36 --> P37["Phase 37: Reading Gamification & Feline Evolution"]
 ```
 

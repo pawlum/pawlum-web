@@ -8,9 +8,7 @@
 
 ## Active Phase
 
-### Pre-Release Performance, Modularization & Hardening Sweep (`v3.6.0` — Phases 35D–35H)
-
-- [ ] **[Phase 35H: Performance Benchmarks, Critical Regressions & Pre-`v3.6.0` Release Sync](tasks/phase-35-background-tasks-sheets-and-hardening/phase-35h-perf-benchmarks-regressions-and-release-sync/index.md)** — _Planned_ (Upgrade `tests/perf/` to IndexedDB v10 + add Chromium CDP `/books` & `/series` Scroll FPS regression suite, add 10 critical direct unit specs + `phase-35-hardening-sweep.spec.ts` E2E, update `AGENTS.md` Section 6 guardrails, and run final Tier-2 doc sync for `v3.6.0`).
+_Phase 36 is the next planned milestone and awaits product alignment._
 
 ---
 
@@ -26,6 +24,8 @@ _See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming phases._
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 35H: Performance Benchmarks, Critical Regressions & Release Closeout](tasks/phase-35-background-tasks-sheets-and-hardening/phase-35h-perf-benchmarks-regressions-and-release-sync/index.md)** — _Completed 2027-01 (`v3.6.0` shared release)_ (Added IndexedDB v10 stress and scroll benchmarks, ten direct regression specs, and a multi-viewport hardening suite. The initial bundle fell from `1,024.67 kB` to `816.23 kB` with no build warnings. Mounted Chromium wheel passes at 4× CPU averaged `16.66–17.03 ms` with one layout per pass.)
 
 - [x] **[Phase 35G: Monolith Modularization — Explore, Reader, Audiobook & Settings](tasks/phase-35-background-tasks-sheets-and-hardening/phase-35g-monolith-modularization-explore-reader-audiobook-settings/index.md)** — _Completed 2027-01 (`v3.6.0` shared release)_ (Split feature logic and large templates while preserving public facades and background task contracts; all non-static TypeScript files and templates meet the phase size limits.)
 

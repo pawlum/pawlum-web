@@ -106,7 +106,7 @@ Every Periodic Hardening Sweep MUST evaluate the entire application (especially 
 - **Single-Pass $O(N)$ Engines, Fast-Paths & Large-Scale Rendering:**
   - Decouple expensive all-time `computed()` datasets from fast-changing filter/period signals (e.g., `baseHybridData` vs `periodDataset`; `booksSearchIndex` + shared `secondaryFilteredBooks` with an **empty-criteria fast-path** returning `books()` directly; `logMetrics` vs `bookMetrics`).
   - Collapse chained `.filter().map().reduce()` multi-pass scans into single-pass `for` loops, hoist string normalization outside loops (including `CommandPalette` item indexing), debounce interactive search inputs, and avoid UTC vs local date mismatches.
-  - Apply progressive windowing and paint containment to large galleries. Keep real layout sizes for catalog rows and saga cards, suspend hover and ambient motion without disrupting hit testing, and defer cover tint sampling and writes until scroll idle.
+  - Apply progressive windowing and paint containment to large galleries. Use real-size layout, style and paint containment for windowed cards, keep container queries at gallery level, and gate hover, ambient motion and cover tint work on scroll activity while preserving native hit testing and releasing on pointerdown.
   - Offload heavy CPU pipelines (`.ZIP` compression/decompression, PBKDF2/AES-GCM crypto, massive CSV/JSON parsing) to Web Workers (with safe fallback) to eliminate main-thread freezes on large libraries.
   - Gate and debounce expensive derived maintenance tasks (e.g., `computeStorageBreakdown` only when visible, without stringifying multi-MB base64 covers).
 - **Structural Signal Equality (`equal`) & Effect Discipline:**
@@ -125,7 +125,7 @@ Every Periodic Hardening Sweep MUST evaluate the entire application (especially 
 - **CSS & Media Integrity:**
   - Eliminate `transition-all` in favor of discrete properties; prune unused custom classes in `src/styles.css`; fix any undefined Tailwind v4 utility classes that silently generate no CSS.
   - Ensure every dynamic/cover `<img>` includes `loading="lazy" decoding="async"`.
-- **Bundle Budget Tightening:** Keep `angular.json` `initial` budgets calibrated tightly above the actual optimized bundle size (zero warnings).
+- **Bundle Budget Tightening:** Check the raw initial bundle against the project limit in `AGENTS.md` and inspect the main chunk for eager feature dictionaries and Settings Search entries.
 
 ### Pillar 7: Clean Architecture Boundaries, Rule 11 Governance & DevTools A11y
 

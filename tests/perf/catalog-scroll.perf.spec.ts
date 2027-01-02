@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { expect, test, type Page } from '@playwright/test';
 
 async function seedCatalog(page: Page): Promise<void> {
@@ -137,15 +138,14 @@ test('measures mounted wheel scrolling and hover recovery in all catalog views',
     ] as const) {
       const startY = await page.evaluate(() => window.scrollY);
       await page.evaluate(() => {
-        const state = { lastScroll: 0, released: 0, cleanup: () => {} };
+        const state = { lastScroll: 0, released: 0, activated: false, cleanup: () => {} };
         const onScroll = () => {
           state.lastScroll = performance.now();
         };
         const observer = new MutationObserver(() => {
-          if (
-            state.lastScroll &&
-            !document.documentElement.classList.contains('pawlum-scrolling')
-          ) {
+          if (document.documentElement.classList.contains('pawlum-scrolling')) {
+            state.activated = true;
+          } else if (state.lastScroll) {
             state.released = performance.now();
           }
         });
@@ -172,13 +172,20 @@ test('measures mounted wheel scrolling and hover recovery in all catalog views',
         };
         requestAnimationFrame(tick);
       });
+      // Maintain a steady input rate independent of the previous wheel command's latency.
+      const wheelStart = performance.now();
+      const wheelEvents: Promise<void>[] = [];
       for (let i = 0; i < 20; i++) {
-        await page.mouse.wheel(0, delta);
-        if (i === 0) await expect(page.locator('html')).toHaveClass(/pawlum-scrolling/);
-        await page.waitForTimeout(25);
+        const remaining = wheelStart + i * 40 - performance.now();
+        if (remaining > 0) await delay(remaining);
+        wheelEvents.push(page.mouse.wheel(0, delta));
       }
-      const endY = await page.evaluate(() => window.scrollY);
-      expect(Math.sign(endY - startY)).toBe(Math.sign(delta));
+      await Promise.all(wheelEvents);
+      await page.waitForFunction(
+        (targetY) => Math.abs(window.scrollY - targetY) <= 1,
+        startY + delta * 20,
+        { timeout: 1_000 }
+      );
       const after = await cdp.send('Performance.getMetrics');
       const frames = await page.evaluate(() => {
         (window as Window & { perfRecording?: boolean }).perfRecording = false;
@@ -199,20 +206,29 @@ test('measures mounted wheel scrolling and hover recovery in all catalog views',
         `[scroll-perf] ${view.name} ${direction}: frame=${average.toFixed(2)}ms layouts=${layouts} styleCount=${styleCount} recalc=${styles.toFixed(2)}ms`
       );
       expect(frames.length).toBeGreaterThanOrEqual(20);
-      expect.soft(average).toBeLessThanOrEqual(20);
-      expect.soft(layouts).toBeLessThanOrEqual(5);
+      expect.soft(average).toBeLessThanOrEqual(18.5);
+      expect.soft(layouts).toBeLessThanOrEqual(3);
+      expect.soft(styleCount).toBeLessThanOrEqual(25);
       expect.soft(styles).toBeLessThanOrEqual(45);
-      await expect(page.locator('html')).not.toHaveClass(/pawlum-scrolling/, { timeout: 250 });
-      const idleDelay = await page.evaluate(() => {
+      // Acknowledging a wheel event can precede its last scroll update. The observer
+      // measures release against that update instead of the host-side command.
+      await expect(page.locator('html')).not.toHaveClass(/pawlum-scrolling/, { timeout: 1_000 });
+      const { idleDelay, activated } = await page.evaluate(() => {
         const state = (
           window as Window & {
-            perfIdle?: { lastScroll: number; released: number; cleanup: () => void };
+            perfIdle?: {
+              lastScroll: number;
+              released: number;
+              activated: boolean;
+              cleanup: () => void;
+            };
           }
         ).perfIdle;
         if (!state) throw new Error('Missing scroll idle telemetry');
         state.cleanup();
-        return state.released - state.lastScroll;
+        return { idleDelay: state.released - state.lastScroll, activated: state.activated };
       });
+      expect(activated).toBe(true);
       expect(idleDelay).toBeGreaterThan(0);
       expect(idleDelay).toBeLessThanOrEqual(250);
     }
