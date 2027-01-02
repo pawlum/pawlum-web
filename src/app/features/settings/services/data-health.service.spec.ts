@@ -1,3 +1,4 @@
+import { OrphanCleanupPlan } from '@core/utils/storage-adapter-orphan-cleanup.utils';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -49,6 +50,19 @@ describe('DataHealthService', () => {
   let annotationsSignal: ReturnType<typeof signal<ReadingAnnotation[]>>;
   let metadataSignal: ReturnType<typeof signal<SeriesMetadata[]>>;
   let deleteManyAnnotationsMock: ReturnType<typeof vi.fn>;
+  const commitOrphansMock =
+    vi.fn<
+      (
+        plan: OrphanCleanupPlan
+      ) => Promise<{
+        ebookIds: string[];
+        audiobookIds: string[];
+        coverIds: string[];
+        annotationIds: string[];
+        protectedBookIds: string[];
+      } | null>
+    >();
+  const revokeCoverMock = vi.fn<(id: string) => void>();
 
   const updateBookMock = vi.fn<(id: string, book: Book) => Promise<void>>();
   const updateManyMock = vi.fn<(books: Book[]) => Promise<boolean>>();
@@ -57,6 +71,9 @@ describe('DataHealthService', () => {
   const updateLogMock = vi.fn<(id: string, log: ReadingLog) => Promise<void>>();
   const updateManyLogsMock = vi.fn<(logs: ReadingLog[]) => Promise<boolean>>();
   const confirmMock = vi.fn<() => Promise<boolean>>();
+  const persistRepairsMock = vi.fn<() => Promise<boolean>>();
+  const replaceBooksMock = vi.fn<() => Promise<void>>();
+  const replaceLogsMock = vi.fn<() => Promise<void>>();
   const listEbookFileSizesMock =
     vi.fn<() => Promise<Array<{ bookId: string; sizeBytes: number }>>>();
   const listEbookFileInfosMock =
@@ -87,6 +104,16 @@ describe('DataHealthService', () => {
     updateLogMock.mockResolvedValue(undefined);
     updateManyLogsMock.mockResolvedValue(true);
     confirmMock.mockResolvedValue(true);
+    persistRepairsMock.mockResolvedValue(true);
+    replaceBooksMock.mockResolvedValue(undefined);
+    replaceLogsMock.mockResolvedValue(undefined);
+    commitOrphansMock.mockImplementation(async (plan) => ({
+      ebookIds: plan.ebookIds,
+      audiobookIds: plan.audiobookIds,
+      coverIds: plan.coverIds,
+      annotationIds: plan.annotations.map((item) => item.id),
+      protectedBookIds: [],
+    }));
     listEbookFileSizesMock.mockResolvedValue([]);
     listEbookFileInfosMock.mockResolvedValue([]);
     listAudiobookFileSizesMock.mockResolvedValue([]);
@@ -108,6 +135,7 @@ describe('DataHealthService', () => {
           provide: BooksService,
           useValue: {
             books: booksSignal.asReadonly(),
+            replaceAll: replaceBooksMock,
             update: updateBookMock,
             updateMany: updateManyMock,
             remove: removeBookMock,
@@ -118,6 +146,7 @@ describe('DataHealthService', () => {
           provide: ReadingLogService,
           useValue: {
             readingLogs: logsSignal.asReadonly(),
+            replaceAll: replaceLogsMock,
             update: updateLogMock,
             updateMany: updateManyLogsMock,
           },
@@ -126,6 +155,11 @@ describe('DataHealthService', () => {
           provide: ReadingAnnotationsService,
           useValue: {
             annotations: annotationsSignal.asReadonly(),
+            ensureInitialized: async () => undefined,
+            replaceAll: async (items: ReadingAnnotation[]) => {
+              annotationsSignal.set(items);
+              return true;
+            },
             deleteMany: deleteManyAnnotationsMock,
           },
         },
@@ -144,6 +178,8 @@ describe('DataHealthService', () => {
         {
           provide: StorageAdapterService,
           useValue: {
+            persistHealthRepairs: persistRepairsMock,
+            commitOrphanCleanup: commitOrphansMock,
             listEbookFileSizes: listEbookFileSizesMock,
             listEbookFileInfos: listEbookFileInfosMock,
             listAudiobookFileSizes: listAudiobookFileSizesMock,
@@ -157,12 +193,15 @@ describe('DataHealthService', () => {
           provide: EbookStorageService,
           useValue: {
             cleanupOrphans: cleanupEbookOrphansMock,
+            ebookIndex: signal(new Map()),
+            ensureInitialized: async () => undefined,
           },
         },
         {
           provide: CoverBlobService,
           useValue: {
             deleteManyCovers: deleteManyCoversMock,
+            revokeCoverUrl: revokeCoverMock,
           },
         },
         {
@@ -385,6 +424,24 @@ describe('DataHealthService', () => {
     expect(updateManyMock).toHaveBeenCalledTimes(1);
   });
 
+  it('commits mixed book and log repairs together and leaves signals unchanged on failure', async () => {
+    booksSignal.set([makeBook({ id: 'b1', publicationYear: 2925 })]);
+    logsSignal.set([makeLog({ id: 'l1', bookId: 'b1', date: '2925-02-10' })]);
+    persistRepairsMock.mockResolvedValueOnce(false);
+    expect(await service.applyAllAutoFixes()).toBe(0);
+    expect(replaceBooksMock).not.toHaveBeenCalled();
+    expect(replaceLogsMock).not.toHaveBeenCalled();
+    expect(updateManyMock).not.toHaveBeenCalled();
+    expect(updateManyLogsMock).not.toHaveBeenCalled();
+    expect(await service.applyAllAutoFixes()).toBe(2);
+    expect(persistRepairsMock).toHaveBeenLastCalledWith(
+      [expect.objectContaining({ id: 'b1', publicationYear: 2025 })],
+      [expect.objectContaining({ id: 'l1', date: '2025-02-10' })]
+    );
+    expect(replaceBooksMock).toHaveBeenCalledOnce();
+    expect(replaceLogsMock).toHaveBeenCalledOnce();
+  });
+
   it('detects orphan ebookFiles, ebookMetadata, bookCovers, and CoverColorService keys and purges them in 1 click', async () => {
     booksSignal.set([makeBook({ id: 'book-1' })]);
     listEbookFileSizesMock.mockResolvedValue([
@@ -412,9 +469,13 @@ describe('DataHealthService', () => {
 
     const fixed = await service.applyIssueFix(orphanIssues[0].id);
     expect(fixed).toBe(true);
-    expect(deleteManyEbookFilesMock).toHaveBeenCalledWith(['orphan-ebook', 'orphan-meta']);
-    expect(cleanupEbookOrphansMock).toHaveBeenCalledWith(new Set(['book-1']));
-    expect(deleteManyCoversMock).toHaveBeenCalledWith(['orphan-cover']);
+    expect(commitOrphansMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ebookIds: ['orphan-ebook', 'orphan-meta'],
+        coverIds: ['orphan-cover'],
+      })
+    );
+    expect(revokeCoverMock).toHaveBeenCalledWith('orphan-cover');
     expect(pruneOrphanTintKeysMock).toHaveBeenCalledWith(new Set(['book-1']));
     expect(service.lastReclaimedBytes()).toBe(4096 + 2048 + 1024 + 64);
     expect(service.report().issuesByCategory['orphan-asset']).toHaveLength(0);
@@ -453,9 +514,34 @@ describe('DataHealthService', () => {
 
     const fixed = await service.applyIssueFix(orphanIssues[0].id);
     expect(fixed).toBe(true);
-    expect(deleteManyAnnotationsMock).toHaveBeenCalledWith(['ann-orphan']);
+    expect(commitOrphansMock).toHaveBeenCalledWith(
+      expect.objectContaining({ annotations: [{ id: 'ann-orphan', bookId: 'deleted-book-99' }] })
+    );
     expect(annotationsSignal().map((item) => item.id)).toEqual(['ann-valid']);
     expect(service.report().issuesByCategory['orphan-asset']).toHaveLength(0);
+  });
+
+  it('leaves indexes, annotations, covers and repaired books untouched when orphan transaction fails', async () => {
+    booksSignal.set([makeBook({ id: 'book-1', publicationYear: 2925 })]);
+    annotationsSignal.set([
+      {
+        id: 'orphan',
+        bookId: 'missing',
+        type: 'note',
+        content: 'note',
+        createdAt: '2026-01-01',
+        updatedAt: '2026-01-01',
+      },
+    ]);
+    listBookCoverSizesMock.mockResolvedValue([{ bookId: 'missing', sizeBytes: 100 }]);
+    await service.refreshOrphanAssets();
+    commitOrphansMock.mockResolvedValueOnce(null);
+    expect(await service.applyAllAutoFixes()).toBe(0);
+    expect(annotationsSignal()).toHaveLength(1);
+    expect(revokeCoverMock).not.toHaveBeenCalled();
+    expect(pruneOrphanTintKeysMock).not.toHaveBeenCalled();
+    expect(replaceBooksMock).not.toHaveBeenCalled();
+    expect(service.lastReclaimedBytes()).toBe(0);
   });
 
   it('detects orphan multi-track audiobookFiles and audiobookMetadata and sums track bytes per book', async () => {
@@ -480,7 +566,9 @@ describe('DataHealthService', () => {
 
     const fixed = await service.applyIssueFix(orphanIssues[0].id);
     expect(fixed).toBe(true);
-    expect(deleteManyAudiobooksMock).toHaveBeenCalledWith(['orphan-audio', 'orphan-audio-meta']);
+    expect(commitOrphansMock).toHaveBeenCalledWith(
+      expect.objectContaining({ audiobookIds: ['orphan-audio', 'orphan-audio-meta'] })
+    );
     expect(service.report().issuesByCategory['orphan-asset']).toHaveLength(0);
   });
 });

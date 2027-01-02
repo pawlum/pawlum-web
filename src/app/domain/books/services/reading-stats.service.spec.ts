@@ -109,6 +109,7 @@ describe('ReadingStatsService', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -300,6 +301,7 @@ describe('ReadingStatsService', () => {
   });
 
   it('includes hybrid inferred pages from current-year completed books when logs are partial (regression)', () => {
+    vi.setSystemTime(new Date('2026-06-15T12:00:00'));
     const currentYear = new Date().getFullYear();
     const booksService = TestBed.inject(BooksService);
     const readingLogService = TestBed.inject(ReadingLogService);

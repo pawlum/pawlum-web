@@ -67,6 +67,24 @@ describe('StorageAdapterService', () => {
     expect(await service.get<TestRecord>('books', 'fallback-1')).toBeNull();
   });
 
+  it('refuses atomic orphan cleanup when legacy records are present', async () => {
+    localStorage.setItem(
+      'readingAnnotations_local',
+      JSON.stringify({ id: 'local', bookId: 'missing' })
+    );
+    const result = await service.commitOrphanCleanup({
+      ebookIds: [],
+      audiobookIds: [],
+      coverIds: [],
+      tintOwnerIds: [],
+      annotations: [{ id: 'local', bookId: 'missing' }],
+      books: [],
+      logs: [],
+    });
+    expect(result).toBeNull();
+    expect(localStorage.getItem('readingAnnotations_local')).not.toBeNull();
+  });
+
   it('should return null when localStorage contains malformed JSON', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     localStorage.setItem('corrupt_key', '{broken');

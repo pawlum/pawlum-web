@@ -1,3 +1,5 @@
+import { commitOrphanCleanup } from '../utils/storage-adapter-orphan-cleanup.utils';
+import { persistHealthRepairs } from '../utils/storage-adapter-health.utils';
 import { StorageAdapterPreferencesFacade } from '../utils/storage-adapter-stores.utils';
 import { Injectable, OnDestroy } from '@angular/core';
 import { AudiobookMetadataRecord, AudiobookTrackRecord } from '../models/audiobook-storage.model';
@@ -38,6 +40,7 @@ import {
 } from '../utils/storage-adapter-binary.utils';
 import {
   LegacyStoreCache,
+  libraryStoreEntries,
   clearStoreWithFallback,
   filterLocalStorageByIndex,
   putManyWithFallback,
@@ -335,21 +338,21 @@ export class StorageAdapterService extends StorageAdapterPreferencesFacade imple
     return replaceStoreWithFallback(this.getDbBound, this.legacyCache, storeName, items);
   }
 
-  replaceLibraryStores(collections: {
-    books: ReadonlyArray<{ id: string }>;
-    readingLogs: ReadonlyArray<{ id: string }>;
-    seriesMetadata: ReadonlyArray<{ id: string }>;
-    annotations?: ReadonlyArray<{ id: string }>;
-  }): Promise<boolean> {
-    const entries: Array<{ storeName: string; items: ReadonlyArray<{ id: string }> }> = [
-      { storeName: 'books', items: collections.books },
-      { storeName: 'readingLogs', items: collections.readingLogs },
-      { storeName: 'seriesMetadata', items: collections.seriesMetadata },
-      ...(collections.annotations !== undefined
-        ? [{ storeName: this.readingAnnotationsStoreName, items: collections.annotations }]
-        : []),
-    ];
-    return replaceLibraryStoresWithFallback(this.getDbBound, this.legacyCache, entries);
+  replaceLibraryStores(collections: Parameters<typeof libraryStoreEntries>[0]): Promise<boolean> {
+    return replaceLibraryStoresWithFallback(
+      this.getDbBound,
+      this.legacyCache,
+      libraryStoreEntries(collections, this.readingAnnotationsStoreName)
+    );
+  }
+
+  persistHealthRepairs(
+    ...args: Parameters<typeof persistHealthRepairs> extends [unknown, ...infer R] ? R : never
+  ) {
+    return persistHealthRepairs(this.getDbBound, ...args);
+  }
+  commitOrphanCleanup(plan: Parameters<typeof commitOrphanCleanup>[1]) {
+    return commitOrphanCleanup(this.getDbBound, plan, this.legacyCache.hasKeys);
   }
 
   async isUsingIndexedDb(): Promise<boolean> {
