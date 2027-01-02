@@ -25,6 +25,7 @@ lerna-debug.log*
 
 # Environment variables, Secrets & Certificates
 .env
+.env.*
 .env.local
 .env.development.local
 .env.test.local
@@ -84,6 +85,7 @@ __screenshots__/
 /cypress/screenshots/
 /playwright-report/
 /test-results/
+/.vitest/
 
 # System files
 .DS_Store
