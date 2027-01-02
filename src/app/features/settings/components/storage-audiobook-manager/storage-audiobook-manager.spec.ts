@@ -53,6 +53,7 @@ describe('StorageAudiobookManagerComponent', () => {
     ]);
 
     const audiobookStorage = TestBed.inject(AudiobookStorageService);
+    await audiobookStorage.ensureInitialized();
     vi.spyOn(audiobookStorage, 'ensureInitialized').mockResolvedValue(undefined);
     audiobookStorage.audiobookIndex.set(entries);
 
