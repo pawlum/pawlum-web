@@ -161,14 +161,21 @@ describe('AnalyticsDrilldownModalComponent', () => {
   });
 
   it('emits closed on Escape key press', () => {
-    const fixture = TestBed.createComponent(AnalyticsDrilldownModalComponent);
-    fixture.componentRef.setInput('filter', { kind: 'genre', genre: 'Sci-Fi' });
-    const closedSpy = vi.fn();
-    fixture.componentInstance.closed.subscribe(closedSpy);
-    fixture.detectChanges();
+    vi.useFakeTimers();
+    try {
+      const fixture = TestBed.createComponent(AnalyticsDrilldownModalComponent);
+      fixture.componentRef.setInput('filter', { kind: 'genre', genre: 'Sci-Fi' });
+      const closedSpy = vi.fn();
+      fixture.componentInstance.closed.subscribe(closedSpy);
+      fixture.detectChanges();
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(closedSpy).not.toHaveBeenCalled();
 
-    expect(closedSpy).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -1,0 +1,144 @@
+<section class="flex min-w-0 flex-col gap-5" aria-labelledby="explore-search-results-title">
+  <h2 id="explore-search-results-title" class="font-editorial text-xl font-bold text-ink">
+    {{ page.i18n.t().explore.search.resultsTitle }}
+  </h2>
+
+  @if (page.state.searchError(); as err) {
+    <p
+      class="rounded-2xl border border-subtle bg-surface px-4 py-3 text-sm text-ink-secondary"
+      role="alert"
+    >
+      {{ err }}
+    </p>
+  }
+
+  @if (
+    page.state.matchingLocalAuthors().length > 0 &&
+    page.state.searchMode() !== 'books' &&
+    page.state.searchMode() !== 'sagas'
+  ) {
+    <div class="flex min-w-0 flex-col gap-2">
+      <h3 class="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+        {{ page.i18n.t().explore.search.authorsHeading }}
+      </h3>
+      <div class="flex flex-wrap gap-2">
+        @for (author of page.state.matchingLocalAuthors(); track author.normalizedName) {
+          <button
+            type="button"
+            class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-subtle bg-surface px-4 text-sm font-medium text-ink transition-colors duration-150 hover:border-accent-border hover:bg-accent-soft hover:text-accent-soft-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            (click)="page.onSelectAuthor(author.name)"
+          >
+            @if (page.getAuthorPhoto(author.normalizedName); as photoUrl) {
+              <img
+                [src]="photoUrl"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                class="h-6 w-6 shrink-0 rounded-full object-cover"
+                (error)="page.onAuthorPhotoError(author.normalizedName)"
+              />
+            } @else {
+              <span
+                class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[10px] font-bold text-accent-soft-text"
+                aria-hidden="true"
+              >
+                {{ page.authorInitials(author.name) }}
+              </span>
+            }
+            <span>{{ author.name }}</span>
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  @if (page.state.searchMode() === 'all' || page.state.searchMode() === 'sagas') {
+    <div class="flex min-w-0 flex-col gap-3" data-testid="explore-search-sagas">
+      <h3 class="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+        {{ page.i18n.t().explore.search.sagasHeading }}
+      </h3>
+      @if (page.state.isSearchingSagas() && page.state.searchSagaResults().length === 0) {
+        <div class="flex min-h-20 items-center gap-2 text-sm text-ink-secondary" role="status">
+          <svg
+            [lucideIcon]="page.Loader"
+            [size]="18"
+            stroke-width="2"
+            class="motion-safe:animate-spin"
+            aria-hidden="true"
+          ></svg>
+          <span>{{ page.i18n.t().explore.search.searchingSagas }}</span>
+        </div>
+      } @else if (page.state.searchSagaResults().length > 0) {
+        <div
+          class="grid grid-cols-1 gap-3 @[480px]:grid-cols-2 @[760px]:grid-cols-3 @[1080px]:grid-cols-4 @[1400px]:grid-cols-5"
+        >
+          @for (saga of page.state.searchSagaResults(); track saga.id) {
+            <app-explore-saga-card
+              [saga]="saga"
+              [ownedCount]="page.getSagaOwnedCount(saga)"
+              (selectSaga)="page.onSelectSaga($event)"
+            />
+          }
+        </div>
+      } @else if (page.state.searchMode() === 'sagas' && !page.state.isSearchingSagas()) {
+        <p
+          class="rounded-2xl border border-subtle bg-surface px-4 py-6 text-center text-sm text-ink-secondary"
+        >
+          {{ page.i18n.t().explore.search.emptyResults }}
+        </p>
+      }
+    </div>
+  }
+
+  @if (page.state.searchMode() === 'all' || page.state.searchMode() === 'books') {
+    <div class="flex min-w-0 flex-col gap-3">
+      <h3 class="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+        {{ page.i18n.t().explore.search.booksHeading }}
+      </h3>
+      @if (page.state.isSearching() && page.state.searchBookResults().length === 0) {
+        <div class="flex min-h-24 items-center gap-2 text-sm text-ink-secondary" role="status">
+          <svg
+            [lucideIcon]="page.Loader"
+            [size]="18"
+            stroke-width="2"
+            class="motion-safe:animate-spin"
+            aria-hidden="true"
+          ></svg>
+          <span>{{ page.i18n.t().explore.search.searching }}</span>
+        </div>
+      } @else if (page.state.searchBookResults().length > 0) {
+        <div
+          class="grid grid-cols-2 gap-3 @[520px]:grid-cols-3 @[760px]:grid-cols-4 @[1020px]:grid-cols-5 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7"
+        >
+          @for (book of page.state.searchBookResults(); track book.id) {
+            <app-explore-book-card
+              [book]="book"
+              [libraryStatus]="page.getLibraryStatus(book)"
+              (selectBook)="page.onSelectBook($event)"
+              (selectAuthor)="page.onSelectAuthor($event)"
+            />
+          }
+        </div>
+      } @else if (
+        !page.state.isSearching() &&
+        !page.state.isSearchingSagas() &&
+        page.state.matchingLocalAuthors().length === 0 &&
+        page.state.searchSagaResults().length === 0
+      ) {
+        <p
+          class="rounded-2xl border border-subtle bg-surface px-4 py-6 text-center text-sm text-ink-secondary"
+        >
+          {{ page.i18n.t().explore.search.emptyResults }}
+        </p>
+      }
+    </div>
+  } @else if (
+    page.state.searchMode() === 'authors' && page.state.matchingLocalAuthors().length === 0
+  ) {
+    <p
+      class="rounded-2xl border border-subtle bg-surface px-4 py-6 text-center text-sm text-ink-secondary"
+    >
+      {{ page.i18n.t().explore.search.emptyResults }}
+    </p>
+  }
+</section>

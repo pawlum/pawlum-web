@@ -94,26 +94,58 @@
       [style.background-color]="activeThemePalette().background"
       [style.color]="activeThemePalette().foreground"
     >
-      <app-ebook-reader-viewport
-        [file]="file"
-        [fileName]="ebookFileName()"
-        [initialLocation]="initialReaderLocation()"
-        [initialFraction]="initialReaderFraction()"
-        [comicZoom]="comicZoom()"
-        [layoutMode]="layoutMode()"
-        [maxColumnCount]="columnSpread()"
-        [reducedMotion]="reducedMotion()"
-        [readerPreferences]="appPreferences.readerPreferences()"
-        [appIsDark]="themeService.isDark()"
-        (locationChanged)="onViewportLocationChanged($event)"
-        (tocLoaded)="onViewportTocLoaded($event)"
-        (loadFailed)="onViewportLoadFailed($event)"
-        (centerTapped)="toggleHud()"
-        (pageTurned)="onViewportPageTurned()"
-        (userScrolled)="onViewportUserScrolled()"
-        (iframeKeyDown)="onKeyDown($event)"
-        (textSelectionChanged)="onViewportTextSelectionChanged($event)"
-      />
+      @if (isPdfFormat()) {
+        @defer {
+          <app-pdf-reader-viewport
+            #pdfViewport
+            [file]="file"
+            [fileName]="ebookFileName()"
+            [initialLocation]="initialReaderLocation()"
+            [initialFraction]="initialReaderFraction()"
+            [zoomMode]="ui.pdfZoomMode()"
+            [customZoom]="ui.pdfZoomScale()"
+            [reducedMotion]="reducedMotion()"
+            [readerTheme]="appPreferences.readerPreferences().theme"
+            [appIsDark]="themeService.isDark()"
+            (locationChanged)="onViewportLocationChanged($event)"
+            (tocLoaded)="onViewportTocLoaded($event)"
+            (loadFailed)="onViewportLoadFailed($event)"
+            (centerTapped)="toggleHud()"
+            (pageTurned)="onViewportPageTurned()"
+            (viewportKeyDown)="onKeyDown($event)"
+            (textSelectionChanged)="onViewportTextSelectionChanged($event)"
+            (effectiveScaleChanged)="ui.pdfRenderedScale.set($event)"
+          />
+        } @placeholder {
+          <div class="flex h-full w-full items-center justify-center p-6 text-center">
+            <p class="text-sm font-semibold text-ink-secondary">
+              {{ i18n.t().reader.loadingFile }}
+            </p>
+          </div>
+        }
+      } @else {
+        <app-ebook-reader-viewport
+          #ebookViewport
+          [file]="file"
+          [fileName]="ebookFileName()"
+          [initialLocation]="initialReaderLocation()"
+          [initialFraction]="initialReaderFraction()"
+          [comicZoom]="ui.comicZoom()"
+          [layoutMode]="layoutMode()"
+          [maxColumnCount]="columnSpread()"
+          [reducedMotion]="reducedMotion()"
+          [readerPreferences]="appPreferences.readerPreferences()"
+          [appIsDark]="themeService.isDark()"
+          (locationChanged)="onViewportLocationChanged($event)"
+          (tocLoaded)="onViewportTocLoaded($event)"
+          (loadFailed)="onViewportLoadFailed($event)"
+          (centerTapped)="toggleHud()"
+          (pageTurned)="onViewportPageTurned()"
+          (userScrolled)="onViewportUserScrolled()"
+          (iframeKeyDown)="onKeyDown($event)"
+          (textSelectionChanged)="onViewportTextSelectionChanged($event)"
+        />
+      }
     </div>
 
     <app-reader-selection-popover
@@ -245,7 +277,7 @@
       [readingSpeedWpm]="appPreferences.readingSpeedWpm()"
       [isFixedLayout]="isFixedLayout()"
       [isReady]="isViewportReady()"
-      [comicZoom]="comicZoom()"
+      [comicZoom]="hudComicZoom()"
       [layoutMode]="layoutMode()"
       [columnSpread]="columnSpread()"
       [activeDrawer]="activeDrawer()"
@@ -314,7 +346,13 @@
         [isOpen]="activeDrawer() === 'appearance'"
         [maxColumnCount]="columnSpread()"
         [isFixedLayout]="isFixedLayout()"
+        [isPdfMode]="isPdfFormat()"
+        [pdfZoomMode]="ui.pdfZoomMode()"
+        [pdfZoomScale]="ui.displayedPdfZoomScale()"
         (maxColumnCountChange)="onColumnSpreadSelected($event)"
+        (pdfZoomModeChange)="ui.setPdfZoomMode($event)"
+        (pdfZoomStep)="ui.stepPdfZoom($event)"
+        (pdfZoomReset)="ui.resetPdfZoom()"
         (speedTestRequested)="openSpeedTest()"
         (closeRequested)="closeDrawer()"
       />

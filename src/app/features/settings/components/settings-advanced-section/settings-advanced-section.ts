@@ -22,10 +22,8 @@ import {
 } from '../../../../core/icons/lucide-icons';
 import packageJson from '../../../../../../package.json';
 import { I18nService } from '../../../../core/i18n/i18n.service';
-import {
-  EN_SETTINGS_METADATA_CACHE,
-  ES_SETTINGS_METADATA_CACHE,
-} from '../../../../core/i18n/domains/settings/settings-metadata-cache.i18n';
+import { ES_SETTINGS_METADATA_CACHE } from '../../../../core/i18n/domains/settings/settings-metadata-cache.i18n';
+import { EN_SETTINGS_METADATA_CACHE } from '../../../../core/i18n/domains/settings/settings-metadata-cache.en.i18n';
 import {
   CoverMaxDimension,
   MetadataSearchQuota,

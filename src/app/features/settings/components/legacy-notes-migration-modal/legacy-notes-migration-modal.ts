@@ -15,6 +15,7 @@ import {
 import { I18nService } from '@core/i18n/i18n.service';
 import { LucideIconComponent, LucideX } from '@core/icons/lucide-icons';
 import { UiStateService } from '@core/services/ui-state.service';
+import { createSheetCloseController } from '@core/utils/sheet-close.utils';
 import { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { ResolveCoverPipe } from '@shared/pipes/resolve-cover.pipe';
@@ -37,6 +38,8 @@ export class LegacyNotesMigrationModalComponent implements AfterViewInit, OnDest
   private readonly booksService = inject(BooksService);
   private readonly uiState = inject(UiStateService);
   protected readonly i18n = inject(I18nService);
+  private readonly closeController = createSheetCloseController();
+  protected readonly isClosing = this.closeController.isClosing;
   protected readonly iconClose = LucideX;
 
   readonly candidates = input.required<readonly Book[]>();
@@ -81,14 +84,14 @@ export class LegacyNotesMigrationModalComponent implements AfterViewInit, OnDest
       return;
     }
     event.preventDefault();
-    this.closed.emit();
+    this.closeController.close(() => this.closed.emit());
   }
 
   protected close(): void {
     if (this.isSaving()) {
       return;
     }
-    this.closed.emit();
+    this.closeController.close(() => this.closed.emit());
   }
 
   protected setMode(nextMode: LegacyNotesMigrationMode): void {
@@ -151,7 +154,7 @@ export class LegacyNotesMigrationModalComponent implements AfterViewInit, OnDest
           )
       );
       this.migrated.emit(updates.length);
-      this.closed.emit();
+      this.closeController.close(() => this.closed.emit());
     } finally {
       this.isSaving.set(false);
     }

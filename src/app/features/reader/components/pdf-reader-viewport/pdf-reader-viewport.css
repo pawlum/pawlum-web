@@ -1,0 +1,51 @@
+.pdf-scroll-host {
+  -webkit-overflow-scrolling: touch;
+}
+
+.pdf-page-surface {
+  transition:
+    width 120ms ease-out,
+    height 120ms ease-out;
+}
+
+.pdf-page-surface--reduced-motion,
+:host-context(html[data-reduced-motion='reduce']) .pdf-page-surface {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pdf-page-surface {
+    transition: none !important;
+  }
+}
+
+.pdf-text-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  line-height: 1;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  z-index: 2;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.pdf-text-layer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+
+.pdf-text-layer span.markedContent {
+  top: 0;
+  height: 0;
+}
+
+.pdf-text-layer ::selection {
+  background: color-mix(in srgb, var(--color-accent, #6366f1) 30%, transparent);
+  color: transparent;
+}

@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
+import { UiStateService } from '../../../../core/services/ui-state.service';
 import { BookMetadataCandidate } from '../../../books/models/book-metadata.model';
 import { Book } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
@@ -601,5 +602,17 @@ describe('CoverEnrichmentSectionComponent', () => {
 
     const prefs = TestBed.inject(AppPreferencesService);
     expect(prefs.metadataAutoSyncFrequency()).toBe('weekly');
+  });
+
+  it('shows a translated toast when selectAssistantCover fails to apply a cover', async () => {
+    const uiState = TestBed.inject(UiStateService);
+    const toastSpy = vi.spyOn(uiState, 'showToast');
+    mockService.selectAssistantCover.mockResolvedValue(false);
+
+    await fixture.componentInstance.selectAssistantCover(makeCandidate('c-fail', 'Dune'));
+
+    expect(toastSpy).toHaveBeenCalledWith(
+      i18n.t().settings.coverEnrichment.visualAssistantApplyError
+    );
   });
 });

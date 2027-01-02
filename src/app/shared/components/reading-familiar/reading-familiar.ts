@@ -1,4 +1,12 @@
 import {
+  FamiliarDragController,
+  familiarAnchorClass,
+  getFamiliarViewportSize,
+  getFamiliarLocalStorage,
+  estimateExpandedFamiliarSize,
+  loadInitialFamiliarPosition,
+} from './reading-familiar-position.utils';
+import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -23,7 +31,6 @@ import {
 import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { DockPosition } from '@core/utils/dock-snap.utils';
 import {
-  FAMILIAR_DRAG_THRESHOLD_PX,
   FamiliarHorizontalSide,
   FamiliarPosition,
   FamiliarSafeMargins,
@@ -32,7 +39,6 @@ import {
   clampFamiliarPosition,
   clearFamiliarPosition,
   computeToggledFamiliarPosition,
-  readFamiliarPosition,
   resolveDockSafeMargins,
   resolveFamiliarHorizontalSide,
   resolveFamiliarVerticalSide,
@@ -40,7 +46,6 @@ import {
 } from './reading-familiar-drag.utils';
 
 const COLLAPSED_FAMILIAR_SIZE: FamiliarSize = { width: 44, height: 44 };
-const DEFAULT_EXPANDED_HEIGHT_PX = 72;
 const SIDEBAR_EXPANDED_WIDTH_PX = 240;
 const SIDEBAR_COLLAPSED_WIDTH_PX = 68;
 
@@ -80,25 +85,19 @@ export class ReadingFamiliarComponent {
   protected readonly customPosition = signal<FamiliarPosition | null>(this.loadInitialPosition());
   protected readonly isDragging = signal(false);
 
-  private dragPointerId: number | null = null;
-  private dragStartX = 0;
-  private dragStartY = 0;
-  private dragOriginX = 0;
-  private dragOriginY = 0;
-  private dragElementWidth = 0;
-  private dragElementHeight = 0;
-  private dragMovedBeyondThreshold = false;
-  private suppressNextClick = false;
-  private dragListenersBound = false;
   private lastExpandedSize: FamiliarSize | null = null;
   private readonly viewportSize = signal<FamiliarSize>(this.getViewportSize());
 
-  private readonly onWindowPointerMove = (event: PointerEvent): void => {
-    this.handlePointerMove(event);
-  };
-  private readonly onWindowPointerEnd = (event: PointerEvent): void => {
-    this.handlePointerEnd(event);
-  };
+  private readonly dragController = new FamiliarDragController({
+    document: this.document,
+    getElement: () => this.desktopContainer()?.nativeElement,
+    customPosition: this.customPosition,
+    isDesktopCollapsed: () => this.isDesktopCollapsed(),
+    isDragging: this.isDragging,
+    getViewportSize: () => this.getViewportSize(),
+    getLocalStorage: () => this.getLocalStorage(),
+  });
+
   private readonly onWindowResize = (): void => {
     this.reclampCustomPosition();
   };
@@ -109,11 +108,11 @@ export class ReadingFamiliarComponent {
       win.addEventListener('resize', this.onWindowResize, { passive: true });
       this.destroyRef.onDestroy(() => {
         win.removeEventListener('resize', this.onWindowResize);
-        this.detachDragListeners();
+        this.dragController.destroy();
       });
     } else {
       this.destroyRef.onDestroy(() => {
-        this.detachDragListeners();
+        this.dragController.destroy();
       });
     }
   }
@@ -213,23 +212,9 @@ export class ReadingFamiliarComponent {
     () => `${this.horizontalSide()} ${this.verticalSide()}`
   );
 
-  protected readonly desktopAnchorClass = computed<string>(() => {
-    if (this.customPosition() !== null) {
-      return '';
-    }
-    const bottom = this.hasOverlayAbove()
-      ? this.dockPosition() === 'bottom'
-        ? 'bottom-[10.5rem]'
-        : 'bottom-[6.25rem]'
-      : this.dockPosition() === 'bottom'
-        ? 'bottom-24'
-        : 'bottom-5';
-    const right =
-      this.dockPosition() === 'right'
-        ? 'right-[calc(var(--sidebar-width,240px)+1.25rem)]'
-        : 'right-5';
-    return `${bottom} ${right}`;
-  });
+  protected readonly desktopAnchorClass = computed(() =>
+    familiarAnchorClass(this.customPosition(), this.hasOverlayAbove(), this.dockPosition())
+  );
 
   protected readonly desktopHostClasses = computed<string>(() => {
     const layer = this.isDragging() ? 'z-50' : 'z-30';
@@ -264,7 +249,7 @@ export class ReadingFamiliarComponent {
   }
 
   protected expandDesktop(event?: Event): void {
-    if (this.consumeSuppressedClick()) {
+    if (this.dragController.consumeSuppressedClick()) {
       event?.preventDefault();
       event?.stopPropagation();
       return;
@@ -306,7 +291,7 @@ export class ReadingFamiliarComponent {
   }
 
   protected onPrimaryAction(event?: Event): void {
-    if (this.consumeSuppressedClick()) {
+    if (this.dragController.consumeSuppressedClick()) {
       event?.preventDefault();
       event?.stopPropagation();
       return;
@@ -315,110 +300,13 @@ export class ReadingFamiliarComponent {
   }
 
   protected onDesktopPointerDown(event: PointerEvent): void {
-    if (event.pointerType === 'mouse' && event.button !== 0) {
-      return;
-    }
-    const win = this.document.defaultView;
-    const hostEl = this.desktopContainer()?.nativeElement;
-    if (!win || !hostEl) {
-      return;
-    }
-
-    const rect = hostEl.getBoundingClientRect();
-    this.dragPointerId = event.pointerId;
-    this.dragStartX = event.clientX;
-    this.dragStartY = event.clientY;
-    this.dragOriginX = this.customPosition()?.x ?? rect.left;
-    this.dragOriginY = this.customPosition()?.y ?? rect.top;
-    this.dragElementWidth = rect.width > 0 ? rect.width : this.isDesktopCollapsed() ? 44 : 300;
-    this.dragElementHeight = rect.height > 0 ? rect.height : 44;
-    this.dragMovedBeyondThreshold = false;
-    this.suppressNextClick = false;
-
-    this.attachDragListeners();
+    this.dragController.start(event);
   }
 
   protected resetDesktopPosition(event?: Event): void {
     event?.stopPropagation();
     this.customPosition.set(null);
     clearFamiliarPosition(this.getLocalStorage());
-  }
-
-  private handlePointerMove(event: PointerEvent): void {
-    if (this.dragPointerId === null || event.pointerId !== this.dragPointerId) {
-      return;
-    }
-    const dx = event.clientX - this.dragStartX;
-    const dy = event.clientY - this.dragStartY;
-
-    if (!this.dragMovedBeyondThreshold) {
-      if (Math.hypot(dx, dy) < FAMILIAR_DRAG_THRESHOLD_PX) {
-        return;
-      }
-      this.dragMovedBeyondThreshold = true;
-      this.isDragging.set(true);
-    }
-
-    const viewport = this.getViewportSize();
-    const clamped = clampFamiliarPosition(
-      { x: this.dragOriginX + dx, y: this.dragOriginY + dy },
-      { width: this.dragElementWidth, height: this.dragElementHeight },
-      viewport
-    );
-    this.customPosition.set(clamped);
-  }
-
-  private handlePointerEnd(event: PointerEvent): void {
-    if (this.dragPointerId === null || event.pointerId !== this.dragPointerId) {
-      return;
-    }
-    const didDrag = this.dragMovedBeyondThreshold;
-    const currentPos = this.customPosition();
-
-    this.dragPointerId = null;
-    this.dragMovedBeyondThreshold = false;
-    this.isDragging.set(false);
-    this.detachDragListeners();
-
-    if (didDrag) {
-      if (event.type === 'pointerup' && currentPos) {
-        writeFamiliarPosition(currentPos, this.getLocalStorage());
-      }
-      this.suppressNextClick = true;
-      queueMicrotask(() => {
-        this.suppressNextClick = false;
-      });
-    }
-  }
-
-  private consumeSuppressedClick(): boolean {
-    if (!this.suppressNextClick) {
-      return false;
-    }
-    this.suppressNextClick = false;
-    return true;
-  }
-
-  private attachDragListeners(): void {
-    const win = this.document.defaultView;
-    if (!win || this.dragListenersBound) {
-      return;
-    }
-    this.dragListenersBound = true;
-    win.addEventListener('pointermove', this.onWindowPointerMove);
-    win.addEventListener('pointerup', this.onWindowPointerEnd);
-    win.addEventListener('pointercancel', this.onWindowPointerEnd);
-  }
-
-  private detachDragListeners(): void {
-    const win = this.document.defaultView;
-    if (!win || !this.dragListenersBound) {
-      return;
-    }
-    this.dragListenersBound = false;
-    win.removeEventListener('pointermove', this.onWindowPointerMove);
-    win.removeEventListener('pointerup', this.onWindowPointerEnd);
-    win.removeEventListener('pointercancel', this.onWindowPointerEnd);
   }
 
   private reclampCustomPosition(): void {
@@ -451,12 +339,7 @@ export class ReadingFamiliarComponent {
   }
 
   private estimatedExpandedSize(vp: FamiliarSize): FamiliarSize {
-    if (this.lastExpandedSize) {
-      return this.lastExpandedSize;
-    }
-    const baseWidth = vp.width > 0 && vp.width < 640 ? 300 : 320;
-    const width = vp.width > 0 ? Math.min(baseWidth, Math.max(200, vp.width - 32)) : baseWidth;
-    return { width, height: DEFAULT_EXPANDED_HEIGHT_PX };
+    return estimateExpandedFamiliarSize(vp, this.lastExpandedSize);
   }
 
   private realignAfterExpand(
@@ -495,33 +378,18 @@ export class ReadingFamiliarComponent {
   }
 
   private loadInitialPosition(): FamiliarPosition | null {
-    const stored = readFamiliarPosition(this.getLocalStorage());
-    if (!stored) {
-      return null;
-    }
-    const viewport = this.getViewportSize();
-    if (viewport.width <= 0 || viewport.height <= 0) {
-      return stored;
-    }
-    const approxSize = this.appPreferences.readingFamiliarCollapsed()
-      ? { width: 44, height: 44 }
-      : { width: 300, height: 72 };
-    return clampFamiliarPosition(stored, approxSize, viewport);
+    return loadInitialFamiliarPosition(
+      this.getLocalStorage(),
+      this.getViewportSize(),
+      this.appPreferences.readingFamiliarCollapsed()
+    );
   }
 
-  private getViewportSize(): { width: number; height: number } {
-    const win = this.document.defaultView;
-    return {
-      width: win?.innerWidth ?? 0,
-      height: win?.innerHeight ?? 0,
-    };
+  private getViewportSize(): FamiliarSize {
+    return getFamiliarViewportSize(this.document);
   }
 
   private getLocalStorage(): Storage | null {
-    try {
-      return this.document.defaultView?.localStorage ?? null;
-    } catch {
-      return null;
-    }
+    return getFamiliarLocalStorage(this.document);
   }
 }

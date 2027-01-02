@@ -13,7 +13,7 @@ async function seedBooks(page: Page, route: string, books: Book[]): Promise<void
   await page.goto(route);
   await page.evaluate(async (bookList) => {
     return new Promise<void>((resolve, reject) => {
-      const openReq = indexedDB.open('bookstackDB', 9);
+      const openReq = indexedDB.open('bookstackDB', 10);
       openReq.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
         for (const storeName of ['books', 'readingLogs', 'seriesMetadata']) {

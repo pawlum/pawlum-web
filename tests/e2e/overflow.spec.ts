@@ -56,6 +56,12 @@ const SEED_BOOKS: Book[] = [
     currentPage: 450,
     status: 'completed',
     format: 'Ebook',
+    ebook: {
+      format: 'epub',
+      fileName: 'cien-anos-de-soledad.epub',
+      sizeBytes: 2400,
+      uploadedAt: '2026-01-10T10:00:00.000Z',
+    },
     rating: 10,
     genre: ['Clásicos', 'Realismo Mágico'],
     startDate: '2026-01-10',
@@ -82,7 +88,7 @@ async function seedPopulatedLibrary(page: Page): Promise<void> {
   await page.goto('/books');
   await page.evaluate(async (bookList) => {
     return new Promise<void>((resolve, reject) => {
-      const openReq = indexedDB.open('bookstackDB', 9);
+      const openReq = indexedDB.open('bookstackDB', 10);
       openReq.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
         if (!db.objectStoreNames.contains('books')) {
@@ -217,11 +223,12 @@ test.describe('Responsive layout overflow & single-landmark guard', () => {
   }) => {
     await seedPopulatedLibrary(page);
 
-    for (const width of [320, 375, 768, 1024, 1280, 1440]) {
+    for (const width of [320, 360, 375, 412, 768, 1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 844 });
       await page.goto('/books');
       await page.getByRole('button', { name: 'Vista detallada' }).click();
       await page.waitForSelector('[data-testid="detailed-card-quick-actions"]');
+      await expect(page.getByTestId('detailed-read-ebook-btn')).toBeVisible();
 
       const detailedOverflow = await page.evaluate(() => {
         const cards = Array.from(document.querySelectorAll('app-book-detailed-card article'));
@@ -247,6 +254,7 @@ test.describe('Responsive layout overflow & single-landmark guard', () => {
 
       await page.getByRole('button', { name: 'Vista de cuadrícula' }).click();
       await page.waitForSelector('[data-testid="grid-card-quick-actions"]');
+      await expect(page.getByTestId('grid-read-ebook-btn')).toBeVisible();
 
       const gridOverflow = await page.evaluate(() => {
         const cards = Array.from(document.querySelectorAll('app-book-grid-card article'));

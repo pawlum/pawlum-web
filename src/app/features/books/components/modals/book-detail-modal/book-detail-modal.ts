@@ -13,49 +13,31 @@ import { Router } from '@angular/router';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { ConfirmDialogService } from '../../../../../core/services/confirm-dialog.service';
 import { CoverColorService } from '../../../../../core/services/cover-color.service';
+import { SheetPresentationService } from '../../../../../core/services/sheet-presentation.service';
 import { UiStateService } from '../../../../../core/services/ui-state.service';
-import {
-  formatLocalIsoDate,
-  formatLocalizedCurrency,
-  formatLocalizedDate,
-} from '../../../../../core/utils/date-formatter';
-import { ResolveCoverPipe } from '../../../../../shared/pipes/resolve-cover.pipe';
+import { formatLocalizedDate } from '../../../../../core/utils/date-formatter';
 import {
   formatRatingBadge,
   getStatusBadgeClass,
 } from '../../../../../shared/utils/book-display.utils';
-import {
-  Book,
-  BookFormat,
-  BookOwnershipStatus,
-  BookStatus,
-  LiteraryCategory,
-  ReadingLog,
-} from '@domain/books/models/book.model';
+import { Book, BookStatus, ReadingLog } from '@domain/books/models/book.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { BooksService } from '@domain/books/services/books.service';
-import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import { LucideDynamicIcon, LucideShare2 } from '@core/icons/lucide-icons';
 import { EntityShareModalComponent } from '@shared/components/entity-share-modal/entity-share-modal';
-import { projectFractionWithAnchors } from '@features/reader/utils/reader-progress.utils';
-import {
-  formatBookFormatsLabel,
-  translateBookFormat,
-  translateBookFormats,
-} from '../../../utils/book-form.utils';
-import {
-  applyEbookMetadataMergePlan,
-  buildEbookAttachment,
-  formatEbookFileSize,
-} from '../../../utils/ebook-metadata-merge.utils';
-import {
-  EbookAttachConfirmEvent,
-  EbookAttachModalComponent,
-} from '../ebook-attach-modal/ebook-attach-modal';
+import { sortBookLogs } from './book-detail-modal.utils';
+import { BookDetailMediaController } from './book-detail-media.controller';
+import { translateBookFormats } from '../../../utils/book-form.utils';
+import { AudiobookAttachModalComponent } from '../audiobook-attach-modal/audiobook-attach-modal';
+import { EbookAttachModalComponent } from '../ebook-attach-modal/ebook-attach-modal';
+import { EbookConverterModalComponent } from '@features/settings/components/ebook-converter-modal/ebook-converter-modal';
 import { BookAnnotationsSectionComponent } from '../book-annotations-section/book-annotations-section';
-import { BookReadHistorySectionComponent } from '../book-read-history-section/book-read-history-section';
+import { BookDetailCoverRailComponent } from './sections/book-detail-cover-rail/book-detail-cover-rail';
+import { BookDetailMediaCardsComponent } from './sections/book-detail-media-cards/book-detail-media-cards';
+import { BookDetailMetadataBlockComponent } from './sections/book-detail-metadata-block/book-detail-metadata-block';
+import { BookDetailSessionsSectionComponent } from './sections/book-detail-sessions-section/book-detail-sessions-section';
 import { QuoteCardPreviewModalComponent } from '../quote-card-preview-modal/quote-card-preview-modal';
 import { ReadingLogEditorComponent } from '../reading-log-editor/reading-log-editor';
 
@@ -63,14 +45,18 @@ import { ReadingLogEditorComponent } from '../reading-log-editor/reading-log-edi
   selector: 'app-book-detail-modal',
   standalone: true,
   imports: [
+    AudiobookAttachModalComponent,
     BookAnnotationsSectionComponent,
-    BookReadHistorySectionComponent,
+    BookDetailMetadataBlockComponent,
+    BookDetailMediaCardsComponent,
+    BookDetailCoverRailComponent,
+    BookDetailSessionsSectionComponent,
     EbookAttachModalComponent,
+    EbookConverterModalComponent,
     EntityShareModalComponent,
     LucideDynamicIcon,
     QuoteCardPreviewModalComponent,
     ReadingLogEditorComponent,
-    ResolveCoverPipe,
   ],
   templateUrl: './book-detail-modal.html',
   styleUrl: './book-detail-modal.css',
@@ -81,9 +67,9 @@ import { ReadingLogEditorComponent } from '../reading-log-editor/reading-log-edi
 })
 export class BookDetailModalComponent implements OnDestroy {
   private readonly uiState = inject(UiStateService);
+  protected readonly sheetPresentation = inject(SheetPresentationService);
   protected readonly i18n = inject(I18nService);
   private readonly booksService = inject(BooksService);
-  private readonly ebookStorage = inject(EbookStorageService);
   private readonly readingAnnotationsService = inject(ReadingAnnotationsService);
   private readonly readingLogService = inject(ReadingLogService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
@@ -100,18 +86,9 @@ export class BookDetailModalComponent implements OnDestroy {
   protected readonly showLogEditor = signal<boolean>(false);
   protected readonly editingLog = signal<ReadingLog | undefined>(undefined);
   protected readonly isClosing = signal<boolean>(false);
-  protected readonly showAllLogs = signal<boolean>(false);
-  protected readonly isSynopsisExpanded = signal<boolean>(false);
-  protected readonly isEbookAttachOpen = signal<boolean>(false);
-  protected readonly ebookAttachMode = signal<'attach' | 'replace'>('attach');
-  protected readonly isEbookBusy = signal<boolean>(false);
   protected readonly Share2 = LucideShare2;
   protected readonly isShareModalOpen = signal<boolean>(false);
   protected readonly selectedQuoteForExport = signal<ReadingAnnotation | null>(null);
-  protected readonly isLendFormOpen = signal<boolean>(false);
-  protected readonly lendBorrowerDraft = signal<string>('');
-  protected readonly lendDateDraft = signal<string>(formatLocalIsoDate());
-  protected readonly lendNotesDraft = signal<string>('');
 
   constructor() {
     this.uiState.acquireScrollLock();
@@ -131,6 +108,8 @@ export class BookDetailModalComponent implements OnDestroy {
     return this.booksService.books().find((b) => b.id === this.bookId());
   });
 
+  protected readonly media = new BookDetailMediaController(() => this.book());
+
   protected readonly totalReadsCount = computed<number>(() => {
     const currentBook = this.book();
     if (!currentBook) {
@@ -140,67 +119,14 @@ export class BookDetailModalComponent implements OnDestroy {
     return pastReads + (currentBook.status === 'completed' ? 1 : 0);
   });
 
-  protected readonly synopsisNeedsCollapse = computed<boolean>(() => {
-    return (this.book()?.synopsis?.trim().length ?? 0) > 220;
-  });
-
-  protected toggleSynopsis(): void {
-    this.isSynopsisExpanded.update((expanded) => !expanded);
-  }
-
   protected readonly bookTint = computed<string | null>(() => {
     const currentBook = this.book();
     return currentBook ? this.coverColorService.getTint(currentBook, 'high') : null;
   });
 
-  protected readonly bookLogs = computed<ReadingLog[]>(() => {
-    const id = this.bookId();
-    return this.readingLogService
-      .readingLogs()
-      .filter((log) => log.bookId === id)
-      .sort((a, b) => {
-        if (a.date !== b.date) {
-          return a.date > b.date ? -1 : 1;
-        }
-        if (a.createdAt !== b.createdAt) {
-          return a.createdAt > b.createdAt ? -1 : 1;
-        }
-        return 0;
-      });
-  });
-
-  protected readonly visibleBookLogs = computed<ReadingLog[]>(() => {
-    const logs = this.bookLogs();
-    return this.showAllLogs() ? logs : logs.slice(0, 2);
-  });
-
-  protected readonly progressPercentage = computed(() => {
-    const currentBook = this.book();
-    if (!currentBook || currentBook.totalPages <= 0) return 0;
-    return Math.min(100, Math.round((currentBook.currentPage / currentBook.totalPages) * 100));
-  });
-
-  protected readonly ebookSyncSummary = computed<{
-    percent: number;
-    projectedPage: number | null;
-  } | null>(() => {
-    const currentBook = this.book();
-    const fraction = currentBook?.ebook?.progressFraction;
-    if (typeof fraction !== 'number' || !Number.isFinite(fraction)) {
-      return null;
-    }
-    const clamped = Math.max(0, Math.min(1, fraction));
-    const percent = Math.round(clamped * 100);
-    const projectedPage =
-      currentBook && currentBook.totalPages > 0
-        ? projectFractionWithAnchors(
-            clamped,
-            currentBook.totalPages,
-            currentBook.ebook?.pageAnchors
-          )
-        : null;
-    return { percent, projectedPage };
-  });
+  protected readonly bookLogs = computed<ReadingLog[]>(() =>
+    sortBookLogs(this.readingLogService.readingLogs(), this.bookId())
+  );
 
   protected readonly bookQuotes = computed<ReadingAnnotation[]>(() => {
     const id = this.bookId();
@@ -275,64 +201,18 @@ export class BookDetailModalComponent implements OnDestroy {
     void this.router.navigate(['/books'], { queryParams: { genre } });
   }
 
+  protected navigateToSeries(seriesName: string): void {
+    const trimmed = seriesName.trim();
+    if (!trimmed) {
+      return;
+    }
+    this.closed.emit();
+    void this.router.navigate(['/series'], { queryParams: { saga: trimmed } });
+  }
+
   protected navigateToShelf(shelf: string): void {
     this.closed.emit();
     void this.router.navigate(['/books'], { queryParams: { shelf } });
-  }
-
-  protected openLendForm(): void {
-    this.lendBorrowerDraft.set('');
-    this.lendDateDraft.set(formatLocalIsoDate());
-    this.lendNotesDraft.set('');
-    this.isLendFormOpen.set(true);
-  }
-
-  protected cancelLendForm(): void {
-    this.isLendFormOpen.set(false);
-  }
-
-  protected onLendBorrowerInput(event: Event): void {
-    this.lendBorrowerDraft.set((event.target as HTMLInputElement).value);
-  }
-
-  protected onLendDateInput(event: Event): void {
-    this.lendDateDraft.set((event.target as HTMLInputElement).value);
-  }
-
-  protected onLendNotesInput(event: Event): void {
-    this.lendNotesDraft.set((event.target as HTMLInputElement).value);
-  }
-
-  protected async saveLoan(): Promise<void> {
-    const currentBook = this.book();
-    const borrower = this.lendBorrowerDraft().trim();
-    const lentDate = this.lendDateDraft().trim() || formatLocalIsoDate();
-    if (!currentBook || !borrower) {
-      return;
-    }
-
-    const notes = this.lendNotesDraft().trim();
-    const updated = await this.booksService.lendBook(currentBook.id, {
-      borrower,
-      lentDate,
-      ...(notes ? { notes } : {}),
-    });
-    if (updated) {
-      this.isLendFormOpen.set(false);
-      this.uiState.showToast(this.i18n.t().bookDetail.lentToast);
-    }
-  }
-
-  protected async markAsReturned(): Promise<void> {
-    const currentBook = this.book();
-    if (!currentBook || !currentBook.loan) {
-      return;
-    }
-
-    const updated = await this.booksService.markBookReturned(currentBook.id);
-    if (updated) {
-      this.uiState.showToast(this.i18n.t().bookDetail.returnedToast);
-    }
   }
 
   protected openLogEditor(existingLog?: ReadingLog): void {
@@ -343,10 +223,6 @@ export class BookDetailModalComponent implements OnDestroy {
   protected closeLogEditor(): void {
     this.showLogEditor.set(false);
     this.editingLog.set(undefined);
-  }
-
-  protected toggleLogsExpanded(): void {
-    this.showAllLogs.update((isExpanded) => !isExpanded);
   }
 
   protected async deleteLog(logId: string): Promise<void> {
@@ -392,7 +268,9 @@ export class BookDetailModalComponent implements OnDestroy {
   protected handleEscape(): void {
     if (
       this.confirmDialogService.activeDialog() !== null ||
-      this.isEbookAttachOpen() ||
+      this.media.isEbookAttachOpen() ||
+      this.media.isEbookConverterOpen() ||
+      this.media.isAudiobookAttachOpen() ||
       this.selectedQuoteForExport() !== null
     ) {
       return;
@@ -409,100 +287,16 @@ export class BookDetailModalComponent implements OnDestroy {
     this.selectedQuoteForExport.set(null);
   }
 
-  protected openEbookAttach(): void {
-    this.ebookAttachMode.set('attach');
-    this.isEbookAttachOpen.set(true);
-  }
-
-  protected async requestReplaceEbook(): Promise<void> {
-    const t = this.i18n.t().ebookAttach;
-    const confirmed = await this.confirmDialogService.confirm({
-      title: t.confirmReplaceTitle,
-      message: t.confirmReplaceMessage,
-      confirmLabel: t.replaceAction,
-      cancelLabel: this.i18n.t().confirmDialog.cancel,
-      severity: 'warning',
-    });
-    if (!confirmed) {
-      return;
-    }
-    this.ebookAttachMode.set('replace');
-    this.isEbookAttachOpen.set(true);
-  }
-
-  protected async requestRemoveEbook(): Promise<void> {
-    const currentBook = this.book();
-    if (!currentBook?.ebook || this.isEbookBusy()) {
-      return;
-    }
-    const t = this.i18n.t().ebookAttach;
-    const confirmed = await this.confirmDialogService.confirm({
-      title: t.confirmRemoveTitle,
-      message: t.confirmRemoveMessage,
-      confirmLabel: this.i18n.t().confirmDialog.delete,
-      cancelLabel: this.i18n.t().confirmDialog.cancel,
-      severity: 'danger',
-    });
-    if (!confirmed) {
-      return;
-    }
-    this.isEbookBusy.set(true);
-    try {
-      await this.ebookStorage.detachFromBook(currentBook.id);
-    } finally {
-      this.isEbookBusy.set(false);
-    }
-  }
-
-  protected closeEbookAttachModal(): void {
-    this.isEbookAttachOpen.set(false);
-  }
-
-  protected formatEbookSize(bytes: number): string {
-    return formatEbookFileSize(bytes);
-  }
-
-  protected async onEbookAttachConfirmed(event: EbookAttachConfirmEvent): Promise<void> {
-    const currentBook = this.book();
-    this.isEbookAttachOpen.set(false);
-    if (!currentBook || this.isEbookBusy()) {
-      return;
-    }
-
-    this.isEbookBusy.set(true);
-    try {
-      const now = new Date().toISOString();
-      const { record, summary } = buildEbookAttachment(
-        currentBook.id,
-        event.file,
-        event.extracted,
-        now
-      );
-      await this.ebookStorage.saveFile(record);
-
-      const merged = applyEbookMetadataMergePlan(
-        currentBook,
-        event.plan,
-        event.selectedFields,
-        event.extracted
-      );
-
-      await this.booksService.update(currentBook.id, {
-        ...currentBook,
-        ...merged,
-        ebook: summary,
-        updatedAt: now,
-      });
-    } finally {
-      this.isEbookBusy.set(false);
-    }
-  }
-
   protected readonly getStatusBadgeClass = getStatusBadgeClass;
 
   protected openReader(bookId: string): void {
     this.closed.emit();
     void this.router.navigate(['/reader', bookId]);
+  }
+
+  protected openAudiobook(bookId: string): void {
+    this.closed.emit();
+    void this.router.navigate(['/listen', bookId]);
   }
 
   protected openReaderAtCfi(bookId: string, cfi: string): void {
@@ -529,46 +323,11 @@ export class BookDetailModalComponent implements OnDestroy {
     return this.i18n.t().status[status];
   }
 
-  protected getFormatLabel(format?: BookFormat | string): string {
-    return translateBookFormat(format, this.i18n.t().bookForm.formats);
-  }
-
   protected getFormatLabels(book?: Book): string[] {
     return book ? translateBookFormats(book, this.i18n.t().bookForm.formats) : [];
   }
 
-  protected getFormatsDisplay(book?: Book): string {
-    return book ? formatBookFormatsLabel(book, this.i18n.t().bookForm.formats) : '';
-  }
-
-  protected getSeriesLabel(book?: Book): string {
-    if (!book?.series?.name) {
-      return '';
-    }
-
-    const volume = book.series.volumeNumber
-      ? ` · ${this.i18n.t().bookDetail.volumePrefix} ${book.series.volumeNumber}`
-      : '';
-    return `${book.series.name}${volume}`;
-  }
-
   protected getRatingBadge(rating?: number): string {
     return formatRatingBadge(rating, this.i18n.t().books.noRating);
-  }
-
-  protected formatDate(date?: string): string {
-    return formatLocalizedDate(date, true, this.i18n.intlLocale());
-  }
-
-  protected getLiteraryCategoryLabel(category: LiteraryCategory): string {
-    return this.i18n.t().bookDetail.literaryCategories[category];
-  }
-
-  protected getOwnershipStatusLabel(status: BookOwnershipStatus): string {
-    return this.i18n.t().bookDetail.ownershipStatuses[status];
-  }
-
-  protected formatPurchaseAmount(amount: number, currency?: string): string {
-    return formatLocalizedCurrency(amount, currency || 'EUR', this.i18n.intlLocale());
   }
 }

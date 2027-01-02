@@ -1,4 +1,4 @@
-import { formatShortMonth } from '@core/utils/date-formatter';
+import { compareLexicographic, formatShortMonth } from '@core/utils/date-formatter';
 import { Book } from '@domain/books/models/book.model';
 import {
   CurrencySpendSummary,
@@ -185,7 +185,7 @@ export function computeOwnershipSpending(
       if (b.allTimeBooksCount !== a.allTimeBooksCount) {
         return b.allTimeBooksCount - a.allTimeBooksCount;
       }
-      return a.currency.localeCompare(b.currency);
+      return compareLexicographic(a.currency, b.currency);
     })
     .map((acc) => {
       const allTimeSpend = roundMoney(acc.allTimeSpend);

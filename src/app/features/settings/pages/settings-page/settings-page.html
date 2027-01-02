@@ -237,6 +237,15 @@
           >
             <app-settings-preferences-section />
           </div>
+
+          <div
+            data-setting-id="pref-background-tasks"
+            [class.ring-2]="highlightedSettingId() === 'pref-background-tasks'"
+            [class.ring-accent]="highlightedSettingId() === 'pref-background-tasks'"
+            class="rounded-2xl transition-shadow"
+          >
+            <app-settings-background-tasks-section />
+          </div>
         }
 
         @case ('catalog') {
@@ -296,6 +305,19 @@
               class="rounded-2xl transition-shadow"
             >
               <app-cover-enrichment-section #coverEnrichmentSection />
+            </div>
+
+            <div
+              data-setting-id="ebook-converter"
+              [class.ring-2]="highlightedSettingId() === 'ebook-converter'"
+              [class.ring-accent]="highlightedSettingId() === 'ebook-converter'"
+              class="rounded-2xl transition-shadow"
+            >
+              @defer (on viewport) {
+                <app-ebook-converter-panel />
+              } @placeholder {
+                <div class="h-44 rounded-2xl border border-subtle bg-surface/60"></div>
+              }
             </div>
 
             <aside

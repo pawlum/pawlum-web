@@ -34,6 +34,7 @@ export interface BooksDetailI18n {
     purchase: string;
     purchaseDatePrefix: string;
     series: string;
+    openSeriesAria: string;
     genres: string;
     filterByGenreAria: string;
     chapters: string;
@@ -157,6 +158,7 @@ export interface BooksDetailI18n {
     noFileAttached: string;
     attachAction: string;
     replaceAction: string;
+    convertAction: string;
     removeAction: string;
     importFromEbookAction: string;
     stagedEbookPrefix: string;
@@ -201,6 +203,52 @@ export interface BooksDetailI18n {
     confirmReplaceAction: string;
     catalogBadgeAria: string;
   };
+  audiobookAttach: {
+    badge: string;
+    attachTitle: string;
+    replaceTitle: string;
+    closeModalAria: string;
+    dropzoneTitle: string;
+    dropzoneSubtitle: string;
+    dropzoneFormats: string;
+    selectFilesAction: string;
+    extractingLabel: string;
+    errorUnsupportedFormat: string;
+    errorTooManyTracks: string;
+    errorExtractionFailed: string;
+    attachedSectionTitle: string;
+    noFileAttached: string;
+    attachAction: string;
+    listenAction: string;
+    replaceAction: string;
+    removeAction: string;
+    confirmReplaceTitle: string;
+    confirmReplaceMessage: string;
+    confirmRemoveTitle: string;
+    confirmRemoveMessage: string;
+    narratorLabel: string;
+    narratorPlaceholder: string;
+    tracksLabel: string;
+    chaptersLabel: string;
+    durationLabel: string;
+    sizeLabel: string;
+    moveUpAria: string;
+    moveDownAria: string;
+    removeTrackAria: string;
+    quotaTitle: string;
+    quotaAvailable: string;
+    quotaWarning: string;
+    quotaExceeded: string;
+    mergeSectionTitle: string;
+    mergeNotePhysical: string;
+    fieldCover: string;
+    fieldTitle: string;
+    fieldAuthor: string;
+    fieldYear: string;
+    confirmAttachAction: string;
+    confirmReplaceAction: string;
+    catalogBadgeAria: string;
+  };
   quoteCard: {
     title: string;
     subtitle: string;
@@ -226,6 +274,24 @@ export interface BooksDetailI18n {
     copyImage: string;
     copiedFeedback: string;
     pagePrefix: string;
+  };
+  ratingPrompt: {
+    badge: string;
+    title: string;
+    subtitle: string;
+    coverAltPrefix: string;
+    starsGroupAria: string;
+    starAriaSingular: string;
+    starAriaPlural: string;
+    saveAction: string;
+    remindLaterAction: string;
+    dontAskAgainAction: string;
+    savedToast: string;
+    snoozedToast: string;
+    dismissedToast: string;
+    dueBannerMessage: string;
+    dueBannerAction: string;
+    closeAria: string;
   };
 }
 
@@ -266,6 +332,7 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     purchase: 'Compra',
     purchaseDatePrefix: 'Comprado el',
     series: 'Saga / serie',
+    openSeriesAria: 'Abrir saga',
     genres: 'Géneros y etiquetas',
     filterByGenreAria: 'Filtrar biblioteca por género',
     chapters: 'Capítulos',
@@ -378,13 +445,14 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     closeModalAria: 'Cerrar modal de eBook',
     dropzoneTitle: 'Arrastra tu archivo eBook aquí',
     dropzoneSubtitle: 'o pulsa para elegir un archivo desde tu dispositivo',
-    dropzoneFormats: 'Formatos compatibles: EPUB, MOBI, AZW3, KF8, FB2 y CBZ',
+    dropzoneFormats:
+      'Formatos compatibles: EPUB, MOBI, AZW3, KF8, AZW, FB2, CBZ, PDF, TXT, MD y HTML',
     selectFileAction: 'Seleccionar archivo',
     extractingLabel: 'Analizando metadatos del eBook...',
     errorUnsupportedFormat:
-      'Formato no compatible. Usa un archivo EPUB, MOBI, AZW3, KF8, FB2 o CBZ.',
+      'Formato no compatible. Usa un archivo EPUB, MOBI, AZW3, KF8, AZW, FB2, CBZ, PDF, TXT, MD o HTML.',
     errorDrmProtected:
-      'Este archivo tiene protección DRM y no puede leerse ni importarse en Pawlum.',
+      'Este archivo tiene protección DRM o contraseña y no puede leerse ni importarse en Pawlum.',
     errorExtractionFailed:
       'No se pudieron extraer los metadatos de este archivo. Comprueba que no esté dañado.',
     attachedSectionTitle: 'Archivo eBook vinculado',
@@ -392,6 +460,7 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     noFileAttached: 'No hay ningún archivo eBook vinculado a este libro.',
     attachAction: 'Adjuntar eBook',
     replaceAction: 'Reemplazar eBook',
+    convertAction: 'Convertir formato',
     removeAction: 'Quitar archivo eBook',
     importFromEbookAction: 'Importar desde archivo eBook',
     stagedEbookPrefix: 'eBook listo para vincular:',
@@ -439,6 +508,52 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     confirmReplaceAction: 'Reemplazar eBook',
     catalogBadgeAria: 'Tiene archivo eBook adjunto:',
   },
+  audiobookAttach: {
+    badge: 'Audiolibro',
+    attachTitle: 'Adjuntar audiolibro',
+    replaceTitle: 'Reemplazar audiolibro',
+    closeModalAria: 'Cerrar modal de audiolibro',
+    dropzoneTitle: 'Arrastra tus archivos de audio',
+    dropzoneSubtitle: 'Uno o varios archivos (capítulos)',
+    dropzoneFormats: 'MP3, M4B, M4A, OGG, OPUS, WAV, FLAC',
+    selectFilesAction: 'Seleccionar archivos',
+    extractingLabel: 'Analizando audio y capítulos...',
+    errorUnsupportedFormat: 'Formato no compatible.',
+    errorTooManyTracks: 'Demasiadas pistas seleccionadas.',
+    errorExtractionFailed: 'No se pudo leer el archivo de audio.',
+    attachedSectionTitle: 'Audiolibro vinculado',
+    noFileAttached: 'Sin audiolibro vinculado.',
+    attachAction: 'Adjuntar audio',
+    listenAction: 'Escuchar',
+    replaceAction: 'Reemplazar',
+    removeAction: 'Quitar audio',
+    confirmReplaceTitle: '¿Reemplazar audiolibro?',
+    confirmReplaceMessage: 'Se sustituirá el audio guardado.',
+    confirmRemoveTitle: '¿Quitar audiolibro?',
+    confirmRemoveMessage: 'Se borrarán los archivos de audio; la ficha y progreso se conservan.',
+    narratorLabel: 'Narrador',
+    narratorPlaceholder: 'Nombre del narrador...',
+    tracksLabel: 'Pistas',
+    chaptersLabel: 'Capítulos',
+    durationLabel: 'Duración',
+    sizeLabel: 'Tamaño',
+    moveUpAria: 'Subir pista',
+    moveDownAria: 'Bajar pista',
+    removeTrackAria: 'Quitar pista',
+    quotaTitle: 'Almacenamiento local',
+    quotaAvailable: 'Disponible:',
+    quotaWarning: 'Espacio local ajustado tras guardar este audio.',
+    quotaExceeded: 'Espacio insuficiente en el navegador para este audio.',
+    mergeSectionTitle: 'Metadatos detectados',
+    mergeNotePhysical: 'Las páginas físicas del libro no se modifican.',
+    fieldCover: 'Portada',
+    fieldTitle: 'Título',
+    fieldAuthor: 'Autor',
+    fieldYear: 'Año',
+    confirmAttachAction: 'Adjuntar audio',
+    confirmReplaceAction: 'Reemplazar audio',
+    catalogBadgeAria: 'Tiene audiolibro adjunto',
+  },
   quoteCard: {
     title: 'Exportar tarjeta de cita',
     subtitle: 'Genera una imagen PNG local lista para compartir, sin conexión ni envíos externos.',
@@ -464,5 +579,23 @@ export const ES_BOOKS_DETAIL: BooksDetailI18n = {
     copyImage: 'Copiar imagen',
     copiedFeedback: 'Imagen copiada',
     pagePrefix: 'p.',
+  },
+  ratingPrompt: {
+    badge: 'Libro terminado',
+    title: '¿Qué te pareció?',
+    subtitle: 'Guarda una valoración rápida para mejorar tus estadísticas y recomendaciones.',
+    coverAltPrefix: 'Portada de',
+    starsGroupAria: 'Seleccionar valoración de 1 a 5 estrellas',
+    starAriaSingular: '1 estrella',
+    starAriaPlural: '{count} estrellas',
+    saveAction: 'Guardar valoración',
+    remindLaterAction: 'Recordarme más tarde',
+    dontAskAgainAction: 'No volver a preguntar',
+    savedToast: 'Valoración guardada.',
+    snoozedToast: 'Te lo recordaremos más tarde.',
+    dismissedToast: 'No volveremos a pedir valoración para este libro.',
+    dueBannerMessage: '¿Listo para valorar «{title}»?',
+    dueBannerAction: 'Valorar ahora',
+    closeAria: 'Cerrar modal de valoración',
   },
 };

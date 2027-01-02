@@ -1,4 +1,15 @@
 import {
+  canShareEbook,
+  hasShareSynopsis,
+  buildShareSummary,
+  buildCardPayload,
+  shareLocalEbook,
+  downloadLocalEbook,
+  shareSnapshot,
+  copySnapshotJson,
+  downloadSnapshot,
+} from './entity-share-modal.utils';
+import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -25,21 +36,13 @@ import {
 import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { CoverBlobService } from '@core/services/cover-blob.service';
 import { UiStateService } from '@core/services/ui-state.service';
+import { createSheetCloseController } from '@core/utils/sheet-close.utils';
 import { Book } from '@domain/books/models/book.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { SagaAggregation } from '@domain/series/models/series.model';
 import {
-  buildBookShareSnapshot,
-  buildEntityShareSnapshotFilename,
-  buildSagaShareSnapshot,
-} from '@shared/schemas/entity-share-snapshot.schema';
-import {
-  EntityShareCardPayload,
-  buildBookShareSummary,
   buildEntityShareCardFilename,
-  buildSagaShareSummary,
-  loadLocalImageElement,
   renderEntityShareCardToBlob,
 } from '@shared/utils/entity-share-card.utils';
 import {
@@ -70,6 +73,8 @@ export class EntityShareModalComponent {
   private readonly ebookStorage = inject(EbookStorageService);
   private readonly uiState = inject(UiStateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly closeController = createSheetCloseController();
+  protected readonly isClosing = this.closeController.isClosing;
 
   readonly mode = input<'book' | 'saga'>('book');
   readonly book = input<Book | null>(null);
@@ -119,23 +124,9 @@ export class EntityShareModalComponent {
     ? 'grid w-full grid-cols-2 gap-2.5 sm:grid-cols-3'
     : 'grid w-full grid-cols-2 gap-2.5';
 
-  protected readonly canShareLocalEbook = computed(() => {
-    if (this.mode() !== 'book') {
-      return false;
-    }
-    const currentBook = this.book();
-    if (!currentBook) {
-      return false;
-    }
-    const meta = this.ebookStorage.ebookIndex().get(currentBook.id);
-    if (!meta) {
-      return false;
-    }
-    return canShareFileType(
-      meta.mimeType || 'application/octet-stream',
-      meta.fileName || 'book.bin'
-    );
-  });
+  protected readonly canShareLocalEbook = computed(() =>
+    canShareEbook(this.mode(), this.book(), this.ebookStorage)
+  );
 
   protected readonly entityTitle = computed(() => {
     if (this.mode() === 'saga') {
@@ -168,12 +159,9 @@ export class EntityShareModalComponent {
     return list.find((q) => q.id === selectedId) ?? list[0];
   });
 
-  protected readonly hasSynopsis = computed(() => {
-    if (this.mode() === 'saga') {
-      return Boolean(this.saga()?.metadata?.description?.trim());
-    }
-    return Boolean(this.book()?.synopsis?.trim());
-  });
+  protected readonly hasSynopsis = computed(() =>
+    hasShareSynopsis(this.mode(), this.book(), this.saga())
+  );
 
   protected readonly usesRemoteCoverFallbackNotice = computed(() => {
     if (!this.appPreferences.offlineMode()) {
@@ -183,46 +171,17 @@ export class EntityShareModalComponent {
     return Boolean(url && /^https?:\/\//i.test(url.trim()));
   });
 
-  protected readonly summaryText = computed(() => {
-    const t = this.i18n.t().entityShare;
-    if (this.mode() === 'saga') {
-      const currentSaga = this.saga();
-      if (!currentSaga) {
-        return '';
-      }
-      const pubStatus = currentSaga.metadata?.publicationStatus;
-      return buildSagaShareSummary(currentSaga, {
-        volumesLabel: `${currentSaga.ownedCount} ${t.volumesUnit}`,
-        publicationStatusLabel: pubStatus
-          ? this.i18n.t().series.publicationStatus[pubStatus]
-          : undefined,
-        includeSynopsis: this.includeSynopsis(),
-        synopsisLabel: t.synopsisPrefix,
-        averageRatingLabel: t.averageRatingPrefix,
-      });
-    }
-
-    const currentBook = this.book();
-    if (!currentBook) {
-      return '';
-    }
-    const statusLabel = this.resolveBookStatusLabel(currentBook.status);
-    const seriesLabel = currentBook.series
-      ? currentBook.series.volumeNumber
-        ? `${currentBook.series.name} #${currentBook.series.volumeNumber}`
-        : currentBook.series.name
-      : undefined;
-    return buildBookShareSummary(currentBook, {
-      statusLabel,
+  protected readonly summaryText = computed(() =>
+    buildShareSummary({
+      mode: this.mode(),
+      book: this.book(),
+      saga: this.saga(),
+      i18n: this.i18n,
       includeSynopsis: this.includeSynopsis(),
       includeQuote: this.includeQuote(),
-      selectedQuoteText: this.activeQuote()?.content,
-      pagesLabel: t.pagesUnit,
-      seriesLabel,
-      synopsisLabel: t.synopsisPrefix,
-      quoteLabel: t.quotePrefix,
-    });
-  });
+      quote: this.activeQuote(),
+    })
+  );
 
   constructor() {
     this.uiState.acquireScrollLock();
@@ -259,7 +218,7 @@ export class EntityShareModalComponent {
   }
 
   protected close(): void {
-    this.closed.emit();
+    this.closeController.close(() => this.closed.emit());
   }
 
   protected onIncludeSynopsisChange(event: Event): void {
@@ -325,131 +284,44 @@ export class EntityShareModalComponent {
     this.showFeedback(ok ? t.feedbackCopied : t.feedbackCopyFailed, !ok);
   }
 
-  protected async shareSnapshot(): Promise<void> {
-    const built = this.buildSnapshotBlob();
-    if (!built) {
-      return;
-    }
-    const status = await shareBlobFile(built.blob, built.filename, this.entityTitle());
-    const t = this.i18n.t().entityShare;
-    if (status === 'shared') {
-      this.showFeedback(t.feedbackShared, false);
-    } else if (status === 'unsupported') {
-      const ok = downloadBlobFile(built.blob, built.filename);
-      this.showFeedback(ok ? t.feedbackDownloaded : t.feedbackDownloadFailed, !ok);
-    } else if (status === 'failed') {
-      this.showFeedback(t.feedbackShareFailed, true);
-    }
+  protected shareSnapshot(): Promise<void> {
+    return shareSnapshot(this.snapshotActionContext());
   }
 
-  protected async copySnapshotJson(): Promise<void> {
-    const built = this.buildSnapshotJson();
-    if (!built) {
-      return;
-    }
-    const ok = await copyTextToClipboard(built.json);
-    const t = this.i18n.t().entityShare;
-    this.showFeedback(ok ? t.feedbackJsonCopied : t.feedbackCopyFailed, !ok);
+  protected copySnapshotJson(): Promise<void> {
+    return copySnapshotJson(this.snapshotActionContext());
   }
 
   protected downloadSnapshot(): void {
-    const built = this.buildSnapshotBlob();
-    if (!built) {
-      return;
-    }
-    const ok = downloadBlobFile(built.blob, built.filename);
-    const t = this.i18n.t().entityShare;
-    this.showFeedback(ok ? t.feedbackDownloaded : t.feedbackDownloadFailed, !ok);
+    downloadSnapshot(this.snapshotActionContext());
   }
 
-  protected async shareLocalEbook(): Promise<void> {
-    const currentBook = this.book();
-    if (!currentBook || this.isBusy()) {
-      return;
-    }
-    this.isBusy.set(true);
-    const t = this.i18n.t().entityShare;
-    try {
-      const record = await this.ebookStorage.getFile(currentBook.id);
-      if (!record) {
-        this.showFeedback(t.ebookMissingError, true);
-        return;
-      }
-      const typedBlob = new Blob([record.blob], {
-        type: record.mimeType || 'application/octet-stream',
-      });
-      const status = await shareBlobFile(typedBlob, record.fileName, currentBook.title);
-      if (status === 'shared') {
-        this.showFeedback(t.feedbackShared, false);
-      } else if (status === 'unsupported') {
-        const downloaded = downloadBlobFile(typedBlob, record.fileName);
-        this.showFeedback(
-          downloaded ? t.ebookDownloadFallbackNotice : t.feedbackDownloadFailed,
-          !downloaded
-        );
-      } else if (status === 'failed') {
-        this.showFeedback(t.feedbackShareFailed, true);
-      }
-    } finally {
-      this.isBusy.set(false);
-    }
-  }
-
-  protected async downloadLocalEbook(): Promise<void> {
-    const currentBook = this.book();
-    if (!currentBook || this.isBusy()) {
-      return;
-    }
-    this.isBusy.set(true);
-    const t = this.i18n.t().entityShare;
-    try {
-      const record = await this.ebookStorage.getFile(currentBook.id);
-      if (!record) {
-        this.showFeedback(t.ebookMissingError, true);
-        return;
-      }
-      const typedBlob = new Blob([record.blob], {
-        type: record.mimeType || 'application/octet-stream',
-      });
-      const ok = downloadBlobFile(typedBlob, record.fileName);
-      this.showFeedback(ok ? t.feedbackDownloaded : t.feedbackDownloadFailed, !ok);
-    } finally {
-      this.isBusy.set(false);
-    }
-  }
-
-  private buildSnapshotJson(): { json: string; filename: string } | null {
-    if (this.mode() === 'saga') {
-      const currentSaga = this.saga();
-      if (!currentSaga) {
-        return null;
-      }
-      const snapshot = buildSagaShareSnapshot(currentSaga);
-      return {
-        json: JSON.stringify(snapshot, null, 2),
-        filename: buildEntityShareSnapshotFilename('saga', currentSaga.name),
-      };
-    }
-
-    const currentBook = this.book();
-    if (!currentBook) {
-      return null;
-    }
-    const snapshot = buildBookShareSnapshot(currentBook);
+  private snapshotActionContext() {
     return {
-      json: JSON.stringify(snapshot, null, 2),
-      filename: buildEntityShareSnapshotFilename('book', currentBook.title),
+      mode: this.mode(),
+      book: this.book(),
+      saga: this.saga(),
+      title: this.entityTitle(),
+      i18n: this.i18n,
+      showFeedback: (message: string, isError: boolean) => this.showFeedback(message, isError),
     };
   }
 
-  private buildSnapshotBlob(): { blob: Blob; filename: string } | null {
-    const built = this.buildSnapshotJson();
-    if (!built) {
-      return null;
-    }
+  protected shareLocalEbook(): Promise<void> {
+    return shareLocalEbook(this.ebookShareContext());
+  }
+
+  protected downloadLocalEbook(): Promise<void> {
+    return downloadLocalEbook(this.ebookShareContext());
+  }
+
+  private ebookShareContext() {
     return {
-      blob: new Blob([built.json], { type: 'application/json' }),
-      filename: built.filename,
+      book: this.book(),
+      isBusy: this.isBusy,
+      i18n: this.i18n,
+      ebookStorage: this.ebookStorage,
+      showFeedback: (message: string, isError: boolean) => this.showFeedback(message, isError),
     };
   }
 
@@ -464,7 +336,14 @@ export class EntityShareModalComponent {
     this.cardRenderError.set(false);
 
     try {
-      const payload = await this.buildCardPayload(mode, book, saga, accentHex);
+      const payload = await buildCardPayload(
+        this.i18n,
+        this.coverBlobService,
+        mode,
+        book,
+        saga,
+        accentHex
+      );
       if (!payload || token !== this.renderToken) {
         return;
       }
@@ -488,80 +367,6 @@ export class EntityShareModalComponent {
         this.isRenderingCard.set(false);
       }
     }
-  }
-
-  private async buildCardPayload(
-    mode: 'book' | 'saga',
-    book: Book | null,
-    saga: SagaAggregation | null,
-    accentHex: string | null
-  ): Promise<EntityShareCardPayload | null> {
-    const t = this.i18n.t().entityShare;
-
-    if (mode === 'saga' && saga) {
-      const leadBook = saga.books[0];
-      const coverImage = leadBook ? await this.loadLocalCoverImage(leadBook.id) : null;
-      const pubStatus = saga.metadata?.publicationStatus;
-      return {
-        kind: 'saga',
-        title: saga.name,
-        subtitle: saga.authors.join(', '),
-        badgeText: pubStatus ? this.i18n.t().series.publicationStatus[pubStatus] : 'Saga',
-        ratingText:
-          typeof saga.averageRating === 'number' ? `★ ${saga.averageRating.toFixed(1)}` : undefined,
-        metaLine: `${saga.ownedCount} ${t.volumesUnit}`,
-        detailLine: saga.metadata?.expectedVolumes
-          ? `${saga.completedCount}/${saga.metadata.expectedVolumes} ${t.volumesUnit}`
-          : undefined,
-        accentHex: accentHex ?? undefined,
-        coverImage,
-        volumeTitles: saga.books.slice(0, 4).map((b) => b.title),
-      };
-    }
-
-    if (mode === 'book' && book) {
-      const coverImage = await this.loadLocalCoverImage(book.id);
-      const detailParts: string[] = [];
-      if (book.series) {
-        detailParts.push(
-          book.series.volumeNumber
-            ? `${book.series.name} #${book.series.volumeNumber}`
-            : book.series.name
-        );
-      }
-      if (book.publicationYear) {
-        detailParts.push(String(book.publicationYear));
-      }
-      return {
-        kind: 'book',
-        title: book.title,
-        subtitle: book.author,
-        badgeText: this.resolveBookStatusLabel(book.status),
-        ratingText: typeof book.rating === 'number' ? `★ ${book.rating}` : undefined,
-        metaLine: book.totalPages > 0 ? `${book.totalPages} ${t.pagesUnit}` : undefined,
-        detailLine: detailParts.length > 0 ? detailParts.join(' · ') : undefined,
-        accentHex: accentHex ?? undefined,
-        coverImage,
-      };
-    }
-
-    return null;
-  }
-
-  private async loadLocalCoverImage(bookId: string): Promise<HTMLImageElement | null> {
-    try {
-      const record = await this.coverBlobService.getCoverRecord(bookId);
-      if (!record?.blob) {
-        return null;
-      }
-      return await loadLocalImageElement(record.blob);
-    } catch {
-      return null;
-    }
-  }
-
-  private resolveBookStatusLabel(status: Book['status']): string {
-    return this.i18n.t().status[status];
   }
 
   private revokePreviewUrl(): void {

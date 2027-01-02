@@ -3,18 +3,25 @@ import * as z from 'zod';
 import { getAnalyticsLayoutPreset } from '../models/analytics-layout.model';
 import {
   AppPreferences,
+  AudiobookSkipInterval,
   CONFIGURABLE_METADATA_PROVIDERS,
   ConfigurableMetadataProvider,
   CoverMaxDimension,
   DEFAULT_APP_PREFERENCES,
+  DEFAULT_AUDIOBOOK_AUTO_REWIND_SECONDS,
+  DEFAULT_AUDIOBOOK_SPEED,
   DEFAULT_EBOOK_READER_PREFERENCES,
   DEFAULT_FOLDER_SYNC_MAX_SNAPSHOTS,
   DEFAULT_READING_SPEED_WPM,
   EbookReaderPreferences,
+  MAX_AUDIOBOOK_AUTO_REWIND_SECONDS,
+  MAX_AUDIOBOOK_SPEED,
   MAX_FOLDER_SYNC_MAX_SNAPSHOTS,
   MAX_READING_SPEED_WPM,
   MetadataProviderPreference,
   MetadataSearchQuota,
+  MIN_AUDIOBOOK_AUTO_REWIND_SECONDS,
+  MIN_AUDIOBOOK_SPEED,
   MIN_FOLDER_SYNC_MAX_SNAPSHOTS,
   MIN_READING_SPEED_WPM,
 } from '../models/app-preferences.model';
@@ -41,6 +48,7 @@ const MetadataProviderPreferenceSchema = z.object({
 
 const ReducedMotionPreferenceSchema = z.enum(['system', 'reduce']);
 const ContentWidthPreferenceSchema = z.enum(['standard', 'wide', 'fluid']);
+export const ModalDrawerSidePreferenceSchema = z.enum(['auto', 'right', 'left']);
 const ThemePackIdSchema = z.enum(['editorial', 'minimal', 'feline']);
 const FamiliarVisibilityModeSchema = z.enum(['auto', 'always', 'hidden']);
 const MetadataAutoSyncFrequencySchema = z.enum(['off', 'daily', 'weekly', 'monthly']);
@@ -50,6 +58,8 @@ const ExploreRefreshFrequencySchema = z.enum(['daily', 'weekly', 'manual', 'off'
 const ExploreLanguageScopeSchema = z.enum(['app', 'es', 'en', 'global']);
 const DefaultBookFormatSchema = z.enum(['physical', 'ebook', 'audiobook']);
 const DefaultBookStatusSchema = z.enum(['pending', 'reading']);
+const RatingReminderIntervalSchema = z.enum(['off', '1d', '3d', '7d']);
+const BackgroundTaskAutoDismissSchema = z.enum(['5s', '10s', 'manual']);
 const ISO_CURRENCY_CODE_REGEX = /^[A-Z]{3}$/;
 const EbookMetadataMergePolicySchema = z.enum(['ask', 'fill-empty', 'never']);
 const EbookReaderThemeSchema = z.enum(['auto', 'paper', 'sepia', 'night', 'midnight']);
@@ -137,6 +147,10 @@ const MetadataSearchQuotaSchema = z
   .number()
   .refine((v): v is MetadataSearchQuota => v === 4 || v === 8 || v === 12);
 
+const AudiobookSkipIntervalSchema = z
+  .number()
+  .refine((v): v is AudiobookSkipInterval => v === 10 || v === 15 || v === 30);
+
 const MIN_COVER_QUALITY = 0.5;
 const MAX_COVER_QUALITY = 0.95;
 
@@ -194,8 +208,12 @@ export const AppPreferencesSchema = z.object({
     .transform((val) => parseCustomKeyboardShortcuts(val)),
   reducedMotion: ReducedMotionPreferenceSchema.catch(DEFAULT_APP_PREFERENCES.reducedMotion),
   contentWidth: ContentWidthPreferenceSchema.catch(DEFAULT_APP_PREFERENCES.contentWidth),
+  modalDrawerSide: ModalDrawerSidePreferenceSchema.catch(DEFAULT_APP_PREFERENCES.modalDrawerSide),
   defaultBookFormat: DefaultBookFormatSchema.catch(DEFAULT_APP_PREFERENCES.defaultBookFormat),
   defaultBookStatus: DefaultBookStatusSchema.catch(DEFAULT_APP_PREFERENCES.defaultBookStatus),
+  ratingReminderInterval: RatingReminderIntervalSchema.catch(
+    DEFAULT_APP_PREFERENCES.ratingReminderInterval
+  ),
   defaultPurchaseCurrency: z
     .string()
     .trim()
@@ -263,6 +281,9 @@ export const AppPreferencesSchema = z.object({
       )
     ),
   folderSyncIncludeEbooks: z.boolean().catch(DEFAULT_APP_PREFERENCES.folderSyncIncludeEbooks),
+  folderSyncIncludeAudiobooks: z
+    .boolean()
+    .catch(DEFAULT_APP_PREFERENCES.folderSyncIncludeAudiobooks),
   folderSyncEncryptBackups: z.boolean().catch(DEFAULT_APP_PREFERENCES.folderSyncEncryptBackups),
   lastFolderSyncAt: z.string().max(64).nullable().catch(DEFAULT_APP_PREFERENCES.lastFolderSyncAt),
   analyticsLayout: z
@@ -278,6 +299,31 @@ export const AppPreferencesSchema = z.object({
     .unknown()
     .optional()
     .transform((val) => parseEbookReaderPreferences(val)),
+  audiobookDefaultSpeed: z
+    .unknown()
+    .optional()
+    .transform((val) =>
+      clampNumber(val, MIN_AUDIOBOOK_SPEED, MAX_AUDIOBOOK_SPEED, DEFAULT_AUDIOBOOK_SPEED, 2)
+    ),
+  audiobookSkipBackwardSeconds: AudiobookSkipIntervalSchema.catch(
+    DEFAULT_APP_PREFERENCES.audiobookSkipBackwardSeconds
+  ),
+  audiobookSkipForwardSeconds: AudiobookSkipIntervalSchema.catch(
+    DEFAULT_APP_PREFERENCES.audiobookSkipForwardSeconds
+  ),
+  audiobookAutoRewindSeconds: z
+    .unknown()
+    .optional()
+    .transform((val) =>
+      clampNumber(
+        val,
+        MIN_AUDIOBOOK_AUTO_REWIND_SECONDS,
+        MAX_AUDIOBOOK_AUTO_REWIND_SECONDS,
+        DEFAULT_AUDIOBOOK_AUTO_REWIND_SECONDS
+      )
+    ),
+  audiobookAutoLogSessions: z.boolean().catch(DEFAULT_APP_PREFERENCES.audiobookAutoLogSessions),
+  audiobookSyncWithEbook: z.boolean().catch(DEFAULT_APP_PREFERENCES.audiobookSyncWithEbook),
   exploreRefreshFrequency: ExploreRefreshFrequencySchema.catch(
     DEFAULT_APP_PREFERENCES.exploreRefreshFrequency
   ),
@@ -287,6 +333,12 @@ export const AppPreferencesSchema = z.object({
   exploreRecommendationsEnabled: z
     .boolean()
     .catch(DEFAULT_APP_PREFERENCES.exploreRecommendationsEnabled),
+  backgroundTaskAutoDismiss: BackgroundTaskAutoDismissSchema.catch(
+    DEFAULT_APP_PREFERENCES.backgroundTaskAutoDismiss
+  ),
+  backgroundSystemNotifications: z
+    .boolean()
+    .catch(DEFAULT_APP_PREFERENCES.backgroundSystemNotifications),
 });
 
 export function parseAppPreferences(raw: unknown): AppPreferences {

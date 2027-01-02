@@ -1,0 +1,207 @@
+<section
+  data-setting-id="pref-audiobook-playback"
+  class="flex flex-col gap-[var(--space-group-gap)] rounded-[var(--radius-card)] border border-subtle bg-surface p-[var(--space-card-padding)] shadow-sm"
+  aria-labelledby="settings-audiobook-playback-heading"
+>
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="space-y-1">
+      <h2
+        id="settings-audiobook-playback-heading"
+        class="font-editorial text-lg font-bold text-ink"
+      >
+        {{ i18n.t().settings.catalogReading.audiobookCardTitle }}
+      </h2>
+      <p class="max-w-2xl text-sm text-ink-secondary">
+        {{ i18n.t().settings.catalogReading.audiobookCardDescription }}
+      </p>
+    </div>
+
+    <button
+      type="button"
+      data-testid="reset-audiobook-preferences-btn"
+      (click)="resetAudiobookPreferences()"
+      class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-strong bg-surface-elevated px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+    >
+      <svg [lucideIcon]="RotateCcw" size="14" stroke-width="2" aria-hidden="true"></svg>
+      <span>{{ i18n.t().settings.catalogReading.audiobookResetDefaultsAction }}</span>
+    </button>
+  </div>
+
+  <div class="divide-y divide-subtle">
+    <!-- Playback Speed & Auto-Rewind Sliders -->
+    <div
+      class="grid grid-cols-1 gap-[var(--space-group-gap)] pb-[var(--space-row-py)] sm:grid-cols-2"
+    >
+      <div class="flex flex-col gap-[var(--space-field-gap)]">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <label for="settings-audiobook-default-speed" class="font-semibold text-ink">
+            {{ i18n.t().settings.catalogReading.audiobookDefaultSpeedLabel }}
+          </label>
+          <span
+            data-testid="audiobook-default-speed-value"
+            class="font-mono text-ink-secondary tabular-nums"
+          >
+            {{ formattedSpeed() }}
+          </span>
+        </div>
+        <input
+          id="settings-audiobook-default-speed"
+          name="audiobookDefaultSpeed"
+          data-testid="audiobook-default-speed-range"
+          type="range"
+          [min]="minSpeed"
+          [max]="maxSpeed"
+          step="0.05"
+          class="h-11 w-full accent-accent"
+          [value]="appPreferences.audiobookDefaultSpeed()"
+          (input)="onDefaultSpeedInput($event)"
+        />
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.catalogReading.audiobookDefaultSpeedHint }}
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-[var(--space-field-gap)]">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <label for="settings-audiobook-auto-rewind" class="font-semibold text-ink">
+            {{ i18n.t().settings.catalogReading.audiobookAutoRewindLabel }}
+          </label>
+          <span
+            data-testid="audiobook-auto-rewind-value"
+            class="font-mono text-ink-secondary tabular-nums"
+          >
+            {{ appPreferences.audiobookAutoRewindSeconds() }} s
+          </span>
+        </div>
+        <input
+          id="settings-audiobook-auto-rewind"
+          name="audiobookAutoRewindSeconds"
+          data-testid="audiobook-auto-rewind-range"
+          type="range"
+          [min]="minAutoRewind"
+          [max]="maxAutoRewind"
+          step="1"
+          class="h-11 w-full accent-accent"
+          [value]="appPreferences.audiobookAutoRewindSeconds()"
+          (input)="onAutoRewindInput($event)"
+        />
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.catalogReading.audiobookAutoRewindDescription }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Skip Intervals -->
+    <div
+      class="grid grid-cols-1 gap-[var(--space-group-gap)] py-[var(--space-row-py)] sm:grid-cols-2"
+    >
+      <div class="flex flex-col gap-[var(--space-field-gap)]">
+        <span id="settings-audiobook-skip-backward-label" class="field-label mb-0 block">
+          {{ i18n.t().settings.catalogReading.audiobookSkipBackwardLabel }}
+        </span>
+        <app-ui-select
+          id="settings-audiobook-skip-backward"
+          name="audiobookSkipBackwardSeconds"
+          testId="audiobook-skip-backward-select"
+          class="block w-full"
+          [ariaLabelledBy]="'settings-audiobook-skip-backward-label'"
+          [options]="skipIntervalOptions()"
+          [value]="skipBackwardValue()"
+          (valueChange)="onSkipBackwardChange($event)"
+        />
+      </div>
+
+      <div class="flex flex-col gap-[var(--space-field-gap)]">
+        <span id="settings-audiobook-skip-forward-label" class="field-label mb-0 block">
+          {{ i18n.t().settings.catalogReading.audiobookSkipForwardLabel }}
+        </span>
+        <app-ui-select
+          id="settings-audiobook-skip-forward"
+          name="audiobookSkipForwardSeconds"
+          testId="audiobook-skip-forward-select"
+          class="block w-full"
+          [ariaLabelledBy]="'settings-audiobook-skip-forward-label'"
+          [options]="skipIntervalOptions()"
+          [value]="skipForwardValue()"
+          (valueChange)="onSkipForwardChange($event)"
+        />
+      </div>
+    </div>
+
+    <!-- Auto Log Listening Sessions Toggle -->
+    <div class="flex items-center justify-between gap-4 py-4">
+      <div class="min-w-0 space-y-0.5">
+        <span id="settings-audiobook-auto-log-label" class="block text-sm font-semibold text-ink">
+          {{ i18n.t().settings.catalogReading.audiobookAutoLogSessionsLabel }}
+        </span>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.catalogReading.audiobookAutoLogSessionsDescription }}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        data-testid="toggle-audiobook-auto-log-sessions"
+        aria-labelledby="settings-audiobook-auto-log-label"
+        [attr.aria-checked]="appPreferences.audiobookAutoLogSessions()"
+        (click)="toggleAutoLogSessions()"
+        [class]="
+          appPreferences.audiobookAutoLogSessions()
+            ? 'border-accent bg-accent'
+            : 'border-strong bg-surface-subtle'
+        "
+        class="relative inline-flex h-7 w-12 min-w-[48px] shrink-0 cursor-pointer items-center rounded-full border p-0.5 transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+      >
+        <span class="sr-only">
+          {{ i18n.t().settings.catalogReading.audiobookAutoLogSessionsLabel }}
+        </span>
+        <span
+          [class]="
+            appPreferences.audiobookAutoLogSessions()
+              ? 'translate-x-5 bg-white'
+              : 'translate-x-0 bg-ink-muted'
+          "
+          class="pointer-events-none inline-block h-5 w-5 rounded-full shadow-xs transition-transform motion-reduce:transition-none"
+        ></span>
+      </button>
+    </div>
+
+    <!-- Sync Progress with eBook Toggle -->
+    <div class="flex items-center justify-between gap-4 pt-4">
+      <div class="min-w-0 space-y-0.5">
+        <span id="settings-audiobook-sync-ebook-label" class="block text-sm font-semibold text-ink">
+          {{ i18n.t().settings.catalogReading.audiobookSyncWithEbookLabel }}
+        </span>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.catalogReading.audiobookSyncWithEbookDescription }}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        data-testid="toggle-audiobook-sync-with-ebook"
+        aria-labelledby="settings-audiobook-sync-ebook-label"
+        [attr.aria-checked]="appPreferences.audiobookSyncWithEbook()"
+        (click)="toggleSyncWithEbook()"
+        [class]="
+          appPreferences.audiobookSyncWithEbook()
+            ? 'border-accent bg-accent'
+            : 'border-strong bg-surface-subtle'
+        "
+        class="relative inline-flex h-7 w-12 min-w-[48px] shrink-0 cursor-pointer items-center rounded-full border p-0.5 transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+      >
+        <span class="sr-only">
+          {{ i18n.t().settings.catalogReading.audiobookSyncWithEbookLabel }}
+        </span>
+        <span
+          [class]="
+            appPreferences.audiobookSyncWithEbook()
+              ? 'translate-x-5 bg-white'
+              : 'translate-x-0 bg-ink-muted'
+          "
+          class="pointer-events-none inline-block h-5 w-5 rounded-full shadow-xs transition-transform motion-reduce:transition-none"
+        ></span>
+      </button>
+    </div>
+  </div>
+</section>

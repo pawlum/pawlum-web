@@ -13,7 +13,7 @@ async function seedSeriesLibrary(
   await page.evaluate(
     async ({ bookList, logList, metaList }) => {
       return new Promise<void>((resolve, reject) => {
-        const openReq = indexedDB.open('bookstackDB', 9);
+        const openReq = indexedDB.open('bookstackDB', 10);
         openReq.onupgradeneeded = (event) => {
           const db = (event.target as IDBOpenDBRequest).result;
           if (!db.objectStoreNames.contains('books')) {
@@ -132,7 +132,7 @@ test.describe('Sagas, Series & Collections (/series)', () => {
     await expect(page.getByText('2 volúmenes', { exact: true })).toBeVisible();
   });
 
-  test('Scenario 2: renders variable-scale Bento gallery on desktop and zero-overflow segmented switcher on 375px mobile', async ({
+  test('Scenario 2: renders uniform showcase gallery on desktop and dedicated mobile dock navigation on 375px mobile', async ({
     page,
   }) => {
     const books: Book[] = [
@@ -174,27 +174,28 @@ test.describe('Sagas, Series & Collections (/series)', () => {
 
     const cards = page.locator('app-saga-bento-card');
     await expect(cards).toHaveCount(3);
+    await expect(page.getByTestId('saga-showcase-stage')).toHaveCount(3);
 
-    const cardClasses = await cards.evaluateAll((els) => els.map((el) => el.className));
-    expect(cardClasses.filter((c) => c.includes('md:col-span-6')).length).toBe(1);
-    expect(cardClasses.filter((c) => c.includes('col-span-full')).length).toBe(2);
+    // Uniform showcase cards share identical column widths
+    const widths = await cards.evaluateAll((els) =>
+      els.map((el) => el.getBoundingClientRect().width)
+    );
+    expect(Math.abs(widths[0] - widths[1])).toBeLessThanOrEqual(2);
+    expect(Math.abs(widths[1] - widths[2])).toBeLessThanOrEqual(2);
 
-    // Switch to 375px mobile viewport and test segmented switcher + overflow safety
+    // Switch to 375px mobile viewport and test dedicated mobile dock /series link + overflow safety
     await page.setViewportSize({ width: 375, height: 812 });
     const hasHorizontalOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth
     );
     expect(hasHorizontalOverflow).toBe(false);
 
-    const mobileSwitcher = page.getByRole('navigation', { name: 'Menú principal' });
-    await expect(mobileSwitcher).toBeVisible();
-    await mobileSwitcher.getByRole('link', { name: 'Libros' }).click();
+    await expect(page.getByRole('navigation', { name: 'Menú principal' })).toHaveCount(0);
+    await page.locator('app-bottom-nav a[href="/books"]').click();
     await expect(page).toHaveURL(/\/books$/);
+    await expect(page.getByRole('navigation', { name: 'Menú principal' })).toHaveCount(0);
 
-    await page
-      .getByRole('navigation', { name: 'Menú principal' })
-      .getByRole('link', { name: 'Sagas' })
-      .click();
+    await page.getByTestId('mobile-dock-series-link').click();
     await expect(page).toHaveURL(/\/series$/);
   });
 
@@ -307,7 +308,9 @@ test.describe('Sagas, Series & Collections (/series)', () => {
     await expect(page.locator('#create-modal-title')).toBeHidden();
 
     // Ghost slot Vol. 2 should be resolved into owned book
-    await expect(modal.getByText('El pozo de la ascensión')).toBeVisible();
+    await expect(
+      modal.getByTestId('saga-volume-card').getByText('El pozo de la ascensión')
+    ).toBeVisible();
     await expect(modal.getByRole('button', { name: '+ Añadir Vol. 2' })).toHaveCount(0);
 
     // Link standalone book via Bulk Linker
@@ -476,7 +479,7 @@ test.describe('Sagas, Series & Collections (/series)', () => {
     await expect(page.getByRole('heading', { name: 'Crónicas de Dune' })).toBeVisible();
   });
 
-  test('Scenario 6: Series Advanced Filters modal opens as centered fixed overlay with mobile margins', async ({
+  test('Scenario 6: Series Advanced Filters modal opens as a fixed mobile bottom sheet', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
@@ -501,12 +504,15 @@ test.describe('Sagas, Series & Collections (/series)', () => {
     const position = await backdrop.evaluate((el) => getComputedStyle(el).position);
     expect(position).toBe('fixed');
 
-    const box = await panel.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.x).toBeGreaterThanOrEqual(11);
-    expect(box!.y).toBeGreaterThanOrEqual(11);
-    expect(375 - (box!.x + box!.width)).toBeGreaterThanOrEqual(11);
-    expect(812 - (box!.y + box!.height)).toBeGreaterThanOrEqual(11);
+    await expect(panel).toHaveClass(/sheet-bottom/);
+    await panel.evaluate(async (el) => {
+      await Promise.allSettled(el.getAnimations().map((animation) => animation.finished));
+    });
+    const settledBox = await panel.boundingBox();
+    expect(settledBox).not.toBeNull();
+    expect(Math.abs(settledBox!.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(settledBox!.width - 375)).toBeLessThanOrEqual(2);
+    expect(Math.abs(settledBox!.y + settledBox!.height - 812)).toBeLessThanOrEqual(2);
 
     const hasOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth
@@ -616,6 +622,59 @@ test.describe('Sagas, Series & Collections (/series)', () => {
 
     // Mobile 375px zero horizontal overflow inside SagaDetailModal
     await page.setViewportSize({ width: 375, height: 667 });
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(hasOverflow).toBe(false);
+  });
+
+  test('opens matching saga modal directly from book detail shortcut on desktop and mobile', async ({
+    page,
+  }) => {
+    await seedSeriesLibrary(page, [
+      makeSeedBook({
+        id: 'saga-jump-1',
+        title: 'Dune',
+        author: 'Frank Herbert',
+        status: 'reading',
+        totalPages: 500,
+        currentPage: 120,
+        series: { id: 'cronicas-de-dune', name: 'Crónicas de Dune', volumeNumber: 1 },
+      }),
+      makeSeedBook({
+        id: 'saga-jump-2',
+        title: 'El mesías de Dune',
+        author: 'Frank Herbert',
+        status: 'pending',
+        totalPages: 320,
+        series: { id: 'cronicas-de-dune', name: 'Crónicas de Dune', volumeNumber: 2 },
+      }),
+    ]);
+
+    // Desktop shortcut in details grid
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/books');
+    await page.getByText('Dune', { exact: true }).first().click();
+    const detailModal = page.locator('app-book-detail-modal .modal-panel');
+    await expect(detailModal).toBeVisible();
+
+    await detailModal.getByTestId('detail-series-link').click();
+    await expect(page).toHaveURL(/\/series\?saga=Cr%C3%B3nicas(%20|\+)de(%20|\+)Dune/);
+    const sagaModal = page.locator('app-saga-detail-modal [role="dialog"]');
+    await expect(sagaModal).toBeVisible();
+    await expect(sagaModal).toContainText('Crónicas de Dune');
+    await expect(detailModal).toBeHidden();
+
+    // Mobile shortcut pill in identity hero
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/books');
+    await page.getByText('Dune', { exact: true }).first().click();
+    await expect(detailModal).toBeVisible();
+
+    await detailModal.getByTestId('detail-series-link-mobile').click();
+    await expect(page).toHaveURL(/\/series\?saga=Cr%C3%B3nicas(%20|\+)de(%20|\+)Dune/);
+    await expect(sagaModal).toBeVisible();
+    await expect(sagaModal).toContainText('Crónicas de Dune');
     const hasOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth
     );

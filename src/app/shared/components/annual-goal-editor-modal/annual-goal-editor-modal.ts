@@ -15,6 +15,7 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { LucideDynamicIcon, LucideX } from '@core/icons/lucide-icons';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { UiStateService } from '@core/services/ui-state.service';
+import { createSheetCloseController } from '@core/utils/sheet-close.utils';
 
 export interface AnnualGoalValues {
   year?: number;
@@ -72,6 +73,8 @@ export class AnnualGoalEditorModalComponent implements OnDestroy {
   protected readonly i18n = inject(I18nService);
   private readonly uiState = inject(UiStateService);
   private readonly appPreferences = inject(AppPreferencesService);
+  private readonly closeController = createSheetCloseController();
+  protected readonly isClosing = this.closeController.isClosing;
 
   protected readonly CloseIcon = LucideX;
   protected readonly reducedMotion = this.appPreferences.reducedMotion;
@@ -133,11 +136,13 @@ export class AnnualGoalEditorModalComponent implements OnDestroy {
   }
 
   protected close(): void {
-    if (this.scrollLocked) {
-      this.uiState.releaseScrollLock();
-      this.scrollLocked = false;
-    }
-    this.cancelled.emit();
+    this.closeController.close(() => {
+      if (this.scrollLocked) {
+        this.uiState.releaseScrollLock();
+        this.scrollLocked = false;
+      }
+      this.cancelled.emit();
+    });
   }
 
   protected onBackdropClick(event: MouseEvent): void {

@@ -1,15 +1,10 @@
-import { formatShortMonth, getLocaleCollator } from '../../../core/utils/date-formatter';
-import { ReadingGoals, ReadingLog } from '@domain/books/models/book.model';
-import { normalizeBookRating } from '../../books/utils/book-form.utils';
+import { ReadingLog } from '@domain/books/models/book.model';
+import { formatShortMonth } from '../../../core/utils/date-formatter';
 import {
-  AnalyticsGoalProjection,
   AnalyticsHeatmapSummary,
-  AnalyticsHighlights,
   AnalyticsKpiDeltas,
   AnalyticsKpiSummary,
   AnalyticsTrendPoint,
-  WeekdayKey,
-  WeekdayPaceItem,
 } from '../models/analytics.model';
 import {
   buildHeatmapGrid,
@@ -18,15 +13,11 @@ import {
   formatLocalIsoDate,
 } from './analytics-metrics.utils';
 import {
-  BaseHybridData,
   buildYearMonthKeys,
   computeAverageBookRating,
-  extractIsoDate,
   filterBooksForWindow,
   HybridDataset,
-  inclusiveDaysBetween,
   isIsoDateInWindow,
-  MS_PER_DAY,
   PeriodWindow,
 } from './analytics-period.utils';
 
@@ -251,162 +242,6 @@ export function computeHeatmapSummary(
   return buildHeatmapGrid(formatLocalIsoDate(rollingStart), refIso, dailyMap, () => true);
 }
 
-export function computeGoalProjection(
-  goals: ReadingGoals,
-  refDate: Date,
-  dataset: BaseHybridData
-): AnalyticsGoalProjection {
-  const { allHybridEntries, allCompletedBooks } = dataset;
-  const goalYear = goals.year;
-  let currentBooks = 0;
-  for (const item of allCompletedBooks) {
-    if (item.year === goalYear) currentBooks += 1;
-  }
-  let currentPages = 0;
-  for (const entry of allHybridEntries) {
-    if (entry.year === goalYear) currentPages += entry.pages;
-  }
+export { computeGoalProjection } from './analytics-projection.utils';
 
-  const startOfYear = new Date(goalYear, 0, 1);
-  const daysInYear = inclusiveDaysBetween(startOfYear, new Date(goalYear, 11, 31));
-  const refYear = refDate.getFullYear();
-  const elapsedDays =
-    refYear > goalYear
-      ? daysInYear
-      : refYear < goalYear
-        ? 1
-        : inclusiveDaysBetween(startOfYear, refDate);
-
-  const expectedBooksAtDate = (goals.targetBooks * elapsedDays) / daysInYear;
-  const expectedPagesAtDate = (goals.targetPages * elapsedDays) / daysInYear;
-  const remainingDays = Math.max(1, daysInYear - elapsedDays);
-
-  return {
-    year: goalYear,
-    targetBooks: goals.targetBooks,
-    targetPages: goals.targetPages,
-    currentBooks,
-    currentPages,
-    elapsedYearPercent: Math.round((elapsedDays / daysInYear) * 100),
-    booksPercent:
-      goals.targetBooks > 0
-        ? Math.min(100, Math.round((currentBooks / goals.targetBooks) * 100))
-        : 0,
-    pagesPercent:
-      goals.targetPages > 0
-        ? Math.min(100, Math.round((currentPages / goals.targetPages) * 100))
-        : 0,
-    projectedBooks: elapsedDays > 0 ? Math.round((currentBooks / elapsedDays) * daysInYear) : 0,
-    projectedPages: elapsedDays > 0 ? Math.round((currentPages / elapsedDays) * daysInYear) : 0,
-    booksAheadOrBehind: Math.round((currentBooks - expectedBooksAtDate) * 10) / 10,
-    pagesAheadOrBehind: Math.round(currentPages - expectedPagesAtDate),
-    requiredPagesPerDay:
-      currentPages >= goals.targetPages
-        ? 0
-        : Math.ceil((goals.targetPages - currentPages) / remainingDays),
-    onTrackBooks: currentBooks >= expectedBooksAtDate,
-    onTrackPages: currentPages >= expectedPagesAtDate,
-  };
-}
-
-export function computeHighlights(dataset: HybridDataset): AnalyticsHighlights {
-  const { periodEntries, completedBooksInPeriod, periodBooks } = dataset;
-  const pagesByDate = new Map<string, number>();
-  for (const entry of periodEntries) {
-    if (entry.pages > 0)
-      pagesByDate.set(entry.date, (pagesByDate.get(entry.date) ?? 0) + entry.pages);
-  }
-
-  let bestDay: AnalyticsHighlights['bestDay'] = null;
-  for (const [date, pages] of pagesByDate.entries()) {
-    if (!bestDay || pages > bestDay.pages || (pages === bestDay.pages && date > bestDay.date)) {
-      bestDay = { date, pages };
-    }
-  }
-
-  const collator = getLocaleCollator();
-  let longestBookCompleted: AnalyticsHighlights['longestBookCompleted'] = null;
-  let durationDaysSum = 0;
-  let durationBooksCount = 0;
-
-  for (const { book } of completedBooksInPeriod) {
-    if (
-      book.totalPages > 0 &&
-      (!longestBookCompleted ||
-        book.totalPages > longestBookCompleted.pages ||
-        (book.totalPages === longestBookCompleted.pages &&
-          collator.compare(book.title, longestBookCompleted.title) < 0))
-    ) {
-      longestBookCompleted = { title: book.title, author: book.author, pages: book.totalPages };
-    }
-    const startIso = extractIsoDate(book.startDate);
-    const endIso = extractIsoDate(book.endDate);
-    if (startIso && endIso) {
-      const startMs = new Date(`${startIso}T00:00:00`).getTime();
-      const endMs = new Date(`${endIso}T00:00:00`).getTime();
-      if (!Number.isNaN(startMs) && !Number.isNaN(endMs) && endMs >= startMs) {
-        durationDaysSum += Math.max(1, Math.round((endMs - startMs) / MS_PER_DAY));
-        durationBooksCount += 1;
-      }
-    }
-  }
-
-  let topRatedBook: AnalyticsHighlights['topRatedBook'] = null;
-  let topRatedPageCount = -1;
-  for (const book of periodBooks) {
-    const rating = normalizeBookRating(book.rating);
-    if (rating === undefined || rating <= 0) continue;
-    if (
-      !topRatedBook ||
-      rating > topRatedBook.rating ||
-      (rating === topRatedBook.rating &&
-        (book.totalPages > topRatedPageCount ||
-          (book.totalPages === topRatedPageCount &&
-            collator.compare(book.title, topRatedBook.title) < 0)))
-    ) {
-      topRatedBook = { title: book.title, author: book.author, rating };
-      topRatedPageCount = book.totalPages;
-    }
-  }
-
-  return {
-    bestDay,
-    longestBookCompleted,
-    averageDaysToFinishBook:
-      durationBooksCount > 0 ? Math.round((durationDaysSum / durationBooksCount) * 10) / 10 : null,
-    topRatedBook,
-  };
-}
-
-const WEEKDAY_KEYS: readonly WeekdayKey[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
-
-export function computeWeekdayPace(dataset: HybridDataset): WeekdayPaceItem[] {
-  const { periodEntries } = dataset;
-  const totals = WEEKDAY_KEYS.map(() => ({ pages: 0, sessionsCount: 0 }));
-
-  for (const entry of periodEntries) {
-    if (entry.pages <= 0) continue;
-    const date = new Date(`${entry.date}T00:00:00`);
-    if (Number.isNaN(date.getTime())) continue;
-    const jsDay = date.getDay();
-    const index = jsDay === 0 ? 6 : jsDay - 1;
-    totals[index].pages += entry.pages;
-    if (entry.countsAsSession) totals[index].sessionsCount += 1;
-  }
-
-  const maxPages = Math.max(...totals.map((item) => item.pages), 0);
-  let peakAssigned = false;
-
-  return WEEKDAY_KEYS.map((dayKey, index) => {
-    const { pages, sessionsCount } = totals[index];
-    const isPeakDay = maxPages > 0 && pages === maxPages && !peakAssigned;
-    if (isPeakDay) peakAssigned = true;
-    return {
-      dayKey,
-      pages,
-      sessionsCount,
-      percentageOfPeak: maxPages > 0 ? Math.round((pages / maxPages) * 100) : 0,
-      isPeakDay,
-    };
-  });
-}
+export { computeHighlights, computeWeekdayPace } from './analytics-highlights.utils';

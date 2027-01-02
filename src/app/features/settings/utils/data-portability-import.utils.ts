@@ -111,6 +111,8 @@ export function buildImportExecutionResult(
     goalsRestored: boolean;
     preferencesRestored: boolean;
     ebooksImported: number;
+    audiobookMetadataImported?: number;
+    audiobooksImported?: number;
   }
 ): ImportExecutionResult {
   const coverageStats = computePostImportCoverageStats(currentBooks);
@@ -121,14 +123,17 @@ export function buildImportExecutionResult(
     logsImported: preview.validReadingLogs.length,
     annotationsImported: (preview.validAnnotations ?? []).length,
     seriesMetadataImported: preview.validSeriesMetadata.length,
+    audiobookMetadataImported: meta.audiobookMetadataImported ?? 0,
     skippedRecords:
       preview.invalidBooksCount +
       preview.invalidLogsCount +
       (preview.invalidAnnotationsCount ?? 0) +
-      preview.invalidSeriesMetadataCount,
+      preview.invalidSeriesMetadataCount +
+      (preview.invalidAudiobookMetadataCount ?? 0),
     goalsRestored: meta.goalsRestored,
     preferencesRestored: meta.preferencesRestored,
     ...coverageStats,
     ebooksImported: meta.ebooksImported,
+    audiobooksImported: meta.audiobooksImported ?? 0,
   };
 }

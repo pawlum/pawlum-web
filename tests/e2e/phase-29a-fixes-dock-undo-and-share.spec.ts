@@ -69,7 +69,7 @@ async function seedLibrary(
   await page.evaluate(
     async ({ bookList, logList, annotationList }) => {
       await new Promise<void>((resolve, reject) => {
-        const openReq = indexedDB.open('bookstackDB', 9);
+        const openReq = indexedDB.open('bookstackDB', 10);
         openReq.onupgradeneeded = (event) => {
           const db = (event.target as IDBOpenDBRequest).result;
           for (const storeName of ['books', 'readingLogs', 'seriesMetadata']) {
@@ -183,6 +183,7 @@ const PHASE_29A_LOGS: ReadingLog[] = [
     date: '2026-03-01',
     pagesRead: 40,
     durationMinutes: 60,
+    createdAt: '2026-03-01T10:00:00.000Z',
   },
 ];
 
@@ -220,9 +221,9 @@ test.describe('Phase 29A: Storage Inspector, Dock Undo/Redo & Symmetric Share Mo
       await page.setViewportSize({ width, height: 800 });
       await expect(bookLink).toBeVisible();
       await assertNoHorizontalOverflow(page);
-      const box = await bookLink.boundingBox();
-      expect(box).not.toBeNull();
-      expect(box!.width).toBeGreaterThan(100);
+      await expect
+        .poll(async () => (await bookLink.boundingBox())?.width ?? 0)
+        .toBeGreaterThan(100);
     }
 
     // Navigate via deep-link to /books?bookId=<id>
@@ -254,6 +255,18 @@ test.describe('Phase 29A: Storage Inspector, Dock Undo/Redo & Symmetric Share Mo
     await expect(redoBtn).toBeVisible();
     await assertNoHorizontalOverflow(page);
 
+    // At 375px (<= 409px), Undo/Redo stack cleanly above the bottom dock
+    const undoBox375 = await undoBtn.boundingBox();
+    const dockBox375 = await dockShell.boundingBox();
+    const redoBox375 = await redoBtn.boundingBox();
+    expect(undoBox375).not.toBeNull();
+    expect(dockBox375).not.toBeNull();
+    expect(redoBox375).not.toBeNull();
+    expect(undoBox375!.y + undoBox375!.height).toBeLessThanOrEqual(dockBox375!.y + 1);
+    expect(redoBox375!.y + redoBox375!.height).toBeLessThanOrEqual(dockBox375!.y + 1);
+
+    // At 412px (>= 410px), Undo/Redo flank the dock horizontally
+    await page.setViewportSize({ width: 412, height: 812 });
     const undoBox = await undoBtn.boundingBox();
     const dockBox = await dockShell.boundingBox();
     const redoBox = await redoBtn.boundingBox();

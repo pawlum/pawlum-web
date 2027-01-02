@@ -25,6 +25,7 @@ import { AppPreferencesService } from '../../../../../core/services/app-preferen
 import { CoverBlobService } from '../../../../../core/services/cover-blob.service';
 import { CoverColorService } from '../../../../../core/services/cover-color.service';
 import { UiStateService } from '../../../../../core/services/ui-state.service';
+import { createSheetCloseController } from '../../../../../core/utils/sheet-close.utils';
 import { Book } from '@domain/books/models/book.model';
 import { ReadingAnnotation } from '@domain/books/models/reading-annotation.model';
 import {
@@ -77,6 +78,8 @@ export class QuoteCardPreviewModalComponent implements OnDestroy {
   private readonly appPreferences = inject(AppPreferencesService);
   private readonly coverColorService = inject(CoverColorService);
   private readonly coverBlobService = inject(CoverBlobService);
+  private readonly closeController = createSheetCloseController();
+  protected readonly isClosing = this.closeController.isClosing;
   protected readonly i18n = inject(I18nService);
 
   readonly annotation = input.required<ReadingAnnotation>();
@@ -317,6 +320,8 @@ export class QuoteCardPreviewModalComponent implements OnDestroy {
   }
 
   protected close(): void {
-    this.closed.emit();
+    this.closeController.close(() => {
+      this.closed.emit();
+    });
   }
 }

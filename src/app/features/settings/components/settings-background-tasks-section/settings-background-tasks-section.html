@@ -1,0 +1,111 @@
+<section
+  class="space-y-4 rounded-2xl border border-subtle bg-surface p-5 shadow-sm"
+  aria-labelledby="settings-background-tasks-heading"
+>
+  <div class="flex items-start gap-3">
+    <div
+      class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-subtle bg-surface-subtle text-ink-secondary"
+      aria-hidden="true"
+    >
+      <svg [lucideIcon]="BellIcon" size="18" stroke-width="2"></svg>
+    </div>
+    <div class="min-w-0">
+      <h2
+        id="settings-background-tasks-heading"
+        class="font-editorial text-base font-bold text-ink"
+      >
+        {{ i18n.t().settings.backgroundTasks.sectionTitle }}
+      </h2>
+      <p class="mt-1 text-sm text-ink-secondary">
+        {{ i18n.t().settings.backgroundTasks.sectionDescription }}
+      </p>
+    </div>
+  </div>
+
+  <div class="divide-y divide-subtle border-t border-subtle">
+    <div
+      data-testid="pref-row-bg-auto-dismiss"
+      class="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+    >
+      <div class="min-w-0 space-y-0.5">
+        <span id="settings-bg-auto-dismiss-label" class="block text-sm font-semibold text-ink">
+          {{ i18n.t().settings.backgroundTasks.autoDismissLabel }}
+        </span>
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().settings.backgroundTasks.autoDismissDescription }}
+        </p>
+      </div>
+      <div class="w-full sm:w-60 sm:shrink-0 lg:w-72">
+        <app-ui-select
+          id="settings-bg-task-auto-dismiss"
+          name="backgroundTaskAutoDismiss"
+          testId="bg-task-auto-dismiss-select"
+          class="block w-full"
+          [ariaLabelledBy]="'settings-bg-auto-dismiss-label'"
+          [options]="autoDismissOptions()"
+          [value]="appPreferences.backgroundTaskAutoDismiss()"
+          (valueChange)="onAutoDismissChange($event)"
+        />
+      </div>
+    </div>
+
+    <div data-testid="pref-row-bg-system-notifications" class="flex flex-col gap-2 py-4">
+      <div class="flex items-center justify-between gap-4">
+        <div class="min-w-0 space-y-0.5">
+          <span
+            id="settings-bg-system-notifications-label"
+            class="block text-sm font-semibold text-ink"
+          >
+            {{ i18n.t().settings.backgroundTasks.systemNotificationsLabel }}
+          </span>
+          <p class="text-xs text-ink-secondary">
+            {{ i18n.t().settings.backgroundTasks.systemNotificationsDescription }}
+          </p>
+        </div>
+        <button
+          type="button"
+          id="settings-bg-system-notifications"
+          role="switch"
+          data-testid="toggle-background-system-notifications"
+          aria-labelledby="settings-bg-system-notifications-label"
+          [attr.aria-checked]="appPreferences.backgroundSystemNotifications()"
+          [disabled]="isRequestingPermission()"
+          (click)="toggleSystemNotifications()"
+          class="inline-flex min-h-11 min-w-12 shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-wait disabled:opacity-60"
+        >
+          <span class="sr-only">
+            {{ i18n.t().settings.backgroundTasks.systemNotificationsLabel }}
+          </span>
+          <span
+            aria-hidden="true"
+            [class]="
+              appPreferences.backgroundSystemNotifications()
+                ? 'border-accent bg-accent'
+                : 'border-strong bg-surface-subtle'
+            "
+            class="relative inline-flex h-7 w-12 items-center rounded-full border p-0.5 transition-colors motion-reduce:transition-none"
+          >
+            <span
+              [class]="
+                appPreferences.backgroundSystemNotifications()
+                  ? 'translate-x-5 bg-white'
+                  : 'translate-x-0 bg-ink-muted'
+              "
+              class="pointer-events-none inline-block h-5 w-5 rounded-full shadow-xs transition-transform motion-reduce:transition-none"
+            ></span>
+          </span>
+        </button>
+      </div>
+
+      @if (helperHint(); as hint) {
+        <p
+          data-testid="bg-system-notifications-hint"
+          role="status"
+          class="rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200"
+        >
+          {{ hint }}
+        </p>
+      }
+    </div>
+  </div>
+</section>

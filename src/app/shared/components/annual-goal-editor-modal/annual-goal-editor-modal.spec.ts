@@ -77,15 +77,22 @@ describe('AnnualGoalEditorModalComponent', () => {
   });
 
   it('emits cancelled on Cancel click and Escape key', () => {
-    const cancelSpy = vi.fn();
-    component.cancelled.subscribe(cancelSpy);
+    vi.useFakeTimers();
+    try {
+      const cancelSpy = vi.fn();
+      component.cancelled.subscribe(cancelSpy);
 
-    const root = fixture.nativeElement as HTMLElement;
-    const cancelButton = root.querySelectorAll('[role="dialog"] button')[1] as HTMLButtonElement;
-    cancelButton.click();
-    expect(cancelSpy).toHaveBeenCalledTimes(1);
+      const root = fixture.nativeElement as HTMLElement;
+      const cancelButton = root.querySelectorAll('[role="dialog"] button')[1] as HTMLButtonElement;
+      cancelButton.click();
+      vi.advanceTimersByTime(180);
+      expect(cancelSpy).toHaveBeenCalledTimes(1);
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(cancelSpy).toHaveBeenCalledTimes(2);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      vi.advanceTimersByTime(180);
+      expect(cancelSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

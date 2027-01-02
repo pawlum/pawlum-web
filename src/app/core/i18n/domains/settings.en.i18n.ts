@@ -1,3 +1,4 @@
+import { EN_SETTINGS_SHORTCUTS } from './settings/settings-shortcuts.en.i18n';
 import type { SettingsI18n } from './settings.i18n';
 import { EN_SETTINGS_SHELL } from './settings/settings-shell.en.i18n';
 import { EN_SETTINGS_CATALOG } from './settings/settings-catalog.en.i18n';
@@ -10,6 +11,7 @@ import { EN_SETTINGS_SYSTEM } from './settings/settings-system.en.i18n';
 
 export const EN_SETTINGS: SettingsI18n = {
   settings: {
+    shortcutsCopy: EN_SETTINGS_SHORTCUTS,
     ...EN_SETTINGS_SHELL,
     ...EN_SETTINGS_CATALOG,
     ...EN_SETTINGS_STORAGE,

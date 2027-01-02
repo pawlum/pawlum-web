@@ -365,4 +365,51 @@ describe('SettingsPreferencesSectionComponent', () => {
     expect(appPreferences.showTopHeader()).toBe(false);
     expect(headerSwitch.getAttribute('aria-checked')).toBe('false');
   });
+
+  it('should switch modalDrawerSide between auto, right, and left and match search entries', () => {
+    const fixture = TestBed.createComponent(SettingsPreferencesSectionComponent);
+    const appPreferences = TestBed.inject(AppPreferencesService);
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const autoBtn = host.querySelector(
+      '[data-testid="settings-drawer-side-auto"]'
+    ) as HTMLButtonElement;
+    const rightBtn = host.querySelector(
+      '[data-testid="settings-drawer-side-right"]'
+    ) as HTMLButtonElement;
+    const leftBtn = host.querySelector(
+      '[data-testid="settings-drawer-side-left"]'
+    ) as HTMLButtonElement;
+
+    expect(autoBtn).not.toBeNull();
+    expect(rightBtn).not.toBeNull();
+    expect(leftBtn).not.toBeNull();
+    expect(autoBtn.classList.contains('min-h-[44px]')).toBe(true);
+    expect(rightBtn.classList.contains('min-h-[44px]')).toBe(true);
+    expect(leftBtn.classList.contains('min-h-[44px]')).toBe(true);
+
+    expect(autoBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(rightBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(leftBtn.getAttribute('aria-pressed')).toBe('false');
+
+    leftBtn.click();
+    fixture.detectChanges();
+    expect(appPreferences.modalDrawerSide()).toBe('left');
+    expect(leftBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(autoBtn.getAttribute('aria-pressed')).toBe('false');
+
+    rightBtn.click();
+    fixture.detectChanges();
+    expect(appPreferences.modalDrawerSide()).toBe('right');
+    expect(rightBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(leftBtn.getAttribute('aria-pressed')).toBe('false');
+
+    for (const query of ['drawer', 'panel lateral', 'modales', 'lado', 'sheet']) {
+      const settingIds = filterSettingsSearchEntries(SETTINGS_SEARCH_ENTRIES, query).map(
+        (entry) => entry.settingId
+      );
+      expect(settingIds).toContain('pref-modal-drawer-side');
+    }
+  });
 });

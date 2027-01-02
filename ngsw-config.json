@@ -13,7 +13,10 @@
           "/index.html",
           "/manifest.webmanifest",
           "/*.css",
-          "/*.js"
+          "/*.js",
+          "/media/*.woff2",
+          "/assets/pdfjs/pdf.worker.min.mjs",
+          "/assets/pdfjs/standard_fonts/*.(pfb|ttf)"
         ]
       }
     },
@@ -24,7 +27,6 @@
       "resources": {
         "files": [
           "/assets/**",
-          "/fonts/**",
           "/icons/**",
           "/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)"
         ]

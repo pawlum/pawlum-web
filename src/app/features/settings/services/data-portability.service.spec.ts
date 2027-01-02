@@ -2,10 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { I18nService } from '../../../core/i18n/i18n.service';
-import { EN_TRANSLATIONS } from '../../../core/i18n/en';
-import { ES_TRANSLATIONS } from '../../../core/i18n/es';
+import { EN_TRANSLATIONS } from '../../../core/i18n/i18n-test-dictionaries';
+import { ES_TRANSLATIONS } from '../../../core/i18n/i18n-test-dictionaries';
 import { SupportedLocale, TranslationDictionary } from '../../../core/i18n/i18n.types';
 import { DEFAULT_APP_PREFERENCES } from '../../../core/models/app-preferences.model';
+import { BackgroundTaskService } from '../../../core/services/background-task.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { StorageAdapterService } from '../../../core/services/storage-adapter.service';
 import { ThemeService } from '../../../core/services/theme.service';
@@ -102,6 +103,7 @@ describe('DataPortabilityService', () => {
     replaceAllMetadata: ReturnType<typeof vi.fn>;
     clearAllMetadata: ReturnType<typeof vi.fn>;
     setSortOption: ReturnType<typeof vi.fn>;
+    setViewMode: ReturnType<typeof vi.fn>;
   };
   let storageAdapterMock: {
     isUsingIndexedDb: ReturnType<typeof vi.fn>;
@@ -113,6 +115,7 @@ describe('DataPortabilityService', () => {
     replaceStore: ReturnType<typeof vi.fn>;
     clearStore: ReturnType<typeof vi.fn>;
     clearSagaSort: ReturnType<typeof vi.fn>;
+    clearSagaViewMode: ReturnType<typeof vi.fn>;
     clearSettingsHandles: ReturnType<typeof vi.fn>;
     getSuppressedConfirms: ReturnType<typeof vi.fn>;
     setConfirmSuppressed: ReturnType<typeof vi.fn>;
@@ -212,6 +215,7 @@ describe('DataPortabilityService', () => {
         seriesMetadataSignal.set([]);
       }),
       setSortOption: vi.fn(),
+      setViewMode: vi.fn(),
     };
     let suppressedConfirmsState: string[] = [];
     storageAdapterMock = {
@@ -231,6 +235,7 @@ describe('DataPortabilityService', () => {
       replaceStore: vi.fn(async () => true),
       clearStore: vi.fn(async () => undefined),
       clearSagaSort: vi.fn(),
+      clearSagaViewMode: vi.fn(),
       clearSettingsHandles: vi.fn(async () => undefined),
       getSuppressedConfirms: vi.fn(() => [...suppressedConfirmsState]),
       setConfirmSuppressed: vi.fn((key: string, suppressed: boolean) => {
@@ -570,11 +575,23 @@ describe('DataPortabilityService', () => {
       localeSignal.set('en');
       viewModeSignal.set('compact');
       sortOptionSignal.set('title-asc');
+      const backgroundTasks = TestBed.inject(BackgroundTaskService);
+      const finishedTask = backgroundTasks.startTask({
+        category: 'import',
+        title: 'Finished task',
+      });
+      finishedTask.complete();
+      localStorage.setItem('pawlum_audiobook_player_state', '{}');
+      const sessionChanged = vi.fn();
+      window.addEventListener('pawlum:audiobook-session-change', sessionChanged, { once: true });
       localStorage.setItem('bookstack:reader-tap-hint-seen', '1');
       localStorage.setItem('pawlum_familiar_position', JSON.stringify({ x: 120, y: 240 }));
 
       await service.factoryResetAllData();
 
+      expect(backgroundTasks.tasks().some((task) => task.id === finishedTask.id)).toBe(false);
+      expect(localStorage.getItem('pawlum_audiobook_player_state')).toBeNull();
+      expect(sessionChanged).toHaveBeenCalledOnce();
       expect(booksSignal()).toEqual([]);
       expect(logsSignal()).toEqual([]);
       expect(goalsSignal()).toEqual({
@@ -925,12 +942,15 @@ describe('DataPortabilityService', () => {
       const originalRevokeObjectUrl = URL.revokeObjectURL;
       URL.createObjectURL = vi.fn().mockReturnValue('blob:mock');
       URL.revokeObjectURL = vi.fn();
+      const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
       try {
         expect(prefsService.lastBackupExportedAt()).toBeNull();
         await service.downloadJsonBackup();
+        expect(clickSpy).toHaveBeenCalledOnce();
         expect(prefsService.lastBackupExportedAt()).not.toBeNull();
       } finally {
+        clickSpy.mockRestore();
         URL.createObjectURL = originalCreateObjectUrl;
         URL.revokeObjectURL = originalRevokeObjectUrl;
       }
@@ -1444,6 +1464,41 @@ describe('DataPortabilityService', () => {
         lentDate: '2026-04-10',
         notes: 'Signed edition',
       });
+    });
+  });
+
+  describe('BackgroundTaskService lifecycle integration', () => {
+    it('tracks a single backup task for exportZipBundle, respects suppressBackgroundTask, and avoids duplicates for encrypted ZIP', async () => {
+      const backgroundTasks = TestBed.inject(BackgroundTaskService);
+      booksSignal.set([makeBook({ id: 'b-task-1', title: 'Dune', author: 'Frank Herbert' })]);
+
+      await service.exportZipBundle({}, { suppressBackgroundTask: true });
+      expect(backgroundTasks.tasks()).toHaveLength(0);
+
+      await service.exportZipBundle();
+      expect(backgroundTasks.tasks()).toHaveLength(1);
+      expect(backgroundTasks.tasks()[0].category).toBe('backup');
+      expect(backgroundTasks.tasks()[0].status).toBe('completed');
+
+      backgroundTasks.clearFinished();
+      await service.exportEncryptedZipBackup('secret-passphrase-123');
+      expect(backgroundTasks.tasks()).toHaveLength(1);
+      expect(backgroundTasks.tasks()[0].category).toBe('backup');
+      expect(backgroundTasks.tasks()[0].status).toBe('completed');
+    });
+
+    it('tracks an import task for executeImport with summary counts', async () => {
+      const backgroundTasks = TestBed.inject(BackgroundTaskService);
+      const preview = service.analyzeImportFile(
+        'books.json',
+        JSON.stringify([makeBook({ id: 'b-imp-1', title: 'Foundation', author: 'Isaac Asimov' })])
+      );
+
+      await service.executeImport(preview, 'merge');
+      expect(backgroundTasks.tasks()).toHaveLength(1);
+      expect(backgroundTasks.tasks()[0].category).toBe('import');
+      expect(backgroundTasks.tasks()[0].status).toBe('completed');
+      expect(backgroundTasks.tasks()[0].subtitle).toContain('1');
     });
   });
 });

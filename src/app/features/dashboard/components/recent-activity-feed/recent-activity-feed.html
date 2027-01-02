@@ -104,19 +104,41 @@
               }
             </div>
 
-            <!-- Right Badge: Pages & Time & Date -->
+            <!-- Right Badge: Pages / Audiobook Duration & % & Date -->
             <div class="flex shrink-0 flex-col items-end gap-1">
-              <div class="flex items-center gap-1.5 tabular-nums">
-                <span
-                  class="inline-flex items-center rounded-lg bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent-soft-text"
-                >
-                  +{{ item.log.pagesRead }} {{ i18n.t().dashboard.pagesReadBadge }}
-                </span>
-                @if (item.log.timeSpentMinutes) {
+              <div class="flex flex-wrap items-center justify-end gap-1.5 tabular-nums">
+                @if (item.isAudiobook) {
                   <span
-                    class="hidden rounded-lg bg-surface-subtle px-1.5 py-0.5 text-[10px] font-medium text-ink-secondary sm:inline"
+                    data-testid="recent-activity-audiobook-badge"
+                    [attr.aria-label]="i18n.t().dashboard.audiobookBadge"
+                    class="inline-flex items-center gap-1 rounded-lg bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent-soft-text"
                   >
-                    {{ item.log.timeSpentMinutes }} {{ i18n.t().dashboard.minutesBadge }}
+                    <svg [lucideIcon]="HeadphonesIcon" [size]="12" aria-hidden="true"></svg>
+                    <span
+                      >{{ item.log.timeSpentMinutes ?? 0 }}
+                      {{ i18n.t().dashboard.minutesBadge }}</span
+                    >
+                  </span>
+                } @else {
+                  <span
+                    class="inline-flex items-center rounded-lg bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent-soft-text"
+                  >
+                    +{{ item.log.pagesRead }} {{ i18n.t().dashboard.pagesReadBadge }}
+                  </span>
+                  @if (item.log.timeSpentMinutes) {
+                    <span
+                      class="hidden rounded-lg bg-surface-subtle px-1.5 py-0.5 text-[10px] font-medium text-ink-secondary sm:inline"
+                    >
+                      {{ item.log.timeSpentMinutes }} {{ i18n.t().dashboard.minutesBadge }}
+                    </span>
+                  }
+                }
+                @if (item.percentDeltaLabel; as deltaLabel) {
+                  <span
+                    data-testid="recent-activity-percent-badge"
+                    class="rounded-lg bg-surface-subtle px-1.5 py-0.5 text-[10px] font-semibold text-ink-secondary"
+                  >
+                    {{ deltaLabel }}
                   </span>
                 }
               </div>

@@ -64,7 +64,7 @@ Both files MUST maintain strict structural and visual parity (with `README.es.md
      - **Quality & Verification Commands** (full table including `verify:quiet`, `test:e2e`, `screenshots:readme`).
      - **Branching & Engineering Documentation** (`main` vs `develop`, links to `AGENTS.md`, `CONTEXT.md`, `docs/TASKS.md`, `docs/ROADMAP.md`, `docs/DESIGN_SYSTEM.md`).
 6. **Contributing, Community & License:**
-   - Welcoming 3-line section linking to [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`SECURITY.md`](SECURITY.md), [GitHub Issues](https://github.com/aitorgallegocr21/bookstack/issues/new/choose), [GitHub Discussions](https://github.com/aitorgallegocr21/bookstack/discussions), and [`LICENSE`](LICENSE).
+   - Welcoming 3-line section linking to [`CONTRIBUTING.md`](../../../../CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](../../../../CODE_OF_CONDUCT.md), [`SECURITY.md`](../../../../SECURITY.md), [GitHub Issues](https://github.com/aitorgallegocr21/bookstack/issues/new/choose), [GitHub Discussions](https://github.com/aitorgallegocr21/bookstack/discussions), and [`LICENSE`](../../../../LICENSE).
 
 ---
 

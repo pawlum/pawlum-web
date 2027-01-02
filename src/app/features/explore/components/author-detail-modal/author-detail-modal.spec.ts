@@ -147,15 +147,23 @@ describe('AuthorDetailModal', () => {
   });
 
   it('emits closed on Escape key and releases scroll lock on destroy', () => {
-    const closedSpy = vi.fn();
-    fixture.componentInstance.closed.subscribe(closedSpy);
+    vi.useFakeTimers();
+    try {
+      const closedSpy = vi.fn();
+      fixture.componentInstance.closed.subscribe(closedSpy);
 
-    const acquireSpy = vi.spyOn(uiState, 'releaseScrollLock');
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(closedSpy).toHaveBeenCalledTimes(1);
+      const acquireSpy = vi.spyOn(uiState, 'releaseScrollLock');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(closedSpy).not.toHaveBeenCalled();
 
-    fixture.destroy();
-    expect(acquireSpy).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).toHaveBeenCalledTimes(1);
+
+      fixture.destroy();
+      expect(acquireSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('separates preferred-language editions from original/other editions and auto-expands when preferred < 4', async () => {
@@ -281,7 +289,15 @@ describe('AuthorDetailModal', () => {
     expect(closedSpy).not.toHaveBeenCalled();
 
     // Second Escape closes the author modal
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(closedSpy).toHaveBeenCalledTimes(1);
+    vi.useFakeTimers();
+    try {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(closedSpy).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

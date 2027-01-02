@@ -115,7 +115,12 @@ describe('AnnualGoalCardComponent', () => {
 
     expect(root.querySelector('[role="dialog"]')).not.toBeNull();
 
+    vi.useFakeTimers();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(root.querySelector('.sheet-backdrop--closing')).not.toBeNull();
+
+    vi.advanceTimersByTime(180);
     fixture.detectChanges();
 
     expect(root.querySelector('[role="dialog"]')).toBeNull();

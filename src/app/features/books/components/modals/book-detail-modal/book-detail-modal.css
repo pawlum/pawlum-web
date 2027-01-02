@@ -1,27 +1,3 @@
 :host {
   display: block;
 }
-
-/* Custom internal scrollbar for reading sessions list */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
-}
-
-:host-context(html[data-reduced-motion='reduce']) .detail-progress-fill,
-:host-context(html[data-reduced-motion='reduce']) .detail-synopsis-text {
-  transition: none !important;
-}

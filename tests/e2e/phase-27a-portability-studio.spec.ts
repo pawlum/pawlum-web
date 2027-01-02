@@ -14,7 +14,7 @@ async function seedBooksAndOpenDataTab(page: Page, books: Book[] = []): Promise<
   await page.goto('/settings?tab=data');
   await page.evaluate(async (bookList) => {
     return new Promise<void>((resolve, reject) => {
-      const openReq = indexedDB.open('bookstackDB', 9);
+      const openReq = indexedDB.open('bookstackDB', 10);
       openReq.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
         for (const storeName of ['books', 'readingLogs', 'seriesMetadata']) {

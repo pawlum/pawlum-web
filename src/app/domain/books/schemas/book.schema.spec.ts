@@ -39,6 +39,11 @@ describe('book.schema', () => {
     vi.restoreAllMocks();
   });
 
+  it('rejects oversized purchase currencies', () => {
+    expect(BookSchema.safeParse({ ...validBook, purchaseCurrency: 'EURO' }).success).toBe(false);
+    expect(BookSchema.safeParse({ ...validBook, purchaseCurrency: 'EUR' }).success).toBe(true);
+  });
+
   it('should accept valid Book and ReadingLog payloads', () => {
     expect(BookSchema.safeParse(validBook).success).toBe(true);
     expect(ReadingLogSchema.safeParse(validLog).success).toBe(true);
@@ -89,6 +94,28 @@ describe('book.schema', () => {
   it('should reject invalid ReadingLog payloads', () => {
     expect(ReadingLogSchema.safeParse({ ...validLog, bookId: '' }).success).toBe(false);
     expect(ReadingLogSchema.safeParse({ ...validLog, pagesRead: -5 }).success).toBe(false);
+    expect(ReadingLogSchema.safeParse({ ...validLog, source: 'podcast' }).success).toBe(false);
+    expect(ReadingLogSchema.safeParse({ ...validLog, progressPercentDelta: -0.1 }).success).toBe(
+      false
+    );
+    expect(ReadingLogSchema.safeParse({ ...validLog, progressPercentDelta: 100.1 }).success).toBe(
+      false
+    );
+    expect(ReadingLogSchema.safeParse({ ...validLog, startFraction: 1.5 }).success).toBe(false);
+    expect(ReadingLogSchema.safeParse({ ...validLog, endFraction: -0.01 }).success).toBe(false);
+  });
+
+  it('should accept optional hybrid sync ReadingLog fields within bounds', () => {
+    expect(
+      ReadingLogSchema.safeParse({
+        ...validLog,
+        pagesRead: 0,
+        source: 'audiobook',
+        progressPercentDelta: 4.25,
+        startFraction: 0.1234,
+        endFraction: 0.1659,
+      }).success
+    ).toBe(true);
   });
 
   it('should filter out corrupted records safely in parseStoredBooks and parseStoredReadingLogs', () => {

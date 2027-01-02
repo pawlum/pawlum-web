@@ -69,16 +69,22 @@ describe('LegacyNotesMigrationModalComponent', () => {
   });
 
   it('acquires scroll lock on init, releases on destroy, and closes on Escape', () => {
-    expect(uiStateMock.acquireScrollLock).toHaveBeenCalledTimes(1);
+    vi.useFakeTimers();
+    try {
+      expect(uiStateMock.acquireScrollLock).toHaveBeenCalledTimes(1);
 
-    const closedSpy = vi.fn();
-    fixture.componentInstance.closed.subscribe(closedSpy);
+      const closedSpy = vi.fn();
+      fixture.componentInstance.closed.subscribe(closedSpy);
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(closedSpy).toHaveBeenCalledTimes(1);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).toHaveBeenCalledTimes(1);
 
-    fixture.destroy();
-    expect(uiStateMock.releaseScrollLock).toHaveBeenCalledTimes(1);
+      fixture.destroy();
+      expect(uiStateMock.releaseScrollLock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('renders candidate books with explicit id and name on every input', () => {
@@ -115,20 +121,27 @@ describe('LegacyNotesMigrationModalComponent', () => {
     fixture.componentInstance.migrated.subscribe(migratedSpy);
     fixture.componentInstance.closed.subscribe(closedSpy);
 
-    applyBtn.click();
-    await fixture.whenStable();
+    vi.useFakeTimers();
+    try {
+      applyBtn.click();
+      await Promise.resolve();
+      await Promise.resolve();
 
-    expect(booksServiceMock.updateMany).toHaveBeenCalledTimes(1);
-    const updatedBooks = booksServiceMock.updateMany.mock.calls[0][0] as Book[];
-    expect(updatedBooks).toHaveLength(1);
-    expect(updatedBooks[0]).toMatchObject({
-      id: 'b-1',
-      synopsis: 'Desert planet epic blurb.',
-      notes: 'Desert planet epic blurb.',
-    });
-    expect(uiStateMock.showToast).toHaveBeenCalledTimes(1);
-    expect(migratedSpy).toHaveBeenCalledWith(1);
-    expect(closedSpy).toHaveBeenCalledTimes(1);
+      expect(booksServiceMock.updateMany).toHaveBeenCalledTimes(1);
+      const updatedBooks = booksServiceMock.updateMany.mock.calls[0][0] as Book[];
+      expect(updatedBooks).toHaveLength(1);
+      expect(updatedBooks[0]).toMatchObject({
+        id: 'b-1',
+        synopsis: 'Desert planet epic blurb.',
+        notes: 'Desert planet epic blurb.',
+      });
+      expect(uiStateMock.showToast).toHaveBeenCalledTimes(1);
+      expect(migratedSpy).toHaveBeenCalledWith(1);
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('moves notes into synopsis and clears notes in move mode', async () => {

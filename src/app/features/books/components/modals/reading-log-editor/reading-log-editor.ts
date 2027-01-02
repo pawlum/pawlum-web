@@ -21,7 +21,10 @@ import {
   formatLocalizedDate,
   getCurrentLocalDateTime,
 } from '../../../../../core/utils/date-formatter';
+import { shouldAutofocusTextInput } from '@core/utils/device-input.utils';
 import { ReadingLog } from '@domain/books/models/book.model';
+import { BooksService } from '@domain/books/services/books.service';
+import { RatingReminderService } from '@domain/books/services/rating-reminder.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
 import {
   extractYearFromIsoPrefix,
@@ -45,6 +48,8 @@ export class ReadingLogEditorComponent implements AfterViewInit, OnDestroy {
   private readonly uiState = inject(UiStateService);
   protected readonly i18n = inject(I18nService);
   protected readonly appPreferences = inject(AppPreferencesService);
+  private readonly booksService = inject(BooksService);
+  private readonly ratingReminder = inject(RatingReminderService);
   private readonly readingLogService = inject(ReadingLogService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly destroyRef = inject(DestroyRef);
@@ -89,7 +94,9 @@ export class ReadingLogEditorComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    queueMicrotask(() => this.pagesReadInput()?.nativeElement.focus({ preventScroll: true }));
+    if (shouldAutofocusTextInput()) {
+      queueMicrotask(() => this.pagesReadInput()?.nativeElement.focus({ preventScroll: true }));
+    }
   }
 
   ngOnDestroy(): void {
@@ -140,12 +147,24 @@ export class ReadingLogEditorComponent implements AfterViewInit, OnDestroy {
     };
 
     try {
+      const bookBefore =
+        typeof this.booksService.books === 'function'
+          ? this.booksService.books().find((book) => book.id === normalized.bookId)
+          : undefined;
       if (!normalized.id) {
         normalized.id = crypto.randomUUID();
         normalized.createdAt = now;
         await this.readingLogService.add(normalized);
       } else {
         await this.readingLogService.update(normalized.id, normalized);
+      }
+
+      const bookAfter =
+        typeof this.booksService.books === 'function'
+          ? this.booksService.books().find((book) => book.id === normalized.bookId)
+          : undefined;
+      if (bookAfter) {
+        this.ratingReminder.notifyBookCompleted(bookAfter, bookBefore?.status);
       }
 
       this.saved.emit(normalized);

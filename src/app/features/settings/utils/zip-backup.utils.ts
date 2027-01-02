@@ -1,6 +1,7 @@
 export {
   buildStructuredEbookZipEntries,
   buildZipBackupArchive,
+  packZipAudiobooks,
   packZipCovers,
   packZipCoversAsync,
   packZipEbooks,
@@ -8,6 +9,7 @@ export {
 export {
   analyzeZipBackupArchive,
   attachZipCoverToBook,
+  extractZipAudiobooks,
   extractZipEbooks,
   findZipEntry,
   rehydrateZipCovers,
@@ -19,4 +21,4 @@ export {
   ZIP_INTEGRITY_MANIFEST_PATH,
   type ZipIntegrityManifest,
 } from './zip-backup-integrity.utils';
-export { restoreStagedZipEbooks } from './zip-backup-restore.utils';
+export { restoreStagedZipAudiobooks, restoreStagedZipEbooks } from './zip-backup-restore.utils';

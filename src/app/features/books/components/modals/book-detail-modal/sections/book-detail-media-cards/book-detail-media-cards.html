@@ -1,0 +1,163 @@
+@if (book(); as currentBook) {
+  <!-- Compact eBook Attachment Card -->
+  <section
+    data-testid="detail-ebook-section"
+    class="space-y-3 rounded-2xl border border-subtle bg-surface/85 p-3.5"
+  >
+    <h3 class="text-xs font-bold tracking-wider text-ink-secondary uppercase">
+      {{ i18n.t().ebookAttach.attachedSectionTitle }}
+    </h3>
+
+    @if (currentBook.ebook; as ebook) {
+      <div data-testid="detail-ebook-card" class="flex flex-col gap-3">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <span
+            data-testid="detail-ebook-format-badge"
+            class="shrink-0 rounded-md border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] font-extrabold text-accent-soft-text uppercase"
+          >
+            {{ ebook.format }}
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-xs font-bold text-ink" [title]="ebook.fileName">
+              {{ ebook.fileName }}
+            </p>
+            <p class="text-[11px] text-ink-muted tabular-nums">
+              {{ formatEbookSize(ebook.sizeBytes) }}
+            </p>
+          </div>
+        </div>
+
+        <div data-testid="detail-ebook-actions" class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            data-testid="detail-replace-ebook-btn"
+            [disabled]="isEbookBusy()"
+            (click)="replaceEbook.emit()"
+            class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-strong bg-surface px-3 py-1.5 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
+          >
+            {{ i18n.t().ebookAttach.replaceAction }}
+          </button>
+          <button
+            type="button"
+            data-testid="detail-remove-ebook-btn"
+            [disabled]="isEbookBusy()"
+            (click)="removeEbook.emit()"
+            class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/40"
+          >
+            {{ i18n.t().ebookAttach.removeAction }}
+          </button>
+          <button
+            type="button"
+            data-testid="detail-convert-ebook-btn"
+            [disabled]="isEbookBusy()"
+            (click)="convertEbook.emit()"
+            class="col-span-2 inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-accent/40 bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent-soft-text transition-colors hover:bg-accent/15 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
+          >
+            {{ i18n.t().ebookAttach.convertAction }}
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().ebookAttach.noFileAttached }}
+        </p>
+        <button
+          type="button"
+          data-testid="detail-attach-ebook-btn"
+          [disabled]="isEbookBusy()"
+          (click)="attachEbook.emit()"
+          class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-strong bg-surface px-4 py-2 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
+        >
+          {{ i18n.t().ebookAttach.attachAction }}
+        </button>
+      </div>
+    }
+  </section>
+
+  <!-- Compact Audiobook Attachment Card -->
+  <section
+    data-testid="detail-audiobook-section"
+    class="space-y-3 rounded-2xl border border-subtle bg-surface/85 p-3.5"
+  >
+    <h3
+      class="flex items-center gap-1.5 text-xs font-bold tracking-wider text-ink-secondary uppercase"
+    >
+      <svg [lucideIcon]="Headphones" [size]="14" class="text-accent" aria-hidden="true"></svg>
+      <span>{{ i18n.t().audiobookAttach.attachedSectionTitle }}</span>
+    </h3>
+
+    @if (currentBook.audiobook; as audiobook) {
+      <div data-testid="detail-audiobook-card" class="flex flex-col gap-3">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <span
+            data-testid="detail-audiobook-format-badge"
+            class="shrink-0 rounded-md border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] font-extrabold text-accent-soft-text uppercase"
+          >
+            {{ audiobook.format }}
+          </span>
+          <div class="min-w-0 flex-1">
+            @if (audiobook.narrator) {
+              <p class="truncate text-xs font-bold text-ink" [title]="audiobook.narrator">
+                {{ audiobook.narrator }}
+              </p>
+            }
+            <p class="truncate text-[11px] text-ink-muted tabular-nums">
+              {{ formatAudioDuration(audiobook.totalDurationSeconds) }} ·
+              {{ formatAudioSize(audiobook.totalSizeBytes) }} ·
+              {{ audiobook.trackCount }}
+              {{ i18n.t().audiobookAttach.tracksLabel.toLowerCase() }}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          data-testid="detail-listen-audiobook-cta"
+          (click)="listen.emit(currentBook.id)"
+          [attr.aria-label]="i18n.t().audiobookAttach.listenAction + ': ' + currentBook.title"
+          class="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+        >
+          <svg [lucideIcon]="Headphones" [size]="15" aria-hidden="true"></svg>
+          <span>{{ i18n.t().audiobookAttach.listenAction }}</span>
+        </button>
+
+        <div data-testid="detail-audiobook-actions" class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            data-testid="detail-replace-audiobook-btn"
+            [disabled]="isAudiobookBusy()"
+            (click)="replaceAudiobook.emit()"
+            class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-strong bg-surface px-3 py-1.5 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
+          >
+            {{ i18n.t().audiobookAttach.replaceAction }}
+          </button>
+          <button
+            type="button"
+            data-testid="detail-remove-audiobook-btn"
+            [disabled]="isAudiobookBusy()"
+            (click)="removeAudiobook.emit()"
+            class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/40"
+          >
+            {{ i18n.t().audiobookAttach.removeAction }}
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-xs text-ink-secondary">
+          {{ i18n.t().audiobookAttach.noFileAttached }}
+        </p>
+        <button
+          type="button"
+          data-testid="detail-attach-audiobook-btn"
+          [disabled]="isAudiobookBusy()"
+          (click)="attachAudiobook.emit()"
+          class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-strong bg-surface px-4 py-2 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
+        >
+          {{ i18n.t().audiobookAttach.attachAction }}
+        </button>
+      </div>
+    }
+  </section>
+}

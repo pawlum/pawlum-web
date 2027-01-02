@@ -1,4 +1,11 @@
 export interface ShellI18n {
+  crossFeature: {
+    readNowAction: string;
+    readNowAria: string;
+    openAuthorAria: string;
+    volumeShort: string;
+    publicationStatus: { ongoing: string; completed: string; hiatus: string };
+  };
   nav: {
     home: string;
     books: string;
@@ -73,6 +80,7 @@ export interface ShellI18n {
     settings: string;
     about: string;
     reader: string;
+    listen: string;
   };
   network: {
     browserOfflineTitle: string;
@@ -164,6 +172,13 @@ export interface ShellI18n {
 }
 
 export const ES_SHELL: ShellI18n = {
+  crossFeature: {
+    readNowAction: 'Leer ahora',
+    readNowAria: 'Abrir libro en el lector integrado',
+    openAuthorAria: 'Ver ficha de {author}',
+    volumeShort: 'Vol.',
+    publicationStatus: { ongoing: 'En publicación', completed: 'Finalizada', hiatus: 'En pausa' },
+  },
   nav: {
     home: 'Inicio',
     books: 'Libros',
@@ -238,6 +253,7 @@ export const ES_SHELL: ShellI18n = {
     settings: 'Ajustes',
     about: 'Acerca de',
     reader: 'Lector',
+    listen: 'Audiolibro',
   },
   network: {
     browserOfflineTitle: 'Sin conexión a internet',

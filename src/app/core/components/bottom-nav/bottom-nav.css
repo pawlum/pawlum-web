@@ -44,24 +44,8 @@ a:focus {
   outline: none;
 }
 
-/* Keep flanked dock within 360px-399px viewports with 0px horizontal overflow */
-@media (min-width: 360px) and (max-width: 399px) {
-  .dock-flanked [data-testid='mobile-dock-shell'] {
-    padding-inline: 0.25rem;
-  }
-
-  .dock-flanked [data-testid='mobile-dock-row'] {
-    gap: 0;
-  }
-
-  .dock-flanked [data-testid='mobile-dock-row'] > * {
-    min-width: 40px;
-    margin-inline: 0;
-  }
-}
-
-/* Ultra-narrow fallback (< 360px): move Undo/Redo cleanly above (bottom dock) or below (top dock) */
-@media (max-width: 359px) {
+/* Narrow viewport fallback (<= 409px): move Undo/Redo cleanly above (bottom dock) or below (top dock) */
+@media (max-width: 409px) {
   .dock-flanked .dock-flank-btn {
     position: absolute;
   }

@@ -23,6 +23,7 @@ import {
 } from '../../../../../core/icons/lucide-icons';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { UiStateService } from '../../../../../core/services/ui-state.service';
+import { createSheetCloseController } from '../../../../../core/utils/sheet-close.utils';
 import {
   canCopyImageToClipboard,
   canCopyTextToClipboard,
@@ -60,6 +61,8 @@ export class ReadingCardPreviewModalComponent {
   private readonly uiState = inject(UiStateService);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly closeController = createSheetCloseController();
+  protected readonly isClosing = this.closeController.isClosing;
   protected readonly i18n = inject(I18nService);
 
   readonly payload = input.required<ReadingCardPayload>();
@@ -230,11 +233,13 @@ export class ReadingCardPreviewModalComponent {
   }
 
   protected onEscape(): void {
-    this.closed.emit();
+    this.close();
   }
 
   protected close(): void {
-    this.closed.emit();
+    this.closeController.close(() => {
+      this.closed.emit();
+    });
   }
 
   private showFeedback(kind: Exclude<ReadingCardFeedbackKind, null>): void {

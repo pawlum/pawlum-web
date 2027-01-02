@@ -80,7 +80,7 @@ export const ES_ABOUT: AboutI18n = {
     manifestoPoints: {
       localDataTitle: 'Datos locales:',
       localDataText:
-        'Tu biblioteca, sesiones, sagas y archivos eBook locales (almacén ebookFiles) viven exclusivamente en tu dispositivo mediante IndexedDB y LocalStorage.',
+        'Tu biblioteca permanece en el dispositivo: books, readingLogs, readingAnnotations, ebookFiles, audiobookFiles y bookCovers se guardan localmente; settingsHandles conserva el acceso opcional a una carpeta para copias locales. Las notificaciones de tareas son opcionales.',
       privacyTitle: 'Privacidad total:',
       privacyText:
         'Cero telemetría, cuentas o rastreadores. Las consultas de metadatos son opcionales, bajo demanda y sin credenciales.',
@@ -108,14 +108,16 @@ export const ES_ABOUT: AboutI18n = {
       'Abrir selector de issues de GitHub en una nueva pestaña para reportar un fallo o sugerir una mejora',
     featuresTitle: 'Características',
     features: {
-      catalog: 'Catálogo editorial y gestión completa de sagas y series',
+      catalog: 'Catálogo editorial, Explorar y escaparate de sagas y series',
       sessions:
-        'Lector eBook integrado sin distracciones (EPUB, MOBI, AZW3, FB2, CBZ), marcadores y seguimiento de sesiones',
+        'Lector eBook sin DRM para EPUB, PDF (pdfjs-dist), MOBI, AZW3, KF8, AZW, FB2, CBZ, TXT, MD y HTML; audiolibros locales en /listen/:id con Media Session y sincronización de progreso híbrido',
       analytics: 'Estudio de Analíticas Bento y tarjetas editoriales de lectura',
-      organization: 'Búsqueda en 5 fuentes de metadatos y escáner de códigos de barras por cámara',
-      theme: 'Auditor de salud de datos y auto-enriquecimiento de portadas y fichas',
+      organization:
+        'Conversor de formatos local en Web Worker y centro de tareas en segundo plano sin bloqueo',
+      theme:
+        'Importación local de eReaders Kobo (SQLite mediante sql.js) y KOReader; auditoría de datos',
       persistence:
-        'Tinte adaptativo por portada, modo claro/oscuro y shell con Dock en 4 bordes en IndexedDB',
+        'Tres paquetes visuales (Feline, Editorial y Minimal), Reading Familiar y tinte adaptativo',
     },
     privacyTitle: 'Privacidad y Permisos del Dispositivo',
     privacyIntro:
@@ -123,10 +125,10 @@ export const ES_ABOUT: AboutI18n = {
     privacyItems: {
       localStorageTitle: 'Almacenamiento local (IndexedDB y LocalStorage):',
       localStorageText:
-        'Todos tus libros, archivos eBook binarios locales (ebookFiles), sesiones, metas y preferencias permanecen en tu dispositivo con ejecución local sin telemetría hasta que los exportes o borres desde Ajustes.',
+        'Los datos permanecen en tu dispositivo hasta que los exportes o borres. El permiso opcional de File System Access API permite guardar copias locales en una carpeta, sin subirlas; las notificaciones locales opcionales de tareas solo aparecen con la pestaña oculta.',
       externalLookupTitle: 'Consultas de metadatos externos (opcional):',
       externalLookupText:
-        'Solo se ejecutan al lanzar manualmente una búsqueda por ISBN/título o enriquecimiento. Envían únicamente tu consulta y las cabeceras HTTP estándar (dirección IP) a Open Library (Internet Archive), Google Books API, Apple Books (iTunes Search API), Wikidata (SPARQL / Wikimedia Commons), Internet Archive Advanced Search y Crossref API con credentials: "omit" y referrerPolicy: "no-referrer".',
+        'Solo se ejecutan al lanzar manualmente una búsqueda por ISBN/título o enriquecimiento. Envían únicamente tu consulta y las cabeceras HTTP estándar (dirección IP) a Open Library (Internet Archive), Google Books API, Apple Books (iTunes Search API), Wikidata (SPARQL / Wikimedia Commons), Internet Archive Advanced Search, Crossref API y es.wikipedia.org / en.wikipedia.org con credentials: "omit" y referrerPolicy: "no-referrer".',
       cameraAccessTitle: 'Acceso a la cámara (opcional):',
       cameraAccessText:
         'Se utiliza exclusivamente en tu navegador mediante BarcodeDetector nativo o zxing-wasm local para decodificar códigos de barras ISBN en local. Ningún fotograma de vídeo se almacena ni se transmite.',
@@ -139,7 +141,7 @@ export const ES_ABOUT: AboutI18n = {
       'El software se proporciona «tal cual» (as is), sin garantías de ningún tipo. Recuerda exportar copias de seguridad periódicas (JSON, CSV, .ZIP o copias cifradas .enc.json con PBKDF2 + AES-GCM-256) desde Ajustes.',
     attributionsHeading: 'APIs de terceros y stack de código abierto',
     attributionsText:
-      'Metadatos opcionales proporcionados por Open Library (Internet Archive), Google Books API, Apple Books (iTunes Search API), Wikidata (SPARQL / Wikimedia Commons), Internet Archive Advanced Search y Crossref API. Construido con Angular, Tailwind CSS v4, Zod, foliate-js y barcode-detector (zxing-wasm).',
+      'Metadatos opcionales proporcionados por Open Library (Internet Archive), Google Books API, Apple Books (iTunes Search API), Wikidata (SPARQL / Wikimedia Commons), Internet Archive Advanced Search y Crossref API. Construido con Angular, Tailwind CSS v4, Zod, foliate-js, barcode-detector (zxing-wasm), pdfjs-dist (Mozilla PDF.js) y sql.js (SQLite WASM).',
     trademarkDisclaimer:
       'Goodreads, The StoryGraph y Calibre son marcas registradas de sus respectivos propietarios. Pawlum es un proyecto independiente de código abierto sin afiliación ni respaldo oficial.',
     ossTitle: 'Código abierto y comunidad',

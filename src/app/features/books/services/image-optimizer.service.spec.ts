@@ -349,5 +349,30 @@ describe('ImageOptimizerService', () => {
       );
       expect(tooLargeByBlob).toBe('');
     });
+
+    it('distinguishes fetch_failed (CORS) from undersized placeholders in optimizeRemoteUrlDetailed', async () => {
+      globalThis.fetch = vi
+        .fn()
+        .mockRejectedValue(new TypeError('Failed to fetch')) as unknown as typeof fetch;
+      const corsResult = await service.optimizeRemoteUrlDetailed(
+        'https://is1-ssl.mzstatic.com/image/thumb/cover.jpg'
+      );
+      expect(corsResult).toEqual({ ok: false, reason: 'fetch_failed' });
+
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        blob: async () => new Blob(['tiny'], { type: 'image/png' }),
+      }) as unknown as typeof fetch;
+      vi.spyOn(service, 'optimize').mockResolvedValue('');
+
+      const undersizedResult = await service.optimizeRemoteUrlDetailed(
+        'https://covers.openlibrary.org/b/id/blank-L.jpg',
+        { minWidth: 80, minHeight: 120 }
+      );
+      expect(undersizedResult).toEqual({ ok: false, reason: 'undersized' });
+
+      const invalidUrlResult = await service.optimizeRemoteUrlDetailed('http://example.com/a.jpg');
+      expect(invalidUrlResult).toEqual({ ok: false, reason: 'invalid_url' });
+    });
   });
 });

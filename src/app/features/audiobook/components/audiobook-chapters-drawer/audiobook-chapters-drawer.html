@@ -1,0 +1,101 @@
+<div
+  class="fixed inset-0 z-40 bg-ink/30 backdrop-blur-[2px]"
+  aria-hidden="true"
+  (click)="close()"
+></div>
+<aside
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="audiobook-chapters-title"
+  data-testid="audiobook-chapters-drawer"
+  class="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col border-l border-subtle bg-surface shadow-2xl"
+  style="
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-right: env(safe-area-inset-right);
+  "
+>
+  <header class="flex shrink-0 items-center justify-between gap-3 border-b border-subtle px-4 py-3">
+    <div class="flex min-w-0 items-center gap-2">
+      <svg
+        [lucideIcon]="ListMusicIcon"
+        [size]="18"
+        class="shrink-0 text-accent"
+        aria-hidden="true"
+      ></svg>
+      <h2 id="audiobook-chapters-title" class="truncate font-editorial text-lg font-bold text-ink">
+        {{ copy.t().chapters.title }}
+      </h2>
+      <span
+        class="rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-ink-secondary tabular-nums"
+      >
+        {{ player.chapters().length }}
+      </span>
+    </div>
+    <button
+      type="button"
+      data-testid="chapters-drawer-close-btn"
+      (click)="close()"
+      [attr.aria-label]="copy.t().listen.closeDrawerAria"
+      class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+    >
+      <svg [lucideIcon]="CloseIcon" [size]="20" aria-hidden="true"></svg>
+    </button>
+  </header>
+
+  <div class="flex-1 overflow-y-auto px-3 py-3">
+    @if (player.chapters().length === 0) {
+      <p class="px-3 py-8 text-center text-sm text-ink-secondary">
+        {{ copy.t().chapters.empty }}
+      </p>
+    } @else {
+      <ul class="space-y-1">
+        @for (chapter of player.chapters(); track chapter.id; let idx = $index) {
+          <li>
+            <button
+              type="button"
+              [attr.data-testid]="'chapter-item-' + idx"
+              [attr.aria-current]="player.activeChapterIndex() === idx ? 'true' : null"
+              (click)="selectChapter(idx)"
+              class="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              [class]="
+                player.activeChapterIndex() === idx
+                  ? 'border border-accent/35 bg-accent-soft text-accent-soft-text'
+                  : 'border border-transparent text-ink hover:bg-surface-subtle'
+              "
+            >
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-semibold">{{ chapter.title }}</p>
+                <p
+                  class="mt-0.5 text-[11px] tabular-nums"
+                  [class]="
+                    player.activeChapterIndex() === idx
+                      ? 'text-accent-soft-text/80'
+                      : 'text-ink-muted'
+                  "
+                >
+                  {{ formatChapterStart(chapter.startSeconds) }}
+                  @if (player.activeChapterIndex() === idx) {
+                    · {{ copy.t().chapters.playingNow }}
+                  }
+                </p>
+              </div>
+              @if (formatChapterDuration(chapter, idx); as durationLabel) {
+                <span
+                  class="shrink-0 text-xs font-medium tabular-nums"
+                  [class]="
+                    player.activeChapterIndex() === idx
+                      ? 'text-accent-soft-text'
+                      : 'text-ink-secondary'
+                  "
+                >
+                  {{ durationLabel }}
+                </span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</aside>

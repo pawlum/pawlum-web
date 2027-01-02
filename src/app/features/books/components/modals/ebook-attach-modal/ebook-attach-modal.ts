@@ -1,3 +1,12 @@
+import { attachButtonLabel, attachTitle, canConfirmAttach } from './ebook-attach-validation.utils';
+import {
+  buildAttachConfirmation,
+  defaultFields,
+  emptyFields,
+  formatFieldValue,
+  getFieldLabel,
+  resolveExtractorError,
+} from './ebook-attach-modal.utils';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -18,7 +27,6 @@ import { UiStateService } from '../../../../../core/services/ui-state.service';
 import { Book } from '@domain/books/models/book.model';
 import {
   EbookExtractedMetadata,
-  EbookExtractorError,
   EbookMetadataDiffField,
   EbookMetadataFieldKey,
   EbookMetadataMergePlan,
@@ -81,29 +89,12 @@ export class EbookAttachModalComponent implements AfterViewInit, OnDestroy {
   protected readonly pageStrategy = signal<EbookNewBookPageStrategy>('ebook-estimate');
   protected readonly manualTotalPages = signal<string>('');
 
-  protected readonly modalTitle = computed(() => {
-    const t = this.i18n.t().ebookAttach;
-    switch (this.mode()) {
-      case 'create':
-        return t.createTitle;
-      case 'replace':
-        return t.replaceTitle;
-      default:
-        return t.attachTitle;
-    }
-  });
-
-  protected readonly confirmButtonLabel = computed(() => {
-    const t = this.i18n.t().ebookAttach;
-    switch (this.mode()) {
-      case 'create':
-        return t.confirmCreateAction;
-      case 'replace':
-        return t.confirmReplaceAction;
-      default:
-        return t.confirmAttachAction;
-    }
-  });
+  protected readonly modalTitle = computed(() =>
+    attachTitle(this.mode(), this.i18n.t().ebookAttach)
+  );
+  protected readonly confirmButtonLabel = computed(() =>
+    attachButtonLabel(this.mode(), this.i18n.t().ebookAttach)
+  );
 
   protected readonly visibleDiffFields = computed<EbookMetadataDiffField[]>(() => {
     const plan = this.mergePlan();
@@ -116,21 +107,17 @@ export class EbookAttachModalComponent implements AfterViewInit, OnDestroy {
     return plan.fields;
   });
 
-  protected readonly canConfirm = computed(() => {
-    if (
-      !this.selectedFile() ||
-      !this.extractedMetadata() ||
-      !this.mergePlan() ||
-      this.isExtracting()
-    ) {
-      return false;
-    }
-    if (this.mode() === 'create' && this.pageStrategy() === 'manual-physical') {
-      const parsed = Number(this.manualTotalPages());
-      return Number.isFinite(parsed) && parsed > 0;
-    }
-    return true;
-  });
+  protected readonly canConfirm = computed(() =>
+    canConfirmAttach(
+      this.selectedFile(),
+      this.extractedMetadata(),
+      this.mergePlan(),
+      this.isExtracting(),
+      this.mode(),
+      this.pageStrategy(),
+      this.manualTotalPages()
+    )
+  );
 
   constructor() {
     this.uiState.acquireScrollLock();
@@ -208,15 +195,7 @@ export class EbookAttachModalComponent implements AfterViewInit, OnDestroy {
       this.extractedMetadata.set(extracted);
       this.mergePlan.set(plan);
 
-      const defaults = new Set<EbookMetadataFieldKey>(
-        plan.fields
-          .filter(
-            (field) =>
-              field.selectedByDefault && !(this.mode() === 'create' && field.key === 'totalPages')
-          )
-          .map((field) => field.key)
-      );
-      this.selectedFieldKeys.set(defaults);
+      this.selectedFieldKeys.set(defaultFields(plan, this.mode()));
 
       if (this.mode() === 'create') {
         this.pageStrategy.set('ebook-estimate');
@@ -224,7 +203,7 @@ export class EbookAttachModalComponent implements AfterViewInit, OnDestroy {
       }
     } catch (error) {
       this.selectedFile.set(null);
-      this.errorMessage.set(this.resolveExtractorError(error));
+      this.errorMessage.set(resolveExtractorError(error, this.i18n.t().ebookAttach));
     } finally {
       this.isExtracting.set(false);
     }
@@ -247,13 +226,7 @@ export class EbookAttachModalComponent implements AfterViewInit, OnDestroy {
   }
 
   protected selectEmptyFieldsOnly(): void {
-    const next = new Set<EbookMetadataFieldKey>();
-    for (const field of this.visibleDiffFields()) {
-      if (this.isEmptyValue(field.currentValue) && !field.preservePhysicalPagesBadge) {
-        next.add(field.key);
-      }
-    }
-    this.selectedFieldKeys.set(next);
+    this.selectedFieldKeys.set(emptyFields(this.visibleDiffFields()));
   }
 
   protected selectAllFields(): void {
@@ -284,83 +257,25 @@ export class EbookAttachModalComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
-    const selectedFields = Array.from(this.selectedFieldKeys());
-    if (this.mode() === 'create') {
-      const strategy = this.pageStrategy();
-      if (strategy === 'ebook-estimate' && !selectedFields.includes('totalPages')) {
-        selectedFields.push('totalPages');
-      }
-      const parsedManual = Number(this.manualTotalPages());
-      this.confirmed.emit({
+    this.confirmed.emit(
+      buildAttachConfirmation(
         file,
         extracted,
         plan,
-        selectedFields,
-        pageStrategy: strategy,
-        ...(strategy === 'manual-physical' && Number.isFinite(parsedManual) && parsedManual > 0
-          ? { manualTotalPages: Math.round(parsedManual) }
-          : {}),
-      });
-      return;
-    }
-
-    this.confirmed.emit({
-      file,
-      extracted,
-      plan,
-      selectedFields,
-    });
+        this.selectedFieldKeys(),
+        this.mode(),
+        this.pageStrategy(),
+        this.manualTotalPages()
+      )
+    );
   }
 
   protected getFieldLabel(key: EbookMetadataFieldKey): string {
-    const labels = this.i18n.t().ebookAttach.fieldLabels;
-    switch (key) {
-      case 'coverUrl':
-        return labels.coverUrl;
-      case 'title':
-        return labels.title;
-      case 'author':
-        return labels.author;
-      case 'totalPages':
-        return labels.totalPages;
-      case 'isbn':
-        return labels.isbn;
-      case 'publisher':
-        return labels.publisher;
-      case 'publicationYear':
-        return labels.publicationYear;
-      case 'genre':
-        return labels.genres;
-      case 'series':
-        return labels.series;
-      case 'synopsis':
-      case 'notes':
-        return labels.synopsis;
-    }
+    return getFieldLabel(key, this.i18n.t().ebookAttach.fieldLabels);
   }
 
   protected formatFieldValue(value: unknown): string {
-    if (value === null || value === undefined) {
-      return this.i18n.t().ebookAttach.emptyValue;
-    }
-    if (Array.isArray(value)) {
-      return value.length > 0 ? value.join(', ') : this.i18n.t().ebookAttach.emptyValue;
-    }
-    const text = String(value).trim();
-    return text.length > 0 ? text : this.i18n.t().ebookAttach.emptyValue;
-  }
-
-  protected isEmptyValue(value: unknown): boolean {
-    if (value === null || value === undefined) {
-      return true;
-    }
-    if (Array.isArray(value)) {
-      return value.length === 0;
-    }
-    if (typeof value === 'number') {
-      return value <= 0;
-    }
-    return String(value).trim().length === 0;
+    return formatFieldValue(value, this.i18n.t().ebookAttach.emptyValue);
   }
 
   protected formatSize(bytes: number): string {
@@ -389,20 +304,5 @@ export class EbookAttachModalComponent implements AfterViewInit, OnDestroy {
       this.closeTimerId = null;
       this.closed.emit();
     }, 180);
-  }
-
-  private resolveExtractorError(error: unknown): string {
-    const t = this.i18n.t().ebookAttach;
-    if (error instanceof EbookExtractorError) {
-      switch (error.code) {
-        case 'UNSUPPORTED_FORMAT':
-          return t.errorUnsupportedFormat;
-        case 'DRM_PROTECTED':
-          return t.errorDrmProtected;
-        case 'EXTRACTION_FAILED':
-          return t.errorExtractionFailed;
-      }
-    }
-    return t.errorExtractionFailed;
   }
 }

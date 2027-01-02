@@ -103,9 +103,31 @@ export const EN_SETTINGS_SHELL: SettingsShellI18n = {
     contentWidthStandard: 'Standard',
     contentWidthWide: 'Wide',
     contentWidthFluid: 'Fluid',
+    modalDrawerSideLabel: 'Side drawer position',
+    modalDrawerSideDescription:
+      'Auto opens large panels (book, form, series) opposite the desktop lateral dock.',
+    modalDrawerSideAuto: 'Auto',
+    modalDrawerSideRight: 'Right',
+    modalDrawerSideLeft: 'Left',
     defaultViewLabel: 'Catalog view',
     viewGrid: 'Grid',
     viewDetailed: 'Detailed',
     viewCompact: 'Compact',
+  },
+  backgroundTasks: {
+    sectionTitle: 'Background task notifications',
+    sectionDescription:
+      'Control how long completed tasks stay visible and opt in to native system alerts.',
+    autoDismissLabel: 'Auto-dismiss completed tasks',
+    autoDismissDescription: 'Failed tasks stay pinned until you dismiss or retry them.',
+    autoDismiss5s: 'After 5 seconds',
+    autoDismiss10s: 'After 10 seconds',
+    autoDismissManual: 'Manual (keep visible)',
+    systemNotificationsLabel: 'Background system notifications',
+    systemNotificationsDescription:
+      'Send a native notification only when this tab is hidden and a task completes or fails.',
+    permissionDeniedHint:
+      'Notification permission was denied by the browser. Enable it in site settings to use this option.',
+    unsupportedHint: 'This browser does not support system notifications.',
   },
 };

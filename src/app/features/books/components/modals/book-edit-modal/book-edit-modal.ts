@@ -16,13 +16,15 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { I18nService } from '../../../../../core/i18n/i18n.service';
 import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../../../core/services/confirm-dialog.service';
+import { SheetPresentationService } from '../../../../../core/services/sheet-presentation.service';
 import { UiStateService } from '../../../../../core/services/ui-state.service';
 import { SeriesService } from '@domain/series/services/series.service';
 import { normalizeSeriesKey } from '@domain/series/utils/series.utils';
 import { Book, BookStatus } from '@domain/books/models/book.model';
 import { BookMetadataApplyMode, BookMetadataCandidate } from '../../../models/book-metadata.model';
 import { BooksService } from '@domain/books/services/books.service';
-import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
+import { RatingReminderService } from '@domain/books/services/rating-reminder.service';
+import { LucideDynamicIcon, LucideHeadphones } from '@core/icons/lucide-icons';
 import {
   applyMetadataCandidateToForm,
   applyStatusAutofillToForm,
@@ -33,23 +35,17 @@ import {
   normalizeTranslatorList,
   patchBookToForm,
 } from '../../../utils/book-form.utils';
-import { withAddedBookFormat } from '@domain/books/utils/book-format.utils';
-import {
-  applyEbookMetadataMergePlan,
-  buildEbookAttachment,
-  formatEbookFileSize,
-} from '../../../utils/ebook-metadata-merge.utils';
 import {
   normalizeGenreList,
   normalizeShelfList,
 } from '@domain/books/utils/tag-normalization.utils';
 import { formatLocalIsoDate } from '@core/utils/date-formatter';
+import { shouldAutofocusTextInput } from '@core/utils/device-input.utils';
 import { getMaxAllowedIsoDate, getMaxAllowedYear } from '../../../utils/temporal-bounds.utils';
 import { BookFormFieldsComponent } from '../../form/book-form-fields/book-form-fields';
-import {
-  EbookAttachConfirmEvent,
-  EbookAttachModalComponent,
-} from '../ebook-attach-modal/ebook-attach-modal';
+import { AudiobookAttachModalComponent } from '../audiobook-attach-modal/audiobook-attach-modal';
+import { EbookAttachModalComponent } from '../ebook-attach-modal/ebook-attach-modal';
+import { BookEditMediaController } from './book-edit-media.controller';
 import { IsbnScannerComponent } from '../../form/isbn-scanner/isbn-scanner';
 
 @Component({
@@ -57,9 +53,11 @@ import { IsbnScannerComponent } from '../../form/isbn-scanner/isbn-scanner';
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    AudiobookAttachModalComponent,
     BookFormFieldsComponent,
     EbookAttachModalComponent,
     IsbnScannerComponent,
+    LucideDynamicIcon,
   ],
   templateUrl: './book-edit-modal.html',
   styleUrl: './book-edit-modal.css',
@@ -71,10 +69,11 @@ import { IsbnScannerComponent } from '../../form/isbn-scanner/isbn-scanner';
 })
 export class BookEditModalComponent implements AfterViewInit, OnDestroy {
   private readonly uiState = inject(UiStateService);
+  protected readonly sheetPresentation = inject(SheetPresentationService);
   protected readonly i18n = inject(I18nService);
   private readonly appPreferences = inject(AppPreferencesService);
   private readonly booksService = inject(BooksService);
-  private readonly ebookStorage = inject(EbookStorageService);
+  private readonly ratingReminder = inject(RatingReminderService);
   private readonly seriesService = inject(SeriesService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly fb = inject(FormBuilder);
@@ -94,9 +93,7 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
   protected readonly isSaving = signal<boolean>(false);
   protected readonly isClosing = signal<boolean>(false);
   protected readonly isScannerOpen = signal<boolean>(false);
-  protected readonly isEbookAttachOpen = signal<boolean>(false);
-  protected readonly ebookAttachMode = signal<'attach' | 'replace'>('attach');
-  protected readonly isEbookBusy = signal<boolean>(false);
+  protected readonly Headphones = LucideHeadphones;
   protected readonly selectedGenres = signal<string[]>([]);
   protected readonly selectedShelves = signal<string[]>([]);
   protected readonly selectedTranslators = signal<string[]>([]);
@@ -111,6 +108,13 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
     requireCurrentPage: true,
     maxAllowedYear: this.maxAllowedYear,
   });
+
+  protected readonly media = new BookEditMediaController(
+    this.book,
+    this.editForm,
+    this.selectedGenres,
+    this.providerApprovedYear
+  );
 
   constructor() {
     this.uiState.acquireScrollLock();
@@ -149,7 +153,9 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    queueMicrotask(() => this.formFields()?.focusTitle());
+    if (shouldAutofocusTextInput()) {
+      queueMicrotask(() => this.formFields()?.focusTitle());
+    }
   }
 
   ngOnDestroy(): void {
@@ -247,9 +253,11 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
       updatedAt: new Date().toISOString(),
     };
 
+    const previousStatus = currentBook.status;
     try {
       await this.booksService.update(currentBook.id, updatedBook);
       this.editForm.markAsPristine();
+      this.ratingReminder.notifyBookCompleted(updatedBook, previousStatus);
       this.saved.emit(updatedBook);
       this.closed.emit();
     } catch (error) {
@@ -290,135 +298,11 @@ export class BookEditModalComponent implements AfterViewInit, OnDestroy {
     if (
       this.confirmDialogService.activeDialog() !== null ||
       this.isScannerOpen() ||
-      this.isEbookAttachOpen()
+      this.media.isEbookAttachOpen() ||
+      this.media.isAudiobookAttachOpen()
     ) {
       return;
     }
     this.cancel();
-  }
-
-  protected openEbookAttach(): void {
-    this.ebookAttachMode.set('attach');
-    this.isEbookAttachOpen.set(true);
-  }
-
-  protected async requestReplaceEbook(): Promise<void> {
-    const t = this.i18n.t().ebookAttach;
-    const confirmed = await this.confirmDialogService.confirm({
-      title: t.confirmReplaceTitle,
-      message: t.confirmReplaceMessage,
-      confirmLabel: t.replaceAction,
-      cancelLabel: this.i18n.t().confirmDialog.cancel,
-      severity: 'warning',
-    });
-    if (!confirmed) {
-      return;
-    }
-    this.ebookAttachMode.set('replace');
-    this.isEbookAttachOpen.set(true);
-  }
-
-  protected async requestRemoveEbook(): Promise<void> {
-    const currentBook = this.book();
-    if (!currentBook?.ebook || this.isEbookBusy()) {
-      return;
-    }
-    const t = this.i18n.t().ebookAttach;
-    const confirmed = await this.confirmDialogService.confirm({
-      title: t.confirmRemoveTitle,
-      message: t.confirmRemoveMessage,
-      confirmLabel: this.i18n.t().confirmDialog.delete,
-      cancelLabel: this.i18n.t().confirmDialog.cancel,
-      severity: 'danger',
-    });
-    if (!confirmed) {
-      return;
-    }
-    this.isEbookBusy.set(true);
-    try {
-      await this.ebookStorage.detachFromBook(currentBook.id);
-    } finally {
-      this.isEbookBusy.set(false);
-    }
-  }
-
-  protected closeEbookAttachModal(): void {
-    this.isEbookAttachOpen.set(false);
-  }
-
-  protected formatEbookSize(bytes: number): string {
-    return formatEbookFileSize(bytes);
-  }
-
-  protected async onEbookAttachConfirmed(event: EbookAttachConfirmEvent): Promise<void> {
-    const currentBook = this.book();
-    this.isEbookAttachOpen.set(false);
-    if (!currentBook || this.isEbookBusy()) {
-      return;
-    }
-
-    this.isEbookBusy.set(true);
-    try {
-      const now = new Date().toISOString();
-      const { record, summary } = buildEbookAttachment(
-        currentBook.id,
-        event.file,
-        event.extracted,
-        now
-      );
-      await this.ebookStorage.saveFile(record);
-
-      const merged = applyEbookMetadataMergePlan(
-        currentBook,
-        event.plan,
-        event.selectedFields,
-        event.extracted
-      );
-
-      const updatedBook: Book = withAddedBookFormat(
-        {
-          ...currentBook,
-          ...merged,
-          ebook: summary,
-          updatedAt: now,
-        },
-        'Ebook'
-      );
-      await this.booksService.update(currentBook.id, updatedBook);
-
-      const formPatch: Record<string, unknown> = {
-        format: updatedBook.format,
-        formats: updatedBook.formats,
-      };
-      if (merged.title !== undefined && merged.title !== currentBook.title)
-        formPatch['title'] = merged.title;
-      if (merged.author !== undefined && merged.author !== currentBook.author)
-        formPatch['author'] = merged.author;
-      if (merged.isbn !== undefined) formPatch['isbn'] = merged.isbn;
-      if (merged.publisher !== undefined) formPatch['publisher'] = merged.publisher;
-      if (merged.publicationYear !== undefined) {
-        formPatch['publicationYear'] = String(merged.publicationYear);
-        this.providerApprovedYear.set(merged.publicationYear);
-      }
-      if (merged.totalPages !== undefined) formPatch['totalPages'] = String(merged.totalPages);
-      if (merged.coverUrl !== undefined) formPatch['coverUrl'] = merged.coverUrl;
-      if (merged.synopsis !== undefined) formPatch['synopsis'] = merged.synopsis;
-      if (merged.notes !== undefined) formPatch['notes'] = merged.notes;
-      if (merged.series) {
-        formPatch['seriesEnabled'] = true;
-        formPatch['seriesName'] = merged.series.name;
-        if (merged.series.volumeNumber !== undefined) {
-          formPatch['seriesVolumeNumber'] = String(merged.series.volumeNumber);
-        }
-      }
-      if (merged.genre !== undefined) {
-        this.selectedGenres.set(normalizeGenreList(merged.genre));
-      }
-      if (Object.keys(formPatch).length > 0) {
-        this.editForm.patchValue(formPatch);
-      }
-    } finally {
-      this.isEbookBusy.set(false);
-    }
   }
 }

@@ -1,4 +1,5 @@
 import { BookStatus } from '@core/models/book-status.model';
+import { AudiobookSummary } from '@domain/books/models/audiobook.model';
 import { EbookSummary } from '@domain/books/models/ebook.model';
 
 export {
@@ -106,6 +107,7 @@ export interface Book {
   synopsis?: string;
   notes?: string;
   ebook?: EbookSummary;
+  audiobook?: AudiobookSummary;
   readHistory?: BookReadSession[];
 
   createdAt: string;
@@ -146,6 +148,7 @@ export interface BookCreateDto {
   synopsis?: string;
   notes?: string;
   ebook?: EbookSummary;
+  audiobook?: AudiobookSummary;
   readHistory?: BookReadSession[];
 }
 
@@ -154,6 +157,8 @@ export interface BookUpdateDto extends Partial<BookCreateDto> {
   updatedAt: string;
 }
 
+export type ReadingLogSource = 'manual' | 'ebook' | 'audiobook';
+
 export interface ReadingLog {
   id: string;
   bookId: string;
@@ -161,6 +166,10 @@ export interface ReadingLog {
   pagesRead: number;
   timeSpentMinutes?: number;
   notes?: string;
+  source?: ReadingLogSource;
+  progressPercentDelta?: number;
+  startFraction?: number;
+  endFraction?: number;
   createdAt: string;
 }
 

@@ -14,6 +14,7 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { LucideDynamicIcon, LucideX } from '@core/icons/lucide-icons';
 import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { UiStateService } from '@core/services/ui-state.service';
+import { createSheetCloseController } from '@core/utils/sheet-close.utils';
 import { StreakInfo } from '@domain/books/models/book.model';
 import { StreakFlameIconComponent } from '@shared/components/streak-flame-icon/streak-flame-icon';
 import { resolveStreakTier } from '@shared/utils/streak-tier.utils';
@@ -34,6 +35,8 @@ export class ReadingStreakModalComponent {
   private readonly appPreferences = inject(AppPreferencesService);
   private readonly uiState = inject(UiStateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly closeController = createSheetCloseController();
+  protected readonly isClosing = this.closeController.isClosing;
 
   readonly streakInfo = input.required<StreakInfo>();
   readonly closed = output<void>();
@@ -76,8 +79,10 @@ export class ReadingStreakModalComponent {
   }
 
   protected close(): void {
-    this.releaseLock();
-    this.closed.emit();
+    this.closeController.close(() => {
+      this.releaseLock();
+      this.closed.emit();
+    });
   }
 
   protected handleEscape(event: Event): void {

@@ -5,7 +5,7 @@ async function seedIndexedDb(page: Page, books: Book[], logs: ReadingLog[] = [])
   await page.evaluate(
     async ({ seededBooks, seededLogs }) => {
       await new Promise<void>((resolve, reject) => {
-        const req = indexedDB.open('bookstackDB', 9);
+        const req = indexedDB.open('bookstackDB', 10);
         req.onupgradeneeded = (event) => {
           const db = (event.target as IDBOpenDBRequest).result;
           for (const storeName of ['books', 'readingLogs', 'seriesMetadata']) {
@@ -64,6 +64,11 @@ async function scrollToVisibleTestId(page: Page, testId: string) {
 }
 
 test.describe('Phase 24A Regressions', () => {
+  test.beforeEach(async ({ page }) => {
+    // Fixtures cover the first quarter; keep their dates in the past throughout the year.
+    await page.clock.setFixedTime(new Date(new Date().getFullYear(), 5, 15, 12));
+  });
+
   test('keeps tablet theme toggle strictly within viewport bounds across 768px, 820px, and 1024px', async ({
     page,
   }) => {
@@ -188,6 +193,7 @@ test.describe('Phase 24A Regressions', () => {
     await expect(filterModal).toBeVisible();
     await filterModal.getByRole('button', { name: 'Ebook', exact: true }).click();
     await filterModal.getByRole('button', { name: /Ver 1 libro/i }).click();
+    await expect(filterModal).toBeHidden();
     await expect(page.getByRole('heading', { name: 'Multi-Format Odyssey' })).toBeVisible();
 
     // Clear and filter by Físico -> also matches
@@ -196,6 +202,7 @@ test.describe('Phase 24A Regressions', () => {
     await expect(filterModal).toBeVisible();
     await filterModal.getByRole('button', { name: 'Físico', exact: true }).click();
     await filterModal.getByRole('button', { name: /Ver 1 libro/i }).click();
+    await expect(filterModal).toBeHidden();
     await expect(page.getByRole('heading', { name: 'Multi-Format Odyssey' })).toBeVisible();
 
     // Check /stats format distribution counts both formats

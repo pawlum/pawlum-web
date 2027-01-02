@@ -1,3 +1,10 @@
+import { renameShelf, removeShelf } from '@domain/books/utils/books-shelf.utils';
+import {
+  hydrateBooks,
+  rehydrateBooks,
+  persistBookUpdate,
+  applySingleBookMutation,
+} from '@domain/books/utils/books-hydration.utils';
 import { DestroyRef, Injectable, Injector, inject, signal } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
 import { CoverBlobService } from '@core/services/cover-blob.service';
@@ -7,7 +14,6 @@ import { TabSyncService } from '@core/services/tab-sync.service';
 import { UndoHistoryService } from '@core/services/undo-history.service';
 import { CreateBookPrefill, UiStateService } from '@core/services/ui-state.service';
 import { Book, BookLoanInfo, BookReadSession } from '@domain/books/models/book.model';
-import { parseStoredBooks } from '@domain/books/schemas/book.schema';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { ReadingAnnotationsService } from '@domain/books/services/reading-annotations.service';
 import { ReadingLogService } from '@domain/books/services/reading-log.service';
@@ -20,9 +26,6 @@ import {
   removeSingleBookCascade,
   restoreManyBooksSnapshot,
   restoreSingleBookSnapshot,
-  runBackgroundBookmarkMigration,
-  runBackgroundCoverMigration,
-  runShelfBatchWithUndo,
   SingleBookCascadeSnapshot,
   snapshotManyBooksCascade,
   snapshotSingleBookCascade,
@@ -35,8 +38,6 @@ import {
   buildReadingDeltaUpdate,
   buildRereadBookUpdate,
   buildReturnBookUpdate,
-  buildShelfRemovalBatch,
-  buildShelfRenameBatch,
   syncUpdatedBookEbookProgress,
 } from '@domain/books/utils/books-mutation.utils';
 
@@ -66,6 +67,11 @@ export class BooksService {
     coverBlob: this.coverBlob,
     coverColor: this.coverColor,
     getEbookStorage: () => this.injector.get(EbookStorageService),
+    getAudiobookStorage: async () => {
+      const { AudiobookStorageService } =
+        await import('@domain/books/services/audiobook-storage.service');
+      return this.injector.get(AudiobookStorageService);
+    },
     getReadingLogService: () => this.injector.get(ReadingLogService),
     getAnnotationsService: () => this.injector.get(ReadingAnnotationsService),
   };
@@ -83,51 +89,18 @@ export class BooksService {
 
   async rehydrateFromStorage(): Promise<void> {
     await this.ensureInitialized();
-    try {
-      this.books.set(parseStoredBooks(await this.storage.getAll<unknown>(this.storeName)));
-    } catch (error: unknown) {
-      console.error('[BooksService] Failed to rehydrate books from storage:', error);
-    }
+    await rehydrateBooks(this.storage, this.storeName, this.books);
   }
 
   private ensureInitialized(): Promise<void> {
-    this.initPromise ??= this.storage
-      .getAll<unknown>(this.storeName)
-      .then((storedBooks) => {
-        const legacyZeroIds = new Set(
-          storedBooks
-            .filter(
-              (item): item is Record<string, unknown> =>
-                Boolean(item) &&
-                typeof item === 'object' &&
-                !Array.isArray(item) &&
-                (item as Record<string, unknown>)['totalPages'] === 0 &&
-                typeof (item as Record<string, unknown>)['id'] === 'string'
-            )
-            .map((item) => item['id'] as string)
-        );
-        const parsed = parseStoredBooks(storedBooks);
-        this.books.set(parsed);
-        const persist = (items: Book[]) => this.updateMany(items);
-        queueMicrotask(() => {
-          if (legacyZeroIds.size > 0) {
-            const repaired = parsed.filter((book) => legacyZeroIds.has(book.id));
-            if (repaired.length > 0) {
-              void persist(repaired);
-            }
-          }
-          void runBackgroundCoverMigration(parsed, this.coverBlob, persist);
-          void runBackgroundBookmarkMigration(
-            parsed,
-            () => this.injector.get(ReadingAnnotationsService, null),
-            persist
-          );
-        });
-      })
-      .catch((error: unknown) => {
-        console.error('[BooksService] Failed to initialize books list:', error);
-        this.books.set([]);
-      });
+    this.initPromise ??= hydrateBooks({
+      storage: this.storage,
+      storeName: this.storeName,
+      books: this.books,
+      persist: (books) => this.updateMany(books),
+      coverBlob: this.coverBlob,
+      injector: this.injector,
+    });
     return this.initPromise;
   }
 
@@ -231,43 +204,22 @@ export class BooksService {
 
   async renameShelf(oldShelf: string, newShelf: string): Promise<number> {
     await this.ensureInitialized();
-    const batch = buildShelfRenameBatch(this.books(), oldShelf, newShelf);
-    if (batch.afterBooks.length === 0 || !batch.normalizedNew) return 0;
-    const t = this.i18n.t();
-    return runShelfBatchWithUndo(
-      batch.beforeBooks,
-      batch.afterBooks,
-      t.undo.shelfRenamed.replace('{old}', oldShelf).replace('{next}', batch.normalizedNew),
-      t.catalog.shelvesModal.renamedToast
-        .replace('{old}', oldShelf)
-        .replace('{next}', batch.normalizedNew)
-        .replace('{count}', String(batch.afterBooks.length)),
-      t.toast.undoAction,
-      t.books.persistenceError,
-      (items) => this.updateMany(items),
-      this.undoHistory,
-      this.uiState
-    );
+    return renameShelf(oldShelf, newShelf, this.shelfDeps());
   }
 
   async removeShelf(shelf: string): Promise<number> {
     await this.ensureInitialized();
-    const batch = buildShelfRemovalBatch(this.books(), shelf);
-    if (batch.afterBooks.length === 0) return 0;
-    const t = this.i18n.t();
-    return runShelfBatchWithUndo(
-      batch.beforeBooks,
-      batch.afterBooks,
-      t.undo.shelfRemoved.replace('{name}', shelf),
-      t.catalog.shelvesModal.removedToast
-        .replace('{name}', shelf)
-        .replace('{count}', String(batch.afterBooks.length)),
-      t.toast.undoAction,
-      t.books.persistenceError,
-      (items) => this.updateMany(items),
-      this.undoHistory,
-      this.uiState
-    );
+    return removeShelf(shelf, this.shelfDeps());
+  }
+
+  private shelfDeps() {
+    return {
+      books: this.books,
+      i18n: this.i18n,
+      uiState: this.uiState,
+      undoHistory: this.undoHistory,
+      updateMany: (books: Book[]) => this.updateMany(books),
+    };
   }
 
   async applyReadingDelta(bookId: string, deltaPages: number): Promise<void> {
@@ -319,28 +271,25 @@ export class BooksService {
     getLabel: (book: Book) => string
   ): Promise<Book | null> {
     await this.ensureInitialized();
-    const book = this.books().find((item) => item.id === bookId);
-    const updated = book ? mutate(book) : null;
-    if (!book || !updated) return null;
-    const result = await this.persistSingleBookUpdate(updated);
-    if (result) {
-      this.undoHistory.record({
-        label: getLabel(book),
-        undo: async () => void (await this.persistSingleBookUpdate(book)),
-        redo: async () => void (await this.persistSingleBookUpdate(result)),
-      });
-    }
-    return result;
+    return applySingleBookMutation(
+      bookId,
+      mutate,
+      getLabel,
+      this.books,
+      (book) => this.persistSingleBookUpdate(book),
+      this.undoHistory
+    );
   }
 
-  private async persistSingleBookUpdate(updatedBook: Book): Promise<Book | null> {
-    if ((await this.storage.set(this.storeName, updatedBook)) === false) {
-      this.uiState.showToast(this.i18n.t().books.persistenceError);
-      return null;
-    }
-    this.books.update((c) => c.map((item) => (item.id === updatedBook.id ? updatedBook : item)));
-    this.tabSync.notify('books');
-    return updatedBook;
+  private persistSingleBookUpdate(updatedBook: Book): Promise<Book | null> {
+    return persistBookUpdate(
+      updatedBook,
+      this.storage,
+      this.storeName,
+      this.books,
+      this.tabSync,
+      () => this.uiState.showToast(this.i18n.t().books.persistenceError)
+    );
   }
 
   async remove(id: string): Promise<void> {
@@ -429,6 +378,9 @@ export class BooksService {
     await this.storage.clearStore(this.storeName);
     await this.coverBlob.clearAll();
     await this.injector.get(EbookStorageService).clearAll();
+    if (this.cascadeDeps.getAudiobookStorage) {
+      await (await this.cascadeDeps.getAudiobookStorage()).clearAll();
+    }
     this.books.set([]);
     this.undoHistory.clear();
     this.tabSync.notify('books');

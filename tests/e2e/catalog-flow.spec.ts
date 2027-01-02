@@ -73,7 +73,7 @@ async function seedIndexedDbBooks(page: Page, books: Book[]): Promise<void> {
     localStorage.removeItem('bookstack_catalog_sort');
 
     return new Promise<void>((resolve, reject) => {
-      const openReq = indexedDB.open('bookstackDB', 9);
+      const openReq = indexedDB.open('bookstackDB', 10);
       openReq.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
         if (!db.objectStoreNames.contains('books')) {
@@ -401,8 +401,51 @@ test.describe('Catalog Filtering, Omni-Search & View Modes', () => {
       document.documentElement.setAttribute('data-reduced-motion', 'reduce');
     });
     await article.hover();
-    const reducedTransform = await article.evaluate((el) => getComputedStyle(el).transform);
-    expect(reducedTransform).toBe('none');
+    await expect(article).toHaveCSS('translate', 'none');
+
+    await page.evaluate(() => {
+      document.documentElement.removeAttribute('data-reduced-motion');
+    });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(article).toHaveCSS('translate', 'none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect(article).toHaveCSS('translate', '0px -2px');
+  });
+
+  test('suspends hover lift during scrolling and lets the first native click open a book', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'Vista de cuadrícula' }).click();
+    const cover = page.locator('app-book-grid-card article [role="button"]').first();
+    const card = page.locator('app-book-grid-card article').first();
+    const sleepingFamiliar = page.locator('app-reading-familiar .familiar-sleep-z:visible');
+    await cover.hover();
+    await expect(card).toHaveCSS('translate', '0px -4px');
+    await expect(card).not.toHaveCSS('transition-duration', '0s');
+    await expect(sleepingFamiliar).toHaveCSS('animation-play-state', 'running');
+    const clickPosition = await cover.boundingBox();
+    if (!clickPosition) throw new Error('Book cover must be visible');
+
+    // Keep the scrolling interval open long enough to make assertions and send a native click.
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('scroll'));
+      window.dispatchEvent(new Event('scroll'));
+      const interval = window.setInterval(() => window.dispatchEvent(new Event('scroll')), 40);
+      window.addEventListener('pointerdown', () => window.clearInterval(interval), { once: true });
+    });
+
+    await expect(page.locator('html')).toHaveClass(/pawlum-scrolling/);
+    await expect(card).toHaveCSS('translate', 'none');
+    await expect(card).toHaveCSS('transition-duration', '0s');
+    await expect(sleepingFamiliar).toHaveCSS('animation-play-state', 'paused');
+    await page.mouse.click(
+      clickPosition.x + clickPosition.width / 2,
+      clickPosition.y + clickPosition.height / 2
+    );
+    await expect(page.locator('html')).not.toHaveClass(/pawlum-scrolling/);
+    await expect(card).not.toHaveCSS('transition-duration', '0s');
+    await expect(page.locator('app-book-detail-modal').getByRole('dialog')).toBeVisible();
+    await expect(sleepingFamiliar).toHaveCSS('animation-play-state', 'running');
   });
 
   test('should support smart genre expansion, missing cover, publication/reading year, and publisher filters with 1-click chip removal', async ({
@@ -488,7 +531,7 @@ test.describe('Catalog Filtering, Omni-Search & View Modes', () => {
     await expect(page.locator('app-book-detailed-card')).toHaveCount(10);
   });
 
-  test('unifies E-Book/Ebook format chip, shows visible Filtros label, and keeps mobile modal margins', async ({
+  test('unifies E-Book/Ebook format chip, shows visible Filtros label, and uses a mobile bottom sheet', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
@@ -528,12 +571,15 @@ test.describe('Catalog Filtering, Omni-Search & View Modes', () => {
     await expect(modal).toBeVisible();
 
     const panel = modal.locator('.modal-panel');
-    const box = await panel.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.x).toBeGreaterThanOrEqual(11);
-    expect(box!.y).toBeGreaterThanOrEqual(11);
-    expect(375 - (box!.x + box!.width)).toBeGreaterThanOrEqual(11);
-    expect(812 - (box!.y + box!.height)).toBeGreaterThanOrEqual(11);
+    await expect(panel).toHaveClass(/sheet-bottom/);
+    await panel.evaluate(async (el) => {
+      await Promise.allSettled(el.getAnimations().map((animation) => animation.finished));
+    });
+    const settledBox = await panel.boundingBox();
+    expect(settledBox).not.toBeNull();
+    expect(Math.abs(settledBox!.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(settledBox!.width - 375)).toBeLessThanOrEqual(2);
+    expect(Math.abs(settledBox!.y + settledBox!.height - 812)).toBeLessThanOrEqual(2);
 
     const hasOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth

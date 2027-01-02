@@ -23,6 +23,42 @@ const TARGETS = [
   },
 ];
 
+// Foliate's pagination writes layout from its observer callbacks. Schedule those
+// writes outside observer delivery and cancel pending work when the view closes.
+const paginatorPath = resolve('node_modules/foliate-js/paginator.js');
+for (const method of ['expand', 'render']) {
+  TARGETS.push({
+    path: paginatorPath,
+    search: `#observer = new ResizeObserver(() => this.${method}())`,
+    replace: `#resizeFrame = null
+    #observer = new ResizeObserver(() => {
+        if (this.#resizeFrame !== null) return
+        this.#resizeFrame = requestAnimationFrame(() => {
+            this.#resizeFrame = null
+            this.${method}()
+        })
+    })`,
+  });
+}
+for (const search of [
+  'if (this.document) this.#observer.unobserve(this.document.body)',
+  'this.#observer.unobserve(this)',
+]) {
+  TARGETS.push({
+    path: paginatorPath,
+    search,
+    replace: `this.#observer.disconnect()
+        if (this.#resizeFrame !== null) cancelAnimationFrame(this.#resizeFrame)`,
+  });
+}
+
+// Preserve the relocation reason without changing the saved location object.
+TARGETS.push({
+  path: resolve('node_modules/foliate-js/view.js'),
+  search: "this.#emit('relocate', this.lastLocation)",
+  replace: "this.#emit('relocate', { ...this.lastLocation, reason })",
+});
+
 let patchedCount = 0;
 
 for (const target of TARGETS) {
@@ -31,10 +67,6 @@ for (const target of TARGETS) {
   }
 
   const original = readFileSync(target.path, 'utf8');
-  if (original.includes(target.replace)) {
-    continue;
-  }
-
   if (original.includes(target.search)) {
     const updated = original.replace(target.search, target.replace);
     writeFileSync(target.path, updated, 'utf8');
@@ -42,4 +74,4 @@ for (const target of TARGETS) {
   }
 }
 
-console.log(`[patch-foliate-sandbox] Done (patched ${patchedCount} file(s)).`);
+console.log(`[patch-foliate-sandbox] Done (patched ${patchedCount} replacement(s)).`);

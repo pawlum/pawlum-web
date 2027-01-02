@@ -48,6 +48,7 @@ export interface FolderSyncExecutionResult {
   syncedAt: string;
   encrypted: boolean;
   includeEbooks: boolean;
+  includeAudiobooks: boolean;
 }
 
 export interface FolderBackupCandidate {

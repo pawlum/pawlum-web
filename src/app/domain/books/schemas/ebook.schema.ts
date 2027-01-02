@@ -1,7 +1,19 @@
 import '../../../core/zod-config';
 import * as z from 'zod';
 
-export const EbookFormatSchema = z.enum(['epub', 'mobi', 'azw3', 'fb2', 'cbz']);
+export const EbookFormatSchema = z.enum([
+  'epub',
+  'mobi',
+  'azw3',
+  'kf8',
+  'azw',
+  'fb2',
+  'cbz',
+  'pdf',
+  'txt',
+  'md',
+  'html',
+]);
 
 export const EbookBookmarkSchema = z.object({
   id: z.string().min(1).max(128),

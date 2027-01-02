@@ -1,6 +1,6 @@
 import { FormBuilder } from '@angular/forms';
-import { EN_TRANSLATIONS } from '../../../core/i18n/en';
-import { ES_TRANSLATIONS } from '../../../core/i18n/es';
+import { EN_TRANSLATIONS } from '../../../core/i18n/i18n-test-dictionaries';
+import { ES_TRANSLATIONS } from '../../../core/i18n/i18n-test-dictionaries';
 import { Book } from '@domain/books/models/book.model';
 import { BookMetadataCandidate } from '../models/book-metadata.model';
 import {

@@ -15,6 +15,12 @@ export interface SettingsCatalogI18n {
     readingCardDescription: string;
     defaultFormatLabel: string;
     defaultStatusLabel: string;
+    ratingReminderLabel: string;
+    ratingReminderDescription: string;
+    ratingReminderOff: string;
+    ratingReminder1d: string;
+    ratingReminder3d: string;
+    ratingReminder7d: string;
     defaultPurchaseCurrencyLabel: string;
     defaultPurchaseCurrencyDescription: string;
     trackReadingTimeLabel: string;
@@ -77,6 +83,20 @@ export interface SettingsCatalogI18n {
     readerAutoHideHudLabel: string;
     readerAutoHideHudDescription: string;
     readerResetDefaultsAction: string;
+    audiobookCardTitle: string;
+    audiobookCardDescription: string;
+    audiobookDefaultSpeedLabel: string;
+    audiobookDefaultSpeedHint: string;
+    audiobookSkipBackwardLabel: string;
+    audiobookSkipForwardLabel: string;
+    audiobookSkipSecondsOption: string;
+    audiobookAutoRewindLabel: string;
+    audiobookAutoRewindDescription: string;
+    audiobookAutoLogSessionsLabel: string;
+    audiobookAutoLogSessionsDescription: string;
+    audiobookSyncWithEbookLabel: string;
+    audiobookSyncWithEbookDescription: string;
+    audiobookResetDefaultsAction: string;
     annualGoalsCardTitle: string;
     annualGoalsCardDescription: string;
     annualGoalsBooksLabel: string;
@@ -125,6 +145,13 @@ export const ES_SETTINGS_CATALOG: SettingsCatalogI18n = {
       'Agiliza el alta de libros y el registro rápido de páginas desde el panel principal.',
     defaultFormatLabel: 'Formato por defecto',
     defaultStatusLabel: 'Estado inicial',
+    ratingReminderLabel: 'Recordatorio de valoración al terminar',
+    ratingReminderDescription:
+      'Pregunta tu valoración al completar un libro sin puntuar y permite posponerla.',
+    ratingReminderOff: 'Desactivado',
+    ratingReminder1d: '1 día',
+    ratingReminder3d: '3 días',
+    ratingReminder7d: '7 días',
     defaultPurchaseCurrencyLabel: 'Moneda de compra predeterminada',
     defaultPurchaseCurrencyDescription:
       'Divisa ISO 4217 usada por defecto al registrar el precio de un libro.',
@@ -198,6 +225,24 @@ export const ES_SETTINGS_CATALOG: SettingsCatalogI18n = {
     readerAutoHideHudDescription:
       'Oculta automáticamente las barras superior e inferior al pasar de página o hacer scroll.',
     readerResetDefaultsAction: 'Restablecer apariencia del lector',
+    audiobookCardTitle: 'Audiolibros y reproducción',
+    audiobookCardDescription:
+      'Configura velocidad predeterminada, saltos rápidos, rebobinado tras pausa y sincronización con tus sesiones de lectura.',
+    audiobookDefaultSpeedLabel: 'Velocidad de reproducción predeterminada',
+    audiobookDefaultSpeedHint: 'Entre 0.5× y 3.0×',
+    audiobookSkipBackwardLabel: 'Salto hacia atrás',
+    audiobookSkipForwardLabel: 'Salto hacia adelante',
+    audiobookSkipSecondsOption: '{seconds} s',
+    audiobookAutoRewindLabel: 'Rebobinado automático tras pausa',
+    audiobookAutoRewindDescription:
+      'Retrocede unos segundos al reanudar para no perder el hilo (0 s desactiva).',
+    audiobookAutoLogSessionsLabel: 'Registrar sesiones de escucha automáticamente',
+    audiobookAutoLogSessionsDescription:
+      'Guarda el tiempo de escucha en tu historial y rachas al pausar o cerrar el reproductor.',
+    audiobookSyncWithEbookLabel: 'Sincronizar progreso con el eBook',
+    audiobookSyncWithEbookDescription:
+      'Comparte el porcentaje de avance entre la edición digital y el audiolibro del mismo título.',
+    audiobookResetDefaultsAction: 'Restablecer audiolibros',
     annualGoalsCardTitle: 'Metas anuales de lectura',
     annualGoalsCardDescription:
       'Define tus objetivos anuales de libros completados y páginas leídas. Se sincronizan con el panel principal y las estadísticas.',

@@ -69,7 +69,75 @@
           </div>
         </div>
 
-        @if (!isFixedLayout()) {
+        @if (isPdfMode()) {
+          <!-- PDF Zoom controls -->
+          <div class="space-y-2.5" data-testid="reader-pdf-zoom-section">
+            <p class="text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+              {{ i18n.t().reader.pdfZoomLabel }}
+            </p>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                data-testid="reader-pdf-zoom-fit-width"
+                [attr.aria-pressed]="pdfZoomMode() === 'fit-width'"
+                (click)="pdfZoomModeChange.emit('fit-width')"
+                class="inline-flex min-h-[44px] items-center justify-center rounded-xl border px-3 text-xs font-semibold"
+                [class.border-accent]="pdfZoomMode() === 'fit-width'"
+                [class.bg-accent-soft]="pdfZoomMode() === 'fit-width'"
+                [class.text-accent-soft-text]="pdfZoomMode() === 'fit-width'"
+                [class.border-line]="pdfZoomMode() !== 'fit-width'"
+                [class.text-ink-secondary]="pdfZoomMode() !== 'fit-width'"
+              >
+                {{ i18n.t().reader.pdfZoomFitWidth }}
+              </button>
+              <button
+                type="button"
+                data-testid="reader-pdf-zoom-fit-page"
+                [attr.aria-pressed]="pdfZoomMode() === 'fit-page'"
+                (click)="pdfZoomModeChange.emit('fit-page')"
+                class="inline-flex min-h-[44px] items-center justify-center rounded-xl border px-3 text-xs font-semibold"
+                [class.border-accent]="pdfZoomMode() === 'fit-page'"
+                [class.bg-accent-soft]="pdfZoomMode() === 'fit-page'"
+                [class.text-accent-soft-text]="pdfZoomMode() === 'fit-page'"
+                [class.border-line]="pdfZoomMode() !== 'fit-page'"
+                [class.text-ink-secondary]="pdfZoomMode() !== 'fit-page'"
+              >
+                {{ i18n.t().reader.pdfZoomFitPage }}
+              </button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                data-testid="reader-pdf-zoom-decrease"
+                (click)="pdfZoomStep.emit(-0.25)"
+                [disabled]="pdfZoomMode() === 'custom' && pdfZoomScale() <= 0.5"
+                [attr.aria-label]="i18n.t().reader.pdfZoomDecreaseAria"
+                class="border-line hover:bg-surface-alt inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border text-ink disabled:opacity-40"
+              >
+                <svg [lucideIcon]="Minus" size="16" stroke-width="2" aria-hidden="true"></svg>
+              </button>
+              <button
+                type="button"
+                data-testid="reader-pdf-zoom-value"
+                (click)="pdfZoomReset.emit()"
+                [attr.aria-label]="i18n.t().reader.pdfZoomResetAria"
+                class="border-line bg-surface-alt inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border text-xs font-bold text-ink tabular-nums hover:bg-surface"
+              >
+                {{ pdfZoomPercent() }}%
+              </button>
+              <button
+                type="button"
+                data-testid="reader-pdf-zoom-increase"
+                (click)="pdfZoomStep.emit(0.25)"
+                [disabled]="pdfZoomMode() === 'custom' && pdfZoomScale() >= 2.5"
+                [attr.aria-label]="i18n.t().reader.pdfZoomIncreaseAria"
+                class="border-line hover:bg-surface-alt inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border text-ink disabled:opacity-40"
+              >
+                <svg [lucideIcon]="Plus" size="16" stroke-width="2" aria-hidden="true"></svg>
+              </button>
+            </div>
+          </div>
+        } @else if (!isFixedLayout()) {
           <!-- Layout & Desktop columns -->
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>

@@ -199,3 +199,22 @@ export async function replaceLibraryStoresWithFallback(
     return allOk;
   }
 }
+
+export function libraryStoreEntries(
+  collections: {
+    books: ReadonlyArray<{ id: string }>;
+    readingLogs: ReadonlyArray<{ id: string }>;
+    seriesMetadata: ReadonlyArray<{ id: string }>;
+    annotations?: ReadonlyArray<{ id: string }>;
+  },
+  annotationsStore: string
+): Array<{ storeName: string; items: ReadonlyArray<{ id: string }> }> {
+  return [
+    { storeName: 'books', items: collections.books },
+    { storeName: 'readingLogs', items: collections.readingLogs },
+    { storeName: 'seriesMetadata', items: collections.seriesMetadata },
+    ...(collections.annotations !== undefined
+      ? [{ storeName: annotationsStore, items: collections.annotations }]
+      : []),
+  ];
+}

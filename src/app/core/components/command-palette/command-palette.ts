@@ -185,6 +185,12 @@ export class CommandPaletteComponent {
   });
 
   constructor() {
+    for (const source of this.sources ?? []) {
+      void source.preload?.().catch((error: unknown) => {
+        console.warn('[CommandPalette] Failed to preload source:', error);
+      });
+    }
+
     this.destroyRef.onDestroy(() => {
       this.cancelSearchDebounce();
     });

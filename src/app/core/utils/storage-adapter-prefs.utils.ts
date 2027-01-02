@@ -9,8 +9,11 @@ import {
 import { ConfirmSuppressionKey, isConfirmSuppressionKey } from '../models/confirm-dialog.model';
 import {
   DEFAULT_SAGA_SORT,
+  DEFAULT_SAGA_VIEW_MODE,
   SagaSortOption,
+  SagaViewMode,
   isSagaSortOption,
+  isSagaViewMode,
 } from '../models/series-preferences.model';
 
 export function resolveCatalogViewMode(raw: unknown): CatalogViewMode {
@@ -23,6 +26,10 @@ export function resolveCatalogSort(raw: unknown): CatalogSortOption {
 
 export function resolveSagaSort(raw: unknown): SagaSortOption {
   return isSagaSortOption(raw) ? raw : DEFAULT_SAGA_SORT;
+}
+
+export function resolveSagaViewMode(raw: unknown): SagaViewMode {
+  return isSagaViewMode(raw) ? raw : DEFAULT_SAGA_VIEW_MODE;
 }
 
 export function normalizeSuppressedConfirmKeys(raw: unknown): ConfirmSuppressionKey[] {

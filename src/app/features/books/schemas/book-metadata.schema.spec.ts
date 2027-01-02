@@ -13,6 +13,26 @@ import {
 } from './book-metadata.schema';
 
 describe('book-metadata.schema', () => {
+  it('rejects oversized external record maps', () => {
+    const bibkeys = Object.fromEntries(
+      Array.from({ length: 101 }, (_, i) => [`ISBN:${i}`, { title: 'Book' }])
+    );
+    expect(parseOpenLibraryBibkeyResponse(bibkeys, '0')).toBeNull();
+    expect(parseOpenLibraryBibkeyBatchResponse(bibkeys, ['0']).size).toBe(0);
+    const binding = {
+      itemLabel: { value: 'Book' },
+      ...Object.fromEntries(
+        Array.from({ length: 31 }, (_, i) => [`column${i}`, { value: 'value' }])
+      ),
+    };
+    expect(parseWikidataSparqlResponse({ results: { bindings: [binding] } })).toHaveLength(1);
+    expect(
+      parseWikidataSparqlResponse({
+        results: { bindings: [{ ...binding, extra: { value: 'value' } }] },
+      })
+    ).toEqual([]);
+  });
+
   describe('sanitizeExternalCoverUrl', () => {
     it('upgrades http:// to https://, strips edge=curl, and trims whitespace', () => {
       expect(

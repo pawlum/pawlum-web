@@ -35,6 +35,20 @@ export interface ReaderLoadError {
 
 export type ComicZoomMode = 'fit-page' | 'fit-width';
 
+export type PdfZoomMode = 'fit-width' | 'fit-page' | 'custom';
+
+export interface ReaderViewportHandle {
+  isReady: () => boolean;
+  isFixedLayout: () => boolean;
+  next: () => Promise<void>;
+  prev: () => Promise<void>;
+  goTo: (target: string) => Promise<void>;
+  goToFraction: (fraction: number) => Promise<void>;
+  searchStream: (query: string, signal?: AbortSignal) => AsyncIterable<ReaderSearchMatch[]>;
+  clearSearch: () => void;
+  clearSelection: () => void;
+}
+
 export interface ReaderStylePrefs {
   theme: 'light' | 'sepia' | 'dark' | 'oled';
   fontFamily: 'serif' | 'sans' | 'mono';

@@ -13,4 +13,9 @@ export default defineConfig({
   retries: 0,
   timeout: 120_000,
   reporter: [['list']],
+  webServer: {
+    ...baseConfig.webServer,
+    command: 'npx ng serve --configuration production --host 127.0.0.1 --port 4200',
+    reuseExistingServer: false,
+  },
 });

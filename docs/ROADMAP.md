@@ -1,8 +1,8 @@
-# Pawlum Product & Architecture Roadmap (Phases 30–36)
+# Pawlum Product & Architecture Roadmap (Phases 36–37)
 
-> **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming Open-Source Local-First web phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases are pruned from this roadmap upon completion and archived in [`docs/TASKS.md`](TASKS.md).
+> **Single Source of Truth for Upcoming Milestones:** This document captures the strategic product vision and sequencing for **upcoming Open-Source Local-First web phases only**. Detailed ideas, open questions, and atomic task specifications live inside each phase folder under `docs/tasks/`. Completed phases are pruned from this roadmap upon completion and archived in [Completed Phases](COMPLETED_PHASES.md).
 >
-> **Pre-Phase Protocol:** Before implementing planned or draft-concept phases (`Phases 30–36`), run a focused `/grill-me` alignment pass with the user to finalize design details and priorities.
+> **Pre-Phase Protocol:** Before implementing planned or draft-concept phases (`Phases 36–37`), run a focused `/grill-me` alignment pass with the user to finalize design details and priorities. If a phase's scope or complexity warrants splitting into cohesive sub-phases (`XXA`/`XXB`, ~2–4 atomic tasks each under `docs/tasks/phase-XX/`), do so autonomously without asking to optimize reasoning quality, isolation, and token efficiency.
 
 ---
 
@@ -10,38 +10,20 @@
 
 ```mermaid
 flowchart LR
-  P32["Phase 32: Saga Visual Showcase Overhaul"]
-  P32 --> P33["Phase 33: Audiobook Engine & Background Player"]
-  P33 --> P34["Phase 34: Extended eBook Formats & Local Converter"]
-  P34 --> P35["Phase 35: Reading Companion (Local Entity Graph)"]
-  P35 --> P36["Phase 36: Reading Gamification & Feline Evolution"]
+  P36["Phase 36: Reading Companion (Local Entity Graph)"]
+  P36 --> P37["Phase 37: Reading Gamification & Feline Evolution"]
 ```
 
 ---
 
-## 2. Upcoming Major Feature Phases (Phases 32–36)
+## 2. Upcoming Major Feature Phases (Phases 36–37)
 
-### [Phase 32: Saga Visual Showcase & Detail Modal Overhaul](tasks/phase-32-saga-visual-showcase-overhaul/index.md)
-
-- **Status:** Future Roadmap Concept (Deferred by user)
-- **Summary:** Visual redesign of the `/series` gallery page and `SagaDetailModal` elevating cover presentation, chronological volume storytelling, progress clarity, and spatial ergonomics.
-
-### [Phase 33: Audiobook Engine, Smart Background Player & Media Session Controls](tasks/phase-33-audiobook-engine-and-background-player/index.md)
-
-- **Status:** Future Roadmap Concept
-- **Summary:** Multi-format local audiobook storage (`MP3`, `M4B`, `M4A`, `OGG`, `OPUS`, `WAV`, `FLAC`) in IndexedDB, persistent mini-player & full-screen `/listen/:id` player, lock-screen / OS notification controls via `Media Session API`, sleep timer, automatic session logging, and optional eBook-to-Audiobook progress sync.
-
-### [Phase 34: Extended eBook Formats & Local Client-Side Format Converter](tasks/phase-34-extended-ebook-formats-and-converter/index.md)
-
-- **Status:** Future Roadmap Concept
-- **Summary:** Expand supported DRM-free eBook formats (`.PDF`, `.TXT`, `.MD`, `.HTML`, `.KF8`/`.AZW`, evaluating `.CBR`) plus a lazy Web Worker client-side format converter for viable format pairs (including reflowable/comic $\to$ `.PDF`).
-
-### [Phase 35: Reading Companion — Character, Place & Entity Relationship Graph](tasks/phase-35-reading-companion-entity-graph/index.md)
+### [Phase 36: Reading Companion — Character, Place & Entity Relationship Graph](tasks/phase-36-reading-companion-entity-graph/index.md)
 
 - **Status:** Future Roadmap Concept
 - **Summary:** Interactive Local-First **"Reading Companion"** mapping relationships between characters, places, and key proper nouns per book/saga with spoiler-safe progress filtering, `.ZIP` portability, and unified presentation via the user's active **Reading Familiar** (default: orange cat from Phase 30B, with a neutral icon fallback when the Familiar is disabled).
 
-### [Phase 36: Reading Gamification — XP, Levels, Literary Ranks, Feline Evolution & Companions](tasks/phase-36-reading-gamification-xp-and-levels/index.md)
+### [Phase 37: Reading Gamification — XP, Levels, Literary Ranks, Feline Evolution & Companions](tasks/phase-37-reading-gamification-xp-and-levels/index.md)
 
 - **Status:** Future Roadmap Concept (Deferred)
 - **Summary:** Opt-in, data-derived reading progression system (XP, levels, literary ranks, evolutionary feline streak/goal progression from newborn kitten to feline sage, and unlockable Reading Companions such as a Dog or cat variants) rewarding real reading habits without punitive mechanics, governed via `/settings` and `reducedMotion`.
@@ -51,5 +33,4 @@ flowchart LR
 ## 3. Future Cross-Cutting Enhancements (To Be Specified Later)
 
 - **Extensible Theme Pack & Collectible Familiar Ecosystem (Future Free + Subscription Tiers):** Builds directly on Phase 30A's `THEME_PACK_REGISTRY` (`tier: 'free' | 'pro'`) and Phase 30B's `FamiliarSpeciesId` contract to support lazy-loaded premium atmosphere themes and collectible companions without altering component DOM structure.
-- **In-Progress Operation Notifications:** Non-blocking status/progress notifications for long-running operations (such as bulk imports, `.ZIP` backups/restores, or format conversions). Detailed behavior, UX, and architecture will be documented in a later phase.
 - **Opt-In Cloud / AI Recommendations (Future Subscription Tier):** Extends the Phase 29B `ExploreRecommendationsProvider` contract with optional semantic/AI recommendations and server-curated country bestseller lists while keeping Pawlum Core 100% Local-First and private.

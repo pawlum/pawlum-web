@@ -351,4 +351,82 @@ describe('SettingsCatalogReadingSectionComponent', () => {
       ).toBe(true);
     }
   });
+
+  it('should render Audiobook playback preferences, persist updates, reset defaults, and match SETTINGS_SEARCH_ENTRIES', () => {
+    const appPreferences = TestBed.inject(AppPreferencesService);
+    const fixture = TestBed.createComponent(SettingsCatalogReadingSectionComponent);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const section = root.querySelector('[data-setting-id="pref-audiobook-playback"]');
+    expect(section).not.toBeNull();
+
+    const speedInput = root.querySelector(
+      '[data-testid="audiobook-default-speed-range"]'
+    ) as HTMLInputElement;
+    speedInput.value = '1.5';
+    speedInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(appPreferences.audiobookDefaultSpeed()).toBe(1.5);
+
+    const rewindInput = root.querySelector(
+      '[data-testid="audiobook-auto-rewind-range"]'
+    ) as HTMLInputElement;
+    rewindInput.value = '10';
+    rewindInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(appPreferences.audiobookAutoRewindSeconds()).toBe(10);
+
+    const skipBackSelect = root.querySelector(
+      '[data-testid="audiobook-skip-backward-select"]'
+    ) as HTMLButtonElement;
+    skipBackSelect.click();
+    fixture.detectChanges();
+    (
+      root.querySelector(
+        '#settings-audiobook-skip-backward-listbox [role="option"][data-value="30"]'
+      ) as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    expect(appPreferences.audiobookSkipBackwardSeconds()).toBe(30);
+
+    const autoLogSwitch = root.querySelector(
+      '[data-testid="toggle-audiobook-auto-log-sessions"]'
+    ) as HTMLButtonElement;
+    autoLogSwitch.click();
+    fixture.detectChanges();
+    expect(appPreferences.audiobookAutoLogSessions()).toBe(false);
+
+    const syncSwitch = root.querySelector(
+      '[data-testid="toggle-audiobook-sync-with-ebook"]'
+    ) as HTMLButtonElement;
+    syncSwitch.click();
+    fixture.detectChanges();
+    expect(appPreferences.audiobookSyncWithEbook()).toBe(false);
+
+    const resetBtn = root.querySelector(
+      '[data-testid="reset-audiobook-preferences-btn"]'
+    ) as HTMLButtonElement;
+    resetBtn.click();
+    fixture.detectChanges();
+    expect(appPreferences.audiobookDefaultSpeed()).toBe(1.0);
+    expect(appPreferences.audiobookSkipBackwardSeconds()).toBe(15);
+    expect(appPreferences.audiobookSkipForwardSeconds()).toBe(30);
+    expect(appPreferences.audiobookAutoRewindSeconds()).toBe(5);
+    expect(appPreferences.audiobookAutoLogSessions()).toBe(true);
+    expect(appPreferences.audiobookSyncWithEbook()).toBe(true);
+
+    for (const query of [
+      'audiobook',
+      'audiolibro',
+      'sleep timer',
+      'playback speed',
+      'media session',
+    ]) {
+      const matches = filterSettingsSearchEntries(SETTINGS_SEARCH_ENTRIES, query);
+      expect(
+        matches.some((entry) => entry.tab === 'catalog' && entry.id === 'audiobook-playback')
+      ).toBe(true);
+    }
+  });
 });

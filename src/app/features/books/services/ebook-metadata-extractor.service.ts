@@ -12,6 +12,8 @@ import {
   EbookTocItem,
 } from '@domain/books/models/ebook.model';
 import { detectEbookFormat, estimateVirtualPages } from '../utils/ebook-metadata-merge.utils';
+import { extractTextDocumentMetadata } from '../utils/ebook-text-document.utils';
+import { extractPdfMetadata } from '../utils/pdf-metadata.utils';
 import { normalizeIsbn } from '../utils/isbn.utils';
 import { normalizeGenreList } from '@domain/books/utils/tag-normalization.utils';
 import { isValidPublicationYear } from '../utils/temporal-bounds.utils';
@@ -35,6 +37,23 @@ export class EbookMetadataExtractorService {
    */
   async extract(file: File): Promise<EbookExtractedMetadata> {
     const format = detectEbookFormat(file);
+
+    if (format === 'pdf') {
+      return extractPdfMetadata(file, this.imageOptimizer);
+    }
+
+    if (format === 'txt' || format === 'md' || format === 'html') {
+      try {
+        return await extractTextDocumentMetadata(file, format);
+      } catch (error: unknown) {
+        if (error instanceof EbookExtractorError) {
+          throw error;
+        }
+        const message =
+          error instanceof Error ? error.message : 'Failed to parse text document metadata.';
+        throw new EbookExtractorError('EXTRACTION_FAILED', message);
+      }
+    }
 
     await this.assertDrmFree(file, format);
 
@@ -95,7 +114,7 @@ export class EbookMetadataExtractorService {
       return;
     }
 
-    if (format === 'mobi' || format === 'azw3') {
+    if (format === 'mobi' || format === 'azw3' || format === 'kf8' || format === 'azw') {
       await this.assertMobiDrmFree(file);
     }
   }

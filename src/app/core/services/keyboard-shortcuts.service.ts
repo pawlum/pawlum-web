@@ -4,6 +4,7 @@ import {
   DEFAULT_SHORTCUT_BINDINGS,
   matchesShortcutBinding,
 } from '../models/keyboard-shortcuts.model';
+import { isImmersiveRoute } from '../utils/header-route.utils';
 import { AppPreferencesService } from './app-preferences.service';
 import { ConfirmDialogService } from './confirm-dialog.service';
 import { UiStateService } from './ui-state.service';
@@ -93,7 +94,7 @@ export class KeyboardShortcutsService {
       return;
     }
 
-    if (this.isReaderRoute()) {
+    if (isImmersiveRoute(this.router.url)) {
       return;
     }
 
@@ -191,11 +192,6 @@ export class KeyboardShortcutsService {
       this.focusSearchTimeoutId = null;
       focusInput();
     }, 60);
-  }
-
-  private isReaderRoute(): boolean {
-    const url = this.router.url;
-    return url === '/reader' || url.startsWith('/reader/');
   }
 
   private hasBlockingModalOpen(): boolean {

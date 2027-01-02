@@ -1,6 +1,13 @@
 import type { ShellI18n } from './shell.i18n';
 
 export const EN_SHELL: ShellI18n = {
+  crossFeature: {
+    readNowAction: 'Read now',
+    readNowAria: 'Open book in integrated reader',
+    openAuthorAria: 'View profile for {author}',
+    volumeShort: 'Vol.',
+    publicationStatus: { ongoing: 'Ongoing', completed: 'Completed', hiatus: 'On hiatus' },
+  },
   nav: {
     home: 'Home',
     books: 'Books',
@@ -75,6 +82,7 @@ export const EN_SHELL: ShellI18n = {
     settings: 'Settings',
     about: 'About',
     reader: 'Reader',
+    listen: 'Audiobook',
   },
   network: {
     browserOfflineTitle: 'No internet connection',

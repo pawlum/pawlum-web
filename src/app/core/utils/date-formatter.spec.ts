@@ -1,4 +1,5 @@
 import {
+  compareLexicographic,
   formatLocalizedDate,
   formatLocalizedMonth,
   formatLocalizedNumber,
@@ -12,6 +13,12 @@ import {
 } from './date-formatter';
 
 describe('date-formatter utilities', () => {
+  it('orders normalized timestamps and identifiers deterministically', () => {
+    expect(compareLexicographic('2026-01-02', '2026-01-10')).toBe(-1);
+    expect(compareLexicographic('USD', 'EUR')).toBe(1);
+    expect(compareLexicographic('book-1', 'book-1')).toBe(0);
+  });
+
   describe('formatLocalizedDate & formatSpanishDate', () => {
     it('should return an empty string for null, undefined, or empty inputs', () => {
       expect(formatLocalizedDate(undefined)).toBe('');

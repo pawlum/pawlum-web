@@ -129,6 +129,9 @@ export class ReaderLoaderService {
       toggleFullscreen: () => Promise<void>;
       goNext: () => Promise<void>;
       goPrev: () => Promise<void>;
+      zoomIn?: () => void;
+      zoomOut?: () => void;
+      resetZoom?: () => void;
     }
   ): void {
     this.persistence.recordInteraction();
@@ -150,6 +153,9 @@ export class ReaderLoaderService {
       toggleFullscreen: () => void actions.toggleFullscreen(),
       goNext: () => void actions.goNext(),
       goPrev: () => void actions.goPrev(),
+      zoomIn: actions.zoomIn,
+      zoomOut: actions.zoomOut,
+      resetZoom: actions.resetZoom,
       undo: () => this.undoHistory.canUndo() && void this.undoHistory.undo(),
       redo: () => this.undoHistory.canRedo() && void this.undoHistory.redo(),
     });

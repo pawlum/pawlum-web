@@ -81,38 +81,54 @@ describe('AnalyticsPresetsModalComponent', () => {
   });
 
   it('applies selected preset and emits closed for minimalist, habits-focus, and collector', () => {
-    const closedSpy = vi.fn();
-    fixture.componentInstance.closed.subscribe(closedSpy);
+    vi.useFakeTimers();
+    try {
+      const closedSpy = vi.fn();
+      fixture.componentInstance.closed.subscribe(closedSpy);
 
-    const minBtn = fixture.nativeElement.querySelector(
-      '[data-testid="preset-btn-minimalist"]'
-    ) as HTMLButtonElement;
-    minBtn.click();
-    fixture.detectChanges();
-    expect(appPreferences.analyticsLayout().preset).toBe('minimalist');
+      const minBtn = fixture.nativeElement.querySelector(
+        '[data-testid="preset-btn-minimalist"]'
+      ) as HTMLButtonElement;
+      minBtn.click();
+      fixture.detectChanges();
+      expect(appPreferences.analyticsLayout().preset).toBe('minimalist');
+      vi.advanceTimersByTime(180);
 
-    const habitsBtn = fixture.nativeElement.querySelector(
-      '[data-testid="preset-btn-habits-focus"]'
-    ) as HTMLButtonElement;
-    habitsBtn.click();
-    fixture.detectChanges();
-    expect(appPreferences.analyticsLayout().preset).toBe('habits-focus');
+      const habitsBtn = fixture.nativeElement.querySelector(
+        '[data-testid="preset-btn-habits-focus"]'
+      ) as HTMLButtonElement;
+      habitsBtn.click();
+      fixture.detectChanges();
+      expect(appPreferences.analyticsLayout().preset).toBe('habits-focus');
+      vi.advanceTimersByTime(180);
 
-    const collectorBtn = fixture.nativeElement.querySelector(
-      '[data-testid="preset-btn-collector"]'
-    ) as HTMLButtonElement;
-    collectorBtn.click();
-    fixture.detectChanges();
-    expect(appPreferences.analyticsLayout().preset).toBe('collector');
+      const collectorBtn = fixture.nativeElement.querySelector(
+        '[data-testid="preset-btn-collector"]'
+      ) as HTMLButtonElement;
+      collectorBtn.click();
+      fixture.detectChanges();
+      expect(appPreferences.analyticsLayout().preset).toBe('collector');
+      vi.advanceTimersByTime(180);
 
-    expect(closedSpy).toHaveBeenCalledTimes(3);
+      expect(closedSpy).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('emits closed on Escape key', () => {
-    const closedSpy = vi.fn();
-    fixture.componentInstance.closed.subscribe(closedSpy);
+    vi.useFakeTimers();
+    try {
+      const closedSpy = vi.fn();
+      fixture.componentInstance.closed.subscribe(closedSpy);
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(closedSpy).toHaveBeenCalledTimes(1);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(closedSpy).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

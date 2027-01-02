@@ -1,6 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { vi } from 'vitest';
+import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../../../core/services/confirm-dialog.service';
 import { Book, ReadingLog } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
@@ -442,19 +444,38 @@ describe('BookDetailModalComponent', () => {
     expect(root.querySelector('[data-testid="detail-lend-book-btn"]')).toBeNull();
   });
 
-  it('should render wide 2-column desktop editorial layout and mobile cover-side identity hero', () => {
+  it('should render wide 2-column desktop side-drawer layout and mobile cover-side identity hero', () => {
+    const appPreferences = TestBed.inject(AppPreferencesService);
+    appPreferences.updatePreferences({ modalDrawerSide: 'right' });
+
     const fixture = TestBed.createComponent(BookDetailModalComponent);
     fixture.componentRef.setInput('bookId', sampleBook.id);
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
+    const backdrop = root.querySelector('.sheet-backdrop');
+    expect(backdrop).not.toBeNull();
+    expect(backdrop?.getAttribute('role')).toBe('dialog');
+    expect(backdrop?.getAttribute('aria-modal')).toBe('true');
+
     const panel = root.querySelector('.modal-panel');
-    expect(panel?.classList.contains('max-w-5xl')).toBe(true);
-    expect(panel?.classList.contains('lg:max-h-[88dvh]')).toBe(true);
+    expect(panel?.getAttribute('data-drawer-side')).toBe('right');
+    expect(panel?.classList.contains('sheet-drawer-right')).toBe(true);
+    expect(panel?.classList.contains('max-h-[94dvh]')).toBe(true);
+    expect(panel?.classList.contains('md:h-dvh')).toBe(true);
+    expect(panel?.classList.contains('md:max-w-4xl')).toBe(true);
+    expect(panel?.classList.contains('lg:max-w-5xl')).toBe(true);
+    expect(panel?.classList.contains('xl:max-w-6xl')).toBe(true);
+
+    appPreferences.updatePreferences({ modalDrawerSide: 'left' });
+    fixture.detectChanges();
+    expect(panel?.getAttribute('data-drawer-side')).toBe('left');
+    expect(panel?.classList.contains('sheet-drawer-left')).toBe(true);
 
     const scrollArea = root.querySelector('.modal-scroll-area');
     expect(scrollArea?.classList.contains('lg:grid')).toBe(true);
-    expect(scrollArea?.classList.contains('lg:grid-cols-[310px_minmax(0,1fr)]')).toBe(true);
+    expect(scrollArea?.classList.contains('lg:grid-cols-[350px_minmax(0,1fr)]')).toBe(true);
+    expect(scrollArea?.classList.contains('xl:grid-cols-[390px_minmax(0,1fr)]')).toBe(true);
 
     const rail = root.querySelector('aside.book-tint-hero');
     expect(rail).not.toBeNull();
@@ -511,5 +532,197 @@ describe('BookDetailModalComponent', () => {
     const purchaseInfo = root.querySelector('[data-testid="detail-purchase-info"]')?.textContent;
     expect(purchaseInfo).toContain('18,50');
     expect(purchaseInfo).toContain('€');
+  });
+
+  it('should render direct saga shortcuts when book belongs to a series and navigate to /series', () => {
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: ReturnType<typeof signal<Book[]>>;
+    };
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    const closedSpy = vi.fn();
+    fixture.componentInstance.closed.subscribe(closedSpy);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[data-testid="detail-series-link"]')).toBeNull();
+    expect(root.querySelector('[data-testid="detail-series-link-mobile"]')).toBeNull();
+
+    booksService.books.set([
+      {
+        ...sampleBook,
+        series: {
+          id: 'dune-chronicles',
+          name: 'Dune Chronicles',
+          volumeNumber: 1,
+        },
+      },
+    ]);
+    fixture.detectChanges();
+
+    const desktopLink = root.querySelector<HTMLButtonElement>('[data-testid="detail-series-link"]');
+    const mobileLink = root.querySelector<HTMLButtonElement>(
+      '[data-testid="detail-series-link-mobile"]'
+    );
+    expect(desktopLink).not.toBeNull();
+    expect(mobileLink).not.toBeNull();
+    expect(desktopLink?.textContent).toContain('Dune Chronicles');
+    expect(desktopLink?.textContent).toContain('1');
+    expect(desktopLink?.getAttribute('aria-label')).toContain('Dune Chronicles');
+
+    desktopLink?.click();
+    expect(closedSpy).toHaveBeenCalledTimes(1);
+    expect(navigateSpy).toHaveBeenCalledWith(['/series'], {
+      queryParams: { saga: 'Dune Chronicles' },
+    });
+
+    mobileLink?.click();
+    expect(closedSpy).toHaveBeenCalledTimes(2);
+    expect(navigateSpy).toHaveBeenLastCalledWith(['/series'], {
+      queryParams: { saga: 'Dune Chronicles' },
+    });
+  });
+
+  it('should hide saga shortcuts when series name is whitespace only', () => {
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: ReturnType<typeof signal<Book[]>>;
+    };
+    booksService.books.set([
+      {
+        ...sampleBook,
+        series: {
+          id: 'blank-series',
+          name: '   ',
+          volumeNumber: 2,
+        },
+      },
+    ]);
+
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[data-testid="detail-series-link"]')).toBeNull();
+    expect(root.querySelector('[data-testid="detail-series-link-mobile"]')).toBeNull();
+  });
+
+  it('should render audiobook attachment section with summary and actions when attached', () => {
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: ReturnType<typeof signal<Book[]>>;
+    };
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[data-testid="detail-audiobook-section"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="detail-attach-audiobook-btn"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="detail-audiobook-card"]')).toBeNull();
+
+    booksService.books.set([
+      {
+        ...sampleBook,
+        audiobook: {
+          format: 'm4b',
+          totalDurationSeconds: 7320,
+          totalSizeBytes: 120 * 1024 * 1024,
+          trackCount: 1,
+          narrator: 'Scott Brick',
+          uploadedAt: '2026-12-01T00:00:00.000Z',
+        },
+      },
+    ]);
+    fixture.detectChanges();
+
+    const card = root.querySelector('[data-testid="detail-audiobook-card"]');
+    expect(card?.textContent).toContain('m4b');
+    expect(card?.textContent).toContain('Scott Brick');
+    expect(card?.textContent).toContain('2:02:00');
+    expect(root.querySelector('[data-testid="detail-listen-audiobook-cta"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="detail-replace-audiobook-btn"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="detail-remove-audiobook-btn"]')).not.toBeNull();
+
+    const router = TestBed.inject(Router);
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const closedSpy = vi.fn();
+    fixture.componentInstance.closed.subscribe(closedSpy);
+
+    (
+      root.querySelector('[data-testid="detail-listen-audiobook-cta"]') as HTMLButtonElement
+    ).click();
+    expect(closedSpy).toHaveBeenCalledTimes(1);
+    expect(navSpy).toHaveBeenCalledWith(['/listen', sampleBook.id]);
+  });
+
+  it('offers non-destructive audiobook-to-book sync without creating reading logs', async () => {
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: ReturnType<typeof signal<Book[]>>;
+      update: ReturnType<typeof vi.fn>;
+    };
+    const logService = TestBed.inject(ReadingLogService);
+    const logsBefore = logService.readingLogs().length;
+    booksService.update.mockClear();
+
+    booksService.books.set([
+      {
+        ...sampleBook,
+        totalPages: 400,
+        currentPage: 40,
+        audiobook: {
+          format: 'm4b',
+          totalDurationSeconds: 1000,
+          totalSizeBytes: 50 * 1024 * 1024,
+          trackCount: 1,
+          uploadedAt: '2026-12-01T00:00:00.000Z',
+          positionSeconds: 500,
+          progressFraction: 0.5,
+        },
+        ebook: {
+          format: 'epub',
+          fileName: 'dune.epub',
+          sizeBytes: 2048,
+          uploadedAt: '2026-12-01T00:00:00.000Z',
+          progressFraction: 0.1,
+          lastCfi: 'epubcfi(/6/2)',
+        },
+      },
+    ]);
+
+    const fixture = TestBed.createComponent(BookDetailModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const banner = root.querySelector('[data-testid="detail-hybrid-sync-banner"]');
+    expect(banner).not.toBeNull();
+    expect(banner?.textContent).toContain('50%');
+    expect(banner?.textContent).toContain('200');
+
+    (
+      root.querySelector('[data-testid="detail-hybrid-sync-apply-btn"]') as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+
+    expect(booksService.update).toHaveBeenCalledWith(
+      sampleBook.id,
+      expect.objectContaining({
+        currentPage: 200,
+        ebook: expect.objectContaining({
+          progressFraction: 0.5,
+        }),
+      }),
+      { skipUndo: false }
+    );
+    expect(logService.readingLogs().length).toBe(logsBefore);
+
+    (
+      root.querySelector('[data-testid="detail-hybrid-sync-dismiss-btn"]') as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    expect(root.querySelector('[data-testid="detail-hybrid-sync-banner"]')).toBeNull();
   });
 });

@@ -1,82 +1,22 @@
-# CONTEXT.md - Pawlum (Single Source of Truth)
+# Pawlum Source Map
 
-## 1. Project Overview
+Pawlum is a bilingual local-first Angular PWA. Library data is stored in IndexedDB v10 with a localStorage fallback where supported. See [Architecture Notes](docs/ARCHITECTURE.md) for decisions and detailed source paths, and [Project Rules](AGENTS.md) for constraints and closeout steps.
 
-- **Pawlum:** Minimalist, private, **Local-First** PWA for personal reading tracking, saga management, session logging, eBook reading, and habit analytics.
-- **Persistence:** 100% client-side (`IndexedDB` v9 primary + `LocalStorage` fallback); zero mandatory backend. Keep domain contracts serializable, UUID-identified, and UTC ISO-8601 timestamped for future native/cloud sync.
-- **Branching:** `develop` (integration) → `main` (production, GitHub Pages via `deploy.yml`). See `AGENTS.md` Rule 5 and `.agents/skills/release-lifecycle/SKILL.md`.
+| Area                                         | Start here                                                                                                                                               |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App shell, routing and languages             | `src/app/app.config.ts`, `src/app/app.routes.ts`, `src/app/app.ts`, `src/app/core/i18n/`                                                                 |
+| PWA, deployment and asset caching            | `ngsw-config.json`, `public/manifest.webmanifest`, `src/app/core/services/pwa-lifecycle.service.ts`, `.github/workflows/deploy.yml`, `tests/pwa/`        |
+| Storage, preferences and background jobs     | `src/app/core/services/` (StorageAdapter, AppPreferences, BackgroundTask), `src/app/core/models/`                                                        |
+| Library data, logs and sagas                 | `src/app/domain/books/`, `src/app/domain/series/`                                                                                                        |
+| Catalog, covers and scrolling                | `src/app/features/books/`, `src/app/features/series/`, `src/app/core/services/scroll-activity.service.ts`, `src/app/core/services/cover-blob.service.ts` |
+| Reader and audiobooks                        | `src/app/features/reader/`, `src/app/features/audiobook/`                                                                                                |
+| Dashboard, discovery and analytics           | `src/app/features/dashboard/`, `src/app/features/explore/`, `src/app/features/analytics/`                                                                |
+| Settings, portability and local file imports | `src/app/features/settings/`, `src/app/core/schemas/app-preferences.schema.ts`                                                                           |
+| Shared UI, themes and sheets                 | `src/app/shared/`, `src/styles/`, [Design System](docs/DESIGN_SYSTEM.md)                                                                                 |
+| Verification                                 | `scripts/verify-quiet.mjs`, `tests/e2e/`, `tests/perf/`, `src/app/perf/`                                                                                 |
 
-## 2. Architecture Decisions (ADR Summary)
+## Phase Planning
 
-1. **Angular 22+ Signal-First:** Standalone `OnPush`, native `@if`/`@for`/`@defer`, lazy routes, Signals only (no `BehaviorSubject` in production).
-2. **3-Axis Theme Engine & Dockable Shell (Tailwind v4 `@theme`):** Orthogonal `html[data-theme-pack]` (`feline` default, `editorial`, `minimal` via `THEME_PACK_REGISTRY` in `theme-pack.model.ts`) × `html[data-color-mode]` (`light`/`dark`/`amoled`/`system` — Pure AMOLED keeps `.dark`) × 5 WCAG AA `[data-accent]` palettes, modular `src/styles/{fonts,tokens.base,accents}.css` + `src/styles/themes/*.theme.css`, 5 vendored offline Latin `.woff2` fonts in `public/fonts/` (`font-src 'self'`), anti-FOUC `public/theme-init.js`, and permanent full-color Cat-Reading-Book `<app-brand-logo>` (`variant: 'auto' | 'color' | 'mono'`). Desktop `SidebarComponent` (4-edge magnetic drag-and-snap, `dock-snap.utils.ts`, deduplicates `+ Add Book` when `<app-top-header>` is visible), mobile floating `BottomNavComponent` (`bottom`/`top`, safe-area aware), and boundary-safe `<app-top-header>` (`@shared`, opt-out via `showTopHeader`, left-aligned search in top-dock, interactive streak flame opening `@defer` `<app-reading-streak-modal>`, hidden on secondary/reader routes). Unified `--page-max-width` workspace width (`contentWidth`: `standard` `1720px` / `wide` `2048px` / `fluid` `100%`), `CoverColorService` `--book-tint` ambient wash (neutral fallback when `adaptiveCoverTint` is off), `withViewTransitions`, ultrawide `@container` grids, and strict `reduced-motion` guards.
-3. **Bundle & Runtime Efficiency:** Pure SVG `<svg [lucideIcon]>` registry (`core/icons/`), Zod `jitless: true` tree-shaking (`zod-config.ts`), lazy `en.ts` locale (`I18nService`), `@defer` modals/widgets, `content-visibility: auto`, progressive `IntersectionObserver` windowing, `120ms` debounced search, `transition-all` banned.
-4. **Media & Sync:** `ImageOptimizerService` compresses covers (`<= 400px`, `0.75` WebP/JPEG). `ReadingLog` mutations bidirectionally sync `Book.currentPage` and status. Modals use `host` Escape, `viewChild()` focus, and ref-counted `UiStateService` scroll locks.
-5. **IndexedDB v9, Crypto v2 & Workers:** Stores: `books` (`by_status`), `readingLogs` (`by_bookId`, `by_date`), `seriesMetadata`, `ebookFiles`, `ebookMetadata`, `bookCovers` (Blob), `readingAnnotations` (`by_bookId`, `by_type`), `metadataCache` (`by_expiresAt`, `by_lastAccessedAt`, 150-entry LRU, 7d book / 14d saga TTL, excluded from backups), `settingsHandles` (File System Access `FileSystemDirectoryHandle`, excluded from backups, cleared on factory reset). Ref-counted `250`-entry LRU `CoverBlobService` + `ResolveCoverPipe`. `TabSyncService` (`BroadcastChannel('bookstack-sync')`). `foliate-sanitizer.utils.ts` + `<meta CSP script-src 'none'>`. `backup-crypto.utils.ts` v2 (`600_000` PBKDF2-SHA256 + AES-GCM AAD, v1 decrypt preserved). `zip-archive.utils.ts` bounds + SHA-256 `integrity.json`. Heavy `.ZIP`/crypto runs in `portability.worker.ts` with fallback.
-6. **i18n & External Data:** Bilingual `es` (default) / `en` (lazy) via `I18nService` + memoized `date-formatter.ts`. 5-source metadata waterfall (Open Library, Google Books, Wikidata SPARQL, Apple Books ES, Internet Archive/Crossref) with progressive streaming, tiered timeouts (`4500ms`/`3500ms`), and `AbortController`. `DataPortabilityService` handles JSON (light/full), RFC 4180 CSV (Goodreads/StoryGraph/Calibre presets), and `.ZIP` bundles.
-
-## 3. Semantic Source Map
-
-Use targeted `StartLine`/`EndLine` reads; never scan `node_modules`, `dist`, or `playwright-report`.
-
-```text
-src/
-├── index.html                                 # Root HTML, strict CSP, theme-init.js, PWA icons
-├── main.ts                                    # Entry (zod-config.ts FIRST, then bootstrapApplication)
-├── test-setup.ts                              # Vitest setup (zod-config.ts, fake-indexeddb, matchMedia)
-├── styles.css                                 # Tailwind v4 @theme entry importing modular styles/
-├── styles/                                    # fonts.css, tokens.base.css, accents.css, themes/{editorial,minimal,feline}.theme.css
-└── app/
-    ├── app.config.ts / app.routes.ts          # Root config & lazy routes (/, /books, /series, /explore, /stats, /settings, /about, /reader/:id)
-    ├── app.ts / app.html                      # Shell (<app-sidebar>, <app-top-header>, <main>, <app-bottom-nav>, @defer modals)
-    ├── core/                                  # @core/* — zero domain/feature imports
-    │   ├── zod-config.ts                      # Global Zod jitless: true config
-    │   ├── components/{sidebar,bottom-nav,brand-logo,confirm-dialog,command-palette,pwa-update-banner}/
-    │   ├── errors/global-error-handler.ts     # Filters benign ResizeObserver loop ErrorEvents
-    │   ├── i18n/                              # i18n.{types,service}.ts, es.ts, en.ts (lazy), domains/
-    │   ├── icons/                             # lucide-icons.ts, lucide-icon.ts
-    │   ├── models/                            # analytics-layout, app-preferences, catalog-preferences, series-preferences, command-palette, confirm-dialog, keyboard-shortcuts (+ lazy capture utils), metadata-cache, reading-familiar, theme-pack
-    │   ├── routing/bookstack-title.strategy.ts
-    │   ├── schemas/app-preferences.schema.ts
-    │   ├── services/                          # app-preferences, confirm-dialog, cover-blob, cover-color, dock-position, keyboard-shortcuts, metadata-cache, network-status, pwa-install, storage-adapter (+ idb/binary/prefs utils), tab-sync, theme, ui-state, undo-history
-    │   └── utils/                             # date-formatter.ts, dock-snap.utils.ts, header-route.utils.ts
-    ├── shared/                                # @shared/* — zero feature imports
-    │   ├── components/{annual-goal-editor-modal,day-activity-modal,entity-share-modal,reading-familiar,reading-sessions-history-modal,reading-speed-test-modal,reading-streak-modal,streak-flame-icon,top-header,ui-select}/
-    │   ├── data/reading-speed-passages.ts     # Curated bilingual es/en passages + 3 MCQs each
-    │   ├── pipes/resolve-cover.pipe.ts        # Resolves idb-cover://<bookId> with ref-counting
-    │   ├── schemas/entity-share-snapshot.schema.ts  # Zod v4 portable book/saga share snapshots
-    │   └── utils/{book-display,entity-share-card,reading-speed,streak-tier,web-share}.utils.ts
-    ├── domain/                                # @domain/* — zero feature imports
-    │   ├── books/{models,schemas,services,utils}/   # book.model, ebook.model, reading-goals.schema, books.service (+ addMany, books-mutation/books-cascade utils), ebook-storage.service, reading-log.service, ebook-sync.utils, genre-taxonomy.{data,utils}, tag-normalization.utils, temporal-bounds.utils
-    │   └── series/{models,schemas,services,utils}/  # series.model, series.schema, series.service, series.utils
-    └── features/                              # @features/*
-        ├── dashboard/                         # (/) pages/dashboard-page, utils/{streak-tier,monthly-activity}.utils.ts, components/{currently-reading-hero (+ yarn-progress-bar),reading-streak-widget,annual-goal-card,monthly-activity-widget,discovery-shelf-widget,recent-activity-feed}
-        ├── books/                             # (/books)
-        │   ├── models/                        # book-metadata.model, catalog-filter.model
-        │   ├── schemas/                       # book-metadata.schema.ts facade + metadata/
-        │   ├── services/                      # barcode-decoder, camera-stream, reading-stats, catalog-filter, image-optimizer, command-palette-data, book-metadata, ebook-metadata-extractor
-        │   ├── types/foliate-js.d.ts
-        │   ├── utils/                         # book-form, camera-selection, catalog-filter, ebook-metadata-merge, isbn, metadata-fusion, metadata-providers, tag-normalization
-        │   ├── pages/books-page/              # books-page + books-page-actions.service + books-bulk/books-shelf-filter utils
-        │   └── components/                    # cards/{grid,detailed,compact-row}, modals/{create,edit,detail,advanced-filters,custom-shelves,ebook-attach,reading-log-editor}, form/{book-form-fields,metadata-lookup,cover-picker,isbn-scanner,tag-chips-input}, catalog/{toolbar,shelves-strip,bulk-action-bar}
-        ├── analytics/                         # (/stats) models/, services/analytics.service.ts, utils/{analytics-spending,hybrid-distribution,reading-card-export}.utils.ts, components/{layout,modals (+ presets-modal),widgets (+ ownership-spending-widget)}, pages/stats-page/
-        ├── explore/                           # (/explore) models/{explore,explore-recommendations,explore-saga}.model.ts, schemas/{explore,explore-author,explore-recommendations,explore-saga}.schema.ts, services/{author-profile,explore-background-enrichment,explore-discovery,explore-saga,local-recommendations.provider}.service.ts, utils/{author-bibliography,curated-sagas-by-genre.data,explore-fusion,explore-genre-normalization,explore-library-lookup,explore-providers,explore-saga-providers,reader-taste-profile}.utils.ts, components/{author-detail-modal,explore-search-bar,explore-book-card,explore-author-panel,explore-book-preview-modal,explore-saga-card,explore-saga-preview-modal}, pages/explore-page/
-        ├── series/                            # (/series) models/series-metadata-lookup.model.ts, services/series-metadata-lookup.service.ts, components/{toolbar,advanced-filters-modal,saga-bento-card,saga-detail-modal}, pages/series-page/
-        ├── settings/                          # (/settings) models/{backup-crypto,cover-enrichment,data-health,data-portability,ereader-import,local-folder-sync,portability-worker,settings-navigation (+ search-entries-core/data)}, schemas/{backup,ereader-import}.schema.ts, services/{cover-enrichment,data-health,data-portability,ereader-import,kobo-sqlite-parser,local-folder-sync,metadata-auto-sync,portability-worker}, workers/{kobo-sqlite,portability}.worker.ts, utils/{backup-crypto,passphrase-strength,backup-merge,cover-enrichment-merge,cover-visual-assistant,csv-catalog,csv-external-presets,csv-primitives,data-health-analyzers,data-portability-{covers,export,format,import,import-runner,reset,storage,stores},ebook-export-tree,ereader-matching,kobo-highlights-parser,kobo-sqlite-mapper,koreader-parser,local-folder-sync,metadata-audit,storage-breakdown,zip-archive,zip-backup-{export,import,integrity,restore},zip-backup}.utils.ts, components/{14 panels + @defer ereader-import-modal}, pages/settings-page/
-        ├── about/pages/about-page/            # (/about)
-        └── reader/                            # (/reader/:id) models/reader.model.ts, services/{reader-calibration-sync,reader-loader,reader-persistence,reader-session-tracker,reader-ui,reader-undo-coordinator}.service.ts, utils/{foliate-mount,foliate-sanitizer,foliate-view-helpers,reader-bookmarks,reader-browser,reader-calibration,reader-iframe-gestures,reader-keyboard,reader-progress,reader-stylesheet,reader-tap-zone}.utils.ts, components/{viewport,hud,toc-drawer,search-drawer,bookmarks-drawer,appearance-panel,selection-popover}, pages/reader-page/
-
-tests/e2e/                                     # 39 Playwright specs (+ fixtures/sample-book.epub)
-assets/wasm/                                   # Copied at build: zxing_reader.wasm, sql-wasm.wasm (lazy sql.js worker)
-public/fonts/                                  # 5 vendored offline Latin .woff2 fonts (~166 KB, CSP font-src 'self')
-public/theme-init.js                           # Synchronous pre-paint theme/accent/reduced-motion/content-width IIFE
-scripts/verify-quiet.mjs                       # Quiet cached verification gate
-scripts/capture-readme-screenshots.mjs         # Opt-in README screenshot generator
-```
-
-## 4. Phase Planning & Hardening Protocol
-
-1. **Branch Hygiene:** Follow `.agents/skills/release-lifecycle/SKILL.md` before defining a new phase.
-2. **Interactive Discovery (`/grill-me` in Spanish):** Step-by-step `ask_question` interview with `(Recommended)` options.
-3. **Zero-Ambiguity Artifacts:** Write `docs/tasks/phase-XX-<name>/index.md` + atomic `task-X.Y-*.md` with mandatory `## Target Files & Line Pointers`. Apply Tier-2 sync (`TASKS.md`, `ROADMAP.md`, `README.md`, `README.es.md`, `CONTEXT.md`).
-4. **Hardening Sweeps:** On request or after several feature phases, load `.agents/skills/periodic-project-hardening/SKILL.md`.
+1. **Discovery:** For a `/grill-me` interview, ask questions in Spanish using the current client's question mechanism and identify the recommended option when there is a trade-off.
+2. **Specifications:** Write the phase index and atomic task files under `docs/tasks/`. Give each task a `## Target Files & Line Pointers` section with the relevant files or symbols, the expected behavior, and verification criteria.
+3. **Closeout:** Follow [the project rules](AGENTS.md#2-core-rules) for task checkoffs, phase documentation, versioning, and integration.

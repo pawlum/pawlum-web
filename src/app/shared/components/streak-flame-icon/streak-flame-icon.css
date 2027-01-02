@@ -15,6 +15,10 @@
   transform-origin: center bottom;
 }
 
+:host-context(html.pawlum-scrolling) .streak-flame-animated {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .streak-flame-animated {
     animation: none !important;

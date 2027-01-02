@@ -40,17 +40,59 @@
       }
     </div>
 
-    <div class="relative min-w-0 shrink-0">
-      <span id="series-sort-select-label" class="sr-only">
-        {{ i18n.t().series.sortAria }}
-      </span>
-      <app-ui-select
-        id="series-sort-select"
-        [ariaLabel]="i18n.t().series.sortAria"
-        [options]="sortSelectOptions()"
-        [value]="sortOption()"
-        (valueChange)="onSortChange($event)"
-      />
+    <div class="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
+      <div class="relative min-w-0 flex-1 sm:flex-none">
+        <span id="series-sort-select-label" class="sr-only">
+          {{ i18n.t().series.sortAria }}
+        </span>
+        <app-ui-select
+          id="series-sort-select"
+          [ariaLabel]="i18n.t().series.sortAria"
+          [options]="sortSelectOptions()"
+          [value]="sortOption()"
+          (valueChange)="onSortChange($event)"
+        />
+      </div>
+
+      <div
+        role="group"
+        [attr.aria-label]="i18n.t().series.viewMode.aria"
+        class="inline-flex shrink-0 items-center rounded-xl border border-subtle bg-surface-subtle/60 p-0.5"
+        data-testid="series-view-mode-switcher"
+      >
+        <button
+          type="button"
+          (click)="onViewModeSelect('showcase')"
+          [attr.aria-pressed]="viewMode() === 'showcase'"
+          [attr.aria-label]="i18n.t().series.viewMode.showcase"
+          [title]="i18n.t().series.viewMode.showcase"
+          data-testid="series-view-mode-showcase"
+          [class]="
+            viewMode() === 'showcase'
+              ? 'bg-surface text-accent shadow-xs'
+              : 'text-ink-muted hover:text-ink'
+          "
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        >
+          <svg [lucideIcon]="LayoutGrid" size="18" stroke-width="2" aria-hidden="true"></svg>
+        </button>
+        <button
+          type="button"
+          (click)="onViewModeSelect('compact')"
+          [attr.aria-pressed]="viewMode() === 'compact'"
+          [attr.aria-label]="i18n.t().series.viewMode.compact"
+          [title]="i18n.t().series.viewMode.compact"
+          data-testid="series-view-mode-compact"
+          [class]="
+            viewMode() === 'compact'
+              ? 'bg-surface text-accent shadow-xs'
+              : 'text-ink-muted hover:text-ink'
+          "
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        >
+          <svg [lucideIcon]="List" size="18" stroke-width="2" aria-hidden="true"></svg>
+        </button>
+      </div>
     </div>
   </div>
 

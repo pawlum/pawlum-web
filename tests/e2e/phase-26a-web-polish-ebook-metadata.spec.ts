@@ -109,15 +109,12 @@ async function selectSampleTextInReaderIframe(page: Page): Promise<string> {
     selection.removeAllRanges();
     selection.addRange(range);
 
-    doc.dispatchEvent(new Event('selectionchange'));
-    doc.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
-
     return selection.toString().trim();
   });
 }
 
 test.describe('Phase 26A: Web Polish, eBook UX, Metadata & Settings Auto-Sync E2E', () => {
-  test('mobile 375px BookDetailModal eBook card fits with >=44px touch targets and non-blurry scrim', async ({
+  test('mobile 375px BookDetailModal eBook card fits with >=44px touch targets and the unified scrim', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
@@ -150,14 +147,8 @@ test.describe('Phase 26A: Web Polish, eBook UX, Metadata & Settings Auto-Sync E2
       expect(removeBox.x + removeBox.width).toBeLessThanOrEqual(375);
     }
 
-    const backdropInfo = await page
-      .locator('app-book-detail-modal .modal-backdrop')
-      .evaluate((el) => ({
-        hasBlurClass: el.classList.contains('backdrop-blur-sm'),
-        backdropFilter: getComputedStyle(el).backdropFilter,
-      }));
-    expect(backdropInfo.hasBlurClass).toBe(false);
-    expect(backdropInfo.backdropFilter).toBe('none');
+    const backdrop = page.locator('app-book-detail-modal .modal-backdrop');
+    await expect(backdrop).toHaveCSS('backdrop-filter', 'blur(4px)');
   });
 
   test('reader text selection popover saves Quote and Note and persists to BookDetailModal', async ({
@@ -176,6 +167,7 @@ test.describe('Phase 26A: Web Polish, eBook UX, Metadata & Settings Auto-Sync E2
     await expect(page).toHaveURL(/\/reader\//);
     await expect(page.getByTestId('reader-viewport-host')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('reader-progress-badge')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('reader-layout-toggle-btn')).toBeEnabled({ timeout: 15000 });
 
     const selectedText = await selectSampleTextInReaderIframe(page);
     expect(selectedText.length).toBeGreaterThan(0);
@@ -185,6 +177,15 @@ test.describe('Phase 26A: Web Polish, eBook UX, Metadata & Settings Auto-Sync E2
     await expect(page.getByTestId('reader-selection-quote-btn')).toBeVisible();
     await expect(page.getByTestId('reader-selection-note-btn')).toBeVisible();
     await expect(page.getByTestId('reader-selection-bookmark-btn')).toBeVisible();
+
+    // Foliate reports an anchor relocation when it reflows the current chapter.
+    await page.locator('foliate-view').evaluate((view) => {
+      const foliate = view as HTMLElement & { lastLocation?: object };
+      view.dispatchEvent(
+        new CustomEvent('relocate', { detail: { ...foliate.lastLocation, reason: 'anchor' } })
+      );
+    });
+    await expect(popover).toBeVisible();
 
     await page.getByTestId('reader-selection-quote-btn').click();
     await expect(popover).toBeHidden();

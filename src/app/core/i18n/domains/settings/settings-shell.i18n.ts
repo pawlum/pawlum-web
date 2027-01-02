@@ -89,10 +89,28 @@ export interface SettingsShellI18n {
     contentWidthStandard: string;
     contentWidthWide: string;
     contentWidthFluid: string;
+    modalDrawerSideLabel: string;
+    modalDrawerSideDescription: string;
+    modalDrawerSideAuto: string;
+    modalDrawerSideRight: string;
+    modalDrawerSideLeft: string;
     defaultViewLabel: string;
     viewGrid: string;
     viewDetailed: string;
     viewCompact: string;
+  };
+  backgroundTasks: {
+    sectionTitle: string;
+    sectionDescription: string;
+    autoDismissLabel: string;
+    autoDismissDescription: string;
+    autoDismiss5s: string;
+    autoDismiss10s: string;
+    autoDismissManual: string;
+    systemNotificationsLabel: string;
+    systemNotificationsDescription: string;
+    permissionDeniedHint: string;
+    unsupportedHint: string;
   };
 }
 
@@ -198,9 +216,32 @@ export const ES_SETTINGS_SHELL: SettingsShellI18n = {
     contentWidthStandard: 'Estándar',
     contentWidthWide: 'Amplio',
     contentWidthFluid: 'Fluido',
+    modalDrawerSideLabel: 'Lado de los paneles laterales',
+    modalDrawerSideDescription:
+      'Automático abre los paneles grandes (libro, formulario, saga) en el lado opuesto al dock lateral en escritorio.',
+    modalDrawerSideAuto: 'Automático',
+    modalDrawerSideRight: 'Derecha',
+    modalDrawerSideLeft: 'Izquierda',
     defaultViewLabel: 'Vista del catálogo',
     viewGrid: 'Cuadrícula',
     viewDetailed: 'Detallada',
     viewCompact: 'Compacta',
+  },
+  backgroundTasks: {
+    sectionTitle: 'Notificaciones de tareas en segundo plano',
+    sectionDescription:
+      'Controla cuánto permanecen visibles las tareas completadas y los avisos opcionales del sistema.',
+    autoDismissLabel: 'Ocultar tareas completadas automáticamente',
+    autoDismissDescription:
+      'Las tareas con error permanecen fijadas hasta que las descartes o reintentes.',
+    autoDismiss5s: 'Después de 5 segundos',
+    autoDismiss10s: 'Después de 10 segundos',
+    autoDismissManual: 'Manual (no ocultar)',
+    systemNotificationsLabel: 'Notificaciones del sistema en segundo plano',
+    systemNotificationsDescription:
+      'Envía un aviso nativo solo cuando la pestaña está oculta y una tarea termina o falla.',
+    permissionDeniedHint:
+      'El navegador bloqueó el permiso de notificaciones. Actívalo en la configuración del sitio para usar esta opción.',
+    unsupportedHint: 'Este navegador no admite notificaciones del sistema.',
   },
 };

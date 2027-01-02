@@ -4,6 +4,7 @@ import { AppPreferencesService } from '@core/services/app-preferences.service';
 import { ThemeService } from '@core/services/theme.service';
 import {
   ComicZoomMode,
+  PdfZoomMode,
   ReaderColumnSpread,
   ReaderDrawerTab,
   ReaderLayoutMode,
@@ -34,6 +35,12 @@ export class ReaderUiService {
   readonly hasOpenedBookmarks = computed(() => this.openedDrawers().has('bookmarks'));
   readonly hasOpenedAppearance = computed(() => this.openedDrawers().has('appearance'));
   readonly comicZoom = signal<ComicZoomMode>('fit-page');
+  readonly pdfZoomMode = signal<PdfZoomMode>('fit-width');
+  readonly pdfZoomScale = signal<number>(1);
+  readonly pdfRenderedScale = signal<number>(1);
+  readonly displayedPdfZoomScale = computed<number>(() =>
+    this.pdfZoomMode() === 'custom' ? this.pdfZoomScale() : this.pdfRenderedScale()
+  );
   readonly columnSpread = signal<ReaderColumnSpread>(2);
   readonly isFullscreen = signal<boolean>(false);
 
@@ -112,6 +119,26 @@ export class ReaderUiService {
 
   toggleComicZoom(): void {
     this.comicZoom.update((prev) => (prev === 'fit-page' ? 'fit-width' : 'fit-page'));
+  }
+
+  setPdfZoomMode(mode: PdfZoomMode): void {
+    this.pdfZoomMode.set(mode);
+  }
+
+  togglePdfZoomMode(): void {
+    this.pdfZoomMode.update((prev) => (prev === 'fit-page' ? 'fit-width' : 'fit-page'));
+  }
+
+  stepPdfZoom(delta: number): void {
+    const base = this.pdfZoomMode() === 'custom' ? this.pdfZoomScale() : this.pdfRenderedScale();
+    const next = Math.round(Math.min(2.5, Math.max(0.5, base + delta)) * 100) / 100;
+    this.pdfZoomScale.set(next);
+    this.pdfZoomMode.set('custom');
+  }
+
+  resetPdfZoom(): void {
+    this.pdfZoomScale.set(1);
+    this.pdfZoomMode.set('fit-width');
   }
 
   toggleLayoutMode(): void {

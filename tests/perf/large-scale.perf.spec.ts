@@ -91,7 +91,7 @@ test.describe('Opt-In Browser Performance & Large-Scale Stress Suite', () => {
 
     const { books, logs } = generateSeedData(SEED_BOOK_COUNT, SEED_LOG_COUNT);
 
-    // Seed IndexedDB v6 on lightweight /about route before visiting heavy views
+    // Seed IndexedDB v10 on lightweight /about route before visiting heavy views
     await page.goto('/about');
     await page.evaluate(
       async ({ seedBooks, seedLogs }) => {
@@ -99,11 +99,11 @@ test.describe('Opt-In Browser Performance & Large-Scale Stress Suite', () => {
           const deleteReq = indexedDB.deleteDatabase('bookstackDB');
           deleteReq.onsuccess = () => resolve();
           deleteReq.onerror = () => reject(deleteReq.error);
-          deleteReq.onblocked = () => resolve();
+          deleteReq.onblocked = () => reject(new Error('Database deletion blocked'));
         });
 
         await new Promise<void>((resolve, reject) => {
-          const openReq = indexedDB.open('bookstackDB', 6);
+          const openReq = indexedDB.open('bookstackDB', 10);
           openReq.onupgradeneeded = (event) => {
             const db = (event.target as IDBOpenDBRequest).result;
             for (const storeName of ['books', 'readingLogs', 'seriesMetadata']) {
@@ -130,6 +130,16 @@ test.describe('Opt-In Browser Performance & Large-Scale Stress Suite', () => {
                 db.createObjectStore(storeName, { keyPath: 'bookId' });
               }
             }
+            const annotations = db.createObjectStore('readingAnnotations', { keyPath: 'id' });
+            annotations.createIndex('by_bookId', 'bookId');
+            annotations.createIndex('by_type', 'type');
+            const cache = db.createObjectStore('metadataCache', { keyPath: 'key' });
+            cache.createIndex('by_expiresAt', 'expiresAt');
+            cache.createIndex('by_lastAccessedAt', 'lastAccessedAt');
+            db.createObjectStore('settingsHandles', { keyPath: 'id' });
+            const audio = db.createObjectStore('audiobookFiles', { keyPath: 'id' });
+            audio.createIndex('by_bookId', 'bookId');
+            db.createObjectStore('audiobookMetadata', { keyPath: 'bookId' });
           };
           openReq.onerror = () => reject(openReq.error);
           openReq.onsuccess = () => {
@@ -184,6 +194,9 @@ test.describe('Opt-In Browser Performance & Large-Scale Stress Suite', () => {
       `[e2e-perf] /books (${SEED_BOOK_COUNT} books): load=${booksLoadMs}ms, renderedCards=${initialRenderedCards}, domNodes=${booksDomNodes}, heap=${booksHeapMb.toFixed(1)}MB`
     );
 
+    expect(booksDomNodes).toBeGreaterThan(0);
+    expect(booksDomNodes).toBeLessThanOrEqual(4_500);
+
     // 2. Interactive search responsiveness
     const searchInput = page.locator('#catalog-search-input, input[type="search"]').first();
     await expect(searchInput).toBeVisible();
@@ -214,6 +227,9 @@ test.describe('Opt-In Browser Performance & Large-Scale Stress Suite', () => {
       (m) => m.name === 'Nodes'
     )?.value;
     console.info(`[e2e-perf] /series: load=${seriesLoadMs}ms, domNodes=${seriesDomNodes ?? 'n/a'}`);
+
+    expect(seriesDomNodes).toBeDefined();
+    expect(seriesDomNodes!).toBeLessThanOrEqual(12_000);
 
     // Budget assertions (generous for quiet/low-power CPUs, strict against severe stalls)
     expect(booksLoadMs).toBeLessThan(10_000);

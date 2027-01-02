@@ -10,7 +10,11 @@ import {
   signal,
 } from '@angular/core';
 import { I18nService } from '../../../../core/i18n/i18n.service';
-import { LucideDynamicIcon, LucideEye } from '../../../../core/icons/lucide-icons';
+import {
+  LucideDynamicIcon,
+  LucideEye,
+  LucideHeadphones,
+} from '../../../../core/icons/lucide-icons';
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import { ThemeService } from '../../../../core/services/theme.service';
 import { ResolveCoverPipe } from '../../../../shared/pipes/resolve-cover.pipe';
@@ -37,6 +41,7 @@ export class CurrentlyReadingHeroComponent implements OnDestroy {
   );
   protected readonly BOOK_STATUS_CONFIG = BOOK_STATUS_CONFIG;
   protected readonly Eye = LucideEye;
+  protected readonly Headphones = LucideHeadphones;
 
   readonly activeBook = input<Book | null>(null);
   readonly otherActiveBooks = input<Book[]>([]);
@@ -49,6 +54,7 @@ export class CurrentlyReadingHeroComponent implements OnDestroy {
   readonly openFullLog = output<Book>();
   readonly openBookDetail = output<Book>();
   readonly readBook = output<Book>();
+  readonly listenBook = output<Book>();
   readonly openCreateModal = output<void>();
 
   protected readonly pageInputValue = signal<number>(0);

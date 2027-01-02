@@ -112,7 +112,7 @@ async function seedAnalyticsStore(page: Page, books: Book[], logs: ReadingLog[])
   await page.evaluate(
     async ({ bookList, logList }) => {
       return new Promise<void>((resolve, reject) => {
-        const openReq = indexedDB.open('bookstackDB', 9);
+        const openReq = indexedDB.open('bookstackDB', 10);
         openReq.onupgradeneeded = (event) => {
           const db = (event.target as IDBOpenDBRequest).result;
           if (!db.objectStoreNames.contains('books')) {
@@ -170,6 +170,11 @@ async function seedAnalyticsStore(page: Page, books: Book[], logs: ReadingLog[])
 }
 
 test.describe('Advanced Analytics (/stats) Flow', () => {
+  test.beforeEach(async ({ page }) => {
+    // Fixtures cover the first quarter; keep their dates in the past throughout the year.
+    await page.clock.setFixedTime(new Date(new Date().getFullYear(), 5, 15, 12));
+  });
+
   test('should render empty state when library is empty and open create modal from CTA', async ({
     page,
   }) => {

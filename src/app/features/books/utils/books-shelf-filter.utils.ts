@@ -139,7 +139,7 @@ export function attachCatalogSentinelObserver(
         onLoadMore();
       }
     },
-    { rootMargin: '400px 0px' }
+    { rootMargin: '800px 0px' }
   );
   observer.observe(sentinelEl);
   return observer;

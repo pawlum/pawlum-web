@@ -7,8 +7,24 @@ import {
 
 describe('ebook.schema', () => {
   it('validates supported eBook formats and valid summary payloads', () => {
-    expect(EbookFormatSchema.parse('epub')).toBe('epub');
-    expect(() => EbookFormatSchema.parse('pdf')).toThrow();
+    for (const fmt of [
+      'epub',
+      'mobi',
+      'azw3',
+      'kf8',
+      'azw',
+      'fb2',
+      'cbz',
+      'pdf',
+      'txt',
+      'md',
+      'html',
+    ]) {
+      expect(EbookFormatSchema.parse(fmt)).toBe(fmt);
+    }
+    expect(() => EbookFormatSchema.parse('cbr')).toThrow();
+    expect(() => EbookFormatSchema.parse('acsm')).toThrow();
+    expect(() => EbookFormatSchema.parse('kfx')).toThrow();
 
     const valid = EbookSummarySchema.parse({
       format: 'epub',

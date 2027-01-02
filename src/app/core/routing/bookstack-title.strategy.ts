@@ -16,6 +16,7 @@ const VALID_ROUTE_TITLE_KEYS: ReadonlySet<string> = new Set<RouteTitleKey>([
   'settings',
   'about',
   'reader',
+  'listen',
 ]);
 
 function isRouteTitleKey(value: string | undefined): value is RouteTitleKey {
@@ -47,7 +48,7 @@ export class BookstackTitleStrategy extends TitleStrategy {
     const nextKey = isRouteTitleKey(rawTitle) ? rawTitle : null;
     this.activeTitleKey.set(nextKey);
 
-    if (nextKey !== 'reader') {
+    if (nextKey !== 'reader' && nextKey !== 'listen') {
       this.dynamicPrefix.set(null);
     }
 
@@ -70,7 +71,7 @@ export class BookstackTitleStrategy extends TitleStrategy {
     const key = this.activeTitleKey();
     const customPrefix = this.dynamicPrefix();
 
-    if (customPrefix && key === 'reader') {
+    if (customPrefix && (key === 'reader' || key === 'listen')) {
       this.title.setTitle(`${customPrefix} · ${APP_BRAND_NAME}`);
       return;
     }

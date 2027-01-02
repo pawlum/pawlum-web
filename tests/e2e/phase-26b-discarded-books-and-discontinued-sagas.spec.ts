@@ -22,7 +22,7 @@ async function seedLibrary(
   await page.evaluate(
     async ({ bookList, logList, metaList }) => {
       return new Promise<void>((resolve, reject) => {
-        const openReq = indexedDB.open('bookstackDB', 9);
+        const openReq = indexedDB.open('bookstackDB', 10);
         openReq.onupgradeneeded = (event) => {
           const db = (event.target as IDBOpenDBRequest).result;
           for (const storeName of ['books', 'readingLogs', 'seriesMetadata']) {
@@ -201,6 +201,7 @@ test.describe('Phase 26B: Discarded Books & Discontinued Sagas', () => {
 
     await expect(page.getByRole('button', { name: 'Retomar saga' })).toBeVisible();
     await page.keyboard.press('Escape');
+    await expect(page.locator('#saga-detail-modal-title')).toBeHidden();
 
     // Filter to Discontinued chip
     await page.getByRole('tab', { name: /No continuadas/i }).click();

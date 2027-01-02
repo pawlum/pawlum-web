@@ -182,6 +182,7 @@ describe('ExploreBackgroundEnrichmentService', () => {
   });
 
   it('swallows cover/metadata errors gracefully without throwing', async () => {
+    booksSig.set([makeBook({ coverUrl: BASE_ITEM.coverUrl })]);
     optimizeCoverSpy.mockRejectedValue(new Error('Network error'));
     enrichSpy.mockRejectedValue(new Error('Timeout'));
 
@@ -200,5 +201,57 @@ describe('ExploreBackgroundEnrichmentService', () => {
     expect(updateSpy).toHaveBeenCalledWith('book-1', expect.objectContaining({ totalPages: 412 }), {
       skipUndo: true,
     });
+  });
+
+  it('preserves safe remote cover URL when CORS blocks mzstatic/books.google optimization', async () => {
+    const corsItem: ExploreBookItem = {
+      ...BASE_ITEM,
+      coverUrl: 'https://is1-ssl.mzstatic.com/image/thumb/cover.jpg',
+    };
+    booksSig.set([makeBook({ coverUrl: undefined })]);
+    optimizeCoverSpy.mockResolvedValue('');
+    enrichSpy.mockResolvedValue({
+      id: 'ol:OL123W',
+      title: 'Dune',
+      author: 'Frank Herbert',
+      coverUrl: 'https://books.google.com/books/content?id=123',
+      source: 'google_books',
+    });
+
+    service.enqueueBookHydration('book-1', corsItem);
+    await flushMicrotasks();
+
+    expect(updateSpy).toHaveBeenCalledWith(
+      'book-1',
+      expect.objectContaining({ coverUrl: corsItem.coverUrl }),
+      { skipUndo: true }
+    );
+  });
+
+  it('replaces CORS-blocked remote cover with locally optimized Open Library alternative', async () => {
+    const corsCover = 'https://is1-ssl.mzstatic.com/image/thumb/cover.jpg';
+    const olCover = 'https://covers.openlibrary.org/b/id/999-L.jpg';
+    booksSig.set([makeBook({ coverUrl: corsCover })]);
+    optimizeCoverSpy.mockImplementation(async (url: string) =>
+      url === olCover ? 'data:image/webp;base64,ol-local' : ''
+    );
+    enrichSpy.mockResolvedValue({
+      id: 'ol:OL123W',
+      title: 'Dune',
+      author: 'Frank Herbert',
+      coverUrl: olCover,
+      source: 'openlibrary',
+    });
+
+    service.enqueueBookHydration('book-1', { ...BASE_ITEM, coverUrl: corsCover });
+    await flushMicrotasks();
+
+    expect(optimizeCoverSpy).toHaveBeenCalledWith(corsCover);
+    expect(optimizeCoverSpy).toHaveBeenCalledWith(olCover);
+    expect(updateSpy).toHaveBeenCalledWith(
+      'book-1',
+      expect.objectContaining({ coverUrl: 'data:image/webp;base64,ol-local' }),
+      { skipUndo: true }
+    );
   });
 });

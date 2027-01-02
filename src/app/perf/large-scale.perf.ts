@@ -1,3 +1,7 @@
+import { buildRootGenreTree } from '@domain/books/utils/genre-taxonomy.utils';
+import { computeFormatSyncDelta } from '@domain/books/utils/audiobook-sync.utils';
+import { buildSagaAggregations } from '@domain/series/utils/series-volume-gaps.utils';
+import { compareLexicographic, getLocaleCollator } from '@core/utils/date-formatter';
 import { describe, expect, it } from 'vitest';
 import { Book, BookStatus, ReadingLog } from '@domain/books/models/book.model';
 import { DEFAULT_CATALOG_FILTER_CRITERIA } from '@features/books/models/catalog-filter.model';
@@ -49,7 +53,7 @@ function buildSyntheticLibrary(
     const month = String((i % 12) + 1).padStart(2, '0');
     const day = String((i % 28) + 1).padStart(2, '0');
     const createdAt = `2025-${month}-${day}T10:00:00.000Z`;
-    const sagaIndex = i % 200;
+    const sagaIndex = Math.floor(i / 3) % 150;
 
     books.push({
       id: `perf-book-${i}`,
@@ -152,6 +156,34 @@ describe('Large-Scale Performance Benchmarks (Opt-In)', () => {
     );
     expect(sortedByRating).toHaveLength(BOOK_COUNT);
     expect(sortRatingMs).toBeLessThan(400);
+  });
+
+  it('benchmarks taxonomy, saga aggregation, hybrid sync and collator sorting', () => {
+    const taxonomy = measureMs('buildRootGenreTree', () => buildRootGenreTree(books));
+    expect(taxonomy.result.length).toBeGreaterThan(0);
+    expect(taxonomy.elapsedMs).toBeLessThan(1500);
+    const sagas = measureMs('buildSagaAggregations', () => buildSagaAggregations(books, [], []));
+    expect(sagas.result).toHaveLength(150);
+    expect(sagas.elapsedMs).toBeLessThan(1500);
+    const sync = measureMs('computeFormatSyncDelta batch', () =>
+      books.map((book) => computeFormatSyncDelta(book.currentPage / book.totalPages, 0.5))
+    );
+    expect(sync.result).toHaveLength(BOOK_COUNT);
+    expect(sync.elapsedMs).toBeLessThan(250);
+    const authors = measureMs('sortBooks author-asc', () => sortBooks(books, 'author-asc'));
+    expect(authors.result).toHaveLength(BOOK_COUNT);
+    expect(authors.elapsedMs).toBeLessThan(500);
+    const collator = getLocaleCollator();
+    const lexical = measureMs('compareLexicographic sort', () =>
+      books.map((book) => book.title).sort(compareLexicographic)
+    );
+    const locale = measureMs('getLocaleCollator sort', () =>
+      books.map((book) => book.author).sort(collator.compare)
+    );
+    expect(lexical.result).toHaveLength(BOOK_COUNT);
+    expect(locale.result).toHaveLength(BOOK_COUNT);
+    expect(lexical.elapsedMs).toBeLessThan(500);
+    expect(locale.elapsedMs).toBeLessThan(500);
   });
 
   it(`computes hybrid analytics distribution for ${BOOK_COUNT} books & ${LOG_COUNT} logs within budget`, () => {

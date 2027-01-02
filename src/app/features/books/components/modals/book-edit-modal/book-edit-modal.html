@@ -1,6 +1,11 @@
 <div
-  class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
-  [class.modal-backdrop--closing]="isClosing()"
+  [class]="
+    'modal-backdrop fixed inset-0 z-50 flex bg-black/55 p-0 backdrop-blur-xs ' +
+    sheetPresentation.drawerBackdropClass()
+  "
+  [class.sheet-backdrop--closing]="isClosing()"
+  role="dialog"
+  aria-modal="true"
   tabindex="-1"
   aria-labelledby="edit-modal-title"
   (click)="onBackdropClick($event)"
@@ -8,10 +13,14 @@
 >
   <div
     data-testid="edit-modal-panel"
-    class="modal-panel relative max-h-[90dvh] w-full max-w-4xl overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl"
+    [attr.data-drawer-side]="sheetPresentation.resolvedDrawerSide()"
+    [class]="
+      'modal-panel relative flex max-h-[94dvh] w-full flex-col overflow-hidden border border-subtle bg-surface shadow-2xl md:max-w-4xl lg:max-w-5xl ' +
+      sheetPresentation.drawerPanelBaseClass()
+    "
   >
     <div
-      class="flex items-center justify-between border-b border-subtle bg-surface-subtle/60 px-6 py-4"
+      class="flex shrink-0 items-center justify-between border-b border-subtle bg-surface-subtle/60 px-6 py-4"
     >
       <div>
         <p class="text-[10px] font-extrabold tracking-[0.2em] text-ink-muted uppercase">
@@ -44,9 +53,9 @@
       <form
         [formGroup]="editForm"
         (ngSubmit)="save()"
-        class="modal-form flex max-h-[calc(90dvh-76px)] flex-col"
+        class="modal-form flex min-h-0 flex-1 flex-col"
       >
-        <div class="modal-scroll-area no-scrollbar space-y-5 overflow-y-auto p-6">
+        <div class="modal-scroll-area no-scrollbar flex-1 space-y-5 overflow-y-auto p-6">
           <app-book-form-fields
             [form]="editForm"
             mode="edit"
@@ -74,7 +83,8 @@
 
               @if (currentBook.ebook; as ebook) {
                 <div
-                  class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-subtle bg-surface p-3"
+                  data-testid="edit-ebook-card"
+                  class="flex flex-col gap-3 rounded-xl border border-subtle bg-surface p-3 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div class="flex min-w-0 flex-1 items-center gap-2.5">
                     <span
@@ -83,31 +93,34 @@
                     >
                       {{ ebook.format }}
                     </span>
-                    <div class="min-w-0">
+                    <div class="min-w-0 flex-1">
                       <p class="truncate text-xs font-bold text-ink" [title]="ebook.fileName">
                         {{ ebook.fileName }}
                       </p>
-                      <p class="text-[11px] text-ink-muted">
-                        {{ formatEbookSize(ebook.sizeBytes) }}
+                      <p class="text-[11px] text-ink-muted tabular-nums">
+                        {{ media.formatEbookSize(ebook.sizeBytes) }}
                       </p>
                     </div>
                   </div>
-                  <div class="flex shrink-0 flex-wrap items-center gap-2">
+                  <div
+                    data-testid="edit-ebook-actions"
+                    class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0"
+                  >
                     <button
                       type="button"
                       data-testid="edit-replace-ebook-btn"
-                      [disabled]="isEbookBusy()"
-                      (click)="requestReplaceEbook()"
-                      class="min-h-[44px] rounded-full border border-strong bg-surface-elevated px-3.5 py-1.5 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+                      [disabled]="media.isEbookBusy()"
+                      (click)="media.requestReplaceEbook()"
+                      class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-strong bg-surface-elevated px-3.5 py-1.5 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 sm:w-auto"
                     >
                       {{ i18n.t().ebookAttach.replaceAction }}
                     </button>
                     <button
                       type="button"
                       data-testid="edit-remove-ebook-btn"
-                      [disabled]="isEbookBusy()"
-                      (click)="requestRemoveEbook()"
-                      class="min-h-[44px] rounded-full border border-rose-300 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/50"
+                      [disabled]="media.isEbookBusy()"
+                      (click)="media.requestRemoveEbook()"
+                      class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-rose-300 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50 sm:w-auto dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/50"
                     >
                       {{ i18n.t().ebookAttach.removeAction }}
                     </button>
@@ -117,8 +130,8 @@
                 <button
                   type="button"
                   data-testid="edit-attach-ebook-btn"
-                  [disabled]="isEbookBusy()"
-                  (click)="openEbookAttach()"
+                  [disabled]="media.isEbookBusy()"
+                  (click)="media.openEbookAttach()"
                   class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-strong bg-surface px-4 py-2.5 text-xs font-bold text-ink transition-colors hover:border-accent hover:bg-accent-soft/30 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
                 >
                   <svg
@@ -138,11 +151,97 @@
                 </button>
               }
             </section>
+
+            <section
+              bookFormBeforeNotes
+              data-testid="edit-audiobook-section"
+              class="space-y-3 rounded-2xl border border-subtle bg-surface-subtle/55 p-4"
+            >
+              <div class="flex items-center gap-2">
+                <svg
+                  [lucideIcon]="Headphones"
+                  [size]="15"
+                  class="text-accent"
+                  aria-hidden="true"
+                ></svg>
+                <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
+                  {{ i18n.t().audiobookAttach.attachedSectionTitle }}
+                </h3>
+              </div>
+
+              @if (currentBook.audiobook; as audiobook) {
+                <div
+                  data-testid="edit-audiobook-card"
+                  class="flex flex-col gap-3 rounded-xl border border-subtle bg-surface p-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div class="flex min-w-0 flex-1 items-center gap-2.5">
+                    <span
+                      data-testid="edit-audiobook-format-badge"
+                      class="shrink-0 rounded-md border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] font-extrabold text-accent-soft-text uppercase"
+                    >
+                      {{ audiobook.format }}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      @if (audiobook.narrator) {
+                        <p class="truncate text-xs font-bold text-ink" [title]="audiobook.narrator">
+                          {{ audiobook.narrator }}
+                        </p>
+                      }
+                      <p class="truncate text-[11px] text-ink-muted tabular-nums">
+                        {{ media.formatAudioDuration(audiobook.totalDurationSeconds) }} ·
+                        {{ media.formatAudioSize(audiobook.totalSizeBytes) }} ·
+                        {{ audiobook.trackCount }}
+                        {{ i18n.t().audiobookAttach.tracksLabel.toLowerCase() }}
+                      </p>
+                    </div>
+                  </div>
+                  <div
+                    data-testid="edit-audiobook-actions"
+                    class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0"
+                  >
+                    <button
+                      type="button"
+                      data-testid="edit-replace-audiobook-btn"
+                      [disabled]="media.isAudiobookBusy()"
+                      (click)="media.requestReplaceAudiobook()"
+                      class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-strong bg-surface-elevated px-3.5 py-1.5 text-xs font-bold text-ink transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50 sm:w-auto"
+                    >
+                      {{ i18n.t().audiobookAttach.replaceAction }}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="edit-remove-audiobook-btn"
+                      [disabled]="media.isAudiobookBusy()"
+                      (click)="media.requestRemoveAudiobook()"
+                      class="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-rose-300 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none disabled:opacity-50 sm:w-auto dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/50"
+                    >
+                      {{ i18n.t().audiobookAttach.removeAction }}
+                    </button>
+                  </div>
+                </div>
+              } @else {
+                <button
+                  type="button"
+                  data-testid="edit-attach-audiobook-btn"
+                  [disabled]="media.isAudiobookBusy()"
+                  (click)="media.openAudiobookAttach()"
+                  class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-strong bg-surface px-4 py-2.5 text-xs font-bold text-ink transition-colors hover:border-accent hover:bg-accent-soft/30 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+                >
+                  <svg
+                    [lucideIcon]="Headphones"
+                    [size]="16"
+                    class="shrink-0 text-accent"
+                    aria-hidden="true"
+                  ></svg>
+                  <span>{{ i18n.t().audiobookAttach.attachAction }}</span>
+                </button>
+              }
+            </section>
           </app-book-form-fields>
         </div>
 
         <div
-          class="flex items-center justify-end gap-3 border-t border-subtle bg-surface px-6 py-4"
+          class="flex shrink-0 items-center justify-end gap-3 border-t border-subtle bg-surface px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
         >
           <button
             type="button"
@@ -172,13 +271,24 @@
   }
 }
 
-@defer (when isEbookAttachOpen()) {
-  @if (isEbookAttachOpen() && book(); as currentBook) {
+@defer (when media.isEbookAttachOpen()) {
+  @if (media.isEbookAttachOpen() && book(); as currentBook) {
     <app-ebook-attach-modal
-      [mode]="ebookAttachMode()"
+      [mode]="media.ebookAttachMode()"
       [existingBook]="currentBook"
-      (confirmed)="onEbookAttachConfirmed($event)"
-      (closed)="closeEbookAttachModal()"
+      (confirmed)="media.onEbookAttachConfirmed($event)"
+      (closed)="media.closeEbookAttachModal()"
+    />
+  }
+}
+
+@defer (when media.isAudiobookAttachOpen()) {
+  @if (media.isAudiobookAttachOpen() && book(); as currentBook) {
+    <app-audiobook-attach-modal
+      [mode]="media.audiobookAttachMode()"
+      [existingBook]="currentBook"
+      (confirmed)="media.onAudiobookAttachConfirmed($event)"
+      (closed)="media.closeAudiobookAttachModal()"
     />
   }
 }

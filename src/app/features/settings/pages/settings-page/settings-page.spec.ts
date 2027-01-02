@@ -16,6 +16,7 @@ import {
   MetadataProviderPreference,
 } from '../../../../core/models/app-preferences.model';
 import { DEFAULT_SHORTCUT_BINDINGS } from '../../../../core/models/keyboard-shortcuts.model';
+import { PwaLifecycleService } from '../../../../core/services/pwa-lifecycle.service';
 import { AppPreferencesService } from '../../../../core/services/app-preferences.service';
 import { Book, ReadingLog } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
@@ -110,6 +111,7 @@ describe('SettingsPage', () => {
             themePack: signal<'editorial' | 'minimal' | 'feline'>('editorial').asReadonly(),
             reducedMotion: signal<'system' | 'reduce'>('system').asReadonly(),
             contentWidth: signal<'standard' | 'wide' | 'fluid'>('standard').asReadonly(),
+            modalDrawerSide: signal<'auto' | 'right' | 'left'>('auto').asReadonly(),
             adaptiveCoverTint: signal<boolean>(true).asReadonly(),
             keyboardShortcutsEnabled: signal<boolean>(true).asReadonly(),
             customKeyboardShortcuts: signal({}).asReadonly(),
@@ -119,6 +121,12 @@ describe('SettingsPage', () => {
             resetAllKeyboardShortcuts: vi.fn(),
             defaultBookFormat: signal<'physical' | 'ebook' | 'audiobook'>('physical').asReadonly(),
             defaultBookStatus: signal<'pending' | 'reading'>('pending').asReadonly(),
+            ratingReminderInterval: signal<'off' | '1d' | '3d' | '7d'>('1d').asReadonly(),
+            setRatingReminderInterval: vi.fn(),
+            backgroundTaskAutoDismiss: signal<'5s' | '10s' | 'manual'>('5s').asReadonly(),
+            backgroundSystemNotifications: signal<boolean>(false).asReadonly(),
+            setBackgroundTaskAutoDismiss: vi.fn(),
+            setBackgroundSystemNotifications: vi.fn(),
             defaultPurchaseCurrency: signal<string>('EUR').asReadonly(),
             showCardQuickActions: signal<boolean>(true).asReadonly(),
             showCardProgressBar: signal<boolean>(true).asReadonly(),
@@ -158,6 +166,29 @@ describe('SettingsPage', () => {
             ).asReadonly(),
             ebookAutoLogSessions: signal(DEFAULT_APP_PREFERENCES.ebookAutoLogSessions).asReadonly(),
             readerPreferences: signal(DEFAULT_APP_PREFERENCES.readerPreferences).asReadonly(),
+            audiobookDefaultSpeed: signal(
+              DEFAULT_APP_PREFERENCES.audiobookDefaultSpeed
+            ).asReadonly(),
+            audiobookSkipBackwardSeconds: signal(
+              DEFAULT_APP_PREFERENCES.audiobookSkipBackwardSeconds
+            ).asReadonly(),
+            audiobookSkipForwardSeconds: signal(
+              DEFAULT_APP_PREFERENCES.audiobookSkipForwardSeconds
+            ).asReadonly(),
+            audiobookAutoRewindSeconds: signal(
+              DEFAULT_APP_PREFERENCES.audiobookAutoRewindSeconds
+            ).asReadonly(),
+            audiobookAutoLogSessions: signal(
+              DEFAULT_APP_PREFERENCES.audiobookAutoLogSessions
+            ).asReadonly(),
+            audiobookSyncWithEbook: signal(
+              DEFAULT_APP_PREFERENCES.audiobookSyncWithEbook
+            ).asReadonly(),
+            folderSyncIncludeAudiobooks: signal(
+              DEFAULT_APP_PREFERENCES.folderSyncIncludeAudiobooks
+            ).asReadonly(),
+            resetAudiobookPreferences: vi.fn(),
+            setFolderSyncIncludeAudiobooks: vi.fn(),
             exploreRefreshFrequency: signal(
               DEFAULT_APP_PREFERENCES.exploreRefreshFrequency
             ).asReadonly(),
@@ -436,7 +467,7 @@ describe('SettingsPage', () => {
     expect(fixture.componentInstance.activeTab()).toBe('privacy');
     expect(fixture.componentInstance.searchQuery()).toBe('');
 
-    const privacySection = el.querySelector('[data-setting-id="privacy-offline"]') as HTMLElement;
+    const privacySection = el.querySelector('[data-setting-id="pref-offline-mode"]') as HTMLElement;
     const scrollIntoViewMock = vi.fn();
     privacySection.scrollIntoView = scrollIntoViewMock;
 
@@ -444,7 +475,7 @@ describe('SettingsPage', () => {
     fixture.detectChanges();
 
     expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
-    expect(fixture.componentInstance.highlightedSettingId()).toBe('privacy-offline');
+    expect(fixture.componentInstance.highlightedSettingId()).toBe('pref-offline-mode');
     expect(privacySection.classList.contains('setting-search-highlight')).toBe(true);
 
     vi.advanceTimersByTime(2000);
@@ -501,11 +532,29 @@ describe('SettingsPage', () => {
   });
 
   it('resolves every SETTINGS_SEARCH_ENTRIES target to an existing [data-setting-id] element', async () => {
+    const required = [
+      'pref-language',
+      'pref-accent',
+      'pref-dock',
+      'pref-default-view',
+      'pref-default-sort',
+      'pref-offline-mode',
+      'pref-custom-shortcuts',
+      'pref-pwa-install',
+      'pref-explore-language',
+      'pref-explore-clear-cache',
+    ];
+    for (const id of required)
+      expect(SETTINGS_SEARCH_ENTRIES.some((entry) => entry.settingId === id)).toBe(true);
+    vi.spyOn(TestBed.inject(PwaLifecycleService), 'canInstall').mockReturnValue(true);
     const tabs = [...new Set(SETTINGS_SEARCH_ENTRIES.map((entry) => entry.tab))];
     const el = fixture.nativeElement as HTMLElement;
 
     for (const tab of tabs) {
       await setQueryTab(tab);
+      for (const block of await fixture.getDeferBlocks())
+        await block.render(DeferBlockState.Complete);
+      fixture.detectChanges();
       const entriesForTab = SETTINGS_SEARCH_ENTRIES.filter((entry) => entry.tab === tab);
       for (const entry of entriesForTab) {
         const target = el.querySelector(`[data-setting-id="${entry.settingId}"]`);

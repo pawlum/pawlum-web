@@ -1,11 +1,12 @@
 <div
-  class="fixed inset-0 z-[60] flex items-end justify-center bg-black/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+  class="sheet-backdrop fixed inset-0 z-[60] flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs"
+  [class.sheet-backdrop--closing]="isClosing()"
   role="presentation"
   (click)="onBackdropClick($event)"
 >
   <div
     data-testid="explore-saga-preview-modal"
-    class="flex max-h-[100dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-subtle bg-surface shadow-2xl sm:max-h-[90dvh] sm:rounded-3xl"
+    class="sheet-bottom relative flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl rounded-b-none border border-b-0 border-subtle bg-surface pb-[env(safe-area-inset-bottom)] shadow-2xl"
     role="dialog"
     aria-modal="true"
     aria-labelledby="explore-saga-modal-title"
@@ -70,7 +71,7 @@
         class="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-subtle bg-surface text-ink-secondary transition-colors duration-150 hover:bg-surface-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
         [disabled]="isImporting()"
         [attr.aria-label]="i18n.t().explore.sagaModal.close"
-        (click)="closed.emit()"
+        (click)="close()"
       >
         <svg [lucideIcon]="CloseIcon" [size]="20" stroke-width="2" aria-hidden="true"></svg>
       </button>

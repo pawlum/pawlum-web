@@ -35,7 +35,7 @@ async function createBookAndLogSession(
   await expect(pageInput).toBeVisible();
   await pageInput.fill('32');
   await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
-  await expect(pageInput).toHaveValue('32');
+  await expect(page.getByRole('button', { name: 'Actualizar', exact: true })).toBeDisabled();
 }
 
 async function installExploreMocks(page: Page): Promise<void> {

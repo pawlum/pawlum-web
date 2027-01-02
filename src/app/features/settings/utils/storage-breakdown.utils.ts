@@ -82,6 +82,8 @@ export interface StorageBreakdownInput {
   storedCoverBlobsCount?: number;
   ebookFilesBytes: number;
   ebookFilesCount: number;
+  audiobookFilesBytes?: number;
+  audiobookFilesCount?: number;
   usingIndexedDb: boolean;
   quotaEstimate: { usageBytes: number | null; quotaBytes: number | null };
   persistenceStatus: StoragePersistenceStatus;
@@ -112,10 +114,12 @@ export function computeStorageBreakdownSummary(
   const preferencesBytes =
     measureUtf8Bytes(JSON.stringify({ readingGoals: input.readingGoals, ...input.preferences })) +
     (input.coverTintsBytes ?? 0);
+  const audiobookFilesBytes = input.audiobookFilesBytes ?? 0;
   const totalBookstackBytes =
     booksMetadataBytes +
     coversBase64Bytes +
     input.ebookFilesBytes +
+    audiobookFilesBytes +
     readingLogsBytes +
     annotationsBytes +
     preferencesBytes;
@@ -135,12 +139,14 @@ export function computeStorageBreakdownSummary(
     booksMetadataBytes,
     coversBase64Bytes,
     ebookFilesBytes: input.ebookFilesBytes,
+    audiobookFilesBytes,
     readingLogsBytes,
     annotationsBytes,
     preferencesBytes,
     booksCount: input.books.length,
     coversCount,
     ebookFilesCount: input.ebookFilesCount,
+    audiobookFilesCount: input.audiobookFilesCount ?? 0,
     readingLogsCount: input.readingLogs.length,
     annotationsCount: input.annotations?.length ?? 0,
     browserUsageBytes: input.quotaEstimate.usageBytes,

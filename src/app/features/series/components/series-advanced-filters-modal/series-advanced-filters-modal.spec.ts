@@ -121,29 +121,35 @@ describe('SeriesAdvancedFiltersModalComponent', () => {
   });
 
   it('updates live preview count and emits selected advanced filter patch on apply', () => {
-    const applySpy = vi.fn();
-    const closeSpy = vi.fn();
-    fixture.componentInstance.applyFilters.subscribe(applySpy);
-    fixture.componentInstance.closeModal.subscribe(closeSpy);
+    vi.useFakeTimers();
+    try {
+      const applySpy = vi.fn();
+      const closeSpy = vi.fn();
+      fixture.componentInstance.applyFilters.subscribe(applySpy);
+      fixture.componentInstance.closeModal.subscribe(closeSpy);
 
-    const buttons = Array.from(
-      fixture.nativeElement.querySelectorAll('button')
-    ) as HTMLButtonElement[];
-    const epicBtn = buttons.find((b) => b.textContent?.includes('Épica (7+'));
-    expect(epicBtn).toBeTruthy();
-    epicBtn?.click();
-    fixture.detectChanges();
+      const buttons = Array.from(
+        fixture.nativeElement.querySelectorAll('button')
+      ) as HTMLButtonElement[];
+      const epicBtn = buttons.find((b) => b.textContent?.includes('Épica (7+'));
+      expect(epicBtn).toBeTruthy();
+      epicBtn?.click();
+      fixture.detectChanges();
 
-    const applyBtn = buttons.find((b) => b.textContent?.includes('Ver 1 saga'));
-    expect(applyBtn).toBeTruthy();
-    applyBtn?.click();
+      const applyBtn = buttons.find((b) => b.textContent?.includes('Ver 1 saga'));
+      expect(applyBtn).toBeTruthy();
+      applyBtn?.click();
 
-    expect(applySpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        volumeRange: 'epic',
-      })
-    );
-    expect(closeSpy).toHaveBeenCalledTimes(1);
+      expect(applySpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          volumeRange: 'epic',
+        })
+      );
+      vi.advanceTimersByTime(180);
+      expect(closeSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shows Top-8 genres by default and expands when clicking Show all', () => {
@@ -189,21 +195,25 @@ describe('SeriesAdvancedFiltersModalComponent', () => {
     );
   });
 
-  it('renders as a centered fixed overlay with backdrop blur, wide surface panel, 2-column grid, and mobile outer margins', () => {
+  it('renders as a bottom-sheet fixed overlay with backdrop blur, wide surface panel, safe-area padding, and 2-column grid', () => {
     const backdrop = fixture.nativeElement.querySelector('.modal-backdrop') as HTMLElement;
     const panel = fixture.nativeElement.querySelector('.modal-panel') as HTMLElement;
     const body = fixture.nativeElement.querySelector('.modal-scroll-area') as HTMLElement;
 
+    expect(backdrop.className).toContain('sheet-backdrop');
     expect(backdrop.className).toContain('fixed');
     expect(backdrop.className).toContain('inset-0');
     expect(backdrop.className).toContain('z-50');
-    expect(backdrop.className).toContain('items-center');
-    expect(backdrop.className).toContain('p-3');
-    expect(backdrop.className).toContain('sm:p-4');
+    expect(backdrop.className).toContain('items-end');
+    expect(backdrop.className).toContain('p-0');
+    expect(backdrop.className).toContain('backdrop-blur-xs');
+    expect(panel.className).toContain('sheet-bottom');
     expect(panel.className).toContain('max-w-[var(--modal-width-lg)]');
-    expect(panel.className).toContain('rounded-[var(--radius-modal)]');
+    expect(panel.className).toContain('rounded-t-2xl');
+    expect(panel.className).toContain('rounded-b-none');
     expect(panel.className).toContain('bg-surface');
     expect(panel.className).toContain('max-h-[90dvh]');
+    expect(panel.className).toContain('pb-[env(safe-area-inset-bottom)]');
     expect(body.className).toContain('md:grid-cols-2');
     expect(body.querySelectorAll('.md\\:col-span-2').length).toBeGreaterThanOrEqual(2);
   });

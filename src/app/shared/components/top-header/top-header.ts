@@ -3,7 +3,9 @@ import { RouterLink } from '@angular/router';
 import { BrandLogoComponent } from '@core/components/brand-logo/brand-logo';
 import { I18nService } from '@core/i18n/i18n.service';
 import { LucideDynamicIcon, LucidePlus, LucideSearch } from '@core/icons/lucide-icons';
+import { BackgroundTaskService } from '@core/services/background-task.service';
 import { DockPositionService } from '@core/services/dock-position.service';
+import { BackgroundTasksPillComponent } from '@shared/components/background-tasks-pill/background-tasks-pill';
 import { StreakFlameIconComponent } from '@shared/components/streak-flame-icon/streak-flame-icon';
 import { resolveStreakTier } from '@shared/utils/streak-tier.utils';
 export { isPrimaryHeaderRoute } from '@core/utils/header-route.utils';
@@ -11,7 +13,13 @@ export { isPrimaryHeaderRoute } from '@core/utils/header-route.utils';
 @Component({
   selector: 'app-top-header',
   standalone: true,
-  imports: [RouterLink, BrandLogoComponent, LucideDynamicIcon, StreakFlameIconComponent],
+  imports: [
+    RouterLink,
+    BrandLogoComponent,
+    LucideDynamicIcon,
+    StreakFlameIconComponent,
+    BackgroundTasksPillComponent,
+  ],
   templateUrl: './top-header.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -21,6 +29,7 @@ export { isPrimaryHeaderRoute } from '@core/utils/header-route.utils';
 export class TopHeaderComponent {
   protected readonly i18n = inject(I18nService);
   protected readonly dockPosition = inject(DockPositionService);
+  protected readonly backgroundTasks = inject(BackgroundTaskService);
 
   readonly currentStreak = input<number>(0);
   readonly hasReadToday = input<boolean>(false);

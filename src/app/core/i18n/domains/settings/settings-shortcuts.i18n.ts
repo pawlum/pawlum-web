@@ -1,4 +1,3 @@
-import { SupportedLocale } from '../../i18n.types';
 import { ShortcutActionId } from '../../../models/keyboard-shortcuts.model';
 
 export interface SettingsShortcutsCopy {
@@ -21,7 +20,7 @@ export interface SettingsShortcutsCopy {
   actions: Record<ShortcutActionId, string>;
 }
 
-const ES: SettingsShortcutsCopy = {
+export const ES_SETTINGS_SHORTCUTS: SettingsShortcutsCopy = {
   toggleLabel: 'Personalizar atajos de teclado',
   toggleDescription: 'Reasigna teclas para la biblioteca global y el lector de eBooks.',
   expand: 'Configurar',
@@ -53,40 +52,3 @@ const ES: SettingsShortcutsCopy = {
     readerToggleFullscreen: 'Pantalla completa',
   },
 };
-
-const EN: SettingsShortcutsCopy = {
-  toggleLabel: 'Customize keyboard shortcuts',
-  toggleDescription: 'Remap keys for the global library and the built-in eBook reader.',
-  expand: 'Customize',
-  collapse: 'Hide',
-  scopeGlobal: 'Global / Library',
-  scopeReader: 'eBook Reader',
-  captureHint: 'Click any shortcut to capture a new key combination. Press Esc to cancel.',
-  pressKeyPrompt: 'Press a key…',
-  pressModifierPrompt: 'Hold the modifier and press another key…',
-  cancelCapture: 'Cancel capture',
-  customBadge: 'Custom',
-  resetOne: 'Reset shortcut',
-  resetAll: 'Reset all to defaults',
-  reservedKeyError: 'That key is reserved by the browser and cannot be assigned.',
-  conflictErrorPrefix: 'That key is already assigned to:',
-  conflictErrorSuffix: 'Choose another key or cancel.',
-  actions: {
-    commandPalette: 'Open command palette',
-    newBook: 'Add new book',
-    focusSearch: 'Focus catalog search',
-    shortcutsHelp: 'Open shortcuts help',
-    readerNextPage: 'Next page',
-    readerPrevPage: 'Previous page',
-    readerToggleHud: 'Toggle reader HUD',
-    readerToggleToc: 'Toggle table of contents',
-    readerToggleSearch: 'Search inside book',
-    readerToggleBookmarks: 'Toggle bookmarks drawer',
-    readerToggleAppearance: 'Toggle appearance drawer',
-    readerToggleFullscreen: 'Toggle fullscreen',
-  },
-};
-
-export function getSettingsShortcutsCopy(locale: SupportedLocale): SettingsShortcutsCopy {
-  return locale === 'en' ? EN : ES;
-}

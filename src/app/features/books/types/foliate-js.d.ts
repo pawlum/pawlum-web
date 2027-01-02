@@ -56,6 +56,7 @@ declare module 'foliate-js/view.js' {
   }
 
   export interface FoliateRelocateDetail {
+    reason?: string;
     fraction?: number;
     section?: {
       current?: number;

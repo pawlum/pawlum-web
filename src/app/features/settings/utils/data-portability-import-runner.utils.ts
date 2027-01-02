@@ -7,6 +7,7 @@ import { CoverBlobService } from '@core/services/cover-blob.service';
 import { CoverColorService } from '@core/services/cover-color.service';
 import { TabSyncService } from '@core/services/tab-sync.service';
 import { Book } from '@domain/books/models/book.model';
+import { AudiobookStorageService } from '@domain/books/services/audiobook-storage.service';
 import { EbookStorageService } from '@domain/books/services/ebook-storage.service';
 import { ReadingStatsService } from '@domain/books/services/reading-stats.service';
 import {
@@ -31,7 +32,7 @@ import {
   LibraryStoreAdapters,
   replaceLibraryCollections,
 } from './data-portability-stores.utils';
-import { restoreStagedZipEbooks } from './zip-backup.utils';
+import { restoreStagedZipAudiobooks, restoreStagedZipEbooks } from './zip-backup.utils';
 
 export function buildLibraryStoreAdapters(refs: {
   storageAdapter: StorageAdapterService;
@@ -84,6 +85,7 @@ export interface ImportExecutionDeps {
   coverBlobService: CoverBlobService;
   coverColorService: CoverColorService;
   ebookStorage: EbookStorageService;
+  audiobookStorage?: AudiobookStorageService | null;
   readingStatsService: ReadingStatsService;
   tabSync: TabSyncService;
   prefRefs: PreferenceStoreRefs;
@@ -155,6 +157,29 @@ export async function runLibraryImport(
       deps.coverColorService.clearCache();
     }
 
+    const validAudiobookMetadata = preview.validAudiobookMetadata ?? [];
+    const stagedAudiobooks = preview.stagedAudiobooks ?? [];
+    let audiobookMetadataImported = 0;
+    let audiobooksImported = 0;
+    if (
+      deps.audiobookStorage &&
+      (validAudiobookMetadata.length > 0 ||
+        stagedAudiobooks.length > 0 ||
+        resolved.effectiveMode === 'overwrite')
+    ) {
+      const validBookIds = new Set(nextBooks.map((book) => book.id));
+      const audioResult = await restoreStagedZipAudiobooks(
+        stagedAudiobooks,
+        validAudiobookMetadata,
+        validBookIds,
+        resolved.effectiveMode,
+        resolved.idRemap,
+        deps.audiobookStorage
+      );
+      audiobookMetadataImported = audioResult.metadataImported;
+      audiobooksImported = audioResult.tracksImported;
+    }
+
     const goalsRestored = preview.readingGoals
       ? deps.readingStatsService.saveGoals(preview.readingGoals)
       : false;
@@ -167,6 +192,8 @@ export async function runLibraryImport(
       goalsRestored,
       preferencesRestored,
       ebooksImported,
+      audiobookMetadataImported,
+      audiobooksImported,
     });
   } catch (error) {
     await restoreLibrarySnapshot(snapshot, deps);

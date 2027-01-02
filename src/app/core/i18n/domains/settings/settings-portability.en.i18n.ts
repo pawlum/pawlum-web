@@ -148,6 +148,10 @@ export const EN_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
       'The encrypted file has an unsupported format or invalid parameters.',
     includeEbooksInZipLabel: 'Include attached eBook files ({count} files · {size})',
     includeEbooksInZipEmptyHint: 'No attached eBook files yet.',
+    includeAudiobooksInZipLabel: 'Include audiobook binaries in .ZIP backups ({count} · {size})',
+    includeAudiobooksInZipDescription:
+      'Off by default to prevent multi-GB archives. Chapters, playback position, and bookmarks are always included.',
+    includeAudiobooksInZipEmptyHint: 'No attached audiobooks yet.',
     exportEbookLibraryTitle: 'eBook Library (.zip by Author & Saga)',
     exportEbookLibraryDescription:
       'Export only your attached eBook binaries organized from the archive root in clean folders.',
@@ -156,6 +160,8 @@ export const EN_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
     exportEbookLibraryEmptyHint: 'Attach at least one eBook file to enable this export.',
     exportSuccessEbookLibrary: 'eBook library exported successfully as a structured .ZIP archive.',
     previewEbooksIncluded: 'eBooks included',
+    previewAudiobooksIncluded: 'Audio tracks included',
+    previewAudiobookMetadataIncluded: 'Audiobook metadata',
     previewDetectedSourceLabel: 'Detected source',
     presetSourceGoodreads: 'Goodreads CSV',
     presetSourceStorygraph: 'The StoryGraph CSV',

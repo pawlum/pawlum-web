@@ -1,0 +1,123 @@
+<section
+  class="flex min-w-0 flex-col gap-3"
+  aria-labelledby="explore-new-releases-title"
+  [attr.aria-busy]="page.exploreDiscovery.isLoadingNewReleases()"
+>
+  <header class="flex items-start justify-between gap-2">
+    <div class="min-w-0">
+      <h2
+        id="explore-new-releases-title"
+        class="font-editorial text-xl font-bold text-ink sm:text-2xl"
+      >
+        {{ page.i18n.t().explore.sections.newReleases.title }}
+      </h2>
+      <p class="text-sm text-ink-secondary">
+        {{ page.i18n.t().explore.sections.newReleases.subtitle }}
+      </p>
+    </div>
+
+    @if (page.state.canExpandNewReleases()) {
+      <button
+        type="button"
+        data-testid="explore-new-releases-toggle"
+        class="inline-flex min-h-11 w-fit shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-subtle bg-surface px-4 text-sm font-medium text-ink transition-colors duration-150 hover:border-strong hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        [attr.aria-expanded]="page.state.isNewReleasesExpanded()"
+        (click)="page.onToggleNewReleasesExpanded()"
+      >
+        <span>
+          {{
+            page.state.isNewReleasesExpanded()
+              ? page.i18n.t().explore.actions.showLess
+              : page.i18n.t().explore.actions.viewAll
+          }}
+        </span>
+        <svg
+          [lucideIcon]="page.state.isNewReleasesExpanded() ? page.ChevronUp : page.ChevronDown"
+          [size]="16"
+          stroke-width="2"
+          aria-hidden="true"
+        ></svg>
+      </button>
+    }
+  </header>
+
+  @if (page.exploreDiscovery.isLoadingNewReleases()) {
+    <div
+      class="flex flex-col gap-3"
+      role="status"
+      aria-live="polite"
+      data-testid="explore-new-releases-loading"
+    >
+      <div
+        class="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-subtle bg-surface px-3.5 py-2 text-sm text-ink-secondary shadow-xs"
+      >
+        <svg
+          [lucideIcon]="page.Loader"
+          [size]="16"
+          stroke-width="2"
+          class="shrink-0 text-accent motion-safe:animate-spin"
+          aria-hidden="true"
+        ></svg>
+        <span class="truncate">{{ page.state.newReleasesLoadingLabel() }}</span>
+      </div>
+      <div
+        [class]="
+          page.state.isNewReleasesExpanded()
+            ? 'grid grid-cols-2 gap-3 @[520px]:grid-cols-3 @[760px]:grid-cols-4 @[1020px]:grid-cols-5 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7'
+            : 'no-scrollbar flex w-full min-w-0 gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-5 md:overflow-visible md:pb-0 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7'
+        "
+        aria-hidden="true"
+      >
+        @for (idx of page.state.newReleasesSkeletonIndices; track idx) {
+          <div
+            [class]="
+              page.state.isNewReleasesExpanded()
+                ? 'flex min-w-0 flex-col gap-2'
+                : 'flex w-40 shrink-0 flex-col gap-2 sm:w-44 md:w-auto md:shrink'
+            "
+            [class.md:@max-[1279px]:hidden]="!page.state.isNewReleasesExpanded() && idx === 5"
+            [class.md:@max-[1559px]:hidden]="!page.state.isNewReleasesExpanded() && idx === 6"
+          >
+            <div
+              class="aspect-[2/3] w-full rounded-xl border border-subtle bg-surface-subtle motion-safe:animate-pulse"
+            ></div>
+            <div class="h-3.5 w-4/5 rounded-md bg-surface-subtle motion-safe:animate-pulse"></div>
+            <div class="h-3 w-3/5 rounded-md bg-surface-subtle motion-safe:animate-pulse"></div>
+          </div>
+        }
+      </div>
+    </div>
+  } @else if (page.exploreDiscovery.newReleasesItems().length > 0) {
+    <div
+      [class]="
+        page.state.isNewReleasesExpanded()
+          ? 'grid grid-cols-2 gap-3 @[520px]:grid-cols-3 @[760px]:grid-cols-4 @[1020px]:grid-cols-5 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7'
+          : 'no-scrollbar flex w-full min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-5 md:overflow-visible md:pb-0 @[1280px]:grid-cols-6 @[1560px]:grid-cols-7'
+      "
+    >
+      @for (book of page.exploreDiscovery.newReleasesItems(); track book.id; let idx = $index) {
+        <div
+          [class]="
+            page.state.isNewReleasesExpanded()
+              ? 'min-w-0'
+              : 'w-40 shrink-0 snap-start sm:w-44 md:w-auto md:shrink'
+          "
+          [class.md:hidden]="!page.state.isNewReleasesExpanded() && idx >= 7"
+          [class.md:@max-[1279px]:hidden]="!page.state.isNewReleasesExpanded() && idx === 5"
+          [class.md:@max-[1559px]:hidden]="!page.state.isNewReleasesExpanded() && idx === 6"
+        >
+          <app-explore-book-card
+            [book]="book"
+            [libraryStatus]="page.getLibraryStatus(book)"
+            (selectBook)="page.onSelectBook($event)"
+            (selectAuthor)="page.onSelectAuthor($event)"
+          />
+        </div>
+      }
+    </div>
+  } @else {
+    <p class="rounded-2xl border border-subtle bg-surface px-4 py-6 text-sm text-ink-secondary">
+      {{ page.i18n.t().explore.sections.newReleases.empty }}
+    </p>
+  }
+</section>

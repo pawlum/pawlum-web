@@ -1,11 +1,10 @@
+import { commitOrphanCleanup } from '../utils/storage-adapter-orphan-cleanup.utils';
+import { persistHealthRepairs } from '../utils/storage-adapter-health.utils';
+import { StorageAdapterPreferencesFacade } from '../utils/storage-adapter-stores.utils';
 import { Injectable, OnDestroy } from '@angular/core';
-import { AppPreferences } from '../models/app-preferences.model';
-import { CatalogSortOption, CatalogViewMode } from '../models/catalog-preferences.model';
-import { ConfirmSuppressionKey } from '../models/confirm-dialog.model';
+import { AudiobookMetadataRecord, AudiobookTrackRecord } from '../models/audiobook-storage.model';
 import { BookCoverRecord, BookCoverStorageStats } from '../models/cover-blob.model';
 import { EbookFileInfo, EbookFileRecord } from '../models/ebook-storage.model';
-import { SagaSortOption } from '../models/series-preferences.model';
-import { parseAppPreferences } from '../schemas/app-preferences.schema';
 import {
   estimateBrowserStorageQuota,
   idbClear,
@@ -22,7 +21,6 @@ import {
   getFromLocalStorageStore,
   getJsonItem,
   hasLocalStorageStoreKeys,
-  removeStorageKey,
   setJsonItem,
 } from '../utils/local-storage-prefs.utils';
 import {
@@ -42,6 +40,7 @@ import {
 } from '../utils/storage-adapter-binary.utils';
 import {
   LegacyStoreCache,
+  libraryStoreEntries,
   clearStoreWithFallback,
   filterLocalStorageByIndex,
   putManyWithFallback,
@@ -51,18 +50,11 @@ import {
   replaceStoreWithFallback,
   setWithFallback,
 } from '../utils/storage-adapter-idb.utils';
-import {
-  normalizeSuppressedConfirmKeys,
-  resolveCatalogSort,
-  resolveCatalogViewMode,
-  resolveSagaSort,
-  toggleSuppressedConfirmKey,
-} from '../utils/storage-adapter-prefs.utils';
 
 @Injectable({ providedIn: 'root' })
-export class StorageAdapterService implements OnDestroy {
+export class StorageAdapterService extends StorageAdapterPreferencesFacade implements OnDestroy {
   private readonly dbName = 'bookstackDB';
-  private readonly dbVersion = 9;
+  private readonly dbVersion = 10;
   private dbPromise: Promise<IDBDatabase> | null = null;
   private readonly legacyLocalStorageStores = new Map<string, boolean>();
   readonly ebookFilesStoreName = 'ebookFiles';
@@ -71,10 +63,13 @@ export class StorageAdapterService implements OnDestroy {
   readonly readingAnnotationsStoreName = 'readingAnnotations';
   readonly metadataCacheStoreName = 'metadataCache';
   readonly settingsHandlesStoreName = 'settingsHandles';
+  readonly audiobookFilesStoreName = 'audiobookFiles';
+  readonly audiobookMetadataStoreName = 'audiobookMetadata';
   readonly goalsStorageKey = 'bookstack_reading_goals';
   readonly catalogViewModeKey = 'bookstack_catalog_view_mode';
   readonly catalogSortKey = 'bookstack_catalog_sort';
   readonly sagaSortKey = 'bookstack_saga_sort';
+  readonly sagaViewModeKey = 'bookstack_saga_view_mode';
   readonly suppressedConfirmsKey = 'bookstack_suppressed_confirms_v1';
   readonly appPreferencesKey = 'bookstack_app_preferences_v1';
 
@@ -85,7 +80,7 @@ export class StorageAdapterService implements OnDestroy {
   };
 
   getDatabaseDiagnostics(): { dbName: string; version: number; objectStoresCount: number } {
-    return { dbName: this.dbName, version: this.dbVersion, objectStoresCount: 9 };
+    return { dbName: this.dbName, version: this.dbVersion, objectStoresCount: 11 };
   }
 
   ngOnDestroy(): void {
@@ -109,7 +104,9 @@ export class StorageAdapterService implements OnDestroy {
       this.bookCoversStoreName,
       this.readingAnnotationsStoreName,
       this.metadataCacheStoreName,
-      this.settingsHandlesStoreName
+      this.settingsHandlesStoreName,
+      this.audiobookFilesStoreName,
+      this.audiobookMetadataStoreName
     ).catch((error: unknown) => {
       this.dbPromise = null;
       throw error;
@@ -215,6 +212,75 @@ export class StorageAdapterService implements OnDestroy {
     );
   }
 
+  private audiobookUtilsPromise: Promise<
+    typeof import('../utils/storage-adapter-audiobook.utils')
+  > | null = null;
+
+  private loadAudiobookUtils() {
+    this.audiobookUtilsPromise ??= import('../utils/storage-adapter-audiobook.utils');
+    return this.audiobookUtilsPromise;
+  }
+
+  getAudiobookTracksByBookId(bookId: string): Promise<AudiobookTrackRecord[]> {
+    return this.loadAudiobookUtils().then((u) =>
+      u.getAudiobookTracksByBookIdFromIdb(this.getDbBound, this.audiobookFilesStoreName, bookId)
+    );
+  }
+  getAudiobookTrackBlob(trackId: string): Promise<AudiobookTrackRecord | null> {
+    return this.loadAudiobookUtils().then((u) =>
+      u.getAudiobookTrackBlobFromIdb(this.getDbBound, this.audiobookFilesStoreName, trackId)
+    );
+  }
+  putAudiobookBundle(
+    tracks: AudiobookTrackRecord[],
+    metadata: AudiobookMetadataRecord
+  ): Promise<void> {
+    return this.loadAudiobookUtils().then((u) =>
+      u.putAudiobookBundleToIdb(
+        this.getDbBound,
+        this.audiobookFilesStoreName,
+        this.audiobookMetadataStoreName,
+        tracks,
+        metadata
+      )
+    );
+  }
+  putAudiobookMetadata(metadata: AudiobookMetadataRecord): Promise<void> {
+    return this.loadAudiobookUtils().then((u) =>
+      u.putAudiobookMetadataToIdb(this.getDbBound, this.audiobookMetadataStoreName, metadata)
+    );
+  }
+  deleteAudiobook(bookId: string): Promise<void> {
+    return this.deleteManyAudiobooks([bookId]);
+  }
+  deleteManyAudiobooks(bookIds: string[]): Promise<void> {
+    return this.loadAudiobookUtils().then((u) =>
+      u.deleteManyAudiobooksFromIdb(
+        this.getDbBound,
+        this.audiobookFilesStoreName,
+        this.audiobookMetadataStoreName,
+        bookIds
+      )
+    );
+  }
+  listAudiobookMetadata(): Promise<AudiobookMetadataRecord[]> {
+    return this.loadAudiobookUtils().then((u) =>
+      u.listAudiobookMetadataFromIdb(this.getDbBound, this.audiobookMetadataStoreName)
+    );
+  }
+  listAudiobookFileSizes(): Promise<Array<{ bookId: string; sizeBytes: number }>> {
+    return listBinaryAssetSizesFromIdb(this.getDbBound, this.audiobookFilesStoreName);
+  }
+  clearAudiobooks(): Promise<void> {
+    return this.loadAudiobookUtils().then((u) =>
+      u.clearAudiobooksFromIdb(
+        this.getDbBound,
+        this.audiobookFilesStoreName,
+        this.audiobookMetadataStoreName
+      )
+    );
+  }
+
   getBookCover(bookId: string): Promise<BookCoverRecord | null> {
     return getBookCoverFromIdb(this.getDbBound, this.bookCoversStoreName, bookId);
   }
@@ -272,21 +338,21 @@ export class StorageAdapterService implements OnDestroy {
     return replaceStoreWithFallback(this.getDbBound, this.legacyCache, storeName, items);
   }
 
-  replaceLibraryStores(collections: {
-    books: ReadonlyArray<{ id: string }>;
-    readingLogs: ReadonlyArray<{ id: string }>;
-    seriesMetadata: ReadonlyArray<{ id: string }>;
-    annotations?: ReadonlyArray<{ id: string }>;
-  }): Promise<boolean> {
-    const entries: Array<{ storeName: string; items: ReadonlyArray<{ id: string }> }> = [
-      { storeName: 'books', items: collections.books },
-      { storeName: 'readingLogs', items: collections.readingLogs },
-      { storeName: 'seriesMetadata', items: collections.seriesMetadata },
-      ...(collections.annotations !== undefined
-        ? [{ storeName: this.readingAnnotationsStoreName, items: collections.annotations }]
-        : []),
-    ];
-    return replaceLibraryStoresWithFallback(this.getDbBound, this.legacyCache, entries);
+  replaceLibraryStores(collections: Parameters<typeof libraryStoreEntries>[0]): Promise<boolean> {
+    return replaceLibraryStoresWithFallback(
+      this.getDbBound,
+      this.legacyCache,
+      libraryStoreEntries(collections, this.readingAnnotationsStoreName)
+    );
+  }
+
+  persistHealthRepairs(
+    ...args: Parameters<typeof persistHealthRepairs> extends [unknown, ...infer R] ? R : never
+  ) {
+    return persistHealthRepairs(this.getDbBound, ...args);
+  }
+  commitOrphanCleanup(plan: Parameters<typeof commitOrphanCleanup>[1]) {
+    return commitOrphanCleanup(this.getDbBound, plan, this.legacyCache.hasKeys);
   }
 
   async isUsingIndexedDb(): Promise<boolean> {
@@ -310,80 +376,6 @@ export class StorageAdapterService implements OnDestroy {
     return setJsonItem(key, value);
   }
 
-  getReadingGoals(): unknown | null {
-    return this.getItem<unknown>(this.goalsStorageKey);
-  }
-
-  saveReadingGoals(goals: unknown): boolean {
-    return this.setItem(this.goalsStorageKey, goals);
-  }
-
-  getCatalogViewMode(): CatalogViewMode {
-    return resolveCatalogViewMode(this.getItem<unknown>(this.catalogViewModeKey));
-  }
-
-  setCatalogViewMode(viewMode: CatalogViewMode): boolean {
-    return this.setItem(this.catalogViewModeKey, viewMode);
-  }
-
-  getCatalogSort(): CatalogSortOption {
-    return resolveCatalogSort(this.getItem<unknown>(this.catalogSortKey));
-  }
-
-  setCatalogSort(sort: CatalogSortOption): boolean {
-    return this.setItem(this.catalogSortKey, sort);
-  }
-
-  getSagaSort(): SagaSortOption {
-    return resolveSagaSort(this.getItem<unknown>(this.sagaSortKey));
-  }
-
-  setSagaSort(sort: SagaSortOption): boolean {
-    return this.setItem(this.sagaSortKey, sort);
-  }
-
-  clearSagaSort(): void {
-    removeStorageKey(this.sagaSortKey, 'clear saga sort');
-  }
-
-  getSuppressedConfirms(): ConfirmSuppressionKey[] {
-    return normalizeSuppressedConfirmKeys(this.getItem<unknown>(this.suppressedConfirmsKey));
-  }
-
-  isConfirmSuppressed(key: ConfirmSuppressionKey): boolean {
-    return this.getSuppressedConfirms().includes(key);
-  }
-
-  setConfirmSuppressed(key: ConfirmSuppressionKey, suppressed: boolean): void {
-    this.setSuppressedConfirms(
-      toggleSuppressedConfirmKey(this.getSuppressedConfirms(), key, suppressed)
-    );
-  }
-
-  resetSuppressedConfirms(): void {
-    removeStorageKey(this.suppressedConfirmsKey, 'reset suppressed confirms');
-  }
-
-  setSuppressedConfirms(keys: ConfirmSuppressionKey[]): void {
-    const validKeys = normalizeSuppressedConfirmKeys(keys);
-    if (validKeys.length === 0) {
-      this.resetSuppressedConfirms();
-      return;
-    }
-    this.setItem(this.suppressedConfirmsKey, validKeys);
-  }
-
-  loadAppPreferences(): AppPreferences {
-    return parseAppPreferences(this.getItem<unknown>(this.appPreferencesKey));
-  }
-
-  saveAppPreferences(preferences: AppPreferences): boolean {
-    return this.setItem(this.appPreferencesKey, parseAppPreferences(preferences));
-  }
-
-  clearAppPreferences(): void {
-    removeStorageKey(this.appPreferencesKey, 'clear app preferences');
-  }
   async getSettingsHandle<T = unknown>(id: string): Promise<T | null> {
     try {
       const rec = await idbGet<{ id: string; handle: T }>(

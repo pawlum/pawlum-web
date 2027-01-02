@@ -26,22 +26,6 @@
       [class.mt-5]="position() === 'top'"
     >
       <div class="space-y-1">
-        <a
-          routerLink="/series"
-          routerLinkActive="bg-accent-soft text-accent-soft-text font-semibold ring-1 ring-accent-border/40"
-          (click)="closeMenu()"
-          role="menuitem"
-          class="group flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-sm text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
-        >
-          <svg
-            [lucideIcon]="Series"
-            size="18"
-            stroke-width="2"
-            class="shrink-0 transition-transform duration-200 group-hover:scale-105"
-          ></svg>
-          <span>{{ i18n.t().nav.series }}</span>
-        </a>
-
         <button
           type="button"
           role="menuitem"
@@ -191,6 +175,24 @@
             class="transition-transform duration-200 group-hover:scale-105"
           ></svg>
           <span class="sr-only">{{ i18n.t().nav.books }}</span>
+        </a>
+
+        <a
+          routerLink="/series"
+          data-testid="mobile-dock-series-link"
+          routerLinkActive="bg-accent-soft text-accent-soft-text font-semibold ring-1 ring-accent-border/40"
+          (click)="closeMenu()"
+          class="dock-item group flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-secondary transition-colors hover:bg-accent-soft/65 hover:text-accent-soft-text focus-visible:ring-2 focus-visible:ring-accent-ring focus-visible:outline-none"
+          [attr.aria-label]="i18n.t().nav.series"
+          [title]="i18n.t().nav.series"
+        >
+          <svg
+            [lucideIcon]="Series"
+            size="20"
+            stroke-width="2"
+            class="transition-transform duration-200 group-hover:scale-105"
+          ></svg>
+          <span class="sr-only">{{ i18n.t().nav.series }}</span>
         </a>
 
         <a

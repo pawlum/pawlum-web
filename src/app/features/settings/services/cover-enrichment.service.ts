@@ -1,31 +1,35 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { I18nService } from '@core/i18n/i18n.service';
+import { BackgroundTaskService } from '@core/services/background-task.service';
 import { AppPreferencesService } from '../../../core/services/app-preferences.service';
 import { Book } from '@domain/books/models/book.model';
 import { BookMetadataCandidate } from '../../books/models/book-metadata.model';
 import { BookMetadataService } from '../../books/services/book-metadata.service';
 import { BooksService } from '@domain/books/services/books.service';
 import { ImageOptimizerService } from '../../books/services/image-optimizer.service';
-import { isValidIsbn, normalizeIsbn } from '../../books/utils/isbn.utils';
 import {
-  CoverEnrichmentFailureReason,
   CoverEnrichmentMode,
   CoverEnrichmentState,
-  CoverEnrichmentUpdatedField,
   IntegralEnrichmentOptions,
   MissingCoverSummary,
 } from '../models/cover-enrichment.model';
 import {
-  appendUpdatedEnrichmentItem,
   BookEnrichmentDeps,
   computeMissingCoverSummary,
   createInitialEnrichmentState,
-  createSkippedEnrichmentItem,
-  evaluateIntegralBookEnrichment,
-  evaluateIsbnBookEnrichment,
-  evaluateStrictTitleAuthorEnrichment,
-  filterBooksMissingFields,
-  SingleBookEnrichmentOutcome,
 } from '../utils/cover-enrichment-merge.utils';
+import {
+  lookupIsbnBatchSafe,
+  processChunkWithConcurrency,
+} from '../utils/cover-enrichment-batch.utils';
+import { applyEnrichmentOutcome } from '../utils/cover-enrichment-outcome.utils';
+import { CoverEnrichmentTaskBridge } from '../utils/cover-enrichment-task-bridge.utils';
+import {
+  EnrichmentRunnerContext,
+  runIntegralEnrichment,
+  runStrictIsbnEnrichment,
+  runStrictTitleAuthorEnrichment,
+} from '../utils/cover-enrichment-runner.utils';
 import {
   applyAssistantCandidateToBook,
   createAssistantQueue,
@@ -34,16 +38,13 @@ import {
 
 export { bookNeedsMoreFields, mergeCandidateIntoBook } from '../utils/cover-enrichment-merge.utils';
 
-const ISBN_BATCH_SIZE = 20;
-const DOWNLOAD_CONCURRENCY = 2;
-const PERSISTENCE_BATCH_SIZE = 5;
-const REQUEST_PACING_MS = 250;
-
 @Injectable({
   providedIn: 'root',
 })
 export class CoverEnrichmentService {
   private readonly appPreferences = inject(AppPreferencesService);
+  private readonly backgroundTasks = inject(BackgroundTaskService);
+  private readonly i18n = inject(I18nService);
   private readonly booksService = inject(BooksService);
   private readonly bookMetadataService = inject(BookMetadataService);
   private readonly imageOptimizer = inject(ImageOptimizerService);
@@ -56,6 +57,12 @@ export class CoverEnrichmentService {
   );
 
   readonly state = signal<CoverEnrichmentState>(createInitialEnrichmentState());
+  private readonly taskBridge = new CoverEnrichmentTaskBridge(
+    this.state,
+    this.i18n,
+    this.backgroundTasks,
+    () => this.cancel()
+  );
   readonly isBusy = computed(
     () => this.state().status === 'running' || this.state().status === 'paused'
   );
@@ -70,6 +77,13 @@ export class CoverEnrichmentService {
     () => this.assistantQueue()[this.assistantCurrentIndex()] ?? null
   );
 
+  private get optimizeRemoteUrlDetailedFn():
+    BookEnrichmentDeps['optimizeRemoteUrlDetailed'] | undefined {
+    return typeof this.imageOptimizer.optimizeRemoteUrlDetailed === 'function'
+      ? (url, opts) => this.imageOptimizer.optimizeRemoteUrlDetailed(url, opts)
+      : undefined;
+  }
+
   private get enrichmentDeps(): BookEnrichmentDeps {
     return {
       lookupByIsbn: (isbn) => this.bookMetadataService.lookupByIsbn(isbn),
@@ -77,140 +91,64 @@ export class CoverEnrichmentService {
       verifyStrictTitleAuthorCandidate: (book, candidates) =>
         this.bookMetadataService.verifyStrictTitleAuthorCandidate(book, [...candidates]),
       optimizeRemoteUrl: (url, opts) => this.imageOptimizer.optimizeRemoteUrl(url, opts),
+      optimizeRemoteUrlDetailed: this.optimizeRemoteUrlDetailedFn,
       enrichCandidateOnApply: (candidate) =>
         this.bookMetadataService.enrichCandidateOnApply(candidate),
     };
   }
 
   async runStrictIsbnEnrichment(): Promise<void> {
-    if (this.appPreferences.offlineMode() || this.isQueueActive()) return;
-
-    const targets = this.missingCoverSummary().booksWithIsbn;
-    this.beginQueue('isbn-strict', targets.length);
-    if (targets.length === 0) {
-      this.state.update((current) => ({ ...current, status: 'completed' }));
-      return;
-    }
-
-    const pendingUpdates: Book[] = [];
-    try {
-      for (let offset = 0; offset < targets.length; offset += ISBN_BATCH_SIZE) {
-        if (!(await this.waitIfPausedOrCancelled(pendingUpdates))) break;
-
-        const chunk = targets.slice(offset, offset + ISBN_BATCH_SIZE);
-        const batchCandidates = await this.lookupIsbnBatchSafe(chunk);
-
-        await this.processChunkWithConcurrency(chunk, async (book) => {
-          if (!(await this.waitIfPausedOrCancelled(pendingUpdates))) return;
-          const canonicalIsbn = normalizeIsbn(book.isbn ?? '') ?? '';
-          const batchCandidate = canonicalIsbn
-            ? (batchCandidates.get(canonicalIsbn) ?? null)
-            : null;
-          const outcome = await evaluateIsbnBookEnrichment(
-            book,
-            batchCandidate,
-            this.enrichmentDeps
-          );
-          await this.applyEnrichmentOutcome(book, outcome, pendingUpdates);
-        });
-
-        if (offset + ISBN_BATCH_SIZE < targets.length && !this.cancelRequested) {
-          await this.delay(REQUEST_PACING_MS);
-        }
-      }
-    } finally {
-      await this.flushPendingUpdates(pendingUpdates);
-      this.finishQueue();
-    }
+    await runStrictIsbnEnrichment(this.runnerContext());
   }
 
   async runStrictTitleAuthorEnrichment(): Promise<void> {
-    if (this.appPreferences.offlineMode() || this.isQueueActive()) return;
-
-    const targets = this.booksService.books().filter((book) => !book.coverUrl?.trim());
-    this.beginQueue('title-author-strict', targets.length);
-    if (targets.length === 0) {
-      this.state.update((current) => ({ ...current, status: 'completed' }));
-      return;
-    }
-
-    const pendingUpdates: Book[] = [];
-    try {
-      for (let index = 0; index < targets.length; index++) {
-        if (index > 0) await this.delay(REQUEST_PACING_MS);
-        if (!(await this.waitIfPausedOrCancelled(pendingUpdates))) break;
-        const outcome = await evaluateStrictTitleAuthorEnrichment(
-          targets[index],
-          this.enrichmentDeps
-        );
-        await this.applyEnrichmentOutcome(targets[index], outcome, pendingUpdates);
-      }
-    } finally {
-      await this.flushPendingUpdates(pendingUpdates);
-      this.finishQueue();
-    }
+    await runStrictTitleAuthorEnrichment(this.runnerContext());
   }
 
   async runIntegralEnrichment(
-    targetBooksOrOptions?: readonly Book[] | IntegralEnrichmentOptions
+    options?: readonly Book[] | IntegralEnrichmentOptions
   ): Promise<void> {
-    if (this.appPreferences.offlineMode() || this.isQueueActive()) return;
+    await runIntegralEnrichment(this.runnerContext(), options);
+  }
 
-    const options: IntegralEnrichmentOptions = Array.isArray(targetBooksOrOptions)
-      ? { targetBooks: targetBooksOrOptions }
-      : ((targetBooksOrOptions as IntegralEnrichmentOptions | undefined) ?? {});
-
-    const targets = options.targetFields?.length
-      ? filterBooksMissingFields(
-          options.targetBooks ?? this.booksService.books(),
-          options.targetFields
-        )
-      : options.targetBooks
-        ? [...options.targetBooks]
-        : this.missingCoverSummary().incompleteBooks;
-    this.beginQueue('integral-auto', targets.length);
-    if (targets.length === 0) {
-      this.state.update((current) => ({ ...current, status: 'completed' }));
-      return;
-    }
-
-    const pendingUpdates: Book[] = [];
-    try {
-      for (let offset = 0; offset < targets.length; offset += ISBN_BATCH_SIZE) {
-        if (!(await this.waitIfPausedOrCancelled(pendingUpdates))) break;
-
-        const chunk = targets.slice(offset, offset + ISBN_BATCH_SIZE);
-        const booksWithValidIsbn = chunk.filter((book) =>
-          Boolean(book.isbn && isValidIsbn(book.isbn))
-        );
-        const batchCandidates =
-          booksWithValidIsbn.length > 0
-            ? await this.lookupIsbnBatchSafe(booksWithValidIsbn)
-            : new Map<string, BookMetadataCandidate>();
-
-        await this.processChunkWithConcurrency(chunk, async (book) => {
-          if (!(await this.waitIfPausedOrCancelled(pendingUpdates))) return;
-          const canonicalIsbn =
-            book.isbn && isValidIsbn(book.isbn) ? (normalizeIsbn(book.isbn) ?? '') : '';
-          const batchCandidate = canonicalIsbn
-            ? (batchCandidates.get(canonicalIsbn) ?? null)
-            : null;
-          const outcome = await evaluateIntegralBookEnrichment(
-            book,
-            batchCandidate,
-            this.enrichmentDeps
-          );
-          await this.applyEnrichmentOutcome(book, outcome, pendingUpdates);
-        });
-
-        if (offset + ISBN_BATCH_SIZE < targets.length && !this.cancelRequested) {
-          await this.delay(REQUEST_PACING_MS);
-        }
-      }
-    } finally {
-      await this.flushPendingUpdates(pendingUpdates);
-      this.finishQueue();
-    }
+  private runnerContext(): EnrichmentRunnerContext {
+    const getDeps = () => this.enrichmentDeps;
+    const isCancelled = () => this.cancelRequested;
+    return {
+      appPreferences: this.appPreferences,
+      booksService: this.booksService,
+      missingCoverSummary: this.missingCoverSummary,
+      state: this.state,
+      get enrichmentDeps() {
+        return getDeps();
+      },
+      get cancelRequested() {
+        return isCancelled();
+      },
+      isQueueActive: () => this.isQueueActive(),
+      beginQueue: (mode, total) => this.beginQueue(mode, total),
+      waitIfPausedOrCancelled: (pending) => this.waitIfPausedOrCancelled(pending),
+      lookupIsbnBatchSafe: (chunk) =>
+        lookupIsbnBatchSafe(chunk, (isbns) => this.bookMetadataService.lookupBatchByIsbns(isbns)),
+      processChunkWithConcurrency: (items, worker) =>
+        processChunkWithConcurrency(items, worker, () => this.cancelRequested),
+      applyEnrichmentOutcome: (book, outcome, pending) =>
+        applyEnrichmentOutcome(
+          book,
+          outcome,
+          pending,
+          this.state,
+          () => this.syncTaskProgress(),
+          (items) => this.flushPendingUpdates(items)
+        ),
+      delay: (ms) => this.delay(ms),
+      failActiveTask: (error, retry) => this.failActiveTask(error, retry),
+      flushPendingUpdates: (pending) => this.flushPendingUpdates(pending),
+      finishQueue: () => this.finishQueue(),
+      runStrictIsbnEnrichment: () => this.runStrictIsbnEnrichment(),
+      runStrictTitleAuthorEnrichment: () => this.runStrictTitleAuthorEnrichment(),
+      runIntegralEnrichment: (options) => this.runIntegralEnrichment(options),
+    };
   }
 
   pause(): void {
@@ -230,6 +168,7 @@ export class CoverEnrichmentService {
     this.cancelRequested = true;
     this.state.update((current) => ({ ...current, status: 'cancelled' }));
     this.resolvePauseGate();
+    this.cancelActiveTask();
   }
 
   resetReport(): void {
@@ -262,6 +201,7 @@ export class CoverEnrichmentService {
     try {
       const applied = await applyAssistantCandidateToBook(currentBook, candidate, {
         optimizeRemoteUrl: (url, opts) => this.imageOptimizer.optimizeRemoteUrl(url, opts),
+        optimizeRemoteUrlDetailed: this.optimizeRemoteUrlDetailedFn,
         updateBook: async (bookId, updatedBook) => {
           await this.booksService.update(bookId, updatedBook);
         },
@@ -287,31 +227,6 @@ export class CoverEnrichmentService {
     this.assistantLoading.set(false);
   }
 
-  private async applyEnrichmentOutcome(
-    book: Book,
-    outcome: SingleBookEnrichmentOutcome,
-    pendingUpdates: Book[]
-  ): Promise<void> {
-    if (outcome.type === 'updated') {
-      await this.stageUpdatedBook(
-        outcome.updatedBook,
-        outcome.coverChanged,
-        outcome.metadataChanged,
-        outcome.updatedFields,
-        pendingUpdates
-      );
-      return;
-    }
-    if (outcome.metadataUpdate) {
-      await this.stageMetadataOnlyUpdate(
-        outcome.metadataUpdate.updatedBook,
-        outcome.metadataUpdate.updatedFields,
-        pendingUpdates
-      );
-    }
-    this.recordSkipped(book, outcome.reason);
-  }
-
   private isQueueActive(): boolean {
     const status = this.state().status;
     return status === 'running' || status === 'paused';
@@ -321,12 +236,24 @@ export class CoverEnrichmentService {
     this.cancelRequested = false;
     this.resolvePauseGate();
     this.state.set({ ...createInitialEnrichmentState(), status: 'running', mode, totalCount });
+    this.taskBridge.beginQueue(mode, totalCount);
   }
 
   private finishQueue(): void {
     this.resolvePauseGate();
     const finalStatus = this.cancelRequested ? 'cancelled' : 'completed';
     this.state.update((current) => ({ ...current, status: finalStatus }));
+    this.taskBridge.finishQueue(this.cancelRequested);
+  }
+
+  private cancelActiveTask(): void {
+    this.taskBridge.cancelActiveTask();
+  }
+  private failActiveTask(error: unknown, retry: () => void | Promise<void>): void {
+    this.taskBridge.failActiveTask(error, retry);
+  }
+  private syncTaskProgress(): void {
+    this.taskBridge.syncTaskProgress();
   }
 
   private resolvePauseGate(): void {
@@ -345,89 +272,6 @@ export class CoverEnrichmentService {
     return !this.cancelRequested;
   }
 
-  private async lookupIsbnBatchSafe(
-    chunk: readonly Book[]
-  ): Promise<Map<string, BookMetadataCandidate>> {
-    const rawIsbns = chunk.map((book) => book.isbn ?? '').filter((isbn) => Boolean(isbn.trim()));
-    try {
-      return await this.bookMetadataService.lookupBatchByIsbns(rawIsbns);
-    } catch {
-      return new Map<string, BookMetadataCandidate>();
-    }
-  }
-
-  private async processChunkWithConcurrency<T>(
-    items: readonly T[],
-    worker: (item: T) => Promise<void>
-  ): Promise<void> {
-    let cursor = 0;
-    const workerCount = Math.min(DOWNLOAD_CONCURRENCY, items.length);
-    const workers = Array.from({ length: workerCount }, async () => {
-      while (cursor < items.length && !this.cancelRequested) {
-        await worker(items[cursor++]);
-      }
-    });
-    await Promise.all(workers);
-  }
-
-  private incrementFieldCounts(
-    currentCounts: Partial<Record<CoverEnrichmentUpdatedField, number>> | undefined,
-    updatedFields: readonly CoverEnrichmentUpdatedField[]
-  ): Partial<Record<CoverEnrichmentUpdatedField, number>> {
-    const nextCounts: Partial<Record<CoverEnrichmentUpdatedField, number>> = {
-      ...(currentCounts ?? {}),
-    };
-    for (const field of updatedFields) {
-      nextCounts[field] = (nextCounts[field] ?? 0) + 1;
-    }
-    return nextCounts;
-  }
-
-  private async stageMetadataOnlyUpdate(
-    updatedBook: Book,
-    updatedFields: CoverEnrichmentUpdatedField[],
-    pendingUpdates: Book[]
-  ): Promise<void> {
-    pendingUpdates.push(updatedBook);
-    this.state.update((current) => ({
-      ...current,
-      metadataUpdatedCount: current.metadataUpdatedCount + 1,
-      fieldCounts: this.incrementFieldCounts(current.fieldCounts, updatedFields),
-      updatedItems: appendUpdatedEnrichmentItem(current.updatedItems, updatedBook, updatedFields),
-    }));
-    if (pendingUpdates.length >= PERSISTENCE_BATCH_SIZE)
-      await this.flushPendingUpdates(pendingUpdates);
-  }
-
-  private async stageUpdatedBook(
-    updatedBook: Book,
-    coverChanged: boolean,
-    metadataChanged: boolean,
-    updatedFields: CoverEnrichmentUpdatedField[],
-    pendingUpdates: Book[]
-  ): Promise<void> {
-    pendingUpdates.push(updatedBook);
-    this.state.update((current) => ({
-      ...current,
-      processedCount: current.processedCount + 1,
-      downloadedCount: current.downloadedCount + (coverChanged ? 1 : 0),
-      metadataUpdatedCount: current.metadataUpdatedCount + (metadataChanged ? 1 : 0),
-      fieldCounts: this.incrementFieldCounts(current.fieldCounts, updatedFields),
-      updatedItems: appendUpdatedEnrichmentItem(current.updatedItems, updatedBook, updatedFields),
-    }));
-    if (pendingUpdates.length >= PERSISTENCE_BATCH_SIZE)
-      await this.flushPendingUpdates(pendingUpdates);
-  }
-
-  private recordSkipped(book: Book, reason: CoverEnrichmentFailureReason): void {
-    const item = createSkippedEnrichmentItem(book, reason);
-    this.state.update((current) => ({
-      ...current,
-      processedCount: current.processedCount + 1,
-      skippedItems: [...current.skippedItems, item],
-    }));
-  }
-
   private async flushPendingUpdates(pendingUpdates: Book[]): Promise<void> {
     if (pendingUpdates.length === 0) return;
     await this.booksService.updateMany(pendingUpdates.splice(0, pendingUpdates.length));
@@ -443,6 +287,7 @@ export class CoverEnrichmentService {
         () => this.assistantCurrentIndex.set(this.assistantCurrentIndex() + 1),
         {
           optimizeRemoteUrl: (url, opts) => this.imageOptimizer.optimizeRemoteUrl(url, opts),
+          optimizeRemoteUrlDetailed: this.optimizeRemoteUrlDetailedFn,
           searchByQuery: (q, hints) => this.bookMetadataService.searchByQuery(q, hints),
           updateBook: async (bookId, updatedBook) => {
             await this.booksService.update(bookId, updatedBook);

@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
+import { AppPreferencesService } from '../../../../../core/services/app-preferences.service';
 import { ConfirmDialogService } from '../../../../../core/services/confirm-dialog.service';
 import { Book } from '@domain/books/models/book.model';
 import { BookMetadataCandidate } from '../../../models/book-metadata.model';
@@ -278,14 +279,93 @@ describe('BookEditModalComponent', () => {
     expect(dirtyEvent.defaultPrevented).toBe(true);
   });
 
-  it('should render wide max-w-4xl desktop modal panel', () => {
+  it('should render responsive side-drawer panel with data-drawer-side and SheetPresentationService integration', () => {
+    const appPreferences = TestBed.inject(AppPreferencesService);
+    appPreferences.updatePreferences({ modalDrawerSide: 'right' });
+
     const fixture = TestBed.createComponent(BookEditModalComponent);
     fixture.componentRef.setInput('bookId', sampleBook.id);
     fixture.detectChanges();
 
-    const panel = fixture.nativeElement.querySelector(
-      '[data-testid="edit-modal-panel"]'
-    ) as HTMLElement | null;
-    expect(panel?.className).toContain('max-w-4xl');
+    const root = fixture.nativeElement as HTMLElement;
+    const backdrop = root.querySelector('.sheet-backdrop');
+    expect(backdrop).not.toBeNull();
+    expect(backdrop?.getAttribute('role')).toBe('dialog');
+    expect(backdrop?.getAttribute('aria-modal')).toBe('true');
+
+    const panel = root.querySelector('[data-testid="edit-modal-panel"]') as HTMLElement | null;
+    expect(panel?.className).toContain('md:max-w-4xl');
+    expect(panel?.className).toContain('lg:max-w-5xl');
+    expect(panel?.className).toContain('max-h-[94dvh]');
+    expect(panel?.className).toContain('md:h-dvh');
+    expect(panel?.getAttribute('data-drawer-side')).toBe('right');
+    expect(panel?.classList.contains('sheet-drawer-right')).toBe(true);
+
+    appPreferences.updatePreferences({ modalDrawerSide: 'left' });
+    fixture.detectChanges();
+    expect(panel?.getAttribute('data-drawer-side')).toBe('left');
+    expect(panel?.classList.contains('sheet-drawer-left')).toBe(true);
+  });
+
+  it('should render symmetric full-width eBook actions container when an eBook is attached', () => {
+    const booksService = TestBed.inject(BooksService) as unknown as {
+      books: { set: (val: Book[]) => void };
+    };
+    booksService.books.set([
+      {
+        ...sampleBook,
+        ebook: {
+          format: 'epub',
+          fileName: 'sample-book.epub',
+          sizeBytes: 204800,
+          uploadedAt: '2026-01-01T10:00:00.000Z',
+        },
+      },
+    ]);
+
+    const fixture = TestBed.createComponent(BookEditModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const card = root.querySelector('[data-testid="edit-ebook-card"]');
+    const actions = root.querySelector('[data-testid="edit-ebook-actions"]');
+    const replaceBtn = root.querySelector('[data-testid="edit-replace-ebook-btn"]');
+    const removeBtn = root.querySelector('[data-testid="edit-remove-ebook-btn"]');
+
+    expect(card?.classList.contains('flex-col')).toBe(true);
+    expect(actions?.classList.contains('grid-cols-2')).toBe(true);
+    expect(actions?.classList.contains('w-full')).toBe(true);
+    expect(replaceBtn?.classList.contains('w-full')).toBe(true);
+    expect(replaceBtn?.classList.contains('min-h-[44px]')).toBe(true);
+    expect(removeBtn?.classList.contains('w-full')).toBe(true);
+    expect(removeBtn?.classList.contains('min-h-[44px]')).toBe(true);
+  });
+
+  it('should skip title autofocus on coarse-pointer touch devices', async () => {
+    const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string): MediaQueryList =>
+        ({
+          matches: query === '(pointer: coarse)',
+          media: query,
+          onchange: null,
+          addListener: () => undefined,
+          removeListener: () => undefined,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+          dispatchEvent: () => false,
+        }) as MediaQueryList
+    );
+
+    const fixture = TestBed.createComponent(BookEditModalComponent);
+    fixture.componentRef.setInput('bookId', sampleBook.id);
+    fixture.detectChanges();
+    await Promise.resolve();
+
+    const titleInput = (fixture.nativeElement as HTMLElement).querySelector(
+      '#edit-book-title'
+    ) as HTMLInputElement;
+    expect(document.activeElement).not.toBe(titleInput);
+    matchMediaSpy.mockRestore();
   });
 });

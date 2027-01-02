@@ -50,3 +50,35 @@ describe('I18nService', () => {
     expect(service.t().nav.books).toBe('Books');
   });
 });
+
+describe('route-scoped dictionaries', () => {
+  let testDictionaries: typeof globalThis.__pawlumTestI18n;
+
+  beforeEach(() => {
+    testDictionaries = globalThis.__pawlumTestI18n;
+    globalThis.__pawlumTestI18n = undefined;
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    globalThis.__pawlumTestI18n = testDictionaries;
+    localStorage.clear();
+  });
+
+  it('loads domains on demand and preserves active domains when switching locales', async () => {
+    const service = TestBed.inject(I18nService);
+    expect(service.isDomainReady('settings')).toBe(false);
+    await Promise.all([service.ensureDomain('settings'), service.ensureDomain('settings')]);
+    expect(service.isDomainReady('settings')).toBe(true);
+    expect(service.t().settings.shortcutsCopy.toggleLabel).toBe('Personalizar atajos de teclado');
+    expect(service.isDomainReady('reader')).toBe(false);
+    await service.setLocale('en');
+    expect(service.isDomainReady('settings')).toBe(true);
+    expect(service.t().settings.shortcutsCopy.toggleLabel).toBe('Customize keyboard shortcuts');
+    expect(service.isDomainReady('reader')).toBe(false);
+    await service.ensureDomain('reader');
+    expect(service.t().reader.readNowAction).toBe('Read now');
+    await service.setLocale('es');
+    expect(service.t().reader.readNowAction).toBe('Leer ahora');
+  });
+});

@@ -187,6 +187,10 @@ export class DashboardPage {
     void this.router.navigate(['/reader', book.id]);
   }
 
+  protected handleListenBook(book: Book): void {
+    void this.router.navigate(['/listen', book.id]);
+  }
+
   protected handleOpenAnnotationInReader(event: { book: Book; cfi: string }): void {
     void this.router.navigate(['/reader', event.book.id], {
       queryParams: { cfi: event.cfi },

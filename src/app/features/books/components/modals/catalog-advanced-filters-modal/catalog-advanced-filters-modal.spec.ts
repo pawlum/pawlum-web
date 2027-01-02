@@ -198,49 +198,60 @@ describe('CatalogAdvancedFiltersModalComponent', () => {
   });
 
   it('should emit year, page preset, and publisher filters and close on footer button or Escape', () => {
-    const presetBtn = fixture.debugElement
-      .queryAll(By.css('button'))
-      .find((b) => b.nativeElement.textContent.trim() === '200–400');
-    presetBtn!.nativeElement.click();
-    fixture.detectChanges();
-    expect(host.lastCriteriaChange).toEqual({ pagesMin: 200, pagesMax: 400 });
+    vi.useFakeTimers();
+    try {
+      const presetBtn = fixture.debugElement
+        .queryAll(By.css('button'))
+        .find((b) => b.nativeElement.textContent.trim() === '200–400');
+      presetBtn!.nativeElement.click();
+      fixture.detectChanges();
+      expect(host.lastCriteriaChange).toEqual({ pagesMin: 200, pagesMax: 400 });
 
-    const publisherSelect = fixture.debugElement.query(By.css('#advanced-filters-publisher'))
-      .nativeElement as HTMLButtonElement;
-    publisherSelect.click();
-    fixture.detectChanges();
-    const minotauroOpt = fixture.debugElement.query(
-      By.css('#advanced-filters-publisher-listbox [role="option"][data-value="Minotauro"]')
-    ).nativeElement as HTMLButtonElement;
-    minotauroOpt.click();
-    fixture.detectChanges();
-    expect(host.lastCriteriaChange).toEqual({ publisher: 'Minotauro' });
+      const publisherSelect = fixture.debugElement.query(By.css('#advanced-filters-publisher'))
+        .nativeElement as HTMLButtonElement;
+      publisherSelect.click();
+      fixture.detectChanges();
+      const minotauroOpt = fixture.debugElement.query(
+        By.css('#advanced-filters-publisher-listbox [role="option"][data-value="Minotauro"]')
+      ).nativeElement as HTMLButtonElement;
+      minotauroOpt.click();
+      fixture.detectChanges();
+      expect(host.lastCriteriaChange).toEqual({ publisher: 'Minotauro' });
 
-    const resultsBtn = fixture.debugElement
-      .queryAll(By.css('footer button'))
-      .find((b) => b.nativeElement.textContent.includes('Ver 14 libros'));
-    expect(resultsBtn).toBeTruthy();
-    resultsBtn!.nativeElement.click();
-    fixture.detectChanges();
+      const resultsBtn = fixture.debugElement
+        .queryAll(By.css('footer button'))
+        .find((b) => b.nativeElement.textContent.includes('Ver 14 libros'));
+      expect(resultsBtn).toBeTruthy();
+      resultsBtn!.nativeElement.click();
+      fixture.detectChanges();
+      expect(host.closedCalled).toBe(false);
 
-    expect(host.closedCalled).toBe(true);
+      vi.advanceTimersByTime(180);
+      fixture.detectChanges();
+      expect(host.closedCalled).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it('uses centered fixed overlay with responsive mobile outer margins, wide desktop panel, and 2-column grid', () => {
+  it('uses bottom-sheet fixed overlay with backdrop blur, wide panel, safe-area padding, and 2-column grid', () => {
     const backdrop = fixture.debugElement.query(By.css('.modal-backdrop'))
       .nativeElement as HTMLElement;
     const panel = fixture.debugElement.query(By.css('.modal-panel')).nativeElement as HTMLElement;
     const body = fixture.debugElement.query(By.css('.modal-scroll-area'))
       .nativeElement as HTMLElement;
 
+    expect(backdrop.className).toContain('sheet-backdrop');
     expect(backdrop.className).toContain('fixed');
     expect(backdrop.className).toContain('inset-0');
-    expect(backdrop.className).toContain('items-center');
-    expect(backdrop.className).toContain('p-3');
-    expect(backdrop.className).toContain('sm:p-4');
+    expect(backdrop.className).toContain('items-end');
+    expect(backdrop.className).toContain('p-0');
+    expect(backdrop.className).toContain('backdrop-blur-xs');
+    expect(panel.className).toContain('sheet-bottom');
     expect(panel.className).toContain('max-w-[var(--modal-width-lg)]');
-    expect(panel.className).toContain('rounded-[var(--radius-modal)]');
-    expect(panel.className).not.toContain('rounded-t-2xl');
+    expect(panel.className).toContain('rounded-t-2xl');
+    expect(panel.className).toContain('rounded-b-none');
+    expect(panel.className).toContain('pb-[env(safe-area-inset-bottom)]');
     expect(body.className).toContain('md:grid-cols-2');
     expect(body.querySelectorAll('.md\\:col-span-2').length).toBeGreaterThanOrEqual(2);
   });

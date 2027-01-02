@@ -42,6 +42,7 @@ import {
   matchesSagaStatusFilter,
   normalizeSeriesKey,
 } from '@domain/series/utils/series.utils';
+import { createSheetCloseController } from '@core/utils/sheet-close.utils';
 import { UiSelectComponent, UiSelectOption } from '@shared/components/ui-select/ui-select';
 
 const TOP_GENRE_LIMIT = 8;
@@ -59,6 +60,8 @@ const TOP_GENRE_LIMIT = 8;
 export class SeriesAdvancedFiltersModalComponent implements OnInit, OnDestroy {
   protected readonly i18n = inject(I18nService);
   private readonly uiState = inject(UiStateService);
+  private readonly closeController = createSheetCloseController();
+  protected readonly isClosing = this.closeController.isClosing;
 
   readonly initialState = input.required<SagaFilterState>();
   readonly sagas = input.required<readonly SagaAggregation[]>();
@@ -186,7 +189,7 @@ export class SeriesAdvancedFiltersModalComponent implements OnInit, OnDestroy {
   }
 
   protected close(): void {
-    this.closeModal.emit();
+    this.closeController.close(() => this.closeModal.emit());
   }
 
   protected apply(): void {
@@ -289,7 +292,7 @@ export class SeriesAdvancedFiltersModalComponent implements OnInit, OnDestroy {
 
   protected getPublicationStatusLabel(option: SagaPublicationStatusFilter): string {
     const adv = this.i18n.t().series.advancedFilters;
-    const pub = this.i18n.t().series.publicationStatus;
+    const pub = this.i18n.t().crossFeature.publicationStatus;
     switch (option) {
       case 'all':
         return adv.publicationStatusAll;

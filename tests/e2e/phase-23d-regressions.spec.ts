@@ -126,6 +126,11 @@ test.describe('Phase 23D Regressions: PWA Manifest, Dynamic Titles, Skip Link, S
     await expect(paletteDialog).toBeHidden();
     await expect(page).toHaveURL(/\/books/);
 
+    // The selected book opens in a detail dialog; close it before using global shortcuts.
+    await expect(page.locator('app-book-detail-modal [role="dialog"]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('app-book-detail-modal [role="dialog"]')).toBeHidden();
+
     // ? opens Command Palette shortcuts cheatsheet, Escape closes it
     await page.keyboard.press('?');
     await expect(page.locator('[data-testid="command-palette-shortcuts-view"]')).toBeVisible();

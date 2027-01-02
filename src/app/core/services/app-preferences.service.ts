@@ -1,24 +1,34 @@
+import {
+  moveAnalyticsWidget,
+  moveMetadataProvider,
+  reorderAnalyticsWidgets,
+  setWidgetVisibility,
+  toggleMetadataProvider,
+} from '../utils/app-preferences-mutations.utils';
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import {
   ANALYTICS_WIDGET_REGISTRY,
   AnalyticsBuiltinPresetId,
   AnalyticsWidgetId,
-  AnalyticsWidgetSlot,
   AnalyticsWidgetSpan,
   getAnalyticsLayoutPreset,
 } from '../models/analytics-layout.model';
 import {
   AppPreferences,
+  BackgroundTaskAutoDismiss,
   ConfigurableMetadataProvider,
   ContentWidthPreference,
   DEFAULT_APP_PREFERENCES,
+  DEFAULT_AUDIOBOOK_AUTO_REWIND_SECONDS,
+  DEFAULT_AUDIOBOOK_SPEED,
   DEFAULT_EBOOK_READER_PREFERENCES,
   DEFAULT_READING_SPEED_WPM,
   EbookReaderPreferences,
   FolderSyncFileStrategy,
   FolderSyncFrequency,
   MetadataAutoSyncFrequency,
+  RatingReminderInterval,
 } from '../models/app-preferences.model';
 import {
   EffectiveKeyboardShortcuts,
@@ -64,8 +74,10 @@ export class AppPreferencesService {
   );
   readonly reducedMotion = computed(() => this._preferences().reducedMotion);
   readonly contentWidth = computed(() => this._preferences().contentWidth);
+  readonly modalDrawerSide = computed(() => this._preferences().modalDrawerSide);
   readonly defaultBookFormat = computed(() => this._preferences().defaultBookFormat);
   readonly defaultBookStatus = computed(() => this._preferences().defaultBookStatus);
+  readonly ratingReminderInterval = computed(() => this._preferences().ratingReminderInterval);
   readonly defaultPurchaseCurrency = computed(() => this._preferences().defaultPurchaseCurrency);
   readonly showCardQuickActions = computed(() => this._preferences().showCardQuickActions);
   readonly showCardProgressBar = computed(() => this._preferences().showCardProgressBar);
@@ -106,6 +118,9 @@ export class AppPreferencesService {
   readonly folderSyncFileStrategy = computed(() => this._preferences().folderSyncFileStrategy);
   readonly folderSyncMaxSnapshots = computed(() => this._preferences().folderSyncMaxSnapshots);
   readonly folderSyncIncludeEbooks = computed(() => this._preferences().folderSyncIncludeEbooks);
+  readonly folderSyncIncludeAudiobooks = computed(
+    () => this._preferences().folderSyncIncludeAudiobooks
+  );
   readonly folderSyncEncryptBackups = computed(() => this._preferences().folderSyncEncryptBackups);
   readonly lastFolderSyncAt = computed(() => this._preferences().lastFolderSyncAt);
   readonly analyticsLayout = computed(() => this._preferences().analyticsLayout);
@@ -115,10 +130,28 @@ export class AppPreferencesService {
   );
   readonly ebookAutoLogSessions = computed(() => this._preferences().ebookAutoLogSessions);
   readonly readerPreferences = computed(() => this._preferences().readerPreferences);
+  readonly audiobookDefaultSpeed = computed(() => this._preferences().audiobookDefaultSpeed);
+  readonly audiobookSkipBackwardSeconds = computed(
+    () => this._preferences().audiobookSkipBackwardSeconds
+  );
+  readonly audiobookSkipForwardSeconds = computed(
+    () => this._preferences().audiobookSkipForwardSeconds
+  );
+  readonly audiobookAutoRewindSeconds = computed(
+    () => this._preferences().audiobookAutoRewindSeconds
+  );
+  readonly audiobookAutoLogSessions = computed(() => this._preferences().audiobookAutoLogSessions);
+  readonly audiobookSyncWithEbook = computed(() => this._preferences().audiobookSyncWithEbook);
   readonly exploreRefreshFrequency = computed(() => this._preferences().exploreRefreshFrequency);
   readonly exploreLanguageScope = computed(() => this._preferences().exploreLanguageScope);
   readonly exploreRecommendationsEnabled = computed(
     () => this._preferences().exploreRecommendationsEnabled
+  );
+  readonly backgroundTaskAutoDismiss = computed(
+    () => this._preferences().backgroundTaskAutoDismiss
+  );
+  readonly backgroundSystemNotifications = computed(
+    () => this._preferences().backgroundSystemNotifications
   );
 
   readonly isBackupOverdue = computed(() => {
@@ -178,24 +211,14 @@ export class AppPreferencesService {
   }
 
   toggleMetadataProvider(id: ConfigurableMetadataProvider): void {
-    const nextProviders = this._preferences().metadataProviders.map((provider) =>
-      provider.id === id ? { ...provider, enabled: !provider.enabled } : provider
-    );
+    const nextProviders = toggleMetadataProvider(this._preferences().metadataProviders, id);
     this.updatePreferences({ metadataProviders: nextProviders });
   }
 
   moveMetadataProvider(id: ConfigurableMetadataProvider, direction: 'up' | 'down'): void {
-    const list = [...this._preferences().metadataProviders];
-    const index = list.findIndex((provider) => provider.id === id);
-    if (index === -1) {
-      return;
-    }
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= list.length) {
-      return;
-    }
-    const [moved] = list.splice(index, 1);
-    list.splice(targetIndex, 0, moved);
+    const list = moveMetadataProvider(this._preferences().metadataProviders, id, direction);
+    if (!list) return;
+
     this.updatePreferences({ metadataProviders: list });
   }
 
@@ -205,6 +228,18 @@ export class AppPreferencesService {
 
   setFolderSyncFrequency(frequency: FolderSyncFrequency): void {
     this.updatePreferences({ folderSyncFrequency: frequency });
+  }
+
+  setRatingReminderInterval(interval: RatingReminderInterval): void {
+    this.updatePreferences({ ratingReminderInterval: interval });
+  }
+
+  setBackgroundTaskAutoDismiss(mode: BackgroundTaskAutoDismiss): void {
+    this.updatePreferences({ backgroundTaskAutoDismiss: mode });
+  }
+
+  setBackgroundSystemNotifications(enabled: boolean): void {
+    this.updatePreferences({ backgroundSystemNotifications: enabled });
   }
 
   setFolderSyncFileStrategy(strategy: FolderSyncFileStrategy): void {
@@ -217,6 +252,10 @@ export class AppPreferencesService {
 
   setFolderSyncIncludeEbooks(include: boolean): void {
     this.updatePreferences({ folderSyncIncludeEbooks: include });
+  }
+
+  setFolderSyncIncludeAudiobooks(include: boolean): void {
+    this.updatePreferences({ folderSyncIncludeAudiobooks: include });
   }
 
   setFolderSyncEncryptBackups(encrypt: boolean): void {
@@ -236,65 +275,28 @@ export class AppPreferencesService {
   }
 
   setAnalyticsWidgetVisible(id: AnalyticsWidgetId, visible: boolean): void {
-    const nextWidgets = this._preferences().analyticsLayout.widgets.map((slot) =>
-      slot.id === id ? { ...slot, visible } : slot
+    const nextWidgets = setWidgetVisibility(
+      this._preferences().analyticsLayout.widgets,
+      id,
+      visible
     );
-    this.updatePreferences({
-      analyticsLayout: {
-        preset: 'custom',
-        widgets: nextWidgets,
-      },
-    });
+    this.setCustomAnalyticsWidgets(nextWidgets);
   }
 
   moveAnalyticsWidget(id: AnalyticsWidgetId, direction: 'up' | 'down'): void {
-    const list = [...this._preferences().analyticsLayout.widgets];
-    const index = list.findIndex((slot) => slot.id === id);
-    if (index === -1) {
-      return;
-    }
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= list.length) {
-      return;
-    }
-    const [moved] = list.splice(index, 1);
-    list.splice(targetIndex, 0, moved);
-    this.updatePreferences({
-      analyticsLayout: {
-        preset: 'custom',
-        widgets: list,
-      },
-    });
+    const list = moveAnalyticsWidget(this._preferences().analyticsLayout.widgets, id, direction);
+    if (!list) return;
+
+    this.setCustomAnalyticsWidgets(list);
   }
 
   reorderAnalyticsWidgets(orderedIds: readonly AnalyticsWidgetId[]): void {
-    const currentWidgets = this._preferences().analyticsLayout.widgets;
-    const slotMap = new Map<AnalyticsWidgetId, AnalyticsWidgetSlot>(
-      currentWidgets.map((slot) => [slot.id, slot])
+    const reordered = reorderAnalyticsWidgets(
+      this._preferences().analyticsLayout.widgets,
+      orderedIds
     );
-    const seen = new Set<AnalyticsWidgetId>();
-    const reordered: AnalyticsWidgetSlot[] = [];
 
-    for (const id of orderedIds) {
-      const slot = slotMap.get(id);
-      if (slot && !seen.has(id)) {
-        seen.add(id);
-        reordered.push(slot);
-      }
-    }
-
-    for (const slot of currentWidgets) {
-      if (!seen.has(slot.id)) {
-        reordered.push(slot);
-      }
-    }
-
-    this.updatePreferences({
-      analyticsLayout: {
-        preset: 'custom',
-        widgets: reordered,
-      },
-    });
+    this.setCustomAnalyticsWidgets(reordered);
   }
 
   setAnalyticsWidgetSpan(id: AnalyticsWidgetId, span: AnalyticsWidgetSpan): void {
@@ -304,12 +306,11 @@ export class AppPreferencesService {
     const nextWidgets = this._preferences().analyticsLayout.widgets.map((slot) =>
       slot.id === id ? { ...slot, span } : slot
     );
-    this.updatePreferences({
-      analyticsLayout: {
-        preset: 'custom',
-        widgets: nextWidgets,
-      },
-    });
+    this.setCustomAnalyticsWidgets(nextWidgets);
+  }
+
+  private setCustomAnalyticsWidgets(widgets: AppPreferences['analyticsLayout']['widgets']): void {
+    this.updatePreferences({ analyticsLayout: { preset: 'custom', widgets } });
   }
 
   applyAnalyticsPreset(preset: AnalyticsBuiltinPresetId): void {
@@ -334,6 +335,17 @@ export class AppPreferencesService {
   resetReaderPreferences(): void {
     this.updatePreferences({
       readerPreferences: { ...DEFAULT_EBOOK_READER_PREFERENCES },
+    });
+  }
+
+  resetAudiobookPreferences(): void {
+    this.updatePreferences({
+      audiobookDefaultSpeed: DEFAULT_AUDIOBOOK_SPEED,
+      audiobookSkipBackwardSeconds: 15,
+      audiobookSkipForwardSeconds: 30,
+      audiobookAutoRewindSeconds: DEFAULT_AUDIOBOOK_AUTO_REWIND_SECONDS,
+      audiobookAutoLogSessions: true,
+      audiobookSyncWithEbook: true,
     });
   }
 

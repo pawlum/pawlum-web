@@ -6,7 +6,7 @@ import {
   TestBed,
 } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { UiStateService } from '../../../../core/services/ui-state.service';
 import { Book, ReadingLog } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
@@ -22,6 +22,7 @@ describe('StatsPage Integration', () => {
   let booksOpenCreateSpy: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
+    vi.setSystemTime(new Date('2026-06-15T12:00:00'));
     booksSignal = signal<Book[]>([]);
     logsSignal = signal<ReadingLog[]>([]);
     uiOpenCreateSpy = vi.fn();
@@ -55,6 +56,8 @@ describe('StatsPage Integration', () => {
     fixture = TestBed.createComponent(StatsPage);
     fixture.detectChanges();
   });
+
+  afterEach(() => vi.useRealTimers());
 
   it('renders the empty state when library has no books and opens create modal on CTA click', () => {
     const el = fixture.nativeElement as HTMLElement;

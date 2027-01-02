@@ -15,6 +15,7 @@ export interface CommandPaletteItem {
 
 export interface CommandPaletteSource {
   getItems(): readonly CommandPaletteItem[];
+  preload?(): Promise<void>;
 }
 
 export const COMMAND_PALETTE_SOURCES = new InjectionToken<readonly CommandPaletteSource[]>(

@@ -88,7 +88,7 @@ function makeSeedBooks(): Book[] {
 async function seedLibraryBooks(page: Page, books: Book[]): Promise<void> {
   await page.evaluate(async (bookList) => {
     await new Promise<void>((resolve, reject) => {
-      const openReq = indexedDB.open('bookstackDB', 9);
+      const openReq = indexedDB.open('bookstackDB', 10);
       openReq.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
         for (const storeName of ['books', 'readingLogs', 'seriesMetadata']) {
@@ -372,10 +372,9 @@ test.describe('Phase 29D: Wide Desktop Layout, Explore Authors, Proactive Avatar
 
     // Verify /stats Genre Distribution matches canonical Ciencia ficción count (2)
     await page.goto('/stats');
-    const allTimeBtn = page.getByTestId('period-pill-all-time');
-    if ((await allTimeBtn.count()) > 0) {
-      await allTimeBtn.click();
-    }
+    const allTimeBtn = page.getByTestId('period-btn-all-time');
+    await expect(allTimeBtn).toBeVisible();
+    await allTimeBtn.click();
     const genreShell = page.locator(
       'app-analytics-widget-shell[data-widget-id="genre-distribution"]'
     );

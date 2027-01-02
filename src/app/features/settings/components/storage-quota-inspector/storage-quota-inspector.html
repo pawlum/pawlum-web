@@ -237,6 +237,9 @@
     }
   </div>
 
+  <!-- Local Audiobook Files Manager -->
+  <app-storage-audiobook-manager (refreshRequested)="refreshRequested.emit()" />
+
   <!-- Persistent Storage Safeguard & IndexedDB Diagnostics -->
   <div
     class="flex flex-col gap-3 rounded-xl border border-subtle bg-surface-subtle/60 p-3.5 sm:flex-row sm:items-center sm:justify-between"

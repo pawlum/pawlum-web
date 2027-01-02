@@ -91,6 +91,18 @@ describe('BookstackTitleStrategy', () => {
     buildTitleSpy.mockRestore();
   });
 
+  it('supports dynamic book title prefix on listen route', () => {
+    const buildTitleSpy = vi.spyOn(strategy, 'buildTitle').mockReturnValue('listen');
+
+    strategy.updateTitle(createRouterStateSnapshot('listen'));
+    expect(titleService.getTitle()).toBe('Audiolibro · Pawlum');
+
+    strategy.setDynamicTitlePrefix('Dune');
+    expect(titleService.getTitle()).toBe('Dune · Pawlum');
+
+    buildTitleSpy.mockRestore();
+  });
+
   it('falls back to Pawlum when route has no title key', () => {
     const buildTitleSpy = vi.spyOn(strategy, 'buildTitle').mockReturnValue(undefined);
 

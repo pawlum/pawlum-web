@@ -3,6 +3,7 @@ import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { App } from './app';
 import { AppPreferencesService } from './core/services/app-preferences.service';
+import { BackgroundTaskService } from './core/services/background-task.service';
 import { ConfirmDialogService } from './core/services/confirm-dialog.service';
 import { DockPositionService } from './core/services/dock-position.service';
 import { BooksService } from '@domain/books/services/books.service';
@@ -22,6 +23,7 @@ describe('App', () => {
           { path: 'settings', component: DummyReaderRouteComponent },
           { path: 'about', component: DummyReaderRouteComponent },
           { path: 'reader/:id', component: DummyReaderRouteComponent },
+          { path: 'listen/:id', component: DummyReaderRouteComponent },
         ]),
       ],
       deferBlockBehavior: DeferBlockBehavior.Playthrough,
@@ -237,6 +239,23 @@ describe('App', () => {
     expect(main.className).not.toContain('pb-24');
   });
 
+  it('should hide desktop sidebar, mobile bottom nav, and shell offsets on /listen/:id routes', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    fixture.detectChanges();
+
+    await router.navigate(['/listen', 'book-1']);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const main = root.querySelector('main') as HTMLElement;
+    expect(root.querySelector('app-sidebar')).toBeNull();
+    expect(root.querySelector('app-bottom-nav')).toBeNull();
+    expect(root.querySelector('app-top-header')).toBeNull();
+    expect(main.className).not.toContain('md:ml-[var(--sidebar-width)]');
+    expect(main.className).not.toContain('pb-24');
+  });
+
   it('should render a WCAG skip-to-main-content link targeting #main-content', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
@@ -251,5 +270,59 @@ describe('App', () => {
     expect(skipLink.className).toContain('focus:not-sr-only');
     expect(main).not.toBeNull();
     expect(main.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('should render polite aria-live region, floating pill on headerless routes, and deferred panel', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    const backgroundTasks = TestBed.inject(BackgroundTaskService);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const liveRegion = root.querySelector(
+      '[data-testid="background-tasks-live-region"]'
+    ) as HTMLElement;
+    expect(liveRegion).not.toBeNull();
+    expect(liveRegion.getAttribute('aria-live')).toBe('polite');
+    expect(root.querySelector('[data-testid="background-tasks-pill-header"]')).toBeNull();
+    expect(root.querySelector('[data-testid="background-tasks-pill-floating"]')).toBeNull();
+    expect(root.querySelector('[data-testid="background-tasks-panel"]')).toBeNull();
+
+    // Start a task on primary route -> shows header pill, not floating pill
+    const handle = backgroundTasks.startTask({
+      category: 'backup',
+      title: 'Exportación',
+      progress: 50,
+    });
+    fixture.detectChanges();
+    expect(root.querySelector('[data-testid="background-tasks-pill-header"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="background-tasks-pill-floating"]')).toBeNull();
+    expect(liveRegion.textContent).toContain('Exportación');
+
+    // Navigate to headerless route (/settings) -> shows floating pill and shifts familiar overlay flag
+    await router.navigateByUrl('/settings');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.querySelector('[data-testid="background-tasks-pill-header"]')).toBeNull();
+    expect(root.querySelector('[data-testid="background-tasks-pill-floating"]')).not.toBeNull();
+    expect(
+      (
+        fixture.componentInstance as unknown as { hasFamiliarOverlayAbove: () => boolean }
+      ).hasFamiliarOverlayAbove()
+    ).toBe(true);
+
+    // Open deferred panel
+    backgroundTasks.openPanel();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.querySelector('[data-testid="background-tasks-panel"]')).not.toBeNull();
+
+    backgroundTasks.dismissTask(handle.id);
+    fixture.detectChanges();
+    expect(root.querySelector('[data-testid="background-tasks-pill-floating"]')).toBeNull();
+    expect(root.querySelector('[data-testid="background-tasks-panel"]')).toBeNull();
   });
 });

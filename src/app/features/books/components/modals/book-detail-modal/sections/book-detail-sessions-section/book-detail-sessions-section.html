@@ -1,0 +1,75 @@
+<section class="space-y-3 border-t border-subtle pt-4" aria-labelledby="reading-sessions-title">
+  <div class="flex items-center justify-between">
+    <h3
+      id="reading-sessions-title"
+      class="text-xs font-bold tracking-wider text-ink-secondary uppercase"
+    >
+      {{ i18n.t().bookDetail.sessionsTitle }} (<span class="tabular-nums">{{
+        bookLogs().length
+      }}</span
+      >)
+    </h3>
+
+    @if (bookLogs().length > 2) {
+      <button
+        type="button"
+        class="rounded-lg px-2 py-1 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
+        [attr.aria-expanded]="showAllLogs()"
+        aria-controls="reading-sessions-list"
+        (click)="toggleLogsExpanded()"
+      >
+        {{ showAllLogs() ? i18n.t().bookDetail.showLess : i18n.t().bookDetail.showMore }}
+      </button>
+    }
+  </div>
+
+  @if (bookLogs().length === 0) {
+    <p
+      class="rounded-lg border border-dashed border-subtle bg-surface-subtle/40 p-3 text-center text-xs text-ink-muted italic"
+    >
+      {{ i18n.t().bookDetail.noSessions }}
+    </p>
+  } @else {
+    <div id="reading-sessions-list" class="max-h-52 space-y-2 overflow-y-auto pr-1">
+      @for (log of visibleBookLogs(); track log.id) {
+        <div
+          class="flex items-center justify-between rounded-xl border border-subtle bg-surface-subtle/50 p-3 text-xs"
+        >
+          <div class="space-y-1">
+            <div class="font-bold text-ink tabular-nums">
+              {{ formatDate(log.date) }} — {{ log.pagesRead }}
+              {{ i18n.t().bookDetail.pagesReadSuffix }}
+              @if (log.timeSpentMinutes) {
+                <span class="font-normal text-ink-muted"
+                  >({{ log.timeSpentMinutes }} {{ i18n.t().bookDetail.minutesUnit }})</span
+                >
+              }
+            </div>
+            @if (log.notes) {
+              <div class="text-ink-secondary italic">"{{ log.notes }}"</div>
+            }
+          </div>
+
+          <div class="ml-2 flex items-center gap-1.5">
+            <button
+              type="button"
+              (click)="editRequested.emit(log)"
+              class="rounded px-2 py-1 font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              [title]="i18n.t().bookDetail.editSessionTitle"
+            >
+              {{ i18n.t().bookDetail.editAction }}
+            </button>
+            <button
+              type="button"
+              (click)="deleteRequested.emit(log.id)"
+              class="rounded px-2 py-1 font-semibold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none dark:text-rose-300 dark:hover:bg-rose-950/40"
+              [title]="i18n.t().bookDetail.deleteSessionTitle"
+            >
+              {{ i18n.t().bookDetail.deleteAction }}
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>

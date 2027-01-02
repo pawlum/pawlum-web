@@ -1,0 +1,34 @@
+<div
+  #scrollHost
+  data-testid="pdf-reader-viewport"
+  role="region"
+  [attr.aria-label]="i18n.t().reader.viewportAria"
+  class="pdf-scroll-host flex h-full w-full items-start justify-center overflow-auto overscroll-contain px-3 py-4"
+  (click)="onHostClick($event)"
+  (keydown)="viewportKeyDown.emit($event)"
+>
+  <div
+    class="pdf-page-surface relative my-auto shrink-0 rounded-sm bg-white shadow-md"
+    [class.pdf-page-surface--reduced-motion]="reducedMotion()"
+    [style.width.px]="pageWidthPx() || null"
+    [style.height.px]="pageHeightPx() || null"
+  >
+    <canvas
+      #pdfCanvas
+      data-testid="pdf-reader-canvas"
+      class="block rounded-sm"
+      [style.filter]="themeFilter()"
+    ></canvas>
+    <div #textLayer data-testid="pdf-reader-text-layer" class="pdf-text-layer"></div>
+
+    @if (isRendering()) {
+      <div
+        data-testid="pdf-reader-rendering"
+        aria-hidden="true"
+        class="pointer-events-none absolute top-2 right-2 z-10 rounded-full bg-surface/85 px-2.5 py-1 text-[11px] font-medium text-ink-secondary tabular-nums shadow-xs backdrop-blur-xs"
+      >
+        {{ pageBadgeText() }}
+      </div>
+    }
+  </div>
+</div>

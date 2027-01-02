@@ -1,0 +1,295 @@
+<div [formGroup]="form()" class="space-y-5">
+  <div
+    data-testid="form-identity-band"
+    class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)]"
+  >
+    <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-amber-500"></span>
+        <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
+          {{ i18n.t().bookForm.cover.label }}
+        </h3>
+      </div>
+
+      <app-cover-picker
+        [idPrefix]="idPrefix()"
+        [coverUrl]="form().controls.coverUrl.value || ''"
+        (coverUrlChange)="onCoverUrlChange($event)"
+      />
+    </section>
+
+    <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-accent"></span>
+        <h3 class="text-sm font-bold tracking-[0.16em] text-ink-secondary uppercase">
+          {{ i18n.t().bookForm.basicInfoSection }}
+        </h3>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label [for]="idPrefix() + '-book-title'" class="field-label">
+            {{ i18n.t().bookForm.titleLabel }} <span class="text-red-500">*</span>
+          </label>
+          <input
+            #titleInput
+            [id]="idPrefix() + '-book-title'"
+            name="title"
+            type="text"
+            formControlName="title"
+            [placeholder]="i18n.t().bookForm.titlePlaceholder"
+            class="field-input"
+          />
+        </div>
+
+        <div>
+          <label [for]="idPrefix() + '-book-author'" class="field-label">
+            {{ i18n.t().bookForm.authorLabel }} <span class="text-red-500">*</span>
+          </label>
+          <input
+            [id]="idPrefix() + '-book-author'"
+            name="author"
+            type="text"
+            formControlName="author"
+            [placeholder]="i18n.t().bookForm.authorPlaceholder"
+            class="field-input"
+          />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <span [id]="idPrefix() + '-book-status-label'" class="field-label">{{
+            i18n.t().bookForm.statusLabel
+          }}</span>
+          <app-ui-select
+            [id]="idPrefix() + '-book-status'"
+            name="status"
+            class="block w-full"
+            [ariaLabelledBy]="idPrefix() + '-book-status-label'"
+            [options]="statusSelectOptions()"
+            [value]="form().controls.status.value ?? ''"
+            (valueChange)="onStatusSelectChange($event)"
+          />
+        </div>
+        <div>
+          <label [for]="idPrefix() + '-book-rating'" class="field-label">{{
+            i18n.t().bookForm.ratingLabel
+          }}</label>
+          <input
+            [id]="idPrefix() + '-book-rating'"
+            name="rating"
+            type="number"
+            min="0"
+            max="10"
+            step="0.5"
+            formControlName="rating"
+            [placeholder]="i18n.t().bookForm.ratingPlaceholder"
+            class="field-input"
+          />
+        </div>
+      </div>
+
+      @if (form().controls.status.value === 'discarded') {
+        <div class="rounded-xl border border-subtle bg-surface-elevated/70 p-3.5">
+          <label [for]="idPrefix() + '-book-discard-reason'" class="field-label">
+            {{ i18n.t().bookForm.discardReasonLabel }}
+          </label>
+          <input
+            [id]="idPrefix() + '-book-discard-reason'"
+            name="discardReason"
+            type="text"
+            maxlength="300"
+            formControlName="discardReason"
+            [placeholder]="i18n.t().bookForm.discardReasonPlaceholder"
+            class="field-input"
+          />
+          <div class="mt-2.5 flex flex-wrap gap-1.5">
+            @for (preset of discardReasonPresets; track preset) {
+              <button
+                type="button"
+                (click)="applyDiscardReasonPreset(preset)"
+                [attr.aria-pressed]="(form().controls.discardReason.value ?? '').trim() === preset"
+                [class]="
+                  (form().controls.discardReason.value ?? '').trim() === preset
+                    ? 'border-accent-border bg-accent-soft text-accent-soft-text'
+                    : 'border-subtle bg-surface-subtle text-ink-secondary hover:border-strong hover:text-ink'
+                "
+                class="inline-flex min-h-[36px] items-center rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+              >
+                {{ preset }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      <div>
+        <span [id]="idPrefix() + '-book-format-label'" class="field-label">{{
+          i18n.t().bookForm.formatLabel
+        }}</span>
+        <div
+          role="group"
+          [attr.aria-labelledby]="idPrefix() + '-book-format-label'"
+          [title]="i18n.t().bookForm.formatTitle"
+          class="flex flex-wrap gap-2 pt-0.5"
+        >
+          @for (formatOption of formatOptions; track formatOption) {
+            <button
+              type="button"
+              (click)="toggleFormat(formatOption)"
+              [attr.aria-pressed]="isFormatSelected(formatOption)"
+              [attr.data-testid]="'format-pill-' + formatOption"
+              class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none"
+              [class]="
+                isFormatSelected(formatOption)
+                  ? 'border-accent bg-accent/15 text-accent shadow-xs'
+                  : 'border-subtle bg-surface text-ink-secondary hover:bg-surface-subtle'
+              "
+            >
+              <span>{{ getFormatOptionLabel(formatOption) }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label [for]="idPrefix() + '-book-total-pages'" class="field-label">{{
+            i18n.t().bookForm.totalPagesLabel
+          }}</label>
+          <input
+            [id]="idPrefix() + '-book-total-pages'"
+            name="totalPages"
+            type="number"
+            min="1"
+            formControlName="totalPages"
+            class="field-input"
+          />
+          @if (form().controls.totalPages.touched && form().controls.totalPages.invalid) {
+            <p class="mt-1 text-xs font-medium text-rose-500">
+              {{ i18n.t().bookForm.totalPagesError }}
+            </p>
+          }
+        </div>
+        <div>
+          <label [for]="idPrefix() + '-book-current-pages'" class="field-label">{{
+            i18n.t().bookForm.readPagesLabel
+          }}</label>
+          <input
+            [id]="idPrefix() + '-book-current-pages'"
+            name="currentPage"
+            type="number"
+            min="0"
+            formControlName="currentPage"
+            class="field-input"
+          />
+          @if (
+            form().hasError('currentPageExceedsTotal') &&
+            (form().controls.currentPage.touched || form().controls.totalPages.touched)
+          ) {
+            <p class="mt-1 text-xs font-medium text-rose-500">
+              {{ i18n.t().bookForm.currentPageExceedsTotalError }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div>
+          <label [for]="idPrefix() + '-book-total-chapters'" class="field-label">{{
+            i18n.t().bookForm.totalChaptersLabel
+          }}</label>
+          <input
+            [id]="idPrefix() + '-book-total-chapters'"
+            name="totalChapters"
+            type="number"
+            min="0"
+            formControlName="totalChapters"
+            class="field-input"
+          />
+        </div>
+        <div>
+          <label [for]="idPrefix() + '-book-current-chapter'" class="field-label">{{
+            i18n.t().bookForm.readChaptersLabel
+          }}</label>
+          <input
+            [id]="idPrefix() + '-book-current-chapter'"
+            name="currentChapter"
+            type="number"
+            min="0"
+            formControlName="currentChapter"
+            class="field-input"
+          />
+        </div>
+        <div>
+          <label [for]="idPrefix() + '-book-total-characters'" class="field-label">{{
+            i18n.t().bookForm.totalCharactersLabel
+          }}</label>
+          <input
+            [id]="idPrefix() + '-book-total-characters'"
+            name="totalCharacters"
+            type="number"
+            min="0"
+            formControlName="totalCharacters"
+            class="field-input"
+          />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label [for]="idPrefix() + '-book-start-date'" class="field-label">{{
+            i18n.t().bookForm.startDateLabel
+          }}</label>
+          <input
+            #startDateInput
+            [id]="idPrefix() + '-book-start-date'"
+            name="startDate"
+            type="date"
+            [attr.min]="'1900-01-01'"
+            [attr.max]="maxAllowedIsoDate()"
+            formControlName="startDate"
+            class="field-input"
+          />
+          @if (form().hasError('startDateExceedsMaxYear')) {
+            <p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+              {{ i18n.t().bookForm.dateMaxError.replace('{max}', '' + maxAllowedYear()) }}
+            </p>
+          }
+        </div>
+        <div>
+          <label [for]="idPrefix() + '-book-end-date'" class="field-label">{{
+            i18n.t().bookForm.endDateLabel
+          }}</label>
+          <input
+            #endDateInput
+            [id]="idPrefix() + '-book-end-date'"
+            name="endDate"
+            type="date"
+            [attr.min]="'1900-01-01'"
+            [attr.max]="maxAllowedIsoDate()"
+            formControlName="endDate"
+            class="field-input"
+          />
+          @if (form().hasError('endDateExceedsMaxYear')) {
+            <p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+              {{ i18n.t().bookForm.dateMaxError.replace('{max}', '' + maxAllowedYear()) }}
+            </p>
+          }
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="space-y-4 rounded-2xl border border-subtle bg-surface-subtle/55 p-4">
+    <label [for]="idPrefix() + '-book-genres'" class="field-label">{{
+      i18n.t().bookForm.genresLabel
+    }}</label>
+    <app-tag-chips-input [inputId]="idPrefix() + '-book-genres'" [(tags)]="selectedGenres" />
+  </section>
+
+  <ng-content />
+
+  <app-book-form-editorial [form]="form()" [idPrefix]="idPrefix()" />
+</div>

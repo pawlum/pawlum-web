@@ -25,6 +25,7 @@ describe('AppPreferencesService', () => {
     expect(service.reducedMotion()).toBe('system');
     expect(service.readingFamiliarMode()).toBe('auto');
     expect(service.readingFamiliarCollapsed()).toBe(false);
+    expect(service.ratingReminderInterval()).toBe('1d');
     expect(service.enabledMetadataProviders()).toEqual([
       'googlebooks',
       'openlibrary',
@@ -33,6 +34,14 @@ describe('AppPreferencesService', () => {
       'archive',
     ]);
     expect(service.isBackupOverdue()).toBe(true);
+  });
+
+  it('persists and validates ratingReminderInterval', () => {
+    service.setRatingReminderInterval('7d');
+    expect(service.ratingReminderInterval()).toBe('7d');
+    expect(parseAppPreferences({ ratingReminderInterval: 'invalid' }).ratingReminderInterval).toBe(
+      '1d'
+    );
   });
 
   it('persists updates to StorageAdapterService and hydrates on fresh service', () => {
@@ -344,6 +353,24 @@ describe('AppPreferencesService', () => {
     expect(document.documentElement.style.getPropertyValue('--page-max-width')).toBe('1720px');
   });
 
+  it('defaults modalDrawerSide to auto, persists updates, and resets cleanly', () => {
+    expect(service.modalDrawerSide()).toBe('auto');
+
+    service.updatePreferences({ modalDrawerSide: 'left' });
+    expect(service.modalDrawerSide()).toBe('left');
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    const freshService = TestBed.inject(AppPreferencesService);
+    expect(freshService.modalDrawerSide()).toBe('left');
+
+    freshService.setPreference('modalDrawerSide', 'right');
+    expect(freshService.modalDrawerSide()).toBe('right');
+
+    freshService.resetToDefaults();
+    expect(freshService.modalDrawerSide()).toBe('auto');
+  });
+
   it('defaults, updates, clamps, persists, and resets folder sync preferences', () => {
     expect(service.folderSyncFrequency()).toBe('off');
     expect(service.folderSyncFileStrategy()).toBe('rolling');
@@ -376,5 +403,35 @@ describe('AppPreferencesService', () => {
     expect(service.folderSyncIncludeEbooks()).toBe(false);
     expect(service.folderSyncEncryptBackups()).toBe(false);
     expect(service.lastFolderSyncAt()).toBeNull();
+  });
+
+  it('defaults, validates, persists, and resets background task notification preferences', () => {
+    expect(service.backgroundTaskAutoDismiss()).toBe('5s');
+    expect(service.backgroundSystemNotifications()).toBe(false);
+
+    const invalid = parseAppPreferences({
+      backgroundTaskAutoDismiss: '30s',
+      backgroundSystemNotifications: 'yes',
+    });
+    expect(invalid.backgroundTaskAutoDismiss).toBe('5s');
+    expect(invalid.backgroundSystemNotifications).toBe(false);
+
+    service.setBackgroundTaskAutoDismiss('10s');
+    service.setBackgroundSystemNotifications(true);
+    expect(service.backgroundTaskAutoDismiss()).toBe('10s');
+    expect(service.backgroundSystemNotifications()).toBe(true);
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    const freshService = TestBed.inject(AppPreferencesService);
+    expect(freshService.backgroundTaskAutoDismiss()).toBe('10s');
+    expect(freshService.backgroundSystemNotifications()).toBe(true);
+
+    freshService.setBackgroundTaskAutoDismiss('manual');
+    expect(freshService.backgroundTaskAutoDismiss()).toBe('manual');
+
+    freshService.resetToDefaults();
+    expect(freshService.backgroundTaskAutoDismiss()).toBe('5s');
+    expect(freshService.backgroundSystemNotifications()).toBe(false);
   });
 });

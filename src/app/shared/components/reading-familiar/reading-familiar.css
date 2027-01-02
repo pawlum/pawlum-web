@@ -32,6 +32,14 @@
   animation: familiar-sleep-z 3.2s ease-in-out infinite;
 }
 
+:host-context(html.pawlum-scrolling) .familiar-body,
+:host-context(html.pawlum-scrolling) .familiar-head,
+:host-context(html.pawlum-scrolling) .familiar-ear-right,
+:host-context(html.pawlum-scrolling) .familiar-yarn,
+:host-context(html.pawlum-scrolling) .familiar-sleep-z {
+  animation-play-state: paused;
+}
+
 @keyframes familiar-breathe {
   0%,
   100% {

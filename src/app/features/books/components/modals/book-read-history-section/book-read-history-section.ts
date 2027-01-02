@@ -3,7 +3,7 @@ import { LucideIconComponent } from '@core/icons/lucide-icon';
 import { LucideChevronDown, LucidePencil, LucideTrash2 } from '@core/icons/lucide-icons';
 import { I18nService } from '@core/i18n/i18n.service';
 import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
-import { formatLocalizedDate } from '@core/utils/date-formatter';
+import { compareLexicographic, formatLocalizedDate } from '@core/utils/date-formatter';
 import { BookReadSession } from '@domain/books/models/book.model';
 import { BooksService } from '@domain/books/services/books.service';
 import { formatRatingBadge } from '../../../../../shared/utils/book-display.utils';
@@ -37,7 +37,7 @@ export class BookReadHistorySectionComponent {
   protected readonly isSaving = signal<boolean>(false);
 
   protected readonly sortedSessions = computed(() =>
-    [...this.readHistory()].sort((a, b) => b.finishDate.localeCompare(a.finishDate))
+    [...this.readHistory()].sort((a, b) => compareLexicographic(b.finishDate, a.finishDate))
   );
 
   protected toggleExpanded(): void {

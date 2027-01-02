@@ -101,33 +101,42 @@ describe('ReadingStreakModalComponent', () => {
   });
 
   it('closes on close button, Escape key, and guarded backdrop click', () => {
-    const closedSpy = vi.fn();
-    fixture.componentInstance.closed.subscribe(closedSpy);
-    fixture.componentRef.setInput('streakInfo', activeStreak);
-    fixture.detectChanges();
+    vi.useFakeTimers();
+    try {
+      const closedSpy = vi.fn();
+      fixture.componentInstance.closed.subscribe(closedSpy);
+      fixture.componentRef.setInput('streakInfo', activeStreak);
+      fixture.detectChanges();
 
-    const root = fixture.nativeElement as HTMLElement;
-    const closeBtn = root.querySelector(
-      '[data-testid="reading-streak-modal-close"]'
-    ) as HTMLButtonElement;
-    closeBtn.click();
-    expect(closedSpy).toHaveBeenCalledTimes(1);
-    expect(releaseLockSpy).toHaveBeenCalledTimes(1);
+      const root = fixture.nativeElement as HTMLElement;
+      const closeBtn = root.querySelector(
+        '[data-testid="reading-streak-modal-close"]'
+      ) as HTMLButtonElement;
+      closeBtn.click();
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).toHaveBeenCalledTimes(1);
+      expect(releaseLockSpy).toHaveBeenCalledTimes(1);
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(closedSpy).toHaveBeenCalledTimes(2);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).toHaveBeenCalledTimes(2);
 
-    const backdrop = root.querySelector(
-      '[data-testid="reading-streak-modal-backdrop"]'
-    ) as HTMLElement;
-    // Click without pointerdown on backdrop must not close
-    backdrop.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(closedSpy).toHaveBeenCalledTimes(2);
+      const backdrop = root.querySelector(
+        '[data-testid="reading-streak-modal-backdrop"]'
+      ) as HTMLElement;
+      // Click without pointerdown on backdrop must not close
+      backdrop.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).toHaveBeenCalledTimes(2);
 
-    // Pointerdown + click on backdrop closes modal
-    backdrop.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-    backdrop.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(closedSpy).toHaveBeenCalledTimes(3);
+      // Pointerdown + click on backdrop closes modal
+      backdrop.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      backdrop.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('disables aura animation when reducedMotion is reduce', () => {

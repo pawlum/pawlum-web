@@ -125,24 +125,61 @@ describe('DayActivityModalComponent', () => {
   });
 
   it('emits closed on Escape key and backdrop click, but not on panel click', () => {
+    vi.useFakeTimers();
+    try {
+      const fixture = TestBed.createComponent(DayActivityModalComponent);
+      fixture.componentRef.setInput('dateIso', '2026-03-15');
+      fixture.componentRef.setInput('logs', sampleLogs);
+      fixture.componentRef.setInput('books', sampleBooks);
+      const closedSpy = vi.fn();
+      fixture.componentInstance.closed.subscribe(closedSpy);
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      const panel = el.querySelector('[data-testid="day-activity-panel"]') as HTMLElement;
+      panel.click();
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).not.toHaveBeenCalled();
+
+      const backdrop = el.querySelector('[data-testid="day-activity-backdrop"]') as HTMLElement;
+      backdrop.click();
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).toHaveBeenCalledTimes(1);
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('renders audiobook duration and decimal % badge without +0 págs, plus decimal % for reading sessions', () => {
+    const audioLog: ReadingLog = {
+      id: 'audio-book-1-2026-03-15',
+      bookId: 'book-1',
+      date: '2026-03-15T22:00',
+      pagesRead: 0,
+      timeSpentMinutes: 35,
+      source: 'audiobook',
+      progressPercentDelta: 4.5,
+      createdAt: '2026-03-15T22:00:00.000Z',
+    };
     const fixture = TestBed.createComponent(DayActivityModalComponent);
     fixture.componentRef.setInput('dateIso', '2026-03-15');
-    fixture.componentRef.setInput('logs', sampleLogs);
+    fixture.componentRef.setInput('logs', [audioLog, ...sampleLogs]);
     fixture.componentRef.setInput('books', sampleBooks);
-    const closedSpy = vi.fn();
-    fixture.componentInstance.closed.subscribe(closedSpy);
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    const panel = el.querySelector('[data-testid="day-activity-panel"]') as HTMLElement;
-    panel.click();
-    expect(closedSpy).not.toHaveBeenCalled();
+    const audioBadge = el.querySelector('[data-testid="day-activity-audiobook-badge"]');
+    expect(audioBadge?.textContent).toContain('35 min');
+    expect(el.textContent).not.toContain('+0 págs.');
 
-    const backdrop = el.querySelector('[data-testid="day-activity-backdrop"]') as HTMLElement;
-    backdrop.click();
-    expect(closedSpy).toHaveBeenCalledTimes(1);
-
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(closedSpy).toHaveBeenCalledTimes(2);
+    const pctTexts = Array.from(
+      el.querySelectorAll('[data-testid="day-activity-percent-badge"]')
+    ).map((node) => node.textContent?.trim() ?? '');
+    expect(pctTexts.some((txt) => txt.includes('4,50%') || txt.includes('4.50%'))).toBe(true);
+    expect(pctTexts.some((txt) => txt.includes('9,00%') || txt.includes('9.00%'))).toBe(true);
   });
 });

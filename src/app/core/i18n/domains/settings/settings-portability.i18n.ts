@@ -125,6 +125,9 @@ export interface SettingsPortabilityI18n {
     decryptErrorUnsupportedFormat: string;
     includeEbooksInZipLabel: string;
     includeEbooksInZipEmptyHint: string;
+    includeAudiobooksInZipLabel: string;
+    includeAudiobooksInZipDescription: string;
+    includeAudiobooksInZipEmptyHint: string;
     exportEbookLibraryTitle: string;
     exportEbookLibraryDescription: string;
     exportEbookLibraryPreview: string;
@@ -132,6 +135,8 @@ export interface SettingsPortabilityI18n {
     exportEbookLibraryEmptyHint: string;
     exportSuccessEbookLibrary: string;
     previewEbooksIncluded: string;
+    previewAudiobooksIncluded: string;
+    previewAudiobookMetadataIncluded: string;
     previewDetectedSourceLabel: string;
     presetSourceGoodreads: string;
     presetSourceStorygraph: string;
@@ -305,6 +310,10 @@ export const ES_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
       'El archivo cifrado tiene un formato no compatible o parámetros inválidos.',
     includeEbooksInZipLabel: 'Incluir archivos eBook adjuntos ({count} archivos · {size})',
     includeEbooksInZipEmptyHint: 'No hay archivos eBook adjuntos todavía.',
+    includeAudiobooksInZipLabel: 'Incluir archivos de audio en backups .ZIP ({count} · {size})',
+    includeAudiobooksInZipDescription:
+      'Desactivado por defecto para evitar archivos de varios GB. Los capítulos, posición y marcadores se incluyen siempre.',
+    includeAudiobooksInZipEmptyHint: 'No hay audiolibros adjuntos todavía.',
     exportEbookLibraryTitle: 'Biblioteca de eBooks (.zip por Autor y Saga)',
     exportEbookLibraryDescription:
       'Exporta únicamente tus archivos eBook adjuntos organizados desde la raíz en carpetas limpias.',
@@ -314,6 +323,8 @@ export const ES_SETTINGS_PORTABILITY: SettingsPortabilityI18n = {
       'Adjunta al menos un archivo eBook para habilitar esta exportación.',
     exportSuccessEbookLibrary: 'Biblioteca de eBooks exportada correctamente en formato .ZIP.',
     previewEbooksIncluded: 'eBooks incluidos',
+    previewAudiobooksIncluded: 'Pistas de audio incluidas',
+    previewAudiobookMetadataIncluded: 'Metadatos de audiolibro',
     previewDetectedSourceLabel: 'Origen detectado',
     presetSourceGoodreads: 'Goodreads CSV',
     presetSourceStorygraph: 'The StoryGraph CSV',

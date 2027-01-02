@@ -696,10 +696,10 @@ test.describe('Phase 10: ISBN Lookup & Metadata Auto-Fill Flows', () => {
       await expect(searchTabBtn).toBeVisible();
       await expect(expandBtn).toBeVisible();
 
-      // Wait for modal entrance scale animation to settle so boundingBox reflects final >= 44px touch height
-      await expect
-        .poll(async () => (await scanBtn.boundingBox())?.height ?? 0)
-        .toBeGreaterThanOrEqual(44);
+      // Measure touch targets after the modal entrance animation has finished.
+      await page.locator('app-book-create-modal .modal-panel').evaluate(async (el) => {
+        await Promise.allSettled(el.getAnimations().map((animation) => animation.finished));
+      });
 
       const scanBox = await scanBtn.boundingBox();
       const searchBox = await searchTabBtn.boundingBox();

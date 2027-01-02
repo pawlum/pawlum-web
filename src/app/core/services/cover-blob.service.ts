@@ -1,8 +1,12 @@
+import {
+  exportCoverDataUrl,
+  migrateInlineCovers,
+  offloadInlineCovers,
+} from '../utils/cover-blob-migration.utils';
 import { DestroyRef, Injectable, Signal, WritableSignal, inject, signal } from '@angular/core';
 import { BookCoverRecord, BookCoverStorageStats } from '../models/cover-blob.model';
 import {
   buildIdbCoverUrl,
-  coverBlobToDataUrl,
   dataUrlToCoverBlob,
   extractIdbCoverBookId,
   isIdbCoverUrl,
@@ -179,50 +183,12 @@ export class CoverBlobService {
   async offloadBooksInlineCovers<T extends MigratableBookCover>(
     books: readonly T[]
   ): Promise<{ books: T[]; offloadedCount: number }> {
-    if (!(await this.canStoreBlobs())) {
-      return { books: [...books], offloadedCount: 0 };
-    }
-
-    const now = new Date().toISOString();
-    const records: BookCoverRecord[] = [];
-    const nextBooks: T[] = [];
-
-    for (const book of books) {
-      const rawCover = book.coverUrl?.trim();
-      if (rawCover && rawCover.startsWith('data:image/')) {
-        const converted = dataUrlToCoverBlob(rawCover);
-        if (converted) {
-          records.push({
-            bookId: book.id,
-            blob: converted.blob,
-            mimeType: converted.mimeType,
-            sizeBytes: converted.blob.size,
-            updatedAt: now,
-          });
-          nextBooks.push({
-            ...book,
-            coverUrl: buildIdbCoverUrl(book.id),
-          });
-          continue;
-        }
-      }
-      nextBooks.push(book);
-    }
-
-    if (records.length === 0) {
-      return { books: nextBooks, offloadedCount: 0 };
-    }
-
-    const persisted = await this.storage.putManyBookCovers(records);
-    if (!persisted) {
-      return { books: [...books], offloadedCount: 0 };
-    }
-
-    for (const record of records) {
-      this.revokeCoverUrl(record.bookId);
-    }
-
-    return { books: nextBooks, offloadedCount: records.length };
+    return offloadInlineCovers(
+      books,
+      () => this.canStoreBlobs(),
+      (records) => this.storage.putManyBookCovers(records),
+      (id) => this.revokeCoverUrl(id)
+    );
   }
 
   /**
@@ -233,68 +199,18 @@ export class CoverBlobService {
   async migrateInlineBase64Covers<T extends MigratableBookCover>(
     books?: readonly T[]
   ): Promise<T[]> {
-    if (!(await this.canStoreBlobs())) {
-      return [];
-    }
-
-    const sourceBooks = books ?? (await this.storage.getAll<T>('books'));
-    const now = new Date().toISOString();
-    const records: BookCoverRecord[] = [];
-    const migratedBooks: T[] = [];
-
-    for (const book of sourceBooks) {
-      const rawCover = book.coverUrl?.trim();
-      if (!rawCover || !rawCover.startsWith('data:image/')) {
-        continue;
-      }
-
-      const converted = dataUrlToCoverBlob(rawCover);
-      if (!converted) {
-        continue;
-      }
-
-      records.push({
-        bookId: book.id,
-        blob: converted.blob,
-        mimeType: converted.mimeType,
-        sizeBytes: converted.blob.size,
-        updatedAt: now,
-      });
-      migratedBooks.push({
-        ...book,
-        coverUrl: buildIdbCoverUrl(book.id),
-      });
-    }
-
-    if (records.length === 0) {
-      return [];
-    }
-
-    const savedBlobs = await this.storage.putManyBookCovers(records);
-    if (!savedBlobs) {
-      return [];
-    }
-
-    if (!books) {
-      await this.storage.putMany('books', migratedBooks);
-    }
-
-    for (const record of records) {
-      this.revokeCoverUrl(record.bookId);
-    }
-
-    return migratedBooks;
+    return migrateInlineCovers(
+      books,
+      () => this.canStoreBlobs(),
+      () => this.storage.getAll<T>('books'),
+      (records) => this.storage.putManyBookCovers(records),
+      (items) => this.storage.putMany('books', items),
+      (id) => this.revokeCoverUrl(id)
+    );
   }
 
   async exportCoverAsDataUrl(bookId: string): Promise<string | undefined> {
-    if (typeof this.storage.getBookCover !== 'function') {
-      return undefined;
-    }
-    const record = await this.storage.getBookCover(bookId);
-    if (!record?.blob) {
-      return undefined;
-    }
-    return coverBlobToDataUrl(record.blob, record.mimeType);
+    return exportCoverDataUrl(this.storage, bookId);
   }
 
   async getCoverRecord(bookId: string): Promise<BookCoverRecord | null> {

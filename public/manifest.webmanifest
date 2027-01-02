@@ -2,13 +2,13 @@
   "id": "./",
   "name": "Pawlum",
   "short_name": "Pawlum",
-  "description": "Gestor Local-First de biblioteca personal, sagas, lector eBook integrado y analíticas de lectura.",
+  "description": "Gestor Local-First de biblioteca personal, sagas, lector eBook sin conexión, audiolibros y analíticas de lectura.",
   "lang": "es",
   "categories": ["books", "lifestyle", "productivity"],
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#111010",
+  "background_color": "#161210",
   "theme_color": "#d96846",
   "icons": [
     {
@@ -86,7 +86,14 @@
       "action": "./books?action=import-ebook",
       "accept": {
         "application/epub+zip": [".epub"],
-        "application/vnd.comicbook+zip": [".cbz"]
+        "application/x-mobipocket-ebook": [".mobi", ".prc"],
+        "application/vnd.amazon.ebook": [".azw3", ".kf8", ".azw"],
+        "application/x-fictionbook+xml": [".fb2", ".fbz"],
+        "application/vnd.comicbook+zip": [".cbz"],
+        "application/pdf": [".pdf"],
+        "text/plain": [".txt"],
+        "text/markdown": [".md", ".markdown"],
+        "text/html": [".html", ".htm"]
       }
     }
   ]

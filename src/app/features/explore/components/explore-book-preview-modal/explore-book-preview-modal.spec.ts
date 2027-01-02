@@ -146,17 +146,25 @@ describe('ExploreBookPreviewModal', () => {
   }
 
   it('acquires scroll lock on init, releases on destroy, and closes on Escape', () => {
-    createModal();
-    const closedSpy = vi.fn();
-    component.closed.subscribe(closedSpy);
+    vi.useFakeTimers();
+    try {
+      createModal();
+      const closedSpy = vi.fn();
+      component.closed.subscribe(closedSpy);
 
-    expect(acquireScrollLockSpy).toHaveBeenCalledTimes(1);
+      expect(acquireScrollLockSpy).toHaveBeenCalledTimes(1);
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(closedSpy).toHaveBeenCalledTimes(1);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(closedSpy).not.toHaveBeenCalled();
 
-    fixture.destroy();
-    expect(releaseScrollLockSpy).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(180);
+      expect(closedSpy).toHaveBeenCalledTimes(1);
+
+      fixture.destroy();
+      expect(releaseScrollLockSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('emits selectAuthor and closes modal when clicking the author link', () => {
@@ -219,7 +227,7 @@ describe('ExploreBookPreviewModal', () => {
       expect(added.title).toBe('Dune');
       expect(added.author).toBe('Frank Herbert');
       expect(added.status).toBe(status);
-      expect(added.coverUrl).toBeUndefined();
+      expect(added.coverUrl).toBe(BASE_BOOK.coverUrl);
       expect(added.currentPage).toBe(status === 'completed' ? 412 : 0);
       if (status === 'reading' || status === 'completed') {
         expect(added.startDate).toBeDefined();
@@ -242,7 +250,7 @@ describe('ExploreBookPreviewModal', () => {
     }
   );
 
-  it('clamps missing totalPages to at least 1 when quick-adding from Explore (regression)', async () => {
+  it('clamps missing totalPages to at least 1 and preserves safe https cover when quick-adding from Explore (regression)', async () => {
     createModal({ ...BASE_BOOK, totalPages: undefined });
     const btn = fixture.nativeElement.querySelector(
       '[data-testid="explore-quick-add-pending"]'
@@ -254,6 +262,7 @@ describe('ExploreBookPreviewModal', () => {
     const added = addSpy.mock.calls[0][0] as Book;
     expect(added.totalPages).toBe(1);
     expect(added.currentPage).toBe(0);
+    expect(added.coverUrl).toBe(BASE_BOOK.coverUrl);
   });
 
   it('adds book without remote coverUrl when offline and lets background hydrator gate network', async () => {

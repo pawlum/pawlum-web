@@ -65,7 +65,7 @@ async function seedLibrary(
   await page.evaluate(
     async ({ bookList, logList }) => {
       return new Promise<void>((resolve, reject) => {
-        const openReq = indexedDB.open('bookstackDB', 9);
+        const openReq = indexedDB.open('bookstackDB', 10);
         openReq.onupgradeneeded = (event) => {
           const db = (event.target as IDBOpenDBRequest).result;
           if (!db.objectStoreNames.contains('books')) {
@@ -1088,6 +1088,9 @@ test.describe('Settings, Data Portability & Backup Engine (/settings)', () => {
     await page.getByTestId('settings-search-result-privacy-offline').click();
     await expect(page).toHaveURL(/\/settings\?tab=privacy/);
     await expect(page.getByTestId('offline-mode-toggle')).toBeVisible();
+    await expect(page.locator('[data-setting-id="pref-offline-mode"]')).toHaveClass(
+      /setting-search-highlight/
+    );
   });
 
   test('persists adaptive cover tinting, reduced motion, and default book format/status into Create Book modal', async ({

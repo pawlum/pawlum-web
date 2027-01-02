@@ -228,11 +228,14 @@ export class EbookReaderViewportComponent {
           this.relocateHandler = onRelocate;
           this.loadHandler = onLoad;
         },
-        onLocationUpdated: (nextState, emitChanged) => {
+        onLocationUpdated: (nextState, emitChanged, reason) => {
           this.location.set(nextState);
           if (emitChanged) {
             this.locationChanged.emit(nextState);
-            this.emitSelectionCleared();
+            // Reflow can keep the same text selected while moving the viewport to its anchor.
+            if (reason !== 'anchor') {
+              this.emitSelectionCleared();
+            }
           }
         },
         onDocLoaded: (doc, index) => {

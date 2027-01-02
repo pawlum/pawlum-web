@@ -1,5 +1,5 @@
-import { AboutI18n } from './domains/about.i18n';
 import { AnalyticsI18n } from './domains/analytics.i18n';
+import { BackgroundTasksI18n } from './domains/background-tasks.i18n';
 import { BooksI18n } from './domains/books.i18n';
 import { DashboardI18n } from './domains/dashboard.i18n';
 import { EntityShareI18n } from './domains/entity-share.i18n';
@@ -19,7 +19,12 @@ export interface TranslationDictionary
     AnalyticsI18n,
     SeriesI18n,
     SettingsI18n,
-    AboutI18n,
     ReaderI18n,
     EntityShareI18n,
-    ExploreI18n {}
+    ExploreI18n,
+    BackgroundTasksI18n {}
+
+export type CoreTranslationDictionary = ShellI18n &
+  DashboardI18n &
+  EntityShareI18n &
+  BackgroundTasksI18n;
