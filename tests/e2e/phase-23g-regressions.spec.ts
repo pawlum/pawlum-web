@@ -5,6 +5,11 @@ const TINY_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 test.describe('Phase 23G Regressions: CoverBlob LRU Stability & /stats idb-cover:// Resolution', () => {
+  test.beforeEach(async ({ page }) => {
+    // Fixtures cover the first quarter; keep their dates in the past throughout the year.
+    await page.clock.setFixedTime(new Date(new Date().getFullYear(), 5, 15, 12));
+  });
+
   test('resolves idb-cover:// covers inside /stats Top Books and Personal Records widgets', async ({
     page,
   }) => {

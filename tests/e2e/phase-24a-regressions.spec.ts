@@ -64,6 +64,11 @@ async function scrollToVisibleTestId(page: Page, testId: string) {
 }
 
 test.describe('Phase 24A Regressions', () => {
+  test.beforeEach(async ({ page }) => {
+    // Fixtures cover the first quarter; keep their dates in the past throughout the year.
+    await page.clock.setFixedTime(new Date(new Date().getFullYear(), 5, 15, 12));
+  });
+
   test('keeps tablet theme toggle strictly within viewport bounds across 768px, 820px, and 1024px', async ({
     page,
   }) => {

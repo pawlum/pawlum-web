@@ -21,3 +21,33 @@ describe('CommandPaletteDataService', () => {
     expect(service.preload()).toBe(first);
   });
 });
+
+describe('CommandPaletteDataService', () => {
+  it('indexes books and deduplicated series and loads localized settings on demand', async () => {
+    const locale = signal<'es' | 'en'>('es');
+    const books = signal([
+      { id: '1', title: 'One', author: 'Writer', series: { name: 'Saga' } },
+      { id: '2', title: 'Two', author: 'Writer', series: { name: 'saga' } },
+    ]);
+    TestBed.configureTestingModule({
+      providers: [
+        CommandPaletteDataService,
+        { provide: I18nService, useValue: { locale } },
+        { provide: BooksService, useValue: { books } },
+      ],
+    });
+    const service = TestBed.inject(CommandPaletteDataService);
+    expect(service.getItems().filter((item) => item.category === 'books')).toHaveLength(2);
+    expect(service.getItems().filter((item) => item.category === 'series')).toHaveLength(1);
+    expect(service.getItems().filter((item) => item.category === 'settings')).toHaveLength(0);
+    const loading = service.preload();
+    expect(service.preload()).toBe(loading);
+    await loading;
+    const spanish = service.getItems().find((item) => item.category === 'settings');
+    expect(spanish).toBeDefined();
+    locale.set('en');
+    const english = service.getItems().find((item) => item.id === spanish?.id);
+    expect(english?.title).not.toBe(spanish?.title);
+    expect(english?.queryParams).toEqual(spanish?.queryParams);
+  });
+});

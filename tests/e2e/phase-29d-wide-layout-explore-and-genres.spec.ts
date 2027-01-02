@@ -372,10 +372,9 @@ test.describe('Phase 29D: Wide Desktop Layout, Explore Authors, Proactive Avatar
 
     // Verify /stats Genre Distribution matches canonical Ciencia ficción count (2)
     await page.goto('/stats');
-    const allTimeBtn = page.getByTestId('period-pill-all-time');
-    if ((await allTimeBtn.count()) > 0) {
-      await allTimeBtn.click();
-    }
+    const allTimeBtn = page.getByTestId('period-btn-all-time');
+    await expect(allTimeBtn).toBeVisible();
+    await allTimeBtn.click();
     const genreShell = page.locator(
       'app-analytics-widget-shell[data-widget-id="genre-distribution"]'
     );

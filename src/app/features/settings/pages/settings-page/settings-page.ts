@@ -171,19 +171,24 @@ export class SettingsPage {
   constructor() {
     effect(() => {
       const tab = this.activeTab();
+      const rawSetting = this.queryParamMap()?.get('setting')?.trim() ?? '';
       const rawSection = this.queryParamMap()?.get('section')?.trim() ?? '';
-      if (!rawSection) {
+      if (!rawSetting && !rawSection) {
         this.lastHandledSectionKey = null;
         return;
       }
 
-      const key = `${tab}:${rawSection}`;
+      const key = `${tab}:${rawSetting ? `setting:${rawSetting}` : `section:${rawSection}`}`;
       if (this.lastHandledSectionKey === key) {
         return;
       }
       this.lastHandledSectionKey = key;
       this.clearNavigationTimers();
-      this.scrollToSectionWhenReady(rawSection, 10, 50);
+      if (rawSetting) {
+        this.scrollToSettingWhenReady(rawSetting, 10, 50);
+      } else {
+        this.scrollToSectionWhenReady(rawSection, 10, 50);
+      }
     });
 
     effect(() => {
@@ -274,9 +279,9 @@ export class SettingsPage {
     delayMs: number
   ): void {
     this.scrollTimerId = setTimeout(() => {
-      const target = this.hostElement.nativeElement.querySelector<HTMLElement>(
-        `[data-setting-id="${settingId}"]`
-      );
+      const target = Array.from(
+        this.hostElement.nativeElement.querySelectorAll<HTMLElement>('[data-setting-id]')
+      ).find((element) => element.dataset['settingId'] === settingId);
       if (!target) {
         if (remainingAttempts > 0) {
           this.scrollToSettingWhenReady(settingId, remainingAttempts - 1, 30);
