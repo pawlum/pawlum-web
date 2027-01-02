@@ -1,6 +1,6 @@
 # Phase 35H: Performance Benchmarks, Critical Regressions & Pre-`v3.6.0` Release Sync
 
-- **Status:** Planned (Final Hardening Gate before releasing `v3.6.0` to `main`)
+- **Status:** Ready for Execution (Final Hardening Gate before releasing `v3.6.0` to `main`)
 - **Target Version:** `v3.6.0` (keep `package.json` / `package-lock.json` at `3.6.0` — ready for `develop` → `main` release via `.agents/skills/release-lifecycle/SKILL.md`)
 - **Branch:** `test/phase-35h-perf-regressions-and-release-sync` (from `develop`)
 - **Recommended Model:** **Gemini 4 Neon (Medium)** for `35H.1`, `35H.2`, `35H.3` (Playwright CDP telemetry, multi-viewport E2E regressions, final Tier-2 doc & guardrail consolidation).

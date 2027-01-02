@@ -43,6 +43,8 @@
 
 ## Características Destacadas
 
+- **Explorar, lector y ajustes modulares:** Módulos especializados mantienen los flujos existentes y facilitan el mantenimiento de la interfaz y la lógica.
+
 - **Catálogo ágil y carga optimizada:** Las transiciones de tarjetas se adaptan al desplazamiento y el cálculo de colores se aplaza; las traducciones de cada sección y la búsqueda de ajustes se cargan bajo demanda.
 
 - **100% Local-First y PWA Privada:** Tu biblioteca permanece en tu dispositivo en **IndexedDB v10** (`audiobookFiles`, `audiobookMetadata`, `settingsHandles` para sincronización con carpeta local, `metadataCache` LRU con TTL, `readingAnnotations`, `ebookFiles`, `ebookMetadata`, `bookCovers`) con transacciones ACID, validación `zod`, **Modo 100% sin conexión**, sincronización entre pestañas (`BroadcastChannel`), **Sincronización automática con carpeta local** (`window.showDirectoryPicker()` con estrategias única/fechada/ambas, rotación de instantáneas, restauración directa, aviso específico en móvil y descarga/`Web Share API` `.ZIP` alternativa), **copias `.ZIP` cifradas con OWASP `PBKDF2` + `AES-GCM-256`** e integridad SHA-256 (con empaquetado binario opcional `includeAudiobooks: false`), **migración CSV en 1 clic** desde **Goodreads**, **The StoryGraph** y **Calibre** (además de exportación CSV compatible con Goodreads), e **importación local de eReaders** desde **KOReader** (`.lua`/`.json`) y **Kobo** (`KoboReader.sqlite` vía Worker WASM `sql.js` bajo demanda + citas `.txt`/`.md`/`.json`) con vista previa y deduplicación; sin servidores ni rastreo.

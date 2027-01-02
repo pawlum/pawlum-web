@@ -4,6 +4,8 @@
 
 ---
 
+Phase 35G decomposed the Explore and Settings surfaces into focused sections while preserving the existing visual, responsive and accessibility contracts.
+
 ## 1. Visual Identity & Surfaces
 
 Pawlum uses **Tailwind CSS v4** (`@import 'tailwindcss';` in `src/styles.css`) with class-based dark mode enabled via:

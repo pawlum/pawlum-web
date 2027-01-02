@@ -43,6 +43,8 @@
 
 ## Key Highlights
 
+- **Modular Explore, Reader & Settings:** Focused feature modules preserve existing workflows while keeping rendering surfaces and application logic maintainable.
+
 - **Responsive Catalog & Lean Loading:** Scroll-aware card transitions and deferred cover tint work keep catalog interaction responsive; feature translations and Settings Search load on demand.
 
 - **100% Local-First & Private PWA:** Your library stays on your device in ACID-resilient **IndexedDB v10** (`audiobookFiles`, `audiobookMetadata`, `settingsHandles` for local folder sync, `metadataCache` TTL LRU, `readingAnnotations`, `ebookFiles`, `ebookMetadata`, `bookCovers`) with `zod` runtime validation, **100% Offline Mode**, `BroadcastChannel` cross-tab sync, **Local Folder Auto-Backup Sync** (`window.showDirectoryPicker()` rolling/dated/both `.ZIP` backups with snapshot rotation, direct restore, mobile-clear copy, and download/`Web Share API` `.ZIP` fallback), optional **OWASP `PBKDF2` + `AES-GCM-256` encrypted `.ZIP` backups** with SHA-256 integrity checks (with opt-in `includeAudiobooks: false` binary packaging), **1-click CSV migration** from **Goodreads**, **The StoryGraph**, and **Calibre** (plus Goodreads-compatible CSV export), and **local client-side eReader import** from **KOReader** (`.lua`/`.json`) and **Kobo** (`KoboReader.sqlite` via lazy `sql.js` WASM Worker + exported `.txt`/`.md`/`.json` highlights) with dry-run matching and duplicate detection—zero servers, zero tracking.

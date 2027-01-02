@@ -8,119 +8,29 @@ import { TabSyncService } from '@core/services/tab-sync.service';
 import { formatTaskTemplate } from '@core/utils/background-task-format.utils';
 import {
   DirectoryPickerWindow,
-  FolderBackupCandidate,
   FolderSyncExecutionResult,
   FolderSyncPermissionStatus,
   FsDirectoryHandle,
-  FsFileHandle,
   FsPermissionMode,
 } from '../models/local-folder-sync.model';
+import { isFileSystemAccessSupported, isFolderSyncDue } from '../utils/local-folder-sync.utils';
 import {
-  buildDatedBackupFilename,
-  buildRollingBackupFilename,
-  isFileSystemAccessSupported,
-  isFolderSyncDue,
-  isPawlumBackupFilename,
-  pickLatestRestoreCandidate,
-  selectSnapshotsToPrune,
-} from '../utils/local-folder-sync.utils';
+  FolderSyncError,
+  probeFolderPermission,
+  pickBackupDirectory,
+  loadSavedFolder,
+  writeSnapshots,
+} from '../utils/local-folder-sync-io.utils';
+export { FolderSyncError } from '../utils/local-folder-sync-io.utils';
+export type { FolderSyncErrorCode } from '../utils/local-folder-sync-io.utils';
+import { readLatestBackupFile } from '../utils/local-folder-sync-restore.utils';
 import { DataPortabilityService } from './data-portability.service';
 
 export const BACKUP_DIRECTORY_HANDLE_ID = 'backup-directory';
 
-export type FolderSyncErrorCode =
-  | 'UNSUPPORTED'
-  | 'NOT_LINKED'
-  | 'PERMISSION_DENIED'
-  | 'PASSPHRASE_REQUIRED'
-  | 'SYNC_IN_PROGRESS'
-  | 'RESTORE_IN_PROGRESS'
-  | 'WRITE_FAILED'
-  | 'NO_BACKUP_FOUND';
-
-export class FolderSyncError extends Error {
-  constructor(
-    readonly code: FolderSyncErrorCode,
-    message?: string,
-    options?: ErrorOptions
-  ) {
-    super(message ?? code, options);
-    this.name = 'FolderSyncError';
-  }
-}
-
 interface IdleCallbackWindow {
   requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number;
   cancelIdleCallback?: (handle: number) => void;
-}
-
-function isFsDirectoryHandle(value: unknown): value is FsDirectoryHandle {
-  if (!value || typeof value !== 'object') {
-    return false;
-  }
-  const candidate = value as Partial<FsDirectoryHandle>;
-  return (
-    candidate.kind === 'directory' &&
-    typeof candidate.name === 'string' &&
-    typeof candidate.queryPermission === 'function' &&
-    typeof candidate.requestPermission === 'function' &&
-    typeof candidate.getFileHandle === 'function' &&
-    typeof candidate.removeEntry === 'function' &&
-    typeof candidate.values === 'function'
-  );
-}
-
-function isAbortError(error: unknown): boolean {
-  return error instanceof DOMException
-    ? error.name === 'AbortError'
-    : typeof error === 'object' &&
-        error !== null &&
-        'name' in error &&
-        (error as { name?: unknown }).name === 'AbortError';
-}
-
-function isNotFoundError(error: unknown): boolean {
-  return error instanceof DOMException
-    ? error.name === 'NotFoundError'
-    : typeof error === 'object' &&
-        error !== null &&
-        'name' in error &&
-        (error as { name?: unknown }).name === 'NotFoundError';
-}
-
-async function writeFileAtomically(
-  dirHandle: FsDirectoryHandle,
-  filename: string,
-  payload: string | Uint8Array
-): Promise<void> {
-  let writable: Awaited<ReturnType<FsFileHandle['createWritable']>> | null = null;
-  try {
-    const fileHandle = await dirHandle.getFileHandle(filename, { create: true });
-    writable = await fileHandle.createWritable();
-    const data: string | BufferSource =
-      typeof payload === 'string' ? payload : (payload as unknown as BufferSource);
-    await writable.write(data);
-    await writable.close();
-  } catch (error) {
-    if (writable?.abort) {
-      try {
-        await writable.abort();
-      } catch {
-        // Ignore abort cleanup failures
-      }
-    }
-    throw new FolderSyncError('WRITE_FAILED', `Failed to write ${filename}`, { cause: error });
-  }
-}
-
-async function listDirectoryFilenames(dirHandle: FsDirectoryHandle): Promise<string[]> {
-  const filenames: string[] = [];
-  for await (const entry of dirHandle.values()) {
-    if (entry.kind === 'file') {
-      filenames.push(entry.name);
-    }
-  }
-  return filenames;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -193,29 +103,13 @@ export class LocalFolderSyncService {
       return;
     }
 
-    try {
-      const stored = await this.storageAdapter.getSettingsHandle<unknown>(
-        BACKUP_DIRECTORY_HANDLE_ID
-      );
-      if (!isFsDirectoryHandle(stored)) {
-        this.directoryHandle = null;
-        this.linkedFolderName.set(null);
-        this.permissionState.set('unlinked');
-        this.initialized = true;
-        return;
-      }
-
-      const perm = await stored.queryPermission({ mode: 'readwrite' });
-      this.directoryHandle = stored;
-      this.linkedFolderName.set(stored.name);
-      this.permissionState.set(perm);
-    } catch {
-      this.directoryHandle = null;
-      this.linkedFolderName.set(null);
-      this.permissionState.set('unlinked');
-    } finally {
-      this.initialized = true;
-    }
+    const stored = await loadSavedFolder(() =>
+      this.storageAdapter.getSettingsHandle<unknown>(BACKUP_DIRECTORY_HANDLE_ID)
+    );
+    this.directoryHandle = stored.handle;
+    this.linkedFolderName.set(stored.handle?.name ?? null);
+    this.permissionState.set(stored.permission);
+    this.initialized = true;
   }
 
   async linkFolder(): Promise<'linked' | 'cancelled' | 'unsupported'> {
@@ -227,18 +121,8 @@ export class LocalFolderSyncService {
       return 'unsupported';
     }
 
-    let handle: FsDirectoryHandle;
-    try {
-      handle = await win.showDirectoryPicker({
-        id: 'pawlum-backups',
-        mode: 'readwrite',
-      });
-    } catch (error) {
-      if (isAbortError(error)) {
-        return 'cancelled';
-      }
-      throw error;
-    }
+    const handle = await pickBackupDirectory(win);
+    if (!handle) return 'cancelled';
 
     await this.storageAdapter.putSettingsHandle(BACKUP_DIRECTORY_HANDLE_ID, handle);
     this.directoryHandle = handle;
@@ -284,10 +168,7 @@ export class LocalFolderSyncService {
       return 'unlinked';
     }
 
-    let state = await this.directoryHandle.queryPermission({ mode });
-    if (state !== 'granted' && interactive) {
-      state = await this.directoryHandle.requestPermission({ mode });
-    }
+    const state = await probeFolderPermission(this.directoryHandle, interactive, mode);
     this.permissionState.set(state);
     return state;
   }
@@ -349,38 +230,13 @@ export class LocalFolderSyncService {
               { suppressBackgroundTask: true }
             );
 
-        const strategy = this.appPreferences.folderSyncFileStrategy();
-        const filesToWrite =
-          strategy === 'rolling'
-            ? [buildRollingBackupFilename(encrypted)]
-            : strategy === 'dated'
-              ? [buildDatedBackupFilename(encrypted)]
-              : [buildRollingBackupFilename(encrypted), buildDatedBackupFilename(encrypted)];
-
-        const filesWritten: string[] = [];
-        for (const filename of filesToWrite) {
-          await writeFileAtomically(handle, filename, payload);
-          filesWritten.push(filename);
-        }
-
-        const prunedFiles: string[] = [];
-        if (strategy === 'dated' || strategy === 'both') {
-          const existingNames = await listDirectoryFilenames(handle);
-          const toPrune = selectSnapshotsToPrune(
-            existingNames,
-            this.appPreferences.folderSyncMaxSnapshots()
-          );
-          for (const oldName of toPrune) {
-            try {
-              await handle.removeEntry(oldName);
-              prunedFiles.push(oldName);
-            } catch (error) {
-              if (!isNotFoundError(error)) {
-                throw error;
-              }
-            }
-          }
-        }
+        const { filesWritten, prunedFiles } = await writeSnapshots(
+          handle,
+          payload,
+          encrypted,
+          this.appPreferences.folderSyncFileStrategy(),
+          this.appPreferences.folderSyncMaxSnapshots()
+        );
 
         const syncedAt = new Date().toISOString();
         this.lastSyncFiles.set(filesWritten);
@@ -413,81 +269,19 @@ export class LocalFolderSyncService {
   }
 
   async readLatestBackupFile(): Promise<File> {
-    if (!this.isSupported()) {
-      throw new FolderSyncError('UNSUPPORTED');
-    }
-    if (this.isRestoring()) {
-      throw new FolderSyncError('RESTORE_IN_PROGRESS');
-    }
-
-    this.isRestoring.set(true);
-    try {
-      await this.initialize();
-      const handle = this.directoryHandle;
-      if (!handle) {
-        throw new FolderSyncError('NOT_LINKED');
-      }
-
-      const permission = await this.ensurePermission(true, 'read');
-      if (permission !== 'granted') {
-        throw new FolderSyncError('PERMISSION_DENIED');
-      }
-
-      const p = this.i18n.t().backgroundTasks.pipelines;
-      const task = this.backgroundTasks.startTask({
-        category: 'folder-sync',
-        title: p.folderSyncRestoreTitle,
-        subtitle: handle.name,
-        progress: null,
-        onRetry: async () => {
-          await this.readLatestBackupFile();
-        },
-      });
-
-      try {
-        const candidates: FolderBackupCandidate[] = [];
-        const filesByName = new Map<string, File>();
-        for await (const entry of handle.values()) {
-          if (entry.kind !== 'file' || !isPawlumBackupFilename(entry.name)) {
-            continue;
-          }
-          const file = await entry.getFile();
-          filesByName.set(entry.name, file);
-          candidates.push({
-            name: entry.name,
-            lastModified: file.lastModified,
-            sizeBytes: file.size,
-            encrypted: entry.name.endsWith('.enc.json'),
-            handle: entry,
-          });
-        }
-
-        const latest = pickLatestRestoreCandidate(candidates);
-        if (!latest) {
-          throw new FolderSyncError('NO_BACKUP_FOUND');
-        }
-        const chosen = filesByName.get(latest.name) ?? (await latest.handle.getFile());
-        task.update({ title: p.folderSyncRestoreDoneTitle });
-        task.complete({
-          subtitle: formatTaskTemplate(p.folderSyncSummaryTemplate, {
-            file: chosen.name,
-            folder: handle.name,
-          }),
-        });
-        return chosen;
-      } catch (error: unknown) {
-        const message =
-          error instanceof Error && error.message ? error.message : p.folderSyncFailedFallback;
-        task.fail(message, {
-          onRetry: async () => {
-            await this.readLatestBackupFile();
-          },
-        });
-        throw error;
-      }
-    } finally {
-      this.isRestoring.set(false);
-    }
+    const getDirectoryHandle = () => this.directoryHandle;
+    return readLatestBackupFile({
+      isSupported: this.isSupported,
+      isRestoring: this.isRestoring,
+      initialize: () => this.initialize(),
+      get directoryHandle() {
+        return getDirectoryHandle();
+      },
+      ensurePermission: (interactive, mode) => this.ensurePermission(interactive, mode),
+      i18n: this.i18n,
+      backgroundTasks: this.backgroundTasks,
+      readLatestBackupFile: () => this.readLatestBackupFile(),
+    });
   }
 
   scheduleIdleAutoSyncCheck(): void {

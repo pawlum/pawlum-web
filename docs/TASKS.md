@@ -10,7 +10,6 @@
 
 ### Pre-Release Performance, Modularization & Hardening Sweep (`v3.6.0` — Phases 35D–35H)
 
-- [ ] **[Phase 35G: Monolith Modularization — Explore, Reader, Audiobook & Settings (`<= 400` Lines + Templates `<= 600`)](tasks/phase-35-background-tasks-sheets-and-hardening/phase-35g-monolith-modularization-explore-reader-audiobook-settings/index.md)** — _Ready for Execution_ (Split all remaining 28 `.ts` logic files `> 400` lines + decompose `explore-page.html`, `settings-catalog-reading-section.html`, `cover-enrichment-section.html`, and `settings-preferences-section.html`, reaching 0 non-static `.ts` files `> 400` lines codebase-wide).
 - [ ] **[Phase 35H: Performance Benchmarks, Critical Regressions & Pre-`v3.6.0` Release Sync](tasks/phase-35-background-tasks-sheets-and-hardening/phase-35h-perf-benchmarks-regressions-and-release-sync/index.md)** — _Planned_ (Upgrade `tests/perf/` to IndexedDB v10 + add Chromium CDP `/books` & `/series` Scroll FPS regression suite, add 10 critical direct unit specs + `phase-35-hardening-sweep.spec.ts` E2E, update `AGENTS.md` Section 6 guardrails, and run final Tier-2 doc sync for `v3.6.0`).
 
 ---
@@ -27,6 +26,8 @@ _See [`docs/ROADMAP.md`](ROADMAP.md) for upcoming phases._
 ---
 
 ## Completed Phases (Archive & Changelog)
+
+- [x] **[Phase 35G: Monolith Modularization — Explore, Reader, Audiobook & Settings](tasks/phase-35-background-tasks-sheets-and-hardening/phase-35g-monolith-modularization-explore-reader-audiobook-settings/index.md)** — _Completed 2027-01 (`v3.6.0` shared release)_ (Split feature logic and large templates while preserving public facades and background task contracts; all non-static TypeScript files and templates meet the phase size limits.)
 
 - [x] **[Phase 35F: Monolith Modularization — Books Feature (`<= 400` Lines + Templates `<= 600`)](tasks/phase-35-background-tasks-sheets-and-hardening/phase-35f-monolith-modularization-books/index.md)** — _Completed 2026-12 (`v3.6.0` shared release)_ (Decomposed Books modals, forms, filters, metadata, camera, scanner and parsers into focused modules while preserving their public contracts.)
 
